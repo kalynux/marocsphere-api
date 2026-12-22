@@ -221,7 +221,7 @@ Indexes: `{userId: 1}` unique.
 | manufacturingProcess? | String | |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED · UNPUBLISHED` (D-24). New products start `DRAFT`. |
 | publishedAt? | Instant | |
-| images | ProductImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
+| images | GalleryImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
 | sustainability? | object | § 8a |
 | *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52.)* |
 | ratingAverage, ratingCount | double, int | reserved for product reviews if ADR-002 adds them |
@@ -255,23 +255,29 @@ artisan's figure, or the estimate).
 | Field | Type | Notes |
 |---|---|---|
 | **guideId** | String | |
+| guideListed | boolean | **3.4**: copy of the guide's "certified, available, account enabled", kept in step by the `GuideListingChanged` event, so the marketplace filters on this collection alone |
 | **title** | String | |
 | description? | String | |
-| category? | String | |
-| city?, meetingPoint? | String | legacy `localisation`, `lieu_rendez_vous` |
-| durationMinutes? | int | was free text |
+| **category** | ExperienceCategory | **3.4**: required; the legacy form's six (`CULTURAL · ADVENTURE · CULINARY · NATURE · WELLNESS · HISTORICAL`) + `OTHER` |
+| city?, meetingPoint? | String | legacy `localisation`, `lieu_rendez_vous`. Both needed to publish (3.4, D-53); the meeting point is shown publicly, as in the legacy marketplace |
+| cityKey? | String | **3.4**: `NameKey.of(city)`, so the city filter ignores case and accents and uses an index |
+| durationMinutes? | int | was free text; 15–720 (a session fits in a day's window, ADR-002 D-2) |
 | languages | String[] | |
 | included, notIncluded | String[] | legacy `inclus`, `non_inclus`, were strings |
 | program? | String | legacy `programme` |
 | maxParticipants? | int | |
-| *price, slots, booking rules* | | **ADR-002** (D-34): same booking flow as workshops |
+| *price, slots, booking rules* | | **ADR-002** (D-34): same booking flow as workshops. *(3.4: `pricePerPerson?` long, `currency` MAD, `minNoticeHours` default 24; slots in 3.5.)* |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED` (the legacy toggle). `UNPUBLISHED` is allowed too, for symmetry with products. |
-| images | ExperienceImage[] | `{id, key, cover, order}`, ≤ 10 |
+| images | GalleryImage[] | `{id, key, cover}`, ≤ 10. *(3.4: shared with products, `core/images`; no `order` field, the array's order is the display order.)* |
 | ratingAverage, ratingCount | double, int | |
 | bookingsCount | int | legacy `nombre_reservations`, maintained by bookings |
 | deletedAt? | Instant | |
+| version | long | **3.4**: optimistic locking, as on products |
 
-Indexes: `{guideId: 1, deletedAt: 1, createdAt: -1}` · `{status: 1, deletedAt: 1, city: 1, category: 1}` · text `{title, description}`.
+Indexes (migration `0005`): `{guideId: 1, deletedAt: 1, createdAt: -1}` ·
+`{status: 1, guideListed: 1, deletedAt: 1, publishedAt: -1}`, and the same with `cityKey` or `category` before
+`publishedAt` · text `{title: 3, description: 1}` with `default_language: "none"`. *(3.4: one index per
+filter, like products, instead of the planned `{status, deletedAt, city, category}`.)*
 
 ### 10 · `reviews`, `platform_reviews`, `favorites`, `notifications` (3.6)
 

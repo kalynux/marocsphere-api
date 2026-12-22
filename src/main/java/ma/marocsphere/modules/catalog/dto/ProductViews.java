@@ -6,6 +6,7 @@ import java.util.Map;
 
 import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.catalog.models.SaleOption;
 import ma.marocsphere.modules.catalog.models.WorkshopOption;
@@ -17,9 +18,6 @@ import ma.marocsphere.modules.catalog.sustainability.SustainabilitySummary;
 public final class ProductViews {
 
 	private ProductViews() {
-	}
-
-	public record Image(String id, String url, boolean cover) {
 	}
 
 	/** The artisan's own product, drafts included. {@code publishProblems} is empty when it can be published. */
@@ -34,7 +32,7 @@ public final class ProductViews {
 			Instant publishedAt,
 			SaleOption sale,
 			WorkshopOption workshop,
-			List<Image> images,
+			List<ImageView> images,
 			String coverUrl,
 			Sustainability sustainability,
 			List<String> publishProblems,
@@ -80,7 +78,7 @@ public final class ProductViews {
 			String manufacturingProcess,
 			PublicSale sale,
 			PublicWorkshop workshop,
-			List<Image> images,
+			List<ImageView> images,
 			String coverUrl,
 			Sustainability sustainability,
 			ArtisanRef artisan,

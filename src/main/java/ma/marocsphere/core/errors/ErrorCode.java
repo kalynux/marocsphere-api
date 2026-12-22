@@ -63,6 +63,8 @@ public enum ErrorCode {
 	// ── Catalog ────────────────────────────────────────────────────────────────
 	PRODUCT_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The product is missing what a published product needs"),
 	PRODUCT_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "A product has at most 10 images"),
+	EXPERIENCE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The experience is missing what a published experience needs"),
+	EXPERIENCE_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "An experience has at most 10 images"),
 
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),

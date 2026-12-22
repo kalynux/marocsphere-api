@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 41 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section), plus the new capabilities marked ✅ below.
+**Ported so far: 52 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -161,19 +161,19 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 58 | [`GET /api/experiences/guide/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L21) | any logged-in user · checks caller | guide | `GET /api/guide/experiences` | `port` |  | [ ] |
+| 58 | [`GET /api/experiences/guide/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L21) | any logged-in user · checks caller | guide | `GET /api/guide/experiences` | `port` |  | [x] |
 | 59 | [`GET /api/experiences/guide/{guideId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L28) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. | — |
-| 60 | [`GET /api/experiences/published`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L33) | any logged-in user | client | `GET /api/public/experiences` | `port` | Published experiences for the marketplace. | [ ] |
-| 61 | [`GET /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L38) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. Re-add as GET /api/public/experiences/{id} if landing gets an experience page. | — |
-| 62 | [`POST /api/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L43) | any logged-in user · checks caller | guide | `POST /api/guide/experiences` | `port` |  | [ ] |
-| 63 | [`PUT /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L50) | any logged-in user | — (service method never called) | `PUT /api/guide/experiences/{id}` | `port` | D-d: guides can edit experiences (new UI). | [ ] |
-| 64 | [`PATCH /api/experiences/{id}/toggle-status`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L55) | any logged-in user | guide | `PATCH /api/guide/experiences/{id}/status` | `port` | Publish/unpublish toggle. | [ ] |
-| 65 | [`DELETE /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L60) | any logged-in user | guide | `DELETE /api/guide/experiences/{id}` | `port` |  | [ ] |
-| 66 | [`POST /api/experiences/{experienceId}/images`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L33) | any logged-in user · checks caller | guide | `POST /api/guide/experiences/{id}/images` | `port` |  | [ ] |
-| 67 | [`GET /api/experiences/{experienceId}/images`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L85) | any logged-in user | — (no caller) | `GET /api/guide/experiences/{id}/images` | `port` | D-d. | [ ] |
-| 68 | [`DELETE /api/experiences/{experienceId}/images/{imageId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L90) | any logged-in user · checks caller | — (no caller) | `DELETE /api/guide/experiences/{id}/images/{imageId}` | `port` | D-d. | [ ] |
-| 69 | [`PUT /api/experiences/{experienceId}/images/{imageId}/cover`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L125) | any logged-in user · checks caller | — (no caller) | `PUT /api/guide/experiences/{id}/images/{imageId}/cover` | `port` | D-d. | [ ] |
-| 78 | [`GET /api/guides/{id}/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L56) | any logged-in user | client | `GET /api/public/guides/{id}/experiences` | `port` | Moved from 3.2: needs experiences (D-51). | [ ] |
+| 60 | [`GET /api/experiences/published`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L33) | any logged-in user | client | `GET /api/public/experiences` | `port` | Published experiences for the marketplace. | [x] |
+| 61 | [`GET /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L38) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. Re-added as `GET /api/public/experiences/{id}` (new capability, D-53): bookings start from it. | — |
+| 62 | [`POST /api/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L43) | any logged-in user · checks caller | guide | `POST /api/guide/experiences` | `port` |  | [x] |
+| 63 | [`PUT /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L50) | any logged-in user | — (service method never called) | `PUT /api/guide/experiences/{id}` | `port` | D-d: guides can edit experiences (new UI). | [x] |
+| 64 | [`PATCH /api/experiences/{id}/toggle-status`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L55) | any logged-in user | guide | `POST /api/guide/experiences/{id}/publish`<br>`POST /api/guide/experiences/{id}/unpublish` | `port` | The toggle became two explicit routes, like products (D-53). | [x] |
+| 65 | [`DELETE /api/experiences/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceController.java#L60) | any logged-in user | guide | `DELETE /api/guide/experiences/{id}` | `port` |  | [x] |
+| 66 | [`POST /api/experiences/{experienceId}/images`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L33) | any logged-in user · checks caller | guide | `POST /api/guide/experiences/{id}/images` | `port` |  | [x] |
+| 67 | [`GET /api/experiences/{experienceId}/images`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L85) | any logged-in user | — (no caller) | `GET /api/guide/experiences/{id}/images` | `port` | D-d. | [x] |
+| 68 | [`DELETE /api/experiences/{experienceId}/images/{imageId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L90) | any logged-in user · checks caller | — (no caller) | `DELETE /api/guide/experiences/{id}/images/{imageId}` | `port` | D-d. | [x] |
+| 69 | [`PUT /api/experiences/{experienceId}/images/{imageId}/cover`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L125) | any logged-in user · checks caller | — (no caller) | `PUT /api/guide/experiences/{id}/images/{imageId}/cover` | `port` | D-d. | [x] |
+| 78 | [`GET /api/guides/{id}/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L56) | any logged-in user | client | `GET /api/public/guides/{id}/experiences` | `port` | Moved from 3.2: needs experiences (D-51). | [x] |
 
 ## 3.5 · reservations
 
@@ -367,7 +367,8 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Product images stored on **Cloudflare R2** (keys, not URLs; type read from the bytes; at most 10), and **reordering** them (`PUT /api/artisan/products/{id}/images/order`) | ADR-001, D-52 | 3.3 ✅ |
 | Marketplace **search and filters**: words in the name or description, category, sale or workshop, price range, sorts by date, price and rating | D-52 | 3.3 ✅ |
 | Itinerary creation by clients | D-16 | 3.8 |
-| Experience editing + image management | D-19 | 3.4 (rows above) |
+| Experience editing + image management | D-19 | 3.4 ✅ (rows above) |
+| An experience's **public page** (`GET /api/public/experiences/{id}`), marketplace **filters** (words, category, city ignoring accents, language, price) and sorts; experiences hidden while their guide is not listed | D-53 | 3.4 ✅ |
 | Workshop **time slots** set by the artisan; client books inside a slot; artisan confirms | D-23 | 3.5 |
 | Client **orders**: place, list, cancel, track | D-17, D-22 | 3.5 |
 | **Cart** with several artisans, split into one order per artisan | D-22 | 3.11 |

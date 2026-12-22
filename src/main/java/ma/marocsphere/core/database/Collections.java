@@ -35,6 +35,10 @@ public final class Collections {
 
 	public static final String PRODUCTS = "products";
 
+	// ── Experiences (ADR-001 § 9). Owned by 3.4. ──
+
+	public static final String EXPERIENCES = "experiences";
+
 	// ── Places (ADR-001 § 12). Owned by 3.8. ──
 
 	public static final String LANDMARKS = "landmarks";

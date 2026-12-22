@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.guides.services;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -16,6 +17,7 @@ import ma.marocsphere.modules.guides.dto.GuideDtos;
 import ma.marocsphere.modules.guides.dto.GuideDtos.GuideResponse;
 import ma.marocsphere.modules.guides.dto.GuideDtos.PublicGuideResponse;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
+import ma.marocsphere.modules.guides.events.GuideListingChanged;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.models.PrivateTour;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
@@ -31,6 +33,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.data.support.PageableExecutionUtils;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 /**
@@ -45,8 +48,11 @@ public class GuideService implements AccountProfile {
 	private final UserService users;
 	private final DmcService dmcs;
 	private final MongoTemplate mongo;
+	private final ApplicationEventPublisher events;
 
-	public GuideService(GuideRepository guides, UserService users, DmcService dmcs, MongoTemplate mongo) {
+	public GuideService(GuideRepository guides, UserService users, DmcService dmcs, MongoTemplate mongo,
+			ApplicationEventPublisher events) {
+		this.events = events;
 		this.guides = guides;
 		this.users = users;
 		this.dmcs = dmcs;
@@ -73,6 +79,7 @@ public class GuideService implements AccountProfile {
 	public void onAccountEnabledChanged(String userId, boolean enabled) {
 		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)), new Update().set("accountEnabled", enabled),
 				Guide.class);
+		guides.findByUserId(userId).ifPresent(this::announce);
 	}
 
 	/** Bio and licence number identify the person; the guide is no longer listed or bookable. */
@@ -84,7 +91,7 @@ public class GuideService implements AccountProfile {
 			guide.setAvailable(false);
 			guide.setAccountEnabled(false);
 			guide.setPrivateTour(withEnabled(guide.getPrivateTour(), false));
-			guides.save(guide);
+			announce(guides.save(guide));
 		});
 	}
 
@@ -102,7 +109,7 @@ public class GuideService implements AccountProfile {
 	public GuideResponse updateOwn(String userId, GuideDtos.Profile req) {
 		Guide guide = requireOwn(userId);
 		applyProfile(guide, req, false);
-		return view(guides.save(guide));
+		return view(announce(guides.save(guide)));
 	}
 
 	/** ADR-002 D-1. Turning it on needs a price. Currency: MAD (D-39). */
@@ -141,9 +148,19 @@ public class GuideService implements AccountProfile {
 	}
 
 	public PublicGuideResponse publicProfile(String id) {
-		Guide g = findById(id).filter(Guide::isListed)
+		return toPublic(List.of(requireListed(id))).getFirst();
+	}
+
+	/** A listed guide, or 404: their public page and their experiences. */
+	public Guide requireListed(String id) {
+		return findById(id).filter(Guide::isListed)
 			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Guide not found"));
-		return toPublic(List.of(g)).getFirst();
+	}
+
+	/** The guides with these ids (unknown or malformed ids are left out), by id. */
+	public Map<String, Guide> findByIds(Collection<String> ids) {
+		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
+		return guides.findAllById(valid).stream().collect(Collectors.toMap(Guide::getId, Function.identity()));
 	}
 
 	private List<PublicGuideResponse> toPublic(List<Guide> list) {
@@ -190,10 +207,16 @@ public class GuideService implements AccountProfile {
 		guide.setCertificationScore(req.certificationScore());
 		applyProfile(guide, req.profile(), true);
 		User user = users.updateIdentity(guide.getUserId(), req.account());
-		return GuideResponse.of(guides.save(guide), user);
+		return GuideResponse.of(announce(guides.save(guide)), user);
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
+
+	/** Tells the modules that copy "is this guide listed" (experiences) what it is now. */
+	private Guide announce(Guide guide) {
+		events.publishEvent(new GuideListingChanged(guide.getId(), guide.isListed()));
+		return guide;
+	}
 
 	private Optional<Guide> findById(String id) {
 		return id == null || !ObjectId.isValid(id) ? Optional.empty() : guides.findById(id);

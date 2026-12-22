@@ -17,6 +17,9 @@ import ma.marocsphere.modules.auth.services.AuthService;
 import ma.marocsphere.modules.clients.models.Client;
 import ma.marocsphere.modules.clients.repositories.ClientRepository;
 import ma.marocsphere.modules.cooperatives.repositories.CooperativeRepository;
+import ma.marocsphere.modules.experiences.models.Experience;
+import ma.marocsphere.modules.experiences.models.ExperienceCategory;
+import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
@@ -70,6 +73,9 @@ class SeedReadBackTests {
 	ProductRepository products;
 
 	@Autowired
+	ExperienceRepository experiences;
+
+	@Autowired
 	AuthService auth;
 
 	@BeforeEach
@@ -118,6 +124,21 @@ class SeedReadBackTests {
 		assertThat(rug.getVersion()).isNotNull();
 		Artisan owner = artisans.findById(rug.getArtisanId()).orElseThrow();
 		assertThat(owner.getCity()).isEqualTo("Taznakht");
+	}
+
+	@Test
+	void experiencesReadBackThroughTheModelAndArePublic() {
+		List<Experience> all = experiences.findAll();
+		assertThat(all).hasSize(4);
+		assertThat(all.stream().filter(Experience::isPublic)).hasSize(3);
+		Experience fes = all.stream().filter(e -> e.getTitle().startsWith("Fès")).findFirst().orElseThrow();
+		assertThat(fes.getCategory()).isEqualTo(ExperienceCategory.HISTORICAL);
+		assertThat(fes.getCityKey()).isEqualTo("fes");
+		assertThat(fes.getProgram()).contains("\n");
+		assertThat(fes.getVersion()).isNotNull();
+		Guide owner = guides.findById(fes.getGuideId()).orElseThrow();
+		assertThat(owner.isListed()).isTrue();
+		assertThat(all.stream().filter(e -> !e.isPublished()).findFirst().orElseThrow().getPricePerPerson()).isNull();
 	}
 
 	@Test

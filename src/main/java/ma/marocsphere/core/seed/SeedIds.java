@@ -19,6 +19,7 @@ public final class SeedIds {
 	public static final int COOPERATIVES = 7;
 	public static final int LANDMARKS = 8;
 	public static final int PRODUCTS = 9;
+	public static final int EXPERIENCES = 10;
 
 	private SeedIds() {
 	}

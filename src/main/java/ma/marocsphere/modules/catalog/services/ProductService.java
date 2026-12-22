@@ -8,13 +8,13 @@ import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
-import ma.marocsphere.core.storage.StoredFiles;
+import ma.marocsphere.core.images.GalleryImage;
+import ma.marocsphere.core.images.ImageGallery;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.dto.ProductRequest;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
-import ma.marocsphere.modules.catalog.models.ProductImage;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.catalog.sustainability.Sustainability;
 import ma.marocsphere.modules.catalog.sustainability.SustainabilityEngine;
@@ -39,13 +39,13 @@ public class ProductService {
 
 	private final ProductRepository products;
 	private final ArtisanService artisans;
-	private final StoredFiles files;
+	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
 
-	public ProductService(ProductRepository products, ArtisanService artisans, StoredFiles files, MongoTemplate mongo) {
+	public ProductService(ProductRepository products, ArtisanService artisans, ImageGallery gallery, MongoTemplate mongo) {
 		this.products = products;
 		this.artisans = artisans;
-		this.files = files;
+		this.gallery = gallery;
 		this.mongo = mongo;
 	}
 
@@ -116,11 +116,11 @@ public class ProductService {
 	/** Soft delete (ADR-001 D-4): orders and reviews may point at it. Its images are removed. */
 	public void delete(String userId, String productId) {
 		Product product = requireOwn(userId, productId);
-		List<String> keys = product.getImages().stream().map(ProductImage::key).toList();
+		List<GalleryImage> images = product.getImages();
 		product.setDeletedAt(Instant.now());
 		product.setImages(List.of());
 		save(product);
-		keys.forEach(files::deleteQuietly);
+		gallery.deleteFiles(images);
 	}
 
 	// ── Marketplace ──────────────────────────────────────────────────────────

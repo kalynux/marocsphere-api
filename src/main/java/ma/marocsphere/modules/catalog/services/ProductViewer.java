@@ -4,16 +4,15 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import ma.marocsphere.core.storage.StoredFiles;
+import ma.marocsphere.core.images.ImageGallery;
+import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.dto.ProductViews;
 import ma.marocsphere.modules.catalog.dto.ProductViews.ArtisanRef;
-import ma.marocsphere.modules.catalog.dto.ProductViews.Image;
 import ma.marocsphere.modules.catalog.dto.ProductViews.PublicSale;
 import ma.marocsphere.modules.catalog.dto.ProductViews.PublicWorkshop;
 import ma.marocsphere.modules.catalog.models.Product;
-import ma.marocsphere.modules.catalog.models.ProductImage;
 import ma.marocsphere.modules.cooperatives.models.Cooperative;
 import ma.marocsphere.modules.cooperatives.services.CooperativeService;
 import ma.marocsphere.modules.users.models.User;
@@ -24,13 +23,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductViewer {
 
-	private final StoredFiles files;
+	private final ImageGallery gallery;
 	private final ArtisanService artisans;
 	private final UserService users;
 	private final CooperativeService cooperatives;
 
-	public ProductViewer(StoredFiles files, ArtisanService artisans, UserService users, CooperativeService cooperatives) {
-		this.files = files;
+	public ProductViewer(ImageGallery gallery, ArtisanService artisans, UserService users, CooperativeService cooperatives) {
+		this.gallery = gallery;
 		this.artisans = artisans;
 		this.users = users;
 		this.cooperatives = cooperatives;
@@ -43,12 +42,8 @@ public class ProductViewer {
 				p.getRatingCount(), p.getCreatedAt(), p.getUpdatedAt());
 	}
 
-	public List<Image> images(Product p) {
-		return p.getImages().stream().map(this::image).toList();
-	}
-
-	public Image image(ProductImage i) {
-		return new Image(i.id(), files.url(i.key()), i.cover());
+	private List<ImageView> images(Product p) {
+		return gallery.views(p.getImages());
 	}
 
 	public ProductViews.PublicProduct publicProduct(Product p) {
@@ -68,8 +63,7 @@ public class ProductViewer {
 	}
 
 	private String coverUrl(Product p) {
-		ProductImage cover = p.cover();
-		return cover == null ? null : files.url(cover.key());
+		return gallery.coverUrl(p.getImages());
 	}
 
 	private static PublicSale sale(Product p) {

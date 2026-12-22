@@ -6,6 +6,8 @@ import java.util.List;
 
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.images.GalleryImage;
+import ma.marocsphere.core.images.HasGallery;
 import ma.marocsphere.modules.catalog.sustainability.Sustainability;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -24,9 +26,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  * {@code version} makes two concurrent edits fail instead of one silently undoing the other.
  */
 @Document(Collections.PRODUCTS)
-public class Product {
-
-	public static final int MAX_IMAGES = 10;
+public class Product implements HasGallery {
 
 	@Id
 	private String id;
@@ -57,7 +57,7 @@ public class Product {
 
 	private WorkshopOption workshop;
 
-	private List<ProductImage> images = new ArrayList<>();
+	private List<GalleryImage> images = new ArrayList<>();
 
 	private Sustainability sustainability;
 
@@ -97,10 +97,7 @@ public class Product {
 		return isPublished() && deletedAt == null && artisanEnabled;
 	}
 
-	public ProductImage cover() {
-		return images.stream().filter(ProductImage::cover).findFirst().orElse(null);
-	}
-
+	@Override
 	public String getId() {
 		return id;
 	}
@@ -189,11 +186,13 @@ public class Product {
 		this.workshop = workshop;
 	}
 
-	public List<ProductImage> getImages() {
+	@Override
+	public List<GalleryImage> getImages() {
 		return images;
 	}
 
-	public void setImages(List<ProductImage> images) {
+	@Override
+	public void setImages(List<GalleryImage> images) {
 		this.images = images == null ? new ArrayList<>() : new ArrayList<>(images);
 	}
 

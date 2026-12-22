@@ -2,8 +2,8 @@
 
 Step 3.2. Source: `modules/guides/`. Shared rules (envelope, paging, admin account management):
 [../README.md](../README.md). The guide's name, phone and language are changed with
-`PUT /api/account/me` ([../auth/README.md](../auth/README.md)). Experiences and bookings come
-with Step 3.6.
+`PUT /api/account/me` ([../auth/README.md](../auth/README.md)). A guide's experiences are in
+[../experiences/README.md](../experiences/README.md) (Step 3.4); bookings come with Step 3.5.
 
 | Endpoint | Who | What |
 |---|---|---|

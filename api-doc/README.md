@@ -206,3 +206,4 @@ for a new account.
 | cooperatives | [cooperatives/README.md](./cooperatives/README.md) | ✅ Step 3.2 |
 | DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |
 | catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |
+| experiences | [experiences/README.md](./experiences/README.md) | ✅ Step 3.4 |

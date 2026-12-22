@@ -21,7 +21,7 @@ import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.storage.ImageFile;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
-import ma.marocsphere.modules.catalog.models.ProductImage;
+import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
@@ -74,7 +74,7 @@ class ProductImageTests extends ApiTest {
 		return read(upload(artisan, images(), bytes, "a.png").andExpect(status().isCreated()), "$.data.id");
 	}
 
-	List<ProductImage> stored() {
+	List<GalleryImage> stored() {
 		return products.findById(productId).orElseThrow().getImages();
 	}
 
@@ -88,7 +88,7 @@ class ProductImageTests extends ApiTest {
 			.andExpect(jsonPath("$.data.cover").value(true))
 			.andExpect(jsonPath("$.data.url", startsWith("http://localhost/api/public/files/products/" + productId + "/")));
 		String url = read(r, "$.data.url");
-		ProductImage image = stored().getFirst();
+		GalleryImage image = stored().getFirst();
 		assertThat(image.key()).endsWith(".png");
 		assertThat(fileOf(image.key())).exists();
 
@@ -132,7 +132,7 @@ class ProductImageTests extends ApiTest {
 		upload(artisan, images(), PNG, "eleven.png").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("PRODUCT_IMAGE_LIMIT_REACHED"));
 		assertThat(stored()).hasSize(10);
-		assertThat(stored().stream().filter(ProductImage::cover)).hasSize(1);
+		assertThat(stored().stream().filter(GalleryImage::cover)).hasSize(1);
 	}
 
 	@Test
@@ -141,12 +141,12 @@ class ProductImageTests extends ApiTest {
 		String second = add(PNG);
 		String third = read(call(multipart(images() + "?cover=true").file(new MockMultipartFile("file", "c.png", "image/png", PNG)),
 				artisan).andExpect(jsonPath("$.data.cover").value(true)), "$.data.id");
-		assertThat(stored().stream().filter(ProductImage::cover).map(ProductImage::id)).containsExactly(third);
+		assertThat(stored().stream().filter(GalleryImage::cover).map(GalleryImage::id)).containsExactly(third);
 
 		putAs(artisan, images() + "/" + second + "/cover", null).andExpect(status().isOk())
 			.andExpect(jsonPath("$.data[?(@.cover==true)].id").value(second));
 		deleteAs(artisan, images() + "/" + second).andExpect(status().isOk());
-		assertThat(stored().stream().filter(ProductImage::cover).map(ProductImage::id)).containsExactly(first);
+		assertThat(stored().stream().filter(GalleryImage::cover).map(GalleryImage::id)).containsExactly(first);
 		putAs(artisan, images() + "/nope/cover", null).andExpect(status().isNotFound());
 	}
 

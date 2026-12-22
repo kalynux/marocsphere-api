@@ -26,6 +26,8 @@ src/main/java/ma/marocsphere/
 │   │               PasswordConfig (BCrypt)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
+│   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
 │   ├── storage/    FileStorage (local or R2), StoredFiles (keys, URLs), ImageFile (type from the bytes),
 │   │               LocalFileController (serves the local store in development)
@@ -35,7 +37,8 @@ src/main/java/ma/marocsphere/
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged, `admin create-main` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
-    └── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
+    ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
+    └── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -99,13 +102,17 @@ artisans and guides keep an `accountEnabled` copy for the marketplace) and on cl
 (`anonymise`). A new profile kind implements it too. A module that only keeps a copy of
 "is this account enabled" (catalog: `products.artisanEnabled`) listens to the
 `AccountEnabledChanged` event instead, published inside the same transaction.
+Experiences copy "is this guide listed" (certified + available + enabled) as `guideListed`:
+`GuideService` publishes `GuideListingChanged` after every change that can move it.
 Admin lists go through `UserService.page`
 (role, status, `q`), then load the profiles of that page.
 
-**Files.** Uploads go through `StoredFiles`: it stores the bytes under a new key
-(`folder/<uuid>.<ext>`) and documents keep the **key**, never the URL (ADR-001); `url(key)` builds
-the public address. Replacing a file means a new key, then deleting the old one
-(`deleteQuietly`, after the save), so a cached URL never changes. Read the type from the bytes
+**Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
+owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:
+it stores the bytes under a new key (`folder/<uuid>.<ext>`) and documents keep the **key**,
+never the URL (ADR-001); `url(key)` builds the public address.
+Replacing a file means a new key, then deleting the old one (`deleteQuietly`, after the save),
+so a cached URL never changes. Read the type from the bytes
 (`ImageFile.sniff`), never from the name. Production must use R2 (`ProductionSafetyCheck`).
 
 **api-doc.** Porting a module includes its page in `api-doc/<module>/README.md`, written for
@@ -121,8 +128,8 @@ the frontend developers: every endpoint, its body, its answers and error codes.
 
 **Seed** (`java -jar app.jar seed [--dry-run]`, development and test only; refused in production, D-33).
 - Each set is a `@Component` implementing `SeedSet` in `core/seed/sets/`, with id `NN-what`.
-- A module that needs seed data adds its own set when it is ported (catalog came with 3.3;
-  experiences and availability arrive with 3.4 / 3.5).
+- A module that needs seed data adds its own set when it is ported (catalog came with 3.3,
+  experiences with 3.4; availability arrives with 3.5).
 - Fixed ids come from `SeedIds` (prefix `5eed`), and documents are written with
   `ctx.insertIfAbsent(...)`, so a re-run changes nothing and never overwrites an edit.
 - Shapes follow ADR-001 / ADR-002. When a module's model lands, its tests read the seeded

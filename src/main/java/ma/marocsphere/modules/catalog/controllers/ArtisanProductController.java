@@ -4,10 +4,11 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
-import ma.marocsphere.modules.catalog.dto.ImageOrderRequest;
+import ma.marocsphere.core.images.ImageOrderRequest;
 import ma.marocsphere.modules.catalog.dto.ProductRequest;
 import ma.marocsphere.modules.catalog.dto.ProductViews;
 import ma.marocsphere.modules.catalog.dto.SustainabilityRequest;
@@ -106,28 +107,28 @@ public class ArtisanProductController {
 	// ── Images ───────────────────────────────────────────────────────────────
 
 	@GetMapping("/{id}/images")
-	public ApiResponse<List<ProductViews.Image>> images(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-		return ApiResponse.ok(images.list(jwt.getSubject(), id).stream().map(viewer::image).toList());
+	public ApiResponse<List<ImageView>> images(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		return ApiResponse.ok(images.list(jwt.getSubject(), id));
 	}
 
 	@PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ResponseEntity<ApiResponse<ProductViews.Image>> addImage(@AuthenticationPrincipal Jwt jwt,
+	public ResponseEntity<ApiResponse<ImageView>> addImage(@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id, @RequestPart("file") MultipartFile file,
 			@RequestParam(defaultValue = "false") boolean cover) {
 		return ResponseEntity.status(HttpStatus.CREATED)
-			.body(ApiResponse.ok(viewer.image(images.add(jwt.getSubject(), id, file, cover))));
+			.body(ApiResponse.ok(images.add(jwt.getSubject(), id, file, cover)));
 	}
 
 	@PutMapping("/{id}/images/order")
-	public ApiResponse<List<ProductViews.Image>> reorder(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+	public ApiResponse<List<ImageView>> reorder(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
 			@Valid @RequestBody ImageOrderRequest body) {
-		return ApiResponse.ok(images.reorder(jwt.getSubject(), id, body.imageIds()).stream().map(viewer::image).toList());
+		return ApiResponse.ok(images.reorder(jwt.getSubject(), id, body.imageIds()));
 	}
 
 	@PutMapping(path = "/{id}/images/{imageId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	public ApiResponse<ProductViews.Image> replaceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+	public ApiResponse<ImageView> replaceImage(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
 			@PathVariable String imageId, @RequestPart("file") MultipartFile file) {
-		return ApiResponse.ok(viewer.image(images.replace(jwt.getSubject(), id, imageId, file)));
+		return ApiResponse.ok(images.replace(jwt.getSubject(), id, imageId, file));
 	}
 
 	@DeleteMapping("/{id}/images/{imageId}")
@@ -138,8 +139,8 @@ public class ArtisanProductController {
 	}
 
 	@PutMapping("/{id}/images/{imageId}/cover")
-	public ApiResponse<List<ProductViews.Image>> cover(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+	public ApiResponse<List<ImageView>> cover(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
 			@PathVariable String imageId) {
-		return ApiResponse.ok(images.setCover(jwt.getSubject(), id, imageId).stream().map(viewer::image).toList());
+		return ApiResponse.ok(images.setCover(jwt.getSubject(), id, imageId));
 	}
 }
