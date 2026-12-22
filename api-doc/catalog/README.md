@@ -318,6 +318,10 @@ unpublished or deleted product, or one of a suspended artisan answers `404`.
 | `minPrice`, `maxPrice` | In centimes, inclusive. They use the sale price, or the workshop's price per person with `offering=WORKSHOP`, and keep only products with that option |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `rating`. Prices as for `minPrice`. Another value is a `VALIDATION_ERROR` on `sort` |
 
+Products have no rating of their own (D-56, Step 3.6): `ratingAverage` / `ratingCount` stay `0`, so
+`sort=rating` currently lists the most recently created first.
+Whether to drop it or sort by the artisan's rating is open.
+
 With `q` and no `sort`, the best matches come first.
 
 `GET /api/public/artisans/{id}/products` lists one artisan's products (`{id}` is the artisan's

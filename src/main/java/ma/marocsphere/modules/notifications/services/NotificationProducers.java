@@ -1,0 +1,167 @@
+package ma.marocsphere.modules.notifications.services;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+import ma.marocsphere.modules.bookings.events.ReservationEvents;
+import ma.marocsphere.modules.bookings.models.Reservation;
+import ma.marocsphere.modules.bookings.models.ReservationStatus;
+import ma.marocsphere.modules.notifications.models.NotificationKind;
+import ma.marocsphere.modules.reviews.events.ReviewEvents;
+import ma.marocsphere.modules.reviews.models.Review;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+/**
+ * Turns what bookings and reviews tell into notifications (3.6, D-56). A notification that cannot
+ * be written is logged and dropped: it never undoes the booking or the review.
+ *
+ * <p>Who hears what:
+ * <ul>
+ *   <li>paid → the provider must answer ({@code PROVIDER_BOOKING_TO_ANSWER});</li>
+ *   <li>accepted, rejected → the client;</li>
+ *   <li>not answered in time → both (an unpaid booking that expires tells no one);</li>
+ *   <li>cancelled → the other side, both when MarocSphere cancels; the provider only once they
+ *       had seen the booking (paid);</li>
+ *   <li>completed → the client, invited to review; a no-show tells no one;</li>
+ *   <li>a first review → the artisan or guide (an edit does not).</li>
+ * </ul>
+ */
+@Component
+public class NotificationProducers {
+
+	private static final Logger log = LoggerFactory.getLogger(NotificationProducers.class);
+
+	static final String RESERVATION = "RESERVATION";
+	static final String REVIEW = "REVIEW";
+
+	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
+
+	private final NotificationService notifications;
+
+	public NotificationProducers(NotificationService notifications) {
+		this.notifications = notifications;
+	}
+
+	@EventListener
+	public void onReservationMoved(ReservationEvents.Moved event) {
+		try {
+			reservationMoved(event.reservation(), event.from());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify {} → {} on {}: {}", event.from(), event.reservation().getStatus(),
+					event.reservation().getReference(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onReviewReceived(ReviewEvents.Received event) {
+		Review r = event.review();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("reviewId", r.getId());
+			data.put("rating", r.getRating());
+			notifications.send(r.getTargetUserId(), NotificationKind.PROVIDER_REVIEW_RECEIVED, "Nouvel avis",
+					"Un client vous a donné " + r.getRating() + "/5.", data, REVIEW, r.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the review {}: {}", r.getId(), ex.toString());
+		}
+	}
+
+	private void reservationMoved(Reservation r, ReservationStatus from) {
+		boolean providerKnew = from == ReservationStatus.AWAITING_CONFIRMATION || from == ReservationStatus.CONFIRMED;
+		String title = r.getSnapshot().title();
+		String what = r.getReference() + " pour « " + title + " » du " + when(r, r.getStartAt());
+		switch (r.getStatus()) {
+			case AWAITING_CONFIRMATION -> provider(r, NotificationKind.PROVIDER_BOOKING_TO_ANSWER,
+					"Nouvelle réservation à confirmer",
+					"Réservation " + what + " (" + r.getParticipants() + " pers.). Répondez avant le "
+							+ when(r, r.getConfirmBy()) + ", sinon elle expire.");
+			case CONFIRMED -> client(r, NotificationKind.CLIENT_BOOKING_CONFIRMED, "Réservation confirmée",
+					"Votre réservation " + what + " est confirmée.");
+			case REJECTED -> client(r, NotificationKind.CLIENT_BOOKING_REJECTED, "Réservation refusée",
+					"Votre réservation " + what + " a été refusée : " + r.getRejectionReason()
+							+ ". Aucun montant n'a été débité.");
+			case EXPIRED -> {
+				if (from == ReservationStatus.AWAITING_CONFIRMATION) {
+					client(r, NotificationKind.CLIENT_BOOKING_EXPIRED, "Réservation expirée",
+							"Votre réservation " + what + " n'a pas été confirmée à temps. Aucun montant n'a été débité.");
+					provider(r, NotificationKind.PROVIDER_BOOKING_EXPIRED, "Réservation expirée",
+							"La réservation " + what + " a expiré sans réponse de votre part.");
+				}
+			}
+			case CANCELLED -> {
+				String by = r.getCancelledBy();
+				boolean byClient = "CLIENT".equals(by);
+				boolean byAdmin = "ADMIN".equals(by);
+				if (!byClient) {
+					client(r, NotificationKind.CLIENT_BOOKING_CANCELLED, "Réservation annulée",
+							"Votre réservation " + what + " a été annulée" + (byAdmin ? " par MarocSphere" : "") + " : "
+									+ r.getCancellationReason() + "."
+									+ (from == ReservationStatus.CONFIRMED ? " Vous serez remboursé intégralement."
+											: " Aucun montant n'a été débité."));
+				}
+				if ((byClient || byAdmin) && providerKnew) {
+					provider(r, NotificationKind.PROVIDER_BOOKING_CANCELLED, "Réservation annulée",
+							"La réservation " + what + " a été annulée " + (byAdmin
+									? "par MarocSphere : " + r.getCancellationReason() + "."
+									: "par le client."));
+				}
+			}
+			case COMPLETED -> client(r, NotificationKind.CLIENT_BOOKING_COMPLETED, "Comment s'est passée votre séance ?",
+					"Donnez votre avis sur « " + title + " » : il aide les autres voyageurs.");
+			default -> {
+				// PENDING_PAYMENT, NO_SHOW: no one is told.
+			}
+		}
+	}
+
+	private void client(Reservation r, NotificationKind kind, String title, String message) {
+		notifications.send(r.getClientUserId(), kind, title, message, data(r), RESERVATION, r.getId());
+	}
+
+	private void provider(Reservation r, NotificationKind kind, String title, String message) {
+		notifications.send(r.getProviderUserId(), kind, title, message, data(r), RESERVATION, r.getId());
+	}
+
+	/** What a frontend needs to write the text itself. */
+	private static Map<String, Object> data(Reservation r) {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("reference", r.getReference());
+		data.put("offeringType", r.getOfferingType().name());
+		data.put("offeringId", r.getOfferingId());
+		data.put("title", r.getSnapshot().title());
+		data.put("providerType", r.getProviderType().name());
+		data.put("providerId", r.getProviderId());
+		data.put("startAt", r.getStartAt().toString());
+		data.put("timezone", r.getTimezone());
+		data.put("participants", r.getParticipants());
+		putIfSet(data, "confirmBy", r.getConfirmBy());
+		putIfSet(data, "reason", r.getStatus() == ReservationStatus.REJECTED ? r.getRejectionReason()
+				: r.getCancellationReason());
+		putIfSet(data, "cancelledBy", r.getCancelledBy());
+		putIfSet(data, "refundAmount", r.getRefundAmount());
+		if (r.getRefundAmount() != null) {
+			data.put("currency", r.getCurrency());
+		}
+		return data;
+	}
+
+	private static void putIfSet(Map<String, Object> data, String key, Object value) {
+		if (value != null) {
+			data.put(key, value instanceof Instant i ? i.toString() : value);
+		}
+	}
+
+	private static String when(Reservation r, Instant at) {
+		ZoneId zone = r.getTimezone() == null ? ZoneId.of("Africa/Casablanca") : ZoneId.of(r.getTimezone());
+		return WHEN.format(at.atZone(zone));
+	}
+}

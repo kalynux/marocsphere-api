@@ -99,8 +99,9 @@ publishing still needs is listed in the answer's `publishProblems`.
   price per person"); empty when it can be. Show it next to the publish button.
 - `onMarketplace` says whether visitors can see it **now**: published, and the guide listed (see
   below). A published experience of a guide who is not certified yet is `false`.
-- `bookingsCount` counts the sessions that took place (completed bookings, 3.5); the ratings come
-  with reviews (3.6).
+- `bookingsCount` counts the sessions that took place (completed bookings, 3.5); experiences have no rating of
+  their own (D-56): `ratingAverage` / `ratingCount` stay `0`, and the guide's rating is the one
+  that moves ([reviews](../reviews/README.md)).
 
 | Status | When |
 |---|---|
@@ -184,6 +185,10 @@ unpublished or deleted experience, or one of a guide who is not listed answers `
 | `language` | A tag the experience is given in (`es`) |
 | `minPrice`, `maxPrice` | Price per person in centimes, inclusive |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `rating`. Another value is a `VALIDATION_ERROR` on `sort` |
+
+As experiences have no rating of their own (D-56), `sort=rating` currently lists the most
+recently created first.
+Whether to drop it or sort by the guide's rating is open.
 
 With `q` and no `sort`, the best matches come first.
 

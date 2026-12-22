@@ -79,6 +79,11 @@ public enum ErrorCode {
 	PAYMENT_NOT_PAYABLE(HttpStatus.CONFLICT, "This payment is not waiting to be paid"),
 	PAYMENT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Payment is unavailable, try again"),
 
+	// ── Reviews and favorites ──────────────────────────────────────────────────
+	/** Only a client with a completed booking of this artisan or guide can review them (D-56). */
+	REVIEW_NOT_ALLOWED(HttpStatus.CONFLICT, "Only a client with a completed booking can review"),
+	FAVORITE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 500 favorites can be saved"),
+
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),

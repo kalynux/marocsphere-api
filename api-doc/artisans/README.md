@@ -87,6 +87,8 @@ address or account details: only what a visitor needs.
 
 - `city` and `craftCategory` match the whole value, ignoring case (`fès` finds `Fès`, `Fe`
   finds nothing). `cooperativeId` lists a cooperative's artisans.
+- `ratingAverage` / `ratingCount` come from the clients' [reviews](../reviews/README.md) (3.6),
+  after a completed booking. The list is best rated first.
 - A suspended or closed artisan disappears from the list at once, and their page answers `404`.
 
 ---

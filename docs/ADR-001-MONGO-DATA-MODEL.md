@@ -155,7 +155,8 @@ Indexes: `{userId: 1}` unique.
 | accountEnabled | boolean | **3.2**: copy of "the account is `ENABLED`", kept in step on suspend, reactivate and close, so the marketplace filters on this collection alone |
 | bannerKey? | String | R2 key |
 | ~~sustainabilitySummary?~~ | object | **3.3 (D-52): not stored**, computed from the products when read. Was: recomputed. Legacy `artisan_sustainability_profile`: `productsAssessed`, `averageScore`, `overallBadge`, `totalCarbonSavedKg`, `totalWaterSavedLiters`, `ecoFriendlyProducts`, `localMaterialPercent`, `recycledMaterialPercent`, `renewableEnergyPercent`, `computedAt` |
-| ratingAverage, ratingCount | double, int | D-3 |
+| ratingAverage, ratingCount | double, int | D-3. **3.6**: recomputed from the visible `reviews` (one decimal) |
+| version | long | **3.6**: optimistic locking, so a profile edit cannot write back an old rating (migration `0007` backfills `0`) |
 
 Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, city: 1}` (3.2). *(The planned `sustainabilitySummary.overallBadge` index is not needed: the summary is not stored, D-52.)*
 
@@ -175,7 +176,8 @@ Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, ci
 | dmcId? | String | → `dmcs` |
 | privateTour | object | `{enabled, pricePerHour, currency, minHours, maxHours, minNoticeHours}` (ADR-002 D-1) |
 | accountEnabled | boolean | **3.2**: as on `artisans` |
-| ratingAverage, ratingCount | double, int | |
+| ratingAverage, ratingCount | double, int | **3.6**: as on `artisans` |
+| version | long | **3.6**: as on `artisans` |
 
 Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, city: 1}` (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
 
@@ -290,9 +292,16 @@ filter, like products, instead of the planned `{status, deletedAt, city, categor
 | **targetId** | String | |
 | **rating** | int | 1–5. The legacy table did not check the range. |
 | comment? | String | |
+| clientUserId, targetUserId | String | **3.6**: the two accounts, for names and the provider's notification |
+| hiddenAt?, hiddenReason?, hiddenBy? | | **3.6**: an admin hid it (it stops counting) |
+| version | long | **3.6** |
 
 Indexes: `{targetType: 1, targetId: 1, createdAt: -1}` · `{clientId: 1, targetType: 1, targetId: 1}` **unique**,
 which means **one review per client per target**: a new review replaces the old one. New rule.
+*As built (3.6, D-56, D-57):* only a client with a `COMPLETED` booking of that artisan or guide can
+write one; experiences and products have no rating (D-56), so `targetType` stays `ARTISAN · GUIDE`
+until delivered orders qualify (3.12–3.13). Extra index `{hiddenAt: 1, createdAt: -1}` for the admin
+list. Migration `0007`.
 
 **`platform_reviews`**: the rating popup, any role (R-3).
 
@@ -302,6 +311,9 @@ which means **one review per client per target**: a new review replaces the old 
 | **rating** | int | 1–5 |
 | comment? | String | |
 | **status** | ReviewStatus | `PENDING · APPROVED · REJECTED` |
+| role | String | **3.6**: the author's role when written (shown on the site). Only CLIENT, ARTISAN, GUIDE may write |
+| moderatedAt?, moderatedBy?, rejectionReason? | | **3.6** |
+| version | long | **3.6** |
 
 Indexes: `{userId: 1}` unique · `{status: 1, createdAt: -1}`.
 
@@ -314,20 +326,25 @@ Indexes: `{userId: 1}` unique · `{status: 1, createdAt: -1}`.
 | **itemId** | String | |
 
 Indexes: `{clientId: 1, itemType: 1, itemId: 1}` unique · `{clientId: 1, createdAt: -1}`.
+*As built (3.6):* only items on the marketplace can be added; a favorite stays when its item leaves
+and is shown unavailable; at most 500 per client; deleted when the client's account closes.
 
 **`notifications`**
 
 | Field | Type | Notes |
 |---|---|---|
 | **userId** | String | |
-| **type** | NotificationType | `RESERVATION · ORDER · PAYMENT · MESSAGE · FAVORITE · SYSTEM` |
-| **title**, **message** | String | |
-| link? | String | an app route, e.g. `/client/reservations/<id>` (V3) |
+| **kind** | NotificationKind | **3.6 (D-56)**: a stable code (`PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, …) that the frontends translate |
+| **category** | NotificationCategory | was `type`: `RESERVATION · REVIEW · ORDER · PAYMENT · MESSAGE · FAVORITE · SYSTEM` (`REVIEW` new) |
+| data | object | **3.6**: what the text needs (reference, title, times as ISO strings…) |
+| **title**, **message** | String | **3.6**: a French fallback only |
+| ~~link?~~ | String | **3.6: not stored**: each frontend builds its own route from `refType` / `refId` |
 | refType?, refId? | String | the record it is about. Replaces legacy `reservation_id`. |
 | readAt? | Instant | replaces boolean `lu`: read *and* when |
 
 Indexes: `{userId: 1, createdAt: -1}` · `{userId: 1, readAt: 1}` (unread count).
 Kept forever for now. A TTL can be added later by a migration without a schema change.
+Deleted when the account closes (3.6), like favorites and platform reviews; `reviews` stay (D-38).
 
 ### 11 · `conversations` + `messages` (3.7, 3.9)
 

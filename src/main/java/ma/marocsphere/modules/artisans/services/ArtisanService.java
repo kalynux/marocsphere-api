@@ -29,6 +29,7 @@ import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.AccountProfile;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -65,7 +66,7 @@ public class ArtisanService implements AccountProfile {
 	/** {@code cooperativeId} null = independent. */
 	public Artisan createFor(String userId, String craftCategory, String city, String cooperativeId,
 			boolean exportEligible) {
-		return artisans.save(new Artisan(userId, craftCategory, city, cooperativeId, exportEligible));
+		return save(new Artisan(userId, craftCategory, city, cooperativeId, exportEligible));
 	}
 
 	@Override
@@ -80,8 +81,8 @@ public class ArtisanService implements AccountProfile {
 
 	@Override
 	public void onAccountEnabledChanged(String userId, boolean enabled) {
-		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)), new Update().set("accountEnabled", enabled),
-				Artisan.class);
+		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)),
+				new Update().set("accountEnabled", enabled).inc("version", 1), Artisan.class);
 	}
 
 	/**
@@ -94,7 +95,7 @@ public class ArtisanService implements AccountProfile {
 			artisan.setBio(null);
 			artisan.setPickupAddress(null);
 			artisan.setAccountEnabled(false);
-			artisans.save(artisan);
+			save(artisan);
 		});
 	}
 
@@ -108,7 +109,7 @@ public class ArtisanService implements AccountProfile {
 	public ArtisanResponse updateOwn(String userId, ArtisanProfileRequest req) {
 		Artisan artisan = requireOwn(userId);
 		applyProfile(artisan, req, userId, "");
-		return view(artisans.save(artisan));
+		return view(save(artisan));
 	}
 
 	public ArtisanResponse view(Artisan a) {
@@ -147,6 +148,12 @@ public class ArtisanService implements AccountProfile {
 		Artisan a = findById(id).filter(Artisan::isAccountEnabled)
 			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Artisan not found"));
 		return toPublic(List.of(a)).getFirst();
+	}
+
+	/** The public profiles of these artisans, by id: unknown or disabled ones are left out (favorites, 3.6). */
+	public Map<String, PublicArtisanResponse> publicProfiles(Collection<String> ids) {
+		List<Artisan> enabled = findByIds(ids).values().stream().filter(Artisan::isAccountEnabled).toList();
+		return toPublic(enabled).stream().collect(Collectors.toMap(PublicArtisanResponse::id, Function.identity()));
 	}
 
 	/** One read of `users` and one of `cooperatives` for the whole list. */
@@ -198,7 +205,7 @@ public class ArtisanService implements AccountProfile {
 		// Resolved before the transaction: it may create a cooperative (see CooperativeService).
 		applyProfile(artisan, profile, null, "profile.");
 		artisan.setDmcId(dmc);
-		users.insertWithProfile(user, () -> artisans.save(artisan));
+		users.insertWithProfile(user, () -> save(artisan));
 		return view(artisan);
 	}
 
@@ -208,7 +215,7 @@ public class ArtisanService implements AccountProfile {
 		applyProfile(artisan, profile, null, "profile.");
 		artisan.setDmcId(dmc);
 		users.updateIdentity(artisan.getUserId(), account);
-		return view(artisans.save(artisan));
+		return view(save(artisan));
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
@@ -241,5 +248,25 @@ public class ArtisanService implements AccountProfile {
 
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s.trim();
+	}
+
+	// ── Kept by reviews (3.6) ─────────────────────────────────────────────────
+
+	/**
+	 * The artisan's rating, recomputed from the visible reviews. {@code version} moves, so a profile
+	 * edit loaded before cannot write the old rating back.
+	 */
+	public void setRating(String id, double average, int count) {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(id)),
+				new Update().set("ratingAverage", average).set("ratingCount", count).inc("version", 1), Artisan.class);
+	}
+
+	private Artisan save(Artisan artisan) {
+		try {
+			return artisans.save(artisan);
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw new AppException(ErrorCode.CONFLICT, "The profile changed meanwhile: reload it and try again");
+		}
 	}
 }

@@ -27,6 +27,11 @@ import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
+import ma.marocsphere.modules.favorites.dto.FavoriteDtos;
+import ma.marocsphere.modules.favorites.services.FavoriteService;
+import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
+import ma.marocsphere.modules.reviews.models.PlatformReview;
+import ma.marocsphere.modules.reviews.services.PlatformReviewService;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.repositories.UserRepository;
@@ -35,6 +40,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -87,6 +94,12 @@ class SeedReadBackTests {
 
 	@Autowired
 	BookingService bookings;
+
+	@Autowired
+	PlatformReviewService platformReviews;
+
+	@Autowired
+	FavoriteService favorites;
 
 	@BeforeEach
 	void seeded() {
@@ -161,6 +174,30 @@ class SeedReadBackTests {
 			assertThat(view.slots().size() + view.ranges().size()).as(rule.getOfferingType() + " " + rule.getOfferingId())
 				.isPositive();
 		}
+	}
+
+	@Test
+	void feedbackReadsBackThroughTheServices() {
+		Page<PlatformReview> approved = platformReviews.approved(PageRequest.of(0, 10));
+		assertThat(approved.getTotalElements()).isEqualTo(2);
+		assertThat(platformReviews.publics(approved.getContent())).extracting(PlatformReviewDtos.PublicView::authorName)
+			.containsExactlyInAnyOrder("Sophie M.", "Fatima Z.");
+
+		String client1 = users.findByEmail("client1@marocsphere.test").orElseThrow().getId();
+		Page<FavoriteDtos.FavoriteView> page = favorites.page(client1, null, PageRequest.of(0, 10));
+		assertThat(page.getContent()).hasSize(4).allSatisfy(f -> {
+			assertThat(f.available()).as(f.itemType() + " " + f.itemId()).isTrue();
+			assertThat(f.item()).isNotNull();
+		});
+	}
+
+	@Test
+	void seededProfilesCarryAVersionSoSavesUpdateThem() {
+		assertThat(artisans.findAll()).allSatisfy(a -> assertThat(a.getVersion()).isEqualTo(0L));
+		assertThat(guides.findAll()).allSatisfy(g -> assertThat(g.getVersion()).isEqualTo(0L));
+		Artisan one = artisans.findAll().getFirst();
+		assertThat(artisans.save(one).getVersion()).isEqualTo(1L);
+		assertThat(artisans.count()).isEqualTo(3);
 	}
 
 	@Test

@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -13,6 +15,7 @@ import ma.marocsphere.config.BookingProperties;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
+import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.OfferingType;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
@@ -28,10 +31,12 @@ import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -69,6 +74,9 @@ public class ReservationService {
 	/** …and this long before the card hold ends. */
 	static final Duration CONFIRM_BEFORE_HOLD_ENDS = Duration.ofHours(12);
 
+	/** {@link #completedProviders} reads at most this many completed bookings of one client. */
+	static final int COMPLETED_SCAN = 1000;
+
 	public static final String SYSTEM = "SYSTEM";
 
 	/** Who is acting: their account and role, or {@link #SYSTEM} for a job. */
@@ -86,11 +94,12 @@ public class ReservationService {
 	private final ExperienceService experiences;
 	private final BookingProperties properties;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
 	public ReservationService(ReservationRepository repository, MongoTemplate mongo,
 			PaymentService payments, ClientService clients,
 			ArtisanService artisans, GuideService guides, ExperienceService experiences, BookingProperties properties,
-			Clock clock) {
+			Clock clock, ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.mongo = mongo;
 		this.payments = payments;
@@ -100,6 +109,7 @@ public class ReservationService {
 		this.experiences = experiences;
 		this.properties = properties;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	// ── Reading ──────────────────────────────────────────────────────────────
@@ -327,6 +337,34 @@ public class ReservationService {
 		return done;
 	}
 
+	// ── Used by reviews (3.6, D-56) ──────────────────────────────────────────
+
+	/** An artisan or guide this client had a completed booking with, and when the last one ended. */
+	public record CompletedWith(ProviderType providerType, String providerId, Instant lastEndAt) {
+	}
+
+	/** Whether this client had a completed booking with this artisan or guide: who may review them. */
+	public boolean hasCompleted(String clientId, ProviderType type, String providerId) {
+		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId)
+			.and("providerType").is(type)
+			.and("providerId").is(providerId)
+			.and("status").is(ReservationStatus.COMPLETED)), Reservation.class);
+	}
+
+	/** The artisans and guides this client had a completed booking with, the most recent first. */
+	public List<CompletedWith> completedProviders(String clientId) {
+		Query query = Query.query(Criteria.where("clientId").is(clientId).and("status").is(ReservationStatus.COMPLETED))
+			.with(Sort.by(Sort.Direction.DESC, "endAt"))
+			.limit(COMPLETED_SCAN);
+		query.fields().include("providerType", "providerId", "endAt");
+		Map<String, CompletedWith> byProvider = new LinkedHashMap<>();
+		for (Reservation r : mongo.find(query, Reservation.class)) {
+			byProvider.putIfAbsent(r.getProviderType() + ":" + r.getProviderId(),
+					new CompletedWith(r.getProviderType(), r.getProviderId(), r.getEndAt()));
+		}
+		return List.copyOf(byProvider.values());
+	}
+
 	// ── Used by BookingService ───────────────────────────────────────────────
 
 	Reservation attachPayment(Reservation r, String paymentId) {
@@ -360,7 +398,18 @@ public class ReservationService {
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
+	/** Writes the move and tells the rest of the app (notifications). */
 	private Reservation move(Reservation r, ReservationStatus to, Actor by, String reason) {
+		ReservationStatus from = r.getStatus();
+		return moved(write(r, to, by, reason), from);
+	}
+
+	private Reservation moved(Reservation r, ReservationStatus from) {
+		events.publishEvent(new ReservationEvents.Moved(r, from));
+		return r;
+	}
+
+	private Reservation write(Reservation r, ReservationStatus to, Actor by, String reason) {
 		List<Reservation.StatusChange> history = new ArrayList<>(r.getStatusHistory());
 		history.add(new Reservation.StatusChange(r.getStatus(), to, clock.instant(), by.userId(), by.role(), reason));
 		r.setStatusHistory(history);
@@ -372,10 +421,9 @@ public class ReservationService {
 	private Reservation moveThenPay(Reservation r, ReservationStatus to, Actor by, String reason,
 			Consumer<Reservation> pay) {
 		ReservationStatus from = r.getStatus();
-		Reservation moved = move(r, to, by, reason);
+		Reservation moved = write(r, to, by, reason);
 		try {
 			pay.accept(moved);
-			return moved;
 		}
 		catch (RuntimeException ex) {
 			try {
@@ -399,6 +447,7 @@ public class ReservationService {
 			}
 			throw ex;
 		}
+		return moved(moved, from);
 	}
 
 	/** A completed experience counts in its {@code bookingsCount}; a no-show does not. */

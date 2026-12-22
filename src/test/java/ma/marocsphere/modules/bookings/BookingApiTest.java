@@ -43,45 +43,45 @@ import org.springframework.test.web.servlet.ResultActions;
  * open every day, and a client. {@link #day} is 3 days ahead, so its sessions are beyond the
  * 48-hour free cancellation.
  */
-abstract class BookingApiTest extends ApiTest {
+public abstract class BookingApiTest extends ApiTest {
 
 	@Autowired
-	ArtisanRepository artisans;
+	protected ArtisanRepository artisans;
 
 	@Autowired
-	ProductRepository products;
+	protected ProductRepository products;
 
 	@Autowired
-	GuideRepository guides;
+	protected GuideRepository guides;
 
 	@Autowired
-	ExperienceRepository experiences;
+	protected ExperienceRepository experiences;
 
 	@Autowired
-	ClientRepository clients;
+	protected ClientRepository clients;
 
 	@Autowired
-	BookingService bookings;
+	protected BookingService bookings;
 
 	@Autowired
-	ReservationService reservations;
+	protected ReservationService reservations;
 
-	User artisan;
+	protected User artisan;
 
-	User guide;
+	protected User guide;
 
-	User client;
+	protected User client;
 
-	String productId;
+	protected String productId;
 
-	String experienceId;
+	protected String experienceId;
 
-	String guideId;
+	protected String guideId;
 
-	LocalDate day;
+	protected LocalDate day;
 
 	@BeforeEach
-	void aBookableWorld() throws Exception {
+	protected void aBookableWorld() throws Exception {
 		artisan = user(Role.ARTISAN);
 		String artisanId = artisans.save(new Artisan(artisan.getId(), "POTTERY", "Safi", null, false)).getId();
 		Product product = new Product(artisanId);
@@ -120,7 +120,7 @@ abstract class BookingApiTest extends ApiTest {
 	}
 
 	/** A client account with its profile and a phone. */
-	User client() {
+	protected User client() {
 		User c = user(Role.CLIENT);
 		c.setPhone("+212611223344");
 		users.save(c);
@@ -128,12 +128,12 @@ abstract class BookingApiTest extends ApiTest {
 		return c;
 	}
 
-	static String week(String... times) {
+	protected static String week(String... times) {
 		return "{\"weekly\":" + windows(times) + "}";
 	}
 
 	/** The same windows ({@code start, end, start, end…}) every day. */
-	static String windows(String... times) {
+	protected static String windows(String... times) {
 		StringBuilder sb = new StringBuilder("[");
 		for (int d = 0; d < 7; d++) {
 			for (int i = 0; i < times.length; i += 2) {
@@ -145,16 +145,16 @@ abstract class BookingApiTest extends ApiTest {
 	}
 
 	/** The local time of {@link #day}, as the API's instant. */
-	String at(String localTime) {
+	protected String at(String localTime) {
 		return day.atTime(java.time.LocalTime.parse(localTime)).atZone(SlotCalculator.ZONE).toInstant().toString();
 	}
 
-	List<Map<String, Object>> slots(String type, String id) throws Exception {
+	protected List<Map<String, Object>> slots(String type, String id) throws Exception {
 		return read(getAs(null, "/api/public/offerings/" + type + "/" + id + "/slots?from=" + day + "&to=" + day)
 			.andExpect(status().isOk()), "$.data.slots");
 	}
 
-	ResultActions book(User as, String type, String id, String startAt, Integer participants, Integer hours)
+	protected ResultActions book(User as, String type, String id, String startAt, Integer participants, Integer hours)
 			throws Exception {
 		return postAs(as, "/api/client/reservations", """
 				{"offeringType":"%s","offeringId":"%s","startAt":"%s","participants":%s,"hours":%s,"message":"Hello"}"""
@@ -162,35 +162,35 @@ abstract class BookingApiTest extends ApiTest {
 	}
 
 	/** Booked and paid: waiting for the provider. Returns the reservation id. */
-	String bookAndPay(User as, String type, String id, String startAt, Integer participants, Integer hours)
+	protected String bookAndPay(User as, String type, String id, String startAt, Integer participants, Integer hours)
 			throws Exception {
 		ResultActions created = book(as, type, id, startAt, participants, hours).andExpect(status().isCreated());
 		pay(read(created, "$.data.payment.clientSecret"), "SUCCEEDED").andExpect(status().isOk());
 		return read(created, "$.data.reservation.id");
 	}
 
-	ResultActions pay(String clientSecret, String result) throws Exception {
+	protected ResultActions pay(String clientSecret, String result) throws Exception {
 		return postAs(null, "/api/public/fake-payments/confirm",
 				"{\"clientSecret\":\"%s\",\"result\":\"%s\"}".formatted(clientSecret, result));
 	}
 
 	/** Booked, paid and accepted by the artisan: a 2-person workshop at 09:00 on {@link #day}. */
-	String confirmedWorkshop() throws Exception {
+	protected String confirmedWorkshop() throws Exception {
 		String id = bookAndPay(client, "WORKSHOP", productId, at("09:00"), 2, null);
 		postAs(artisan, "/api/artisan/reservations/" + id + "/accept", null).andExpect(status().isOk());
 		return id;
 	}
 
-	Reservation reservation(String id) {
+	protected Reservation reservation(String id) {
 		return mongo.findById(id, Reservation.class);
 	}
 
-	Payment paymentOf(String reservationId) {
+	protected Payment paymentOf(String reservationId) {
 		return mongo.findById(reservation(reservationId).getPaymentId(), Payment.class);
 	}
 
 	/** Moves a booking in time, as if it had been made earlier. */
-	void shift(String id, Instant startAt, Instant endAt) {
+	protected void shift(String id, Instant startAt, Instant endAt) {
 		mongo.updateFirst(Query.query(Criteria.where("_id").is(id)),
 				new Update().set("startAt", startAt).set("endAt", endAt), Reservation.class);
 	}

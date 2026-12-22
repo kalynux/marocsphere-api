@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.experiences.services;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -165,6 +166,12 @@ public class ExperienceService {
 			query = Query.query(criteria);
 		}
 		return page(query, pageable);
+	}
+
+	/** Those of these experiences that are on the marketplace (favorites, 3.6). */
+	public List<Experience> publicByIds(Collection<String> ids) {
+		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
+		return experiences.findAllById(valid).stream().filter(Experience::isPublic).toList();
 	}
 
 	public Experience publicExperience(String id) {

@@ -126,6 +126,8 @@ details.
 
 - `city` matches the whole value, ignoring case; `language` is one tag the guide speaks (`en`).
 - `privateTour` is `null` when the guide offers none.
+- `ratingAverage` / `ratingCount` come from the clients' [reviews](../reviews/README.md) (3.6),
+  after a completed booking.
 - A guide who is not listed any more answers `404` on their page.
 
 ---

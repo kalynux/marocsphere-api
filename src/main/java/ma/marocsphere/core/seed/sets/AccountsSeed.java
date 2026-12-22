@@ -107,6 +107,7 @@ public class AccountsSeed implements SeedSet {
 	private static void artisan(SeedContext ctx, int n, int user, String craft, String bio, String city,
 			Integer cooperative, boolean exportEligible, Document pickupAddress) {
 		ctx.insertIfAbsent(Collections.ARTISANS, new Document("_id", SeedIds.of(SeedIds.ARTISANS, n))
+			.append("version", 0L)
 			.append("userId", userId(user))
 			.append("accountEnabled", true)
 			.append("craftCategory", craft)
@@ -124,6 +125,7 @@ public class AccountsSeed implements SeedSet {
 	private static void guide(SeedContext ctx, int n, int user, String city, String bio, List<String> languages,
 			List<String> specialties, int years, String license, long pricePerHour) {
 		ctx.insertIfAbsent(Collections.GUIDES, new Document("_id", SeedIds.of(SeedIds.GUIDES, n))
+			.append("version", 0L)
 			.append("userId", userId(user))
 			.append("accountEnabled", true)
 			.append("bio", bio)

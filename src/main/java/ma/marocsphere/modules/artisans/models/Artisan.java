@@ -7,6 +7,7 @@ import ma.marocsphere.core.database.Collections;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
@@ -21,6 +22,10 @@ public class Artisan {
 
 	@Id
 	private String id;
+
+	/** Since 3.6: profile edits and rating updates must not undo each other. */
+	@Version
+	private Long version;
 
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String userId;
@@ -72,6 +77,10 @@ public class Artisan {
 
 	public String getId() {
 		return id;
+	}
+
+	public Long getVersion() {
+		return version;
 	}
 
 	public String getUserId() {

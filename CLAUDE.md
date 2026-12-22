@@ -42,7 +42,11 @@ src/main/java/ma/marocsphere/
     ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
     │                   jobs/ (expire, complete) (3.5)
-    └── payments/       PaymentProvider (fake until Stripe, 3.12), payments, events/ (Authorized, Failed) (3.5)
+    │                   events/ReservationEvents.Moved (3.6)
+    ├── payments/       PaymentProvider (fake until Stripe, 3.12), payments, events/ (Authorized, Failed) (3.5)
+    ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
+    ├── favorites/      a client's favorites with their marketplace cards (3.6)
+    └── notifications/  notifications; NotificationProducers turns booking and review events into them (3.6)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -119,6 +123,17 @@ is undone if that call fails. Payments never call bookings: they publish `Paymen
 module that owns the payment listens. Code that needs "now" takes the `Clock` bean; a job method
 takes `Instant now`, so tests call it directly (jobs are off in tests, `JOBS_ENABLED=false`).
 Production refuses `PAYMENT_PROVIDER=fake`.
+
+**Reviews, favorites, notifications** (3.6, D-56, D-57). Only a client with a `COMPLETED`
+booking reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the
+provider's rating through `ArtisanService` / `GuideService.setRating` (an update that moves
+`version`). Artisans and guides carry `version`: save them through their service's `save`, which
+turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
+from events (`ReservationEvents.Moved`, `ReviewEvents.Received`): a module that needs a new one
+publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
+A booking move is published only once final (in `moveThenPay`, after the payment call).
+Favorites, notifications and the platform review are deleted when the account closes (listeners on
+`AccountEnabledChanged`); reviews stay.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

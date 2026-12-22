@@ -21,6 +21,8 @@ public final class SeedIds {
 	public static final int PRODUCTS = 9;
 	public static final int EXPERIENCES = 10;
 	public static final int AVAILABILITY_RULES = 11;
+	public static final int PLATFORM_REVIEWS = 12;
+	public static final int FAVORITES = 13;
 
 	private SeedIds() {
 	}

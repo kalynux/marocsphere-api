@@ -22,6 +22,9 @@ How it goes:
    released.
 5. After the session the provider marks it `COMPLETED` or `NO_SHOW`; otherwise it is completed
    automatically 48 h after its end.
+   The client is then invited to [review](../reviews/README.md) the artisan or guide.
+
+Each step also writes a [notification](../notifications/README.md) for whoever must know.
 
 **One session at a time.** An artisan or a guide is busy during every active booking, whatever
 it is for: a guide booked for an experience at 09:00–12:00 cannot be booked for a private tour at

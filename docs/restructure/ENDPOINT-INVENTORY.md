@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 52 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section), plus the new capabilities marked ✅ below.
+**Ported so far: 82 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -218,44 +218,44 @@ Conventions:
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
 | 26 | [`GET /api/avis/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L22) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. | — |
-| 27 | [`GET /api/avis/guide/{guideId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L28) | any logged-in user | guide | `GET /api/guide/reviews` | `port` | Reviews the guide received; id from token. | [ ] |
-| 28 | [`GET /api/avis/artisan/{artisanId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L33) | any logged-in user | artisan | `GET /api/artisan/reviews` | `port` | Reviews the artisan received; id from token. | [ ] |
-| 29 | [`POST /api/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L38) | any logged-in user | client | `POST /api/client/reviews` | `port` |  | [ ] |
+| 27 | [`GET /api/avis/guide/{guideId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L28) | any logged-in user | guide | `GET /api/guide/reviews` | `port` | Reviews the guide received; id from token. | [x] |
+| 28 | [`GET /api/avis/artisan/{artisanId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L33) | any logged-in user | artisan | `GET /api/artisan/reviews` | `port` | Reviews the artisan received; id from token. | [x] |
+| 29 | [`POST /api/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L38) | any logged-in user | client | `POST /api/client/reviews` | `port` | Only after a completed booking with that artisan or guide; writing again replaces the review (D-56, D-57). | [x] |
 | 30 | [`GET /api/avis/check`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L44) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
-| 79 | [`GET /api/guides/{id}/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L61) | any logged-in user | client | `GET /api/public/guides/{id}/reviews` | `port` | Moved from 3.2: needs reviews (D-51). | [ ] |
+| 79 | [`GET /api/guides/{id}/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L61) | any logged-in user | client | `GET /api/public/guides/{id}/reviews` | `port` | Moved from 3.2: needs reviews (D-51). Now public (D-25). | [x] |
 
 ## 3.6 · platform-reviews
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 142 | [`GET /api/reviews/public`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L26) | public | landing page | `GET /api/public/platform-reviews` | `port` | Approved reviews shown on the landing page. | [ ] |
-| 143 | [`GET /api/reviews/check`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L32) | any logged-in user · checks caller | login/sign-up | `GET /api/account/platform-review` | `port` | Has the user already reviewed the platform? (any role) | [ ] |
+| 142 | [`GET /api/reviews/public`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L26) | public | landing page | `GET /api/public/platform-reviews` | `port` | Approved reviews shown on the landing page. | [x] |
+| 143 | [`GET /api/reviews/check`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L32) | any logged-in user · checks caller | login/sign-up | `GET /api/account/platform-review` | `port` | Has the user already reviewed the platform? (any role) Returns the review, or `data: null`. | [x] |
 | 144 | [`GET /api/reviews/my-review`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L40) | any logged-in user · checks caller | — (service method never called) | — | `drop` | Service method never called; #143 returns it. | — |
-| 145 | [`POST /api/reviews`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L47) | any logged-in user · checks caller | any role (rating popup) | `POST /api/account/platform-review` | `port` | Rating popup, any role. | [ ] |
-| 146 | [`GET /api/admin/reviews`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L56) | ADMIN | admin | `GET /api/admin/platform-reviews` | `port` |  | [ ] |
+| 145 | [`POST /api/reviews`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L47) | any logged-in user · checks caller | any role (rating popup) | `POST /api/account/platform-review` | `port` | Rating popup, any role. | [x] |
+| 146 | [`GET /api/admin/reviews`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L56) | ADMIN | admin | `GET /api/admin/platform-reviews` | `port` | ADMIN only, filter `status`. | [x] |
 | 147 | [`GET /api/admin/reviews/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L64) | ADMIN | — (service method never called) | — | `drop` | Service method never called. | — |
-| 148 | [`PATCH /api/admin/reviews/{id}/approve`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L71) | ADMIN | admin | `POST /api/admin/platform-reviews/{id}/approve` | `port` |  | [ ] |
-| 149 | [`PATCH /api/admin/reviews/{id}/reject`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L78) | ADMIN | admin | `POST /api/admin/platform-reviews/{id}/reject` | `port` |  | [ ] |
-| 150 | [`DELETE /api/admin/reviews/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L85) | ADMIN | admin | `DELETE /api/admin/platform-reviews/{id}` | `port` |  | [ ] |
+| 148 | [`PATCH /api/admin/reviews/{id}/approve`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L71) | ADMIN | admin | `POST /api/admin/platform-reviews/{id}/approve` | `port` |  | [x] |
+| 149 | [`PATCH /api/admin/reviews/{id}/reject`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L78) | ADMIN | admin | `POST /api/admin/platform-reviews/{id}/reject` | `port` |  | [x] |
+| 150 | [`DELETE /api/admin/reviews/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ReviewController.java#L85) | ADMIN | admin | `DELETE /api/admin/platform-reviews/{id}` | `port` |  | [x] |
 
 ## 3.6 · favorites
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 70 | [`GET /api/favorites`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L31) | any logged-in user | client | `GET /api/client/favorites` | `port` |  | [ ] |
+| 70 | [`GET /api/favorites`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L31) | any logged-in user | client | `GET /api/client/favorites` | `port` |  | [x] |
 | 71 | [`GET /api/favorites/{type}/{itemId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L41) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
-| 72 | [`POST /api/favorites`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L51) | any logged-in user | client | `POST /api/client/favorites` | `port` |  | [ ] |
-| 73 | [`DELETE /api/favorites/{type}/{itemId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L61) | any logged-in user | client | `DELETE /api/client/favorites/{type}/{itemId}` | `port` |  | [ ] |
+| 72 | [`POST /api/favorites`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L51) | any logged-in user | client | `POST /api/client/favorites` | `port` |  | [x] |
+| 73 | [`DELETE /api/favorites/{type}/{itemId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/FavoriteController.java#L61) | any logged-in user | client | `DELETE /api/client/favorites/{type}/{itemId}` | `port` | Answers the same when it was not a favorite. | [x] |
 
 ## 3.6 · notifications
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 106 | [`GET /api/notifications`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L32) | any logged-in user · checks caller | client, support | `GET /api/account/notifications` | `port` | Per user, any role. | [ ] |
-| 107 | [`GET /api/notifications/unread-count`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L49) | any logged-in user · checks caller | client, support | `GET /api/account/notifications/unread-count` | `port` |  | [ ] |
-| 108 | [`PUT /api/notifications/{id}/read`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L59) | any logged-in user · checks caller | client | `PATCH /api/account/notifications/{id}/read` | `port` |  | [ ] |
-| 109 | [`PUT /api/notifications/read-all`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L69) | any logged-in user · checks caller | client | `PATCH /api/account/notifications/read-all` | `port` |  | [ ] |
-| 110 | [`DELETE /api/notifications/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L79) | any logged-in user · checks caller | client | `DELETE /api/account/notifications/{id}` | `port` |  | [ ] |
+| 106 | [`GET /api/notifications`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L32) | any logged-in user · checks caller | client, support | `GET /api/account/notifications` | `port` | Per user, any role. | [x] |
+| 107 | [`GET /api/notifications/unread-count`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L49) | any logged-in user · checks caller | client, support | `GET /api/account/notifications/unread-count` | `port` |  | [x] |
+| 108 | [`PUT /api/notifications/{id}/read`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L59) | any logged-in user · checks caller | client | `PATCH /api/account/notifications/{id}/read` | `port` |  | [x] |
+| 109 | [`PUT /api/notifications/read-all`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L69) | any logged-in user · checks caller | client | `PATCH /api/account/notifications/read-all` | `port` |  | [x] |
+| 110 | [`DELETE /api/notifications/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/NotificationController.java#L79) | any logged-in user · checks caller | client | `DELETE /api/account/notifications/{id}` | `port` |  | [x] |
 
 ## 3.7 · messaging
 
@@ -371,6 +371,10 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | An experience's **public page** (`GET /api/public/experiences/{id}`), marketplace **filters** (words, category, city ignoring accents, language, price) and sorts; experiences hidden while their guide is not listed | D-53 | 3.4 ✅ |
 | Workshop **time slots** set by the artisan; client books inside a slot; artisan confirms | D-23 | 3.5 ✅ |
 | **Availability** for experiences and guides' private tours too (weekly windows, blocked days); public **slots**; one session at a time per provider across all their offerings; card held at booking, charged when the provider accepts (fake provider until Stripe); jobs expire unpaid and unanswered bookings and complete past ones | D-54, D-55 | 3.5 ✅ |
+| **Reviews** of artisans and guides only after a completed booking, one per client and provider (editable, deletable); the provider's rating recomputed from visible ones; `GET /api/client/reviews/to-write`; public artisan reviews `GET /api/public/artisans/{id}/reviews`; admin list, **hide / unhide** with a reason (`/api/admin/reviews`) | D-56, D-57 | 3.6 ✅ |
+| `DELETE /api/account/platform-review` (own review of MarocSphere); edits go back to moderation | D-57 | 3.6 ✅ |
+| Favorites with their marketplace **cards** and an `available` flag; `GET /api/client/favorites/ids?itemType=` for the hearts; at most 500 | D-57 | 3.6 ✅ |
+| Notifications as a stable **`kind` + `data`** (French fallback text), written when bookings move and on a first review | D-56, D-57 | 3.6 ✅ |
 | Client **orders**: place, list, cancel, track | D-17, D-22 | 3.5, after 3.11–3.13 (D-54) |
 | **Cart** with several artisans, split into one order per artisan | D-22 | 3.11 |
 | **Payments**: Stripe, online only, for orders and bookings | D-20 | 3.12 |

@@ -61,6 +61,18 @@ public final class Collections {
 	/** ShedLock's lock per job, so two copies of the API never run the same job at once. */
 	public static final String JOB_LOCKS = "shedlock";
 
+	// ── Reviews, favorites, notifications (ADR-001 § 10). Owned by 3.6. ──
+
+	/** A client's review of an artisan or guide: one per client and provider (D-56). */
+	public static final String REVIEWS = "reviews";
+
+	/** A user's review of MarocSphere itself, shown once an admin approves it. */
+	public static final String PLATFORM_REVIEWS = "platform_reviews";
+
+	public static final String FAVORITES = "favorites";
+
+	public static final String NOTIFICATIONS = "notifications";
+
 	// ── Places (ADR-001 § 12). Owned by 3.8. ──
 
 	public static final String LANDMARKS = "landmarks";

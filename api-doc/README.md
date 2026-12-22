@@ -208,3 +208,6 @@ for a new account.
 | catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |
 | experiences | [experiences/README.md](./experiences/README.md) | ✅ Step 3.4 |
 | bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5 (orders: after 3.11–3.13) |
+| reviews: artisans, guides, MarocSphere | [reviews/README.md](./reviews/README.md) | ✅ Step 3.6 |
+| favorites | [favorites/README.md](./favorites/README.md) | ✅ Step 3.6 |
+| notifications | [notifications/README.md](./notifications/README.md) | ✅ Step 3.6 |

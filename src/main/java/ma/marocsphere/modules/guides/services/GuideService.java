@@ -26,6 +26,7 @@ import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.AccountProfile;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -62,7 +63,7 @@ public class GuideService implements AccountProfile {
 	// ── AccountProfile ───────────────────────────────────────────────────────
 
 	public Guide createFor(String userId, String city, List<String> languages) {
-		return guides.save(new Guide(userId, city, languages));
+		return save(new Guide(userId, city, languages));
 	}
 
 	@Override
@@ -77,8 +78,8 @@ public class GuideService implements AccountProfile {
 
 	@Override
 	public void onAccountEnabledChanged(String userId, boolean enabled) {
-		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)), new Update().set("accountEnabled", enabled),
-				Guide.class);
+		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)),
+				new Update().set("accountEnabled", enabled).inc("version", 1), Guide.class);
 		guides.findByUserId(userId).ifPresent(this::announce);
 	}
 
@@ -91,7 +92,7 @@ public class GuideService implements AccountProfile {
 			guide.setAvailable(false);
 			guide.setAccountEnabled(false);
 			guide.setPrivateTour(withEnabled(guide.getPrivateTour(), false));
-			announce(guides.save(guide));
+			announce(save(guide));
 		});
 	}
 
@@ -109,7 +110,7 @@ public class GuideService implements AccountProfile {
 	public GuideResponse updateOwn(String userId, GuideDtos.Profile req) {
 		Guide guide = requireOwn(userId);
 		applyProfile(guide, req, false);
-		return view(announce(guides.save(guide)));
+		return view(announce(save(guide)));
 	}
 
 	/** ADR-002 D-1. Turning it on needs a price. Currency: MAD (D-39). */
@@ -124,7 +125,7 @@ public class GuideService implements AccountProfile {
 		PrivateTour tour = new PrivateTour(req.enabled(), req.pricePerHour(), "MAD", req.minHours(), req.maxHours(),
 				req.minNoticeHours());
 		guide.setPrivateTour(tour);
-		guides.save(guide);
+		save(guide);
 		return tour;
 	}
 
@@ -163,6 +164,12 @@ public class GuideService implements AccountProfile {
 		return guides.findAllById(valid).stream().collect(Collectors.toMap(Guide::getId, Function.identity()));
 	}
 
+	/** The public profiles of these guides, by id: unknown or unlisted ones are left out (favorites, 3.6). */
+	public Map<String, PublicGuideResponse> publicProfiles(Collection<String> ids) {
+		List<Guide> listed = findByIds(ids).values().stream().filter(Guide::isListed).toList();
+		return toPublic(listed).stream().collect(Collectors.toMap(PublicGuideResponse::id, Function.identity()));
+	}
+
 	private List<PublicGuideResponse> toPublic(List<Guide> list) {
 		Map<String, User> people = users.findByIds(list.stream().map(Guide::getUserId).toList());
 		return list.stream().map(g -> PublicGuideResponse.of(g, people.get(g.getUserId()))).toList();
@@ -195,7 +202,7 @@ public class GuideService implements AccountProfile {
 		guide.setCertificationStatus(req.certificationStatus() == null ? CertificationStatus.PENDING : req.certificationStatus());
 		guide.setCertificationScore(req.certificationScore());
 		applyProfile(guide, req.profile(), true);
-		users.insertWithProfile(user, () -> guides.save(guide));
+		users.insertWithProfile(user, () -> save(guide));
 		return GuideResponse.of(guide, user);
 	}
 
@@ -207,7 +214,7 @@ public class GuideService implements AccountProfile {
 		guide.setCertificationScore(req.certificationScore());
 		applyProfile(guide, req.profile(), true);
 		User user = users.updateIdentity(guide.getUserId(), req.account());
-		return GuideResponse.of(announce(guides.save(guide)), user);
+		return GuideResponse.of(announce(save(guide)), user);
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
@@ -260,5 +267,25 @@ public class GuideService implements AccountProfile {
 
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s.trim();
+	}
+
+	// ── Kept by reviews (3.6) ─────────────────────────────────────────────────
+
+	/**
+	 * The guide's rating, recomputed from the visible reviews. {@code version} moves, so a profile
+	 * edit loaded before cannot write the old rating back.
+	 */
+	public void setRating(String id, double average, int count) {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(id)),
+				new Update().set("ratingAverage", average).set("ratingCount", count).inc("version", 1), Guide.class);
+	}
+
+	private Guide save(Guide guide) {
+		try {
+			return guides.save(guide);
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw new AppException(ErrorCode.CONFLICT, "The profile changed meanwhile: reload it and try again");
+		}
 	}
 }

@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.catalog.services;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -190,6 +191,12 @@ public class ProductService {
 			query = Query.query(criteria);
 		}
 		return page(query, pageable);
+	}
+
+	/** Those of these products that are on the marketplace (favorites, 3.6). */
+	public List<Product> publicByIds(Collection<String> ids) {
+		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
+		return products.findAllById(valid).stream().filter(Product::isPublic).toList();
 	}
 
 	public Product publicProduct(String id) {
