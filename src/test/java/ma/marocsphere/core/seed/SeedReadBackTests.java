@@ -29,6 +29,13 @@ import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
 import ma.marocsphere.modules.favorites.dto.FavoriteDtos;
 import ma.marocsphere.modules.favorites.services.FavoriteService;
+import ma.marocsphere.modules.bookings.models.ProviderType;
+import ma.marocsphere.modules.messaging.models.Conversation;
+import ma.marocsphere.modules.messaging.models.Message;
+import ma.marocsphere.modules.messaging.models.Side;
+import ma.marocsphere.modules.messaging.services.DirectConversationService;
+import ma.marocsphere.modules.messaging.services.MessageService;
+import ma.marocsphere.modules.messaging.services.SupportConversationService;
 import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
 import ma.marocsphere.modules.reviews.models.PlatformReview;
 import ma.marocsphere.modules.reviews.services.PlatformReviewService;
@@ -100,6 +107,15 @@ class SeedReadBackTests {
 
 	@Autowired
 	FavoriteService favorites;
+
+	@Autowired
+	DirectConversationService conversations;
+
+	@Autowired
+	SupportConversationService support;
+
+	@Autowired
+	MessageService messages;
 
 	@BeforeEach
 	void seeded() {
@@ -189,6 +205,25 @@ class SeedReadBackTests {
 			assertThat(f.available()).as(f.itemType() + " " + f.itemId()).isTrue();
 			assertThat(f.item()).isNotNull();
 		});
+	}
+
+	@Test
+	void conversationsReadBackThroughTheServices() {
+		String client1 = users.findByEmail("client1@marocsphere.test").orElseThrow().getId();
+		String guide1 = users.findByEmail("guide1@marocsphere.test").orElseThrow().getId();
+		String agent = users.findByEmail("support@marocsphere.test").orElseThrow().getId();
+
+		Conversation direct = conversations.clientPage(client1, PageRequest.of(0, 10)).getContent().getFirst();
+		assertThat(direct.unreadOf(Side.CLIENT)).isZero();
+		assertThat(conversations.providerPage(ProviderType.GUIDE, guide1, PageRequest.of(0, 10)).getContent())
+			.singleElement()
+			.satisfies(c -> assertThat(c.unreadOf(Side.PROVIDER)).isEqualTo(1));
+		assertThat(messages.page(direct, null, null, null)).extracting(Message::getSenderSide)
+			.containsExactly(Side.CLIENT, Side.PROVIDER, Side.CLIENT);
+
+		assertThat(support.inbox(agent, SupportConversationService.View.QUEUE, PageRequest.of(0, 10)).getContent())
+			.singleElement()
+			.satisfies(c -> assertThat(c.isOpen()).isTrue());
 	}
 
 	@Test

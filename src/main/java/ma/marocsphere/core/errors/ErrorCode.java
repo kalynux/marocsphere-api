@@ -84,6 +84,14 @@ public enum ErrorCode {
 	REVIEW_NOT_ALLOWED(HttpStatus.CONFLICT, "Only a client with a completed booking can review"),
 	FAVORITE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 500 favorites can be saved"),
 
+	// ── Messaging and support ──────────────────────────────────────────────────
+	/** An artisan or guide may open a conversation only with a client who booked them (D-58). */
+	MESSAGING_NOT_ALLOWED(HttpStatus.CONFLICT, "You can only write first to a client who booked you"),
+	/** The support conversation was closed: the user opens a new one. */
+	SUPPORT_CONVERSATION_CLOSED(HttpStatus.CONFLICT, "This conversation is closed"),
+	/** Another support agent already answers this conversation. */
+	SUPPORT_CONVERSATION_TAKEN(HttpStatus.CONFLICT, "Another agent handles this conversation"),
+
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),

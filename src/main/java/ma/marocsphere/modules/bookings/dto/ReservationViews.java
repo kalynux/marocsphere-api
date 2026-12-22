@@ -39,8 +39,8 @@ public final class ReservationViews {
 			String cancelledBy, Long refundAmount, PaymentRef payment, Instant createdAt, Instant updatedAt) {
 	}
 
-	/** {@code phone} once confirmed. */
-	public record ClientRef(String firstName, String lastName, String phone) {
+	/** {@code id}: the client's profile, to write to them (3.7); {@code phone} once confirmed. */
+	public record ClientRef(String id, String firstName, String lastName, String phone) {
 	}
 
 	public record ProviderReservation(String id, String reference, OfferingType offeringType, String offeringId,

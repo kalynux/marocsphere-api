@@ -22,7 +22,14 @@ public enum NotificationKind {
 	/** The session is over: an invitation to review the provider. */
 	CLIENT_BOOKING_COMPLETED(NotificationCategory.RESERVATION),
 	/** A client reviewed the artisan or guide for the first time ({@code data.rating}). */
-	PROVIDER_REVIEW_RECEIVED(NotificationCategory.REVIEW);
+	PROVIDER_REVIEW_RECEIVED(NotificationCategory.REVIEW),
+	/**
+	 * A new message (3.7). Only the first one the recipient has not read: one notification for a
+	 * burst. {@code data.conversationType} says which inbox to open.
+	 */
+	MESSAGE_RECEIVED(NotificationCategory.MESSAGE),
+	/** Support closed the user's conversation; writing again opens a new one. */
+	SUPPORT_CONVERSATION_CLOSED(NotificationCategory.MESSAGE);
 
 	private final NotificationCategory category;
 

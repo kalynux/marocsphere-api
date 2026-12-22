@@ -31,6 +31,11 @@ public final class SeedContext {
 		this.now = Date.from(now);
 	}
 
+	/** The run's time: what {@link #insertIfAbsent} writes as {@code createdAt}. */
+	public Date now() {
+		return now;
+	}
+
 	public boolean dryRun() {
 		return dryRun;
 	}

@@ -210,6 +210,9 @@ Indexes: `{userId: 1}` unique.
 
 Indexes: `{userId: 1}` unique.
 
+*As built (3.7, D-59):* `createdAt`, `updatedAt` added. The account is managed like the other
+roles (`/api/admin/support-agents`, suspend / reactivate, close and anonymise); no other index.
+
 ### 8 · `products` (3.3)
 
 | Field | Type | Notes |
@@ -386,6 +389,31 @@ Indexes: `{type: 1, clientId: 1, guideId: 1}` **unique, partial on `type: CLIENT
 | **body** | String | legacy `contenu` |
 
 Indexes: `{conversationId: 1, createdAt: 1}`.
+
+*As built (3.7, D-58, D-59):* the client ↔ provider type is **`DIRECT`**, not `CLIENT_GUIDE`:
+artisans talk with clients too. Fields as built:
+
+- `DIRECT`: `clientId`, `clientUserId`, `providerType` (`ARTISAN` / `GUIDE`), `providerId`,
+  `providerUserId` (replaces `guideId`). The user ids let each side list and check theirs without
+  reading the profile.
+- `SUPPORT`: `requesterUserId`, `requesterRole` (replace `userId`, `userRole`; clients, artisans
+  and guides), `supportAgentId` + `supportAgentUserId` (unset while in the queue), **`open`**
+  (boolean, for the partial unique index), `closedAt`, `closedByUserId`.
+- Both: `lastActivityAt` (the list order: the latest message, or the start), `lastMessageAt`,
+  `lastMessagePreview` (≤ 120 characters), `lastMessageSide`, `unread` keyed by side
+  (`CLIENT` / `PROVIDER`, `REQUESTER` / `SUPPORT`), `createdAt`. No `version`: every change is one
+  atomic update (`$inc` of the other side's counter, `findAndModify` to take or close).
+- `messages`: `conversationId`, `senderSide`, `senderRole`, `senderUserId`, `body` (≤ 4000),
+  `createdAt`. **No `senderName` snapshot**: names are read from `users`, so closing an account
+  hides them (D-38).
+
+Indexes (migration 0008): `conversations` `direct_unique` `{clientId, providerType, providerId}`
+unique partial on `type: DIRECT` · `support_open_unique` `{requesterUserId}` unique partial on
+`type: SUPPORT, open: true` · `client_list` `{clientUserId, lastActivityAt: -1}` ·
+`provider_list` `{providerUserId, lastActivityAt: -1}` · `support_inbox`
+`{type, open, supportAgentUserId, lastActivityAt: -1}`; `messages` `conversation_time`
+`{conversationId, createdAt, _id}` (the `_id` breaks ties for the `before` / `after` cursors).
+`ASSISTANT` comes with 3.9.
 
 ### 12 · `landmarks`, `itineraries` (3.8)
 

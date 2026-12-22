@@ -46,7 +46,10 @@ src/main/java/ma/marocsphere/
     ├── payments/       PaymentProvider (fake until Stripe, 3.12), payments, events/ (Authorized, Failed) (3.5)
     ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
-    └── notifications/  notifications; NotificationProducers turns booking and review events into them (3.6)
+    ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6)
+    ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
+    └── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
+                        events/MessagingEvents (3.7)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -134,6 +137,16 @@ publishes an event and adds a `NotificationKind`; never rename a kind once a fro
 A booking move is published only once final (in `moveThenPay`, after the payment call).
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
+
+**Messaging** (3.7, D-58, D-59). Conversations have no `version`: every change is one atomic
+update in `MessageService` (send moves the last-message fields and both `unread` counters) or
+`SupportConversationService` (take and close with `findAndModify` guarded by `open` / no owner).
+Who may open a conversation is decided in `DirectConversationService` / `SupportConversationService`
+only; controllers pass the session's user id and their side. Names are never copied into
+messages: `ConversationViewer` reads them from `users`, so D-38 anonymisation applies. Message
+lists are always oldest first; `before` / `after` take a message id of the same conversation.
+A listener on `AccountEnabledChanged` sends a disabled agent's conversations back to the queue
+and closes a closed requester's open one.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

@@ -73,6 +73,13 @@ public final class Collections {
 
 	public static final String NOTIFICATIONS = "notifications";
 
+	// ── Messaging and support (ADR-001 § 11). Owned by 3.7; the assistant joins in 3.9. ──
+
+	/** A client and an artisan or guide, or a user and support: who talks, and the list's summary. */
+	public static final String CONVERSATIONS = "conversations";
+
+	public static final String MESSAGES = "messages";
+
 	// ── Places (ADR-001 § 12). Owned by 3.8. ──
 
 	public static final String LANDMARKS = "landmarks";

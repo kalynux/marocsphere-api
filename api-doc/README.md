@@ -142,7 +142,7 @@ search) are plain arrays without `meta`.
 
 ## Accounts managed by an admin
 
-`/api/admin/clients`, `/artisans`, `/guides` and `/dmcs` share one shape:
+`/api/admin/clients`, `/artisans`, `/guides`, `/dmcs` and `/support-agents` share one shape:
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -211,3 +211,5 @@ for a new account.
 | reviews: artisans, guides, MarocSphere | [reviews/README.md](./reviews/README.md) | ✅ Step 3.6 |
 | favorites | [favorites/README.md](./favorites/README.md) | ✅ Step 3.6 |
 | notifications | [notifications/README.md](./notifications/README.md) | ✅ Step 3.6 |
+| messaging: direct and support conversations | [messaging/README.md](./messaging/README.md) | ✅ Step 3.7 |
+| support agents (admin) | [support/README.md](./support/README.md) | ✅ Step 3.7 |

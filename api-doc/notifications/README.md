@@ -4,7 +4,7 @@ Step 3.6. Source: `modules/notifications/`. Shared rules (envelope, paging, role
 [../README.md](../README.md).
 
 Every signed-in user has notifications, whatever their role. The API writes them when a booking
-moves or a review arrives; the user reads, marks and deletes them.
+moves, a review arrives or a message comes in; the user reads, marks and deletes them.
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -53,10 +53,11 @@ text needs. `title` and `message` are a **French fallback** for a kind a fronten
 yet. Times in `data` are UTC instants: show them in `data.timezone`, as for bookings.
 
 `refType` / `refId` say what to open: `RESERVATION` (a booking, as the recipient sees it in
-[bookings](../bookings/README.md)) or `REVIEW` (a [review](../reviews/README.md)).
+[bookings](../bookings/README.md)), `REVIEW` (a [review](../reviews/README.md)) or `CONVERSATION`
+(a [conversation](../messaging/README.md): `data.conversationType` says which route opens it).
 
-`category` groups kinds for tabs or icons: `RESERVATION` and `REVIEW` today; `ORDER`, `PAYMENT`,
-`MESSAGE`, `FAVORITE`, `SYSTEM` come with their modules.
+`category` groups kinds for tabs or icons: `RESERVATION`, `REVIEW` and `MESSAGE` today; `ORDER`,
+`PAYMENT`, `FAVORITE`, `SYSTEM` come with their modules.
 
 ---
 
@@ -73,8 +74,10 @@ yet. Times in `data` are UTC instants: show them in `data.timezone`, as for book
 | `PROVIDER_BOOKING_CANCELLED` | artisan or guide | The client or MarocSphere cancelled a booking they had seen (paid) | `cancelledBy`, `reason`, `refundAmount` + `currency` when it was charged |
 | `CLIENT_BOOKING_COMPLETED` | client | The session is over: invite them to review `providerType` / `providerId` | |
 | `PROVIDER_REVIEW_RECEIVED` | artisan or guide | A client reviewed them for the first time (an edit does not notify) | `reviewId`, `rating` |
+| `MESSAGE_RECEIVED` | anyone in a conversation | A message arrived and they had nothing unread in that conversation (the next ones, until they read, add none) | `conversationId`, `conversationType` (`DIRECT` or `SUPPORT`), `messageId`, `senderRole`, `senderName` (absent when support wrote), `preview` |
+| `SUPPORT_CONVERSATION_CLOSED` | client, artisan or guide | Support closed their request; write again with a new one | `conversationId` |
 
-Every booking kind carries `reference`, `offeringType`, `offeringId`, `title`, `providerType`,
+The two message kinds carry only the extra `data` above. Every booking kind carries `reference`, `offeringType`, `offeringId`, `title`, `providerType`,
 `providerId`, `startAt`, `timezone`, `participants`. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE`
 or `ADMIN` (MarocSphere). `refundAmount` is in centimes; `0` means a late cancellation with no
 refund.

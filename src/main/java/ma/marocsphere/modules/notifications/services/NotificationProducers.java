@@ -7,12 +7,19 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
+import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
+import ma.marocsphere.modules.messaging.events.MessagingEvents;
+import ma.marocsphere.modules.messaging.models.Conversation;
+import ma.marocsphere.modules.messaging.models.ConversationType;
+import ma.marocsphere.modules.messaging.models.Message;
 import ma.marocsphere.modules.notifications.models.NotificationKind;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
+import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.services.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -31,6 +38,9 @@ import org.springframework.stereotype.Component;
  *       had seen the booking (paid);</li>
  *   <li>completed → the client, invited to review; a no-show tells no one;</li>
  *   <li>a first review → the artisan or guide (an edit does not).</li>
+ *   <li>a message → whoever reads the other side, only when they had read everything before it;
+ *       a support request nobody took tells no agent (they watch the queue);</li>
+ *   <li>support closed the conversation → the user.</li>
  * </ul>
  */
 @Component
@@ -40,13 +50,16 @@ public class NotificationProducers {
 
 	static final String RESERVATION = "RESERVATION";
 	static final String REVIEW = "REVIEW";
+	static final String CONVERSATION = "CONVERSATION";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
 	private final NotificationService notifications;
+	private final UserService users;
 
-	public NotificationProducers(NotificationService notifications) {
+	public NotificationProducers(NotificationService notifications, UserService users) {
 		this.notifications = notifications;
+		this.users = users;
 	}
 
 	@EventListener
@@ -73,6 +86,57 @@ public class NotificationProducers {
 		catch (RuntimeException ex) {
 			log.error("could not notify the review {}: {}", r.getId(), ex.toString());
 		}
+	}
+
+	@EventListener
+	public void onMessageSent(MessagingEvents.MessageSent event) {
+		if (event.recipientUserId() == null || !event.firstUnread()) {
+			return;
+		}
+		Conversation c = event.conversation();
+		Message m = event.message();
+		try {
+			boolean fromSupport = c.getType() == ConversationType.SUPPORT
+					&& m.getSenderRole() == Role.SUPPORT;
+			String sender = fromSupport ? "Le support MarocSphere" : name(m.getSenderUserId());
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("conversationId", c.getId());
+			data.put("conversationType", c.getType().name());
+			data.put("messageId", m.getId());
+			data.put("senderRole", m.getSenderRole().name());
+			putIfSet(data, "senderName", fromSupport ? null : sender);
+			data.put("preview", c.getLastMessagePreview());
+			notifications.send(event.recipientUserId(), NotificationKind.MESSAGE_RECEIVED, "Nouveau message",
+					(sender == null ? "Nouveau message" : sender) + " : " + c.getLastMessagePreview(), data, CONVERSATION,
+					c.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the message {}: {}", m.getId(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onSupportClosed(MessagingEvents.SupportClosed event) {
+		Conversation c = event.conversation();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("conversationId", c.getId());
+			notifications.send(c.getRequesterUserId(), NotificationKind.SUPPORT_CONVERSATION_CLOSED,
+					"Demande d'assistance clôturée",
+					"Le support a clôturé votre demande. Écrivez-nous à nouveau si besoin.", data, CONVERSATION, c.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the closing of {}: {}", c.getId(), ex.toString());
+		}
+	}
+
+	private String name(String userId) {
+		User u = userId == null ? null : users.findById(userId).orElse(null);
+		if (u == null || (u.getFirstName() == null && u.getLastName() == null)) {
+			return null;
+		}
+		return ((u.getFirstName() == null ? "" : u.getFirstName()) + " "
+				+ (u.getLastName() == null ? "" : u.getLastName())).strip();
 	}
 
 	private void reservationMoved(Reservation r, ReservationStatus from) {

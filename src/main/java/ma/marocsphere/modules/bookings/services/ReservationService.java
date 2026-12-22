@@ -351,6 +351,13 @@ public class ReservationService {
 			.and("status").is(ReservationStatus.COMPLETED)), Reservation.class);
 	}
 
+	/** Whether this client ever booked this artisan or guide, whatever came of it: who the provider may write to first (3.7, D-58). */
+	public boolean hasBooked(String clientId, ProviderType type, String providerId) {
+		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId)
+			.and("providerType").is(type)
+			.and("providerId").is(providerId)), Reservation.class);
+	}
+
 	/** The artisans and guides this client had a completed booking with, the most recent first. */
 	public List<CompletedWith> completedProviders(String clientId) {
 		Query query = Query.query(Criteria.where("clientId").is(clientId).and("status").is(ReservationStatus.COMPLETED))

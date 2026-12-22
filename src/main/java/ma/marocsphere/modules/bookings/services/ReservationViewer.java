@@ -81,7 +81,8 @@ public class ReservationViewer {
 			User c = people.get(r.getClientUserId());
 			boolean confirmed = CONFIRMED_OR_AFTER.contains(r.getStatus());
 			ReservationViews.ClientRef client = c == null ? null
-					: new ReservationViews.ClientRef(c.getFirstName(), c.getLastName(), confirmed ? c.getPhone() : null);
+					: new ReservationViews.ClientRef(r.getClientId(), c.getFirstName(), c.getLastName(),
+							confirmed ? c.getPhone() : null);
 			return new ReservationViews.ProviderReservation(r.getId(), r.getReference(), r.getOfferingType(),
 					r.getOfferingId(), r.getStatus(), r.getStartAt(), r.getEndAt(), r.getTimezone(), r.getParticipants(),
 					r.getHours(), s.title(), s.unit(), s.unitPrice(), r.getAmount(), r.getCurrency(),

@@ -326,14 +326,15 @@ The lists hold only the bookings of my own offerings; another provider's booking
   "startAt": "…", "endAt": "…", "timezone": "Africa/Casablanca",
   "participants": 2, "hours": null, "title": "Tajine en terre de Safi",
   "unit": "PERSON", "unitPrice": 45000, "amount": 90000, "currency": "MAD", "commissionPercent": 5,
-  "client": { "firstName": "Amina", "lastName": "Tazi", "phone": null },
+  "client": { "id": "…", "firstName": "Amina", "lastName": "Tazi", "phone": null },
   "message": "We are two beginners", "confirmBy": "2026-12-24T10:00:00Z",
   "rejectionReason": null, "cancellationReason": null, "cancelledBy": null, "refundAmount": null,
   "createdAt": "…", "updatedAt": "…"
 }
 ```
 
-- The client's `phone` appears once the booking is `CONFIRMED`.
+- The client's `phone` appears once the booking is `CONFIRMED`. `client.id` is their profile id:
+  send it to `POST /api/{artisan,guide}/conversations` to write to them ([messaging](../messaging/README.md)).
 - `commissionPercent` is the platform's share recorded when the client booked (what the
   provider is paid arrives with Step 3.12).
 - **Accept** (`AWAITING_CONFIRMATION`, before `confirmBy`): the client is charged → `CONFIRMED`.

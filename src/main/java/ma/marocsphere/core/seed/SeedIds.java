@@ -23,6 +23,8 @@ public final class SeedIds {
 	public static final int AVAILABILITY_RULES = 11;
 	public static final int PLATFORM_REVIEWS = 12;
 	public static final int FAVORITES = 13;
+	public static final int CONVERSATIONS = 14;
+	public static final int MESSAGES = 15;
 
 	private SeedIds() {
 	}
