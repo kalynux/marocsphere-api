@@ -270,7 +270,7 @@ artisan's figure, or the estimate).
 | **status** | PublicationStatus | `DRAFT · PUBLISHED` (the legacy toggle). `UNPUBLISHED` is allowed too, for symmetry with products. |
 | images | GalleryImage[] | `{id, key, cover}`, ≤ 10. *(3.4: shared with products, `core/images`; no `order` field, the array's order is the display order.)* |
 | ratingAverage, ratingCount | double, int | |
-| bookingsCount | int | legacy `nombre_reservations`, maintained by bookings |
+| bookingsCount | int | legacy `nombre_reservations`, maintained by bookings *(3.5: completed bookings)* |
 | deletedAt? | Instant | |
 | version | long | **3.4**: optimistic locking, as on products |
 
@@ -414,6 +414,12 @@ Indexes: `{clientId: 1, createdAt: -1}`.
 | `payments` | Stripe payment intents and webhook events (deduplicated) | D-20, D-26, D-28 |
 | `shipments` | carrier shipments and tracking events, DHL first | D-21, D-27 |
 | `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe) | D-31 |
+
+*(3.5, D-55: `availability_rules`, `reservations` and `payments` are built for bookings, with two
+helper collections: `provider_locks`, one document per booked provider that every booking
+transaction writes so two bookings of one provider never commit side by side, and `shedlock`, the
+background jobs' locks. `payments` keep `provider` + `providerIntentId`; ADR-002 D-2 and D-7 have
+the details.)*
 
 D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
 

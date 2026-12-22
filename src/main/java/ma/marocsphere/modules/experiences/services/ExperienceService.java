@@ -185,6 +185,17 @@ public class ExperienceService {
 				new Update().set("guideListed", event.listed()).inc("version", 1), Experience.class);
 	}
 
+	// ── Kept by bookings ─────────────────────────────────────────────────────
+
+	/**
+	 * One more session of it took place (a booking completed, 3.5). {@code version} moves, so an
+	 * edit loaded before cannot write the old count back.
+	 */
+	public void countCompletedBooking(String experienceId) {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(experienceId)),
+				new Update().inc("bookingsCount", 1).inc("version", 1), Experience.class);
+	}
+
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
 	public Experience save(Experience experience) {

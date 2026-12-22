@@ -17,8 +17,18 @@ class ProductionSafetyCheckTests {
 		return check(env, domain, secure, R2);
 	}
 
+	static final PaymentProperties FAKE = new PaymentProperties(PaymentProperties.Provider.FAKE,
+			PaymentProperties.FakeResult.SUCCEEDED);
+
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage) {
-		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage);
+		return check(env, domain, secure, storage, null);
+	}
+
+	/** {@code payments} null: a real provider (none exists before 3.12, so the record cannot say it yet). */
+	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
+			PaymentProperties payments) {
+		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
+				payments == null ? new PaymentProperties(null, null) : payments);
 	}
 
 	@Test
@@ -43,7 +53,14 @@ class ProductionSafetyCheckTests {
 	}
 
 	@Test
+	void productionRefusesTheFakePaymentProvider() {
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, FAKE).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("PAYMENT_PROVIDER");
+	}
+
+	@Test
 	void otherEnvironmentsMayUseALocalCookie() {
-		assertThatCode(() -> check("development", null, false, LOCAL).check()).doesNotThrowAnyException();
+		assertThatCode(() -> check("development", null, false, LOCAL, FAKE).check()).doesNotThrowAnyException();
 	}
 }

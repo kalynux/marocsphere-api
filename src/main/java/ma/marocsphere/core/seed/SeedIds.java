@@ -20,6 +20,7 @@ public final class SeedIds {
 	public static final int LANDMARKS = 8;
 	public static final int PRODUCTS = 9;
 	public static final int EXPERIENCES = 10;
+	public static final int AVAILABILITY_RULES = 11;
 
 	private SeedIds() {
 	}

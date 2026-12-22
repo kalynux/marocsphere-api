@@ -103,6 +103,16 @@ provider has time to confirm) and less than 90 days ahead.
 transaction and no lock. Cancelling, rejecting or expiring a booking gives the seats back.
 For `GUIDE`, every booked hour range blocks the guide's overlapping slots (capacity 1).
 
+> **As built (3.5, D-54, D-55).** `slot_occupancy` was **not** built. The owner decided that a
+> provider gives one session at a time across all their offerings (D-54), which one counter per
+> slot of one offering cannot enforce. Instead every booking runs in a MongoDB transaction that
+> first writes the provider's document in `provider_locks`, then counts the provider's active
+> bookings at that time, then inserts: two bookings of one provider conflict, and the loser
+> retries and sees the winner. Seats are counted from `reservations`. The rule has no `active`
+> field (an empty week closes bookings), windows sit on a quarter-hour grid, a private tour starts
+> on the hour or half hour, and the notice is at least 3 h (the provider must answer 2 h before
+> the start).
+
 ## D-3 · Bookings (`reservations`)
 
 The collection keeps the name `reservations`, matching the API paths already in the inventory.
@@ -283,6 +293,12 @@ stripePaymentIntentId (unique), amount, currency, captureMethod, status (REQUIRE
 AUTHORIZED · CAPTURED · CANCELLED · FAILED · PARTIALLY_REFUNDED · REFUNDED), captureBefore?,
 amountCaptured, amountRefunded, refunds: [{stripeRefundId, amount, reason, byUserId, at}]}`.
 
+> **As built for bookings (3.5, D-55).** `purpose: BOOKING` + `purposeId` (the reservation; an
+> order's checkout from 3.12), and `provider` + `providerIntentId` instead of
+> `stripePaymentIntentId`, so the fake (D-49) and Stripe share one shape. Refunds are
+> `{id, amount, reason, at}`. The provider sits behind `PaymentProvider`; until Stripe, the fake
+> answers `POST /api/public/fake-payments/confirm`, and production refuses it.
+
 ## D-8 · Earnings and payouts (D-31)
 
 The platform holds the money, so the API keeps a **ledger of what it owes** each artisan and
@@ -337,6 +353,10 @@ Redis worker lock plays.
 | track shipments | 2 h | poll DHL, update shipments and orders |
 | release earnings | 1 h | `HELD` past `holdUntil` → `RELEASED` |
 | FX rates | daily | refresh `fx_rates` |
+
+> **As built (3.5).** The three booking jobs run (ShedLock on MongoDB, collection `shedlock`), only
+> in the HTTP API and while `JOBS_ENABLED` is true. An unpaid booking also stops holding its time
+> as soon as `paymentDueBy` passes, before the job sweeps it.
 
 ## D-11 · Configuration added with these modules
 

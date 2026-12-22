@@ -55,6 +55,16 @@ marocsphere:
     r2-access-key-id: ${R2_ACCESS_KEY_ID:}
     r2-secret-access-key: ${R2_SECRET_ACCESS_KEY:}
     r2-bucket: ${R2_BUCKET:}
+  bookings:
+    payment-minutes: ${BOOKING_PAYMENT_MINUTES:30}
+    confirm-hours: ${BOOKING_CONFIRM_HOURS:48}
+    auto-complete-hours: ${BOOKING_AUTO_COMPLETE_HOURS:48}
+    free-cancel-hours: ${BOOKING_FREE_CANCEL_HOURS:48}
+  payments:
+    provider: ${PAYMENT_PROVIDER:fake}
+    fake-result: ${FAKE_PAYMENT_RESULT:succeeded}
+  jobs:
+    enabled: ${JOBS_ENABLED:true}
 
 logging:
   pattern:

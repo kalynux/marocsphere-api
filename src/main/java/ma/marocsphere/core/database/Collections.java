@@ -39,6 +39,28 @@ public final class Collections {
 
 	public static final String EXPERIENCES = "experiences";
 
+	// ── Bookings (ADR-002). Owned by 3.5. ──
+
+	/** Weekly opening windows of an offering (ADR-002 D-2); slots are computed from them. */
+	public static final String AVAILABILITY_RULES = "availability_rules";
+
+	public static final String RESERVATIONS = "reservations";
+
+	/**
+	 * One document per artisan or guide that has been booked. Every booking transaction writes
+	 * its provider's, so two bookings of the same provider can never commit side by side (D-55).
+	 */
+	public static final String PROVIDER_LOCKS = "provider_locks";
+
+	// ── Payments (ADR-002 D-7). Bookings in 3.5, orders in 3.12. ──
+
+	public static final String PAYMENTS = "payments";
+
+	// ── Background jobs (ADR-002 D-10). ──
+
+	/** ShedLock's lock per job, so two copies of the API never run the same job at once. */
+	public static final String JOB_LOCKS = "shedlock";
+
 	// ── Places (ADR-001 § 12). Owned by 3.8. ──
 
 	public static final String LANDMARKS = "landmarks";

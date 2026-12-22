@@ -41,6 +41,13 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
   `R2_BUCKET`, and an R2 API token's `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to
   that bucket with *Object Read & Write*. The app refuses to start in production with local
   storage or an `http://` image address: the container's disk is not kept between releases.
+- **Payments: production cannot start yet.** Bookings (Step 3.5) take payments through a fake
+  provider until Stripe is plugged in (Step 3.12), and the app refuses `PAYMENT_PROVIDER=fake` in
+  production (D-49, D-55). Until then, deploy the `:test` image only. The booking rules keep their
+  `.env.example` defaults (`BOOKING_PAYMENT_MINUTES=30`, `BOOKING_CONFIRM_HOURS=48`,
+  `BOOKING_AUTO_COMPLETE_HOURS=48`, `BOOKING_FREE_CANCEL_HOURS=48`) unless the owner changes them.
+- `JOBS_ENABLED=true` (the default): the booking jobs run, and two API copies never run the same
+  job at once (a lock in the `shedlock` collection).
 - Leave out `SEED_PASSWORD` (the seed refuses to run in production) and `MAIN_ADMIN_PASSWORD`
   (passed to one command only, see "First deploy").
 - `APP_ENV`, `PORT` and `MONGO_URI` are set by the compose file. You don't need to add them.

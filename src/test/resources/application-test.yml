@@ -21,3 +21,14 @@ marocsphere:
     provider: local
     public-base-url: http://localhost/api/public/files
     local-dir: target/test-storage
+  bookings:
+    payment-minutes: 30
+    confirm-hours: 48
+    auto-complete-hours: 48
+    free-cancel-hours: 48
+  payments:
+    provider: fake
+    fake-result: succeeded
+  # The tests call the jobs themselves, with the time they need.
+  jobs:
+    enabled: false

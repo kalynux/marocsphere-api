@@ -66,6 +66,19 @@ public enum ErrorCode {
 	EXPERIENCE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The experience is missing what a published experience needs"),
 	EXPERIENCE_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "An experience has at most 10 images"),
 
+	// ── Bookings ───────────────────────────────────────────────────────────────
+	/** Off the marketplace, the workshop or private tour is switched off, or it has no price yet. */
+	BOOKING_NOT_BOOKABLE(HttpStatus.CONFLICT, "This cannot be booked at the moment"),
+	/** Not an offered slot, inside the notice, blocked, or the provider is busy at that time. */
+	BOOKING_SLOT_UNAVAILABLE(HttpStatus.CONFLICT, "This time is not available"),
+	BOOKING_SLOT_FULL(HttpStatus.CONFLICT, "Not enough places are left at this time"),
+	/** e.g. accepting a booking that was cancelled meanwhile. */
+	BOOKING_INVALID_STATUS(HttpStatus.CONFLICT, "The booking cannot do this in its current status"),
+
+	// ── Payments ───────────────────────────────────────────────────────────────
+	PAYMENT_NOT_PAYABLE(HttpStatus.CONFLICT, "This payment is not waiting to be paid"),
+	PAYMENT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Payment is unavailable, try again"),
+
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),

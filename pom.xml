@@ -19,6 +19,7 @@
 		<!-- Java 21 is pinned in three places that must agree: here, the Dockerfile, and ci.yml. -->
 		<java.version>21</java.version>
 		<aws-sdk.version>2.61.5</aws-sdk.version>
+		<shedlock.version>7.13.0</shedlock.version>
 	</properties>
 
 	<dependencyManagement>
@@ -77,6 +78,17 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>url-connection-client</artifactId>
+		</dependency>
+		<!-- Background jobs run once even with two API copies (ADR-002 D-10) -->
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-mongo</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 
 		<!-- Tests -->

@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
  * the app refuses to start and lists every one that is wrong, like jovi-mall's boot guards
  * (its mock upload scanner refuses to boot in production).
  *
- * <p>Image storage must be R2 (3.3). The payment and shipping fakes (D-49) add their own rule here when 3.12 / 3.13 land:
- * a fake must never run in production.
+ * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) is refused: production
+ * cannot start until Stripe is plugged in (3.12). The shipping fake adds its own rule with 3.13.
  */
 @Component
 public class ProductionSafetyCheck {
@@ -20,11 +20,14 @@ public class ProductionSafetyCheck {
 	private final AppProperties app;
 	private final AuthCookieProperties cookie;
 	private final StorageProperties storage;
+	private final PaymentProperties payments;
 
-	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage) {
+	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage,
+			PaymentProperties payments) {
 		this.app = app;
 		this.cookie = cookie;
 		this.storage = storage;
+		this.payments = payments;
 	}
 
 	@PostConstruct
@@ -44,6 +47,9 @@ public class ProductionSafetyCheck {
 		}
 		if (!storage.publicBaseUrl().startsWith("https://")) {
 			problems.add("STORAGE_PUBLIC_BASE_URL must be https in production (browsers block http images on an https page)");
+		}
+		if (payments.provider() == PaymentProperties.Provider.FAKE) {
+			problems.add("PAYMENT_PROVIDER must not be fake in production (the fake takes no money; Stripe arrives with 3.12)");
 		}
 		if (!problems.isEmpty()) {
 			throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems));

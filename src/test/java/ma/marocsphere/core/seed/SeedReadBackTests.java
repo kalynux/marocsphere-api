@@ -14,6 +14,10 @@ import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.catalog.sustainability.Sustainability;
 import ma.marocsphere.modules.auth.services.AuthService;
+import ma.marocsphere.modules.bookings.dto.BookingDtos;
+import ma.marocsphere.modules.bookings.models.AvailabilityRule;
+import ma.marocsphere.modules.bookings.repositories.AvailabilityRuleRepository;
+import ma.marocsphere.modules.bookings.services.BookingService;
 import ma.marocsphere.modules.clients.models.Client;
 import ma.marocsphere.modules.clients.repositories.ClientRepository;
 import ma.marocsphere.modules.cooperatives.repositories.CooperativeRepository;
@@ -78,6 +82,12 @@ class SeedReadBackTests {
 	@Autowired
 	AuthService auth;
 
+	@Autowired
+	AvailabilityRuleRepository availability;
+
+	@Autowired
+	BookingService bookings;
+
 	@BeforeEach
 	void seeded() {
 		mongo.getDb().drop();
@@ -139,6 +149,18 @@ class SeedReadBackTests {
 		Guide owner = guides.findById(fes.getGuideId()).orElseThrow();
 		assertThat(owner.isListed()).isTrue();
 		assertThat(all.stream().filter(e -> !e.isPublished()).findFirst().orElseThrow().getPricePerPerson()).isNull();
+	}
+
+	@Test
+	void everySeededRuleOpensSlotsOnABookableOffering() {
+		List<AvailabilityRule> rules = availability.findAll();
+		assertThat(rules).hasSize(7);
+		for (AvailabilityRule rule : rules) {
+			assertThat(rule.getVersion()).isNotNull();
+			BookingDtos.SlotsView view = bookings.slots(rule.getOfferingType(), rule.getOfferingId(), null, null);
+			assertThat(view.slots().size() + view.ranges().size()).as(rule.getOfferingType() + " " + rule.getOfferingId())
+				.isPositive();
+		}
 	}
 
 	@Test

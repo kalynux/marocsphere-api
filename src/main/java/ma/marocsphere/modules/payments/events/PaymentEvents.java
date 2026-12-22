@@ -1,0 +1,25 @@
+package ma.marocsphere.modules.payments.events;
+
+import java.time.Instant;
+
+import ma.marocsphere.modules.payments.models.Payment;
+import ma.marocsphere.modules.payments.models.PaymentStatus;
+
+/**
+ * What the payments module tells the rest of the app: the module that owns {@code purposeId}
+ * (bookings now, orders in 3.12) reacts, payments never call it.
+ */
+public final class PaymentEvents {
+
+	private PaymentEvents() {
+	}
+
+	/** The client's card is held until {@code captureBefore}. */
+	public record Authorized(String paymentId, Payment.Purpose purpose, String purposeId, Instant captureBefore) {
+	}
+
+	/** The client did not pay: declined ({@code FAILED}) or abandoned ({@code CANCELLED}). */
+	public record Failed(String paymentId, Payment.Purpose purpose, String purposeId, PaymentStatus status,
+			String reason) {
+	}
+}

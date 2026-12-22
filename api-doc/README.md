@@ -207,3 +207,4 @@ for a new account.
 | DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |
 | catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |
 | experiences | [experiences/README.md](./experiences/README.md) | ✅ Step 3.4 |
+| bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5 (orders: after 3.11–3.13) |

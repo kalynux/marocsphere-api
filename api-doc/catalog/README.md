@@ -5,7 +5,8 @@ Step 3.3. Source: `modules/catalog/`. Shared rules (envelope, paging, roles):
 
 A **product** is a craft piece made by an artisan. It may be **sold** (shipped to the buyer), it
 may be the subject of a **workshop** (people book a session to make it with the artisan), or both
-(ADR-002 D-1). Orders and workshop bookings arrive with Step 3.5.
+(ADR-002 D-1). Workshop bookings and their weekly availability: [../bookings/README.md](../bookings/README.md)
+(Step 3.5). Orders arrive once the cart, payments and shipping exist (Steps 3.11–3.13).
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -287,7 +288,7 @@ no assessed product gets zeros and `overallBadge: "NONE"`.
 
 Only published products of enabled artisans. No stock count beyond what a buyer needs, no
 parcel size, and a workshop shows its **city** only: the full meeting address is given to the
-people who book (Step 3.5).
+people who book, once the artisan confirms ([bookings](../bookings/README.md)).
 
 `GET /api/public/products` answers cards:
 

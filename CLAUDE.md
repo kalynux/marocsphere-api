@@ -18,7 +18,8 @@ src/main/java/ma/marocsphere/
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
-│               CommerceProperties, AuthCookieProperties, StorageProperties), ProductionSafetyCheck
+│               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
+│               PaymentProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
@@ -38,7 +39,10 @@ src/main/java/ma/marocsphere/
     │                   events/AccountEnabledChanged, `admin create-main` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
     ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
-    └── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
+    ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
+    ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
+    │                   jobs/ (expire, complete) (3.5)
+    └── payments/       PaymentProvider (fake until Stripe, 3.12), payments, events/ (Authorized, Failed) (3.5)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -107,6 +111,15 @@ Experiences copy "is this guide listed" (certified + available + enabled) as `gu
 Admin lists go through `UserService.page`
 (role, status, `q`), then load the profiles of that page.
 
+**Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,
+never from another module's collection. A provider gives one session at a time: a booking
+transaction writes `provider_locks` first, so do not insert a reservation any other way.
+A status move is saved first (optimistic lock), then the payment provider is called, and the move
+is undone if that call fails. Payments never call bookings: they publish `PaymentEvents`, and the
+module that owns the payment listens. Code that needs "now" takes the `Clock` bean; a job method
+takes `Instant now`, so tests call it directly (jobs are off in tests, `JOBS_ENABLED=false`).
+Production refuses `PAYMENT_PROVIDER=fake`.
+
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:
 it stores the bytes under a new key (`folder/<uuid>.<ext>`) and documents keep the **key**,
@@ -129,7 +142,7 @@ the frontend developers: every endpoint, its body, its answers and error codes.
 **Seed** (`java -jar app.jar seed [--dry-run]`, development and test only; refused in production, D-33).
 - Each set is a `@Component` implementing `SeedSet` in `core/seed/sets/`, with id `NN-what`.
 - A module that needs seed data adds its own set when it is ported (catalog came with 3.3,
-  experiences with 3.4; availability arrives with 3.5).
+  experiences with 3.4, availability with 3.5).
 - Fixed ids come from `SeedIds` (prefix `5eed`), and documents are written with
   `ctx.insertIfAbsent(...)`, so a re-run changes nothing and never overwrites an edit.
 - Shapes follow ADR-001 / ADR-002. When a module's model lands, its tests read the seeded

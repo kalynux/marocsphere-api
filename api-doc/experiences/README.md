@@ -6,7 +6,8 @@ Step 3.4. Source: `modules/experiences/`. Shared rules (envelope, paging, roles)
 An **experience** is something a guide offers to a small group: a médina walk, a cooking class,
 a hike. Each person pays a fixed price for a session of a fixed length, and the people in one
 session share its seats (ADR-002 D-1). The guide's other offer, the private tour by the hour, is
-on the [guide's page](../guides/README.md). Bookings arrive with Step 3.5.
+on the [guide's page](../guides/README.md). Availability and bookings: [../bookings/README.md](../bookings/README.md)
+(Step 3.5).
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -98,7 +99,8 @@ publishing still needs is listed in the answer's `publishProblems`.
   price per person"); empty when it can be. Show it next to the publish button.
 - `onMarketplace` says whether visitors can see it **now**: published, and the guide listed (see
   below). A published experience of a guide who is not certified yet is `false`.
-- `bookingsCount` and the ratings are kept by bookings (3.5) and reviews (3.6).
+- `bookingsCount` counts the sessions that took place (completed bookings, 3.5); the ratings come
+  with reviews (3.6).
 
 | Status | When |
 |---|---|
