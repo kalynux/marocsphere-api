@@ -31,6 +31,12 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
 - `JWT_SECRET` is a **new** random value, never the one from your laptop.
 - `CORS_ALLOWED_ORIGINS` lists the production frontends.
 - `PLATFORM_COMMISSION_PERCENT` is `5` for now (D-31).
+- `AUTH_COOKIE_DOMAIN=.marocsphere.com` and `AUTH_COOKIE_SECURE=true`: the login cookie shared
+  by the site and the dashboards (D-40). The app refuses to start in production without both.
+- `CORS_ALLOWED_ORIGINS` must list exact origins (`https://marocsphere.com,https://<dashboard>.marocsphere.com,…`),
+  never `*`: the browsers send the login cookie with their calls.
+- Leave out `SEED_PASSWORD` (the seed refuses to run in production) and `MAIN_ADMIN_PASSWORD`
+  (passed to one command only, see "First deploy").
 - `APP_ENV`, `PORT` and `MONGO_URI` are set by the compose file. You don't need to add them.
 
 **The stack's wiring.** These go in the Dokploy **Environment** tab. The app never reads them.
@@ -48,8 +54,18 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
 2. **Deploy**, without `--build`.
 3. Migrations: `docker compose -p <project> run --rm api migrate up`, then run `migrate status`
    and check that it shows nothing pending.
-4. Main admin account: production starts empty except for this one account (D-33). The
-   command that creates it is built in Step 3.1 and goes here.
+4. Main admin account: production starts empty except for this one account (D-33). On the
+   server, type the password at the prompt (it stays out of the shell history and the `.env`),
+   then create the account:
+
+   ```bash
+   read -rs MAIN_ADMIN_PASSWORD && export MAIN_ADMIN_PASSWORD   # at least 12 characters
+   docker compose -p <project> run --rm -e MAIN_ADMIN_PASSWORD api admin create-main --email <owner email>
+   unset MAIN_ADMIN_PASSWORD
+   ```
+
+   It prints `main admin created`. Re-running it is harmless: once an admin exists it does
+   nothing. Sign in to admin-dash with that email to check.
 5. Verify (below).
 
 ## Releasing a change

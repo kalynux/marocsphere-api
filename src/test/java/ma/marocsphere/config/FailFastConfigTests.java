@@ -40,6 +40,12 @@ class FailFastConfigTests {
 	}
 
 	@Test
+	void wildcardCorsOriginStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins=*"))
+			.rootCause().hasMessageContaining("exact origins, not *");
+	}
+
+	@Test
 	void missingCommissionStopsStartup() {
 		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent="))
 			.rootCause().hasMessageContaining("PLATFORM_COMMISSION_PERCENT must be set");

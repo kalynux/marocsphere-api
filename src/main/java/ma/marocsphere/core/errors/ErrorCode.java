@@ -31,6 +31,14 @@ public enum ErrorCode {
 	AUTH_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Access token expired"),
 	AUTH_TOKEN_REVOKED(HttpStatus.UNAUTHORIZED, "This session has ended, please sign in again"),
 	AUTH_FORBIDDEN(HttpStatus.FORBIDDEN, "You do not have access to this resource"),
+	/** Unknown email or wrong password: deliberately the same answer for both. */
+	AUTH_INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Email or password is incorrect"),
+	AUTH_ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "This account is suspended"),
+	/** A role with no dashboard yet (DMC, D-18 / D-36). */
+	AUTH_ROLE_NO_DASHBOARD(HttpStatus.FORBIDDEN, "This type of account cannot sign in yet"),
+	/** Sign-up asked for a role that cannot be self-created (only CLIENT, ARTISAN, GUIDE can). */
+	AUTH_ROLE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "This type of account cannot be created by sign-up"),
+	AUTH_EMAIL_TAKEN(HttpStatus.CONFLICT, "An account already exists with this email"),
 
 	// ── System ─────────────────────────────────────────────────────────────────
 	SYSTEM_NOT_READY(HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready");

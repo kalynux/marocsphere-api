@@ -13,3 +13,7 @@ marocsphere:
     allowed-origins: http://localhost:4200
   commerce:
     commission-percent: 5
+  auth:
+    cookie:
+      domain:
+      secure: true

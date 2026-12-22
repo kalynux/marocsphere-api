@@ -58,6 +58,25 @@ see `core/seed/sets/AccountsSeed.java`), cooperatives and landmarks. Every accou
 you edited. **It refuses to run when `APP_ENV=production`**: production starts empty except the
 main admin.
 
+To try the login from the command line (the session travels in the `ms_session` cookie):
+
+```bash
+curl -c jar.txt -H 'Content-Type: application/json' \
+  -d '{"email":"client1@marocsphere.test","password":"<SEED_PASSWORD>"}' http://localhost:8080/api/auth/login
+curl -b jar.txt http://localhost:8080/api/account/me
+```
+
+## Main admin (production)
+
+Production starts with one account, created once by a command (D-33). The password comes from
+the environment, never the command line:
+
+```bash
+MAIN_ADMIN_PASSWORD=… java -jar app.jar admin create-main --email owner@example.com
+```
+
+It does nothing if an admin already exists. The production steps are in [`deploy/`](deploy/README.md).
+
 ## Configuration
 
 Every environment variable is listed and explained in [`.env.example`](.env.example). If a
@@ -76,6 +95,8 @@ release and roll back are in [`deploy/`](deploy/README.md).
 
 ## Docs
 
+- [`api-doc/`](api-doc/README.md): **for the frontends** — the response envelope, error codes,
+  the login cookie, and one page per module.
 - [`docs/restructure/RESTRUCTURE-PLAN.md`](docs/restructure/RESTRUCTURE-PLAN.md): the rebuild plan (decisions, tasks, progress).
 - [`docs/restructure/ENDPOINT-INVENTORY.md`](docs/restructure/ENDPOINT-INVENTORY.md): every legacy endpoint and its new path.
 

@@ -13,12 +13,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumMap;
+import java.util.Map;
 
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.JwtService;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.auth.TokenBlacklistService;
+import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.repositories.UserRepository;
+import ma.marocsphere.support.TestUsers;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -43,8 +49,21 @@ class ApiSkeletonTests {
 	@Autowired
 	TokenBlacklistService blacklist;
 
+	@Autowired
+	UserRepository users;
+
+	@Autowired
+	PasswordEncoder passwords;
+
+	/** Tokens are only accepted for a real, enabled account (3.1). */
+	private final Map<Role, User> accounts = new EnumMap<>(Role.class);
+
+	private User account(Role role) {
+		return accounts.computeIfAbsent(role, r -> TestUsers.create(users, passwords, r));
+	}
+
 	private String bearer(Role role) {
-		return "Bearer " + jwt.issue("user-1", role).value();
+		return TestUsers.bearer(jwt, account(role));
 	}
 
 	// ── Health ───────────────────────────────────────────────────────────────
@@ -181,7 +200,7 @@ class ApiSkeletonTests {
 	void rightRoleReachesTheControllerWithTheUserFromTheToken() throws Exception {
 		mvc.perform(get("/api/client/_test/me").header("Authorization", bearer(Role.CLIENT)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.userId").value("user-1"))
+			.andExpect(jsonPath("$.data.userId").value(account(Role.CLIENT).getId()))
 			.andExpect(jsonPath("$.data.role").value("CLIENT"));
 	}
 
@@ -222,7 +241,9 @@ class ApiSkeletonTests {
 			.header("Access-Control-Request-Method", "GET")
 			.header("Access-Control-Request-Headers", "Authorization"))
 			.andExpect(status().isOk())
-			.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
+			.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"))
+			// The browsers send the session cookie (D-40).
+			.andExpect(header().string("Access-Control-Allow-Credentials", "true"));
 	}
 
 	@Test

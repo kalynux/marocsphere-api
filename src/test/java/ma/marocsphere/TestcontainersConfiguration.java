@@ -16,6 +16,7 @@ public class TestcontainersConfiguration {
 	@Bean
 	@ServiceConnection
 	MongoDBContainer mongoDbContainer() {
-		return new MongoDBContainer(DockerImageName.parse("mongo:8.0"));
+		// A replica set, or transactions (sign-up, account closure) are refused.
+		return new MongoDBContainer(DockerImageName.parse("mongo:8.0")).withReplicaSet();
 	}
 }

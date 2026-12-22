@@ -3,6 +3,9 @@ package ma.marocsphere.api;
 import java.util.List;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import ma.marocsphere.config.AuthCookieProperties;
 import ma.marocsphere.config.CorsProperties;
 import ma.marocsphere.core.auth.JwtService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -41,8 +44,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * like wi-mall's {@code requireRole} on a router: two checks, so a controller placed under the
  * wrong prefix is still protected.
  *
- * <p>Stateless: no session, no cookie, no CSRF token. Each request carries its JWT in
- * {@code Authorization: Bearer <token>}.
+ * <p>Stateless: no server session. Each request carries its JWT, either in the httpOnly
+ * {@code ms_session} cookie set by login (the browsers, D-40) or in
+ * {@code Authorization: Bearer <token>} (tests, tools); the header wins when both are sent.
+ *
+ * <p>No CSRF token, as in jovi-mall: the cookie is {@code SameSite=Lax}, so another site's form
+ * or script never sends it on a POST / PUT / PATCH / DELETE, and every write endpoint takes a
+ * JSON body, which a cross-origin page can only send after a CORS preflight we refuse.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
@@ -80,18 +88,36 @@ public class SecurityConfig {
 	}
 
 	/**
-	 * Public and health routes ignore any token sent with them. Otherwise a visitor whose stored
-	 * token has expired would get 401 while just browsing the public marketplace.
+	 * Where the token is read from: the {@code Authorization} header, else the session cookie.
+	 *
+	 * <p>Public, health and auth routes ignore any token sent with them. Otherwise a visitor
+	 * whose cookie has expired would get 401 while browsing the public marketplace, or could not
+	 * even sign in again. Logout reads its token itself.
 	 */
 	static BearerTokenResolver bearerTokenResolver() {
 		DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
 		return request -> {
 			String path = request.getRequestURI().substring(request.getContextPath().length());
-			if (path.startsWith("/api/public/") || path.startsWith("/api/health/")) {
+			if (path.startsWith("/api/public/") || path.startsWith("/api/health/") || path.startsWith("/api/auth/")) {
 				return null;
 			}
-			return header.resolve(request);
+			String fromHeader = header.resolve(request);
+			return fromHeader != null ? fromHeader : sessionCookie(request);
 		};
+	}
+
+	/** The session cookie's value, or null. */
+	public static String sessionCookie(HttpServletRequest request) {
+		Cookie[] cookies = request.getCookies();
+		if (cookies == null) {
+			return null;
+		}
+		for (Cookie cookie : cookies) {
+			if (AuthCookieProperties.NAME.equals(cookie.getName()) && !cookie.getValue().isBlank()) {
+				return cookie.getValue();
+			}
+		}
+		return null;
 	}
 
 	/** Maps the token's {@code role} claim to the authority {@code ROLE_<role>}. */
@@ -111,6 +137,9 @@ public class SecurityConfig {
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept-Language", RequestIdFilter.HEADER));
 		config.setExposedHeaders(List.of(RequestIdFilter.HEADER));
+		// The browsers send the session cookie (fetch `credentials: 'include'`). Only with an
+		// exact origin list: the allowed origins never contain "*".
+		config.setAllowCredentials(true);
 		config.setMaxAge(3600L);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", config);

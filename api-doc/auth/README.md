@@ -1,0 +1,163 @@
+# Auth and account — sign-up, login, logout, who am I
+
+Step 3.1. Source: `modules/auth/` (sign-up, login, logout) and `modules/users/` (`/api/account/me`).
+Shared rules (envelope, error codes, the cookie): [../README.md](../README.md).
+
+| Endpoint | Who | What |
+|---|---|---|
+| `POST /api/auth/register` | anyone | Create a CLIENT, ARTISAN or GUIDE account, and sign in |
+| `POST /api/auth/login` | anyone | Sign in |
+| `POST /api/auth/logout` | anyone | End the session (always succeeds) |
+| `GET /api/account/me` | any signed-in user | Who is signed in |
+
+Every call needs `credentials: 'include'`, or the cookie is neither stored nor sent.
+
+---
+
+## The signed-in user
+
+Login, sign-up and `/me` return the same object:
+
+```json
+{
+  "id": "5eed00010000000000000006",
+  "email": "artisan1@marocsphere.test",
+  "role": "ARTISAN",
+  "firstName": "Fatima",
+  "lastName": "Zahra",
+  "phone": null,
+  "nationality": null,
+  "preferredLanguage": "fr",
+  "profileId": "5eed00030000000000000001",
+  "createdAt": "2026-12-22T08:46:18.236Z"
+}
+```
+
+- `role` decides the dashboard (table in [../README.md](../README.md#signing-in-the-session-cookie)).
+- `profileId` is the id of the role's profile (client, artisan, guide…); `null` for roles
+  without one (ADMIN, ADMIN_DATA).
+- `email` is always lowercase.
+
+---
+
+## `POST /api/auth/register`
+
+Creates the account and its profile, then signs the user in: the response sets the cookie, so
+the frontend can go straight to the dashboard.
+
+```json
+{
+  "email": "sara@example.com",
+  "password": "at least 8 characters",
+  "firstName": "Sara",
+  "lastName": "Alami",
+  "phone": "+212 600 000 000",
+  "nationality": "FR",
+  "preferredLanguage": "fr",
+  "role": "CLIENT"
+}
+```
+
+| Field | Rules |
+|---|---|
+| `email` | required, valid, ≤ 254. Case is ignored: `Sara@X.com` and `sara@x.com` are one account |
+| `password` | required, 8–72 characters and at most 72 bytes (an accented letter counts 2) |
+| `firstName`, `lastName` | required, ≤ 80 |
+| `phone` | optional, ≤ 30 |
+| `nationality` | optional, ≤ 80 |
+| `preferredLanguage` | optional, a tag like `fr`, `en`, `ar`, `en-GB`; default `fr` |
+| `role` | required: `CLIENT`, `ARTISAN` or `GUIDE` |
+| `artisan` | **required when `role` is `ARTISAN`**, ignored otherwise |
+| `guide` | optional, for `GUIDE` |
+
+### Artisan
+
+```json
+"artisan": {
+  "craftCategory": "Poterie",
+  "city": "Safi",
+  "cooperativeId": "5eed00070000000000000001",
+  "cooperativeName": null,
+  "exportEligible": true
+}
+```
+
+- `craftCategory` required (≤ 80); `city` optional (≤ 80); `exportEligible` optional, default `false`.
+- **Cooperative (D-37)**, one of three:
+  - `cooperativeId`: the artisan picked one from the search;
+  - `cooperativeName`: theirs was not in the list. It is created, or the existing one is
+    reused when only case, accents, spaces or punctuation differ (`Coopérative Al Fakhar` =
+    `cooperative al-fakhar`);
+  - neither: an independent artisan.
+
+  Sending both is a `VALIDATION_ERROR`. The cooperative search endpoint comes with Step 3.2.
+
+### Guide
+
+```json
+"guide": { "city": "Fès", "languages": ["fr", "en", "ar"] }
+```
+
+Both optional; at most 10 languages. A new guide is **not yet listed or bookable**: an admin
+certifies them first (Step 3.2), then they set up their private tour.
+
+### Answers
+
+| Status | When |
+|---|---|
+| `201` | Created. `data` = `{ user, expiresAt }`, cookie set |
+| `400 VALIDATION_ERROR` | A field: see `details.fields` (also `artisan` when missing, `artisan.cooperativeId` when unknown, `artisan.cooperativeName` when given with an id or with no letters) |
+| `400 AUTH_ROLE_NOT_ALLOWED` | `role` is ADMIN, ADMIN_DATA, SUPPORT or DMC: those accounts are created by an admin |
+| `400 REQUEST_MALFORMED` | `role` is not a known role, or the JSON is broken |
+| `409 AUTH_EMAIL_TAKEN` | An account already uses this email |
+
+---
+
+## `POST /api/auth/login`
+
+```json
+{ "email": "sara@example.com", "password": "…" }
+```
+
+| Status | When |
+|---|---|
+| `200` | `data` = `{ user, expiresAt }`, cookie set |
+| `400 VALIDATION_ERROR` | email or password missing |
+| `401 AUTH_INVALID_CREDENTIALS` | Unknown email **or** wrong password: deliberately one answer, so the form cannot be used to find out who has an account |
+| `403 AUTH_ACCOUNT_SUSPENDED` | Right password, but an admin suspended the account |
+| `403 AUTH_ROLE_NO_DASHBOARD` | A DMC account: no dashboard yet |
+
+A leftover or expired cookie never gets in the way: `/api/auth/**` ignores it.
+
+## `POST /api/auth/logout`
+
+No body. Always `200` with `message: "Signed out"`, and the cookie is cleared, whether or not
+there was a session. The session's token is revoked on the server, so a copy of it stops
+working too.
+
+## `GET /api/account/me`
+
+`200` with the signed-in user, or `401` when there is no valid session. Call it when an app
+loads.
+
+---
+
+## When a session ends before it expires
+
+The next call answers `401 AUTH_TOKEN_REVOKED` as soon as:
+
+- the user logged out;
+- an admin suspended or closed the account;
+- the password was changed (sessions opened before the change end; the new one stays).
+
+## Closed accounts (D-38)
+
+Closing an account (an admin action, coming with Step 3.2) removes what identifies the person:
+email, names, phone, nationality, password, the client's addresses, the artisan's bio and
+pick-up address, the guide's bio and licence. Orders, bookings, reviews and payouts stay, under
+the same ids. The email is free again for a new account.
+
+## Development accounts
+
+After `seed`, every account in `core/seed/sets/AccountsSeed.java` (`admin@marocsphere.test`,
+`client1@…`, `artisan1@…`, `guide1@…`, …) signs in with the `SEED_PASSWORD` from your `.env`.

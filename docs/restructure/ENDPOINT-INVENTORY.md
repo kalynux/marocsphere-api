@@ -52,6 +52,8 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
+**Ported so far: 3 legacy rows** (#23–#25, Step 3.1), plus `GET /api/account/me` (new capability below).
+
 ## Owner decisions (0.4.c)
 
 | ID | Question | Rows | Answer |
@@ -75,9 +77,9 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 23 | [`POST /api/auth/logout`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L48) | public | admin, adminData, artisan, client, guide, support | `POST /api/auth/logout` | `port` |  | [ ] |
-| 24 | [`POST /api/auth/login`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L80) | public | login/sign-up | `POST /api/auth/login` | `port` |  | [ ] |
-| 25 | [`POST /api/auth/register`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L113) | public | login/sign-up | `POST /api/auth/register` | `port` | CLIENT, GUIDE, ARTISAN only (unchanged). | [ ] |
+| 23 | [`POST /api/auth/logout`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L48) | public | admin, adminData, artisan, client, guide, support | `POST /api/auth/logout` | `port` | Always 200; revokes the token and clears the session cookie. | [x] |
+| 24 | [`POST /api/auth/login`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L80) | public | login/sign-up | `POST /api/auth/login` | `port` | Sets the httpOnly `ms_session` cookie (D-40); body = the user, never the token. DMC refused (D-36). | [x] |
+| 25 | [`POST /api/auth/register`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AuthController.java#L113) | public | login/sign-up | `POST /api/auth/register` | `port` | CLIENT, GUIDE, ARTISAN only (unchanged). Now also signs in. Artisan cooperative by id, by typed name (created, D-37) or none. | [x] |
 
 ## 3.2 · clients
 
@@ -371,7 +373,9 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
 | **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 |
 | Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history | D-38 | 3.2 |
-| **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 |
+| **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 ✅ |
+| `GET /api/account/me`: who is signed in (the frontends call it on load) | D-36, D-40 | 3.1 ✅ |
+| `admin create-main` command: production's main admin account | D-33 | 3.1 ✅ |
 
 ## Regenerating
 

@@ -14,20 +14,26 @@ Each working session ends with a line in the plan's Progress log.
 
 ```
 src/main/java/ma/marocsphere/
-├── MarocSphereApplication.java   main(); `migrate …` arguments run the migration CLI instead of the API
+├── MarocSphereApplication.java   main(); `migrate …` / `seed …` / `admin …` run a command instead of the API
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
-│               CommerceProperties)
+│               CommerceProperties, AuthCookieProperties), ProductionSafetyCheck
 ├── core/
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
-│   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist
+│   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck,
+│   │               PasswordConfig (BCrypt)
+│   ├── common/     value types shared by modules (Address)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
 │   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
+    ├── auth/           register, login, logout; SessionCookies (the ms_session cookie)
+    ├── users/          User, /api/account/me, close + anonymise, `admin create-main` (cli/)
+    └── clients/ artisans/ guides/ cooperatives/   profile models + services (endpoints in 3.2)
 
+api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
 docs/     restructure/ (plan, inventory) · ADR-*.md (from Step 2)
 ```
@@ -69,6 +75,21 @@ It can never gain write access that way.
 - Collection names come from `core.database.Collections`.
 - Ids are `String` (ObjectId); no numeric ids.
 - Indexes are created by migrations, never by `@Indexed` auto-creation.
+- `@Document` models are plain classes with getters and setters (auditing fills
+  `@CreatedDate` / `@LastModifiedDate` in place); embedded values may be records.
+- A reference to another document is `@Field(targetType = FieldType.OBJECT_ID) String xId`
+  (ADR-001 D-1). A property named `id` inside an embedded value needs `@Field(name = "id")`,
+  or Spring Data reads and writes it as `_id`.
+- Writes that must succeed together go in one transaction (`TransactionTemplate` on the
+  `MongoTransactionManager`). Not around an insert that may hit a unique index on purpose:
+  in a transaction the duplicate-key error aborts everything.
+
+**Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
+also read, and wins. Every authenticated request also checks the user (exists, ENABLED, no
+password change since the token): suspending or closing an account ends its sessions at once.
+
+**api-doc.** Porting a module includes its page in `api-doc/<module>/README.md`, written for
+the frontend developers: every endpoint, its body, its answers and error codes.
 
 **Migrations.**
 - Each one is a `@Component` implementing `Migration` in `core/database/migrations/`, named
@@ -103,6 +124,8 @@ It can never gain write access that way.
 ./mvnw verify                                        # build + all tests (Docker must be running)
 docker compose -f docker-compose.dev.yml up --build  # local stack: mongo rs0 + api on :8080
 docker compose -f docker-compose.dev.yml run --rm api migrate status|up [--dry-run]
+docker compose -f docker-compose.dev.yml run --rm api seed [--dry-run]
+MAIN_ADMIN_PASSWORD=… java -jar target/app.jar admin create-main --email <email>
 ```
 
 ## Tests
@@ -111,6 +134,9 @@ Tests start a real MongoDB with Testcontainers (`TestcontainersConfiguration`), 
 `test` profile (`src/test/resources/application-test.yml`).
 
 `api/TestEndpoints` holds test-only endpoints that exercise the envelope, errors and security.
+A token is only accepted for a real, enabled account: create one with `support/TestUsers`.
+Tests that write start from `mongo.getDb().drop()` then `migrations.up(false)`. The test Mongo is a
+replica set, like production, so transactions work.
 Each module adds its own tests:
 - a controller test with MockMvc, covering each role and the 401/403 cases;
 - a service test for the business rules.

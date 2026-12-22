@@ -38,6 +38,10 @@ marocsphere:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   commerce:
     commission-percent: ${PLATFORM_COMMISSION_PERCENT:}
+  auth:
+    cookie:
+      domain: ${AUTH_COOKIE_DOMAIN:}
+      secure: ${AUTH_COOKIE_SECURE:true}
 
 logging:
   pattern:
