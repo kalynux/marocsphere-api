@@ -1,7 +1,7 @@
 # ADR-002 — Commerce flows: bookings, cart, orders, payments, shipping, payouts
 
 **Date:** 2026-12-22
-**Status:** Proposed. Waiting for owner sign-off and answers to Q-20…Q-23 (end of this file).
+**Status:** **Accepted** 2026-12-22 (plan D-42). Q-20 → D-43, Q-21 → D-44, Q-22 → D-45, Q-23 → D-46: all as recommended at the end of this file.
 **Scope:** marocsphere-api modules 3.5 (reservations + orders), 3.11 (cart), 3.12 (payments),
 3.13 (shipping), and the commerce fields of `products` / `experiences` / `guides`.
 **Answers:** task **2.4** of [RESTRUCTURE-PLAN.md](restructure/RESTRUCTURE-PLAN.md)

@@ -1,0 +1,29 @@
+package ma.marocsphere.core.seed;
+
+import org.bson.types.ObjectId;
+
+/**
+ * Fixed ObjectIds for seed documents, so a re-run finds them and references between sets
+ * (an artisan's cooperative) need no lookup. Every seed id starts with {@code 5eed}, so a seeded
+ * document is recognisable at a glance in mongosh: {@code 5eed00030000000000000002} is
+ * artisan n° 2.
+ */
+public final class SeedIds {
+
+	public static final int USERS = 1;
+	public static final int CLIENTS = 2;
+	public static final int ARTISANS = 3;
+	public static final int GUIDES = 4;
+	public static final int DMCS = 5;
+	public static final int SUPPORT_AGENTS = 6;
+	public static final int COOPERATIVES = 7;
+	public static final int LANDMARKS = 8;
+
+	private SeedIds() {
+	}
+
+	/** The id of seed document {@code n} of {@code group}: 24 hex characters, prefix {@code 5eed}. */
+	public static ObjectId of(int group, int n) {
+		return new ObjectId(String.format("5eed%04x%016x", group, n));
+	}
+}

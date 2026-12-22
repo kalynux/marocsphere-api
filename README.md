@@ -44,6 +44,20 @@ java -jar app.jar migrate up                # apply
 
 They never run automatically at start-up: running them is a deliberate step of a deploy.
 
+## Development data (seed)
+
+```bash
+java -jar app.jar migrate up
+java -jar app.jar seed --dry-run            # what would be inserted
+java -jar app.jar seed                      # insert it (in Docker: ... run --rm api seed)
+```
+
+It creates one account per role (`admin@marocsphere.test`, `client1@…`, `artisan1@…`, `guide1@…`,
+see `core/seed/sets/AccountsSeed.java`), cooperatives and landmarks. Every account logs in with
+`SEED_PASSWORD` from your `.env`. Running it twice changes nothing, and it never overwrites what
+you edited. **It refuses to run when `APP_ENV=production`**: production starts empty except the
+main admin.
+
 ## Configuration
 
 Every environment variable is listed and explained in [`.env.example`](.env.example). If a

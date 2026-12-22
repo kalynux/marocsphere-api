@@ -15,6 +15,26 @@ public final class Collections {
 	/** Logged-out (revoked) JWTs, until they would have expired anyway. TTL index. */
 	public static final String TOKEN_BLACKLIST = "token_blacklist";
 
+	// ── Accounts (ADR-001 D-2). First written by the seed (2.3); owned by 3.1 / 3.2 / 3.7. ──
+
+	public static final String USERS = "users";
+
+	public static final String CLIENTS = "clients";
+
+	public static final String ARTISANS = "artisans";
+
+	public static final String GUIDES = "guides";
+
+	public static final String DMCS = "dmcs";
+
+	public static final String SUPPORT_AGENTS = "support_agents";
+
+	public static final String COOPERATIVES = "cooperatives";
+
+	// ── Places (ADR-001 § 12). Owned by 3.8. ──
+
+	public static final String LANDMARKS = "landmarks";
+
 	private Collections() {
 	}
 }

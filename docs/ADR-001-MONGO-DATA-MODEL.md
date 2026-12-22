@@ -32,7 +32,7 @@ ADR-002 (task 2.4), because they have no legacy equivalent worth copying (D-35).
 | Rule | Detail | Why |
 |---|---|---|
 | **Ids** | `_id` is an ObjectId. The API exposes it as a 24-character hex string, `id`. Java fields are `String`. | D-12. No sequences, no `legacyId`. |
-| **References** | A plain id field named after its target: `artisanId`, `userId`. Never `DBRef`, and never `@DBRef` lazy loading. | Explicit queries. Nothing loads by surprise. |
+| **References** | A plain id field named after its target: `artisanId`, `userId`. **Stored as ObjectId** (a Java `String` with `@Field(targetType = FieldType.OBJECT_ID)`), the same type as the `_id` it points at. Never `DBRef`, and never `@DBRef` lazy loading. *(Clarified 2026-12-22 while writing the seed.)* | Explicit queries. Nothing loads by surprise. Same type on both sides, so `$lookup` and `$in` work without conversion, like jovi-mall's ObjectId refs. |
 | **Field names** | **camelCase**, English, same as the Java field and the API JSON (`createdAt`, `pricePerPerson`). | ⚠ jovi-mall uses snake_case. The skeleton already stores camelCase (`expiresAt`, `appliedAt`), and so does the API envelope (`requestId`, `statusCode`). One name per field, end to end, with no mapping layer to keep in sync. |
 | **Collection names** | snake_case plural (`platform_reviews`), every one a constant in `core.database.Collections`. | Like jovi-mall's `COLLECTIONS` registry. |
 | **Timestamps** | `createdAt`, `updatedAt` (`Instant`, UTC), set by Spring Data auditing (`@CreatedDate`, `@LastModifiedDate`). | Like jovi-mall's `timestamps`. |

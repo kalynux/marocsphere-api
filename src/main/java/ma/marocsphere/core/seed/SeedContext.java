@@ -1,0 +1,88 @@
+package ma.marocsphere.core.seed;
+
+import java.time.Instant;
+import java.util.Date;
+
+import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.result.UpdateResult;
+import org.bson.Document;
+import org.slf4j.Logger;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+/**
+ * What a {@link SeedSet} gets: the database, the dry-run flag, and the BCrypt hash of
+ * {@code SEED_PASSWORD} that every seeded account logs in with.
+ */
+public final class SeedContext {
+
+	private final MongoTemplate mongo;
+	private final boolean dryRun;
+	private final Logger log;
+	private final String passwordHash;
+	private final Date now;
+	private int inserted;
+	private int skipped;
+
+	SeedContext(MongoTemplate mongo, boolean dryRun, Logger log, String passwordHash, Instant now) {
+		this.mongo = mongo;
+		this.dryRun = dryRun;
+		this.log = log;
+		this.passwordHash = passwordHash;
+		this.now = Date.from(now);
+	}
+
+	public boolean dryRun() {
+		return dryRun;
+	}
+
+	public String passwordHash() {
+		return passwordHash;
+	}
+
+	/**
+	 * Inserts {@code doc} (which must carry its {@code _id}) unless a document with that id
+	 * already exists, in which case nothing changes, even if the existing one differs.
+	 * Adds {@code createdAt} / {@code updatedAt}. Returns whether it was (or, in a dry run,
+	 * would be) inserted.
+	 */
+	public boolean insertIfAbsent(String collection, Document doc) {
+		Object id = doc.get("_id");
+		if (id == null) {
+			throw new IllegalArgumentException("seed document without _id in " + collection);
+		}
+		Document filter = new Document("_id", id);
+		boolean exists = mongo.getCollection(collection).countDocuments(filter) > 0;
+		if (exists) {
+			skipped++;
+			return false;
+		}
+		if (dryRun) {
+			log.info("would insert {} {}", collection, id);
+			inserted++;
+			return true;
+		}
+		Document fields = new Document(doc);
+		fields.remove("_id");
+		fields.put("createdAt", now);
+		fields.put("updatedAt", now);
+		// Upsert with $setOnInsert: if another run inserted it in between, this one is a no-op.
+		UpdateResult result = mongo.getCollection(collection)
+			.updateOne(filter, new Document("$setOnInsert", fields), new UpdateOptions().upsert(true));
+		boolean didInsert = result.getUpsertedId() != null;
+		if (didInsert) {
+			inserted++;
+		}
+		else {
+			skipped++;
+		}
+		return didInsert;
+	}
+
+	int inserted() {
+		return inserted;
+	}
+
+	int skipped() {
+		return skipped;
+	}
+}

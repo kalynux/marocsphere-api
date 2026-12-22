@@ -23,7 +23,9 @@ src/main/java/ma/marocsphere/
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist
-│   └── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
+│   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
 
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -75,6 +77,16 @@ It can never gain write access that way.
 - It honours `ctx.dryRun()`.
 - Never rename an id.
 - Run with `java -jar app.jar migrate up`, never at start-up.
+
+**Seed** (`java -jar app.jar seed [--dry-run]`, development and test only; refused in production, D-33).
+- Each set is a `@Component` implementing `SeedSet` in `core/seed/sets/`, with id `NN-what`.
+- A module that needs seed data adds its own set when it is ported (catalog, experiences and
+  availability arrive with 3.3 / 3.4 / 3.5).
+- Fixed ids come from `SeedIds` (prefix `5eed`), and documents are written with
+  `ctx.insertIfAbsent(...)`, so a re-run changes nothing and never overwrites an edit.
+- Shapes follow ADR-001 / ADR-002. When a module's model lands, its tests read the seeded
+  documents back through the repository.
+- Never put a password in a set: accounts use `ctx.passwordHash()` (from `SEED_PASSWORD`).
 
 **Configuration.**
 - A new variable gets a field in a `config/*Properties` record, with a validation message that
