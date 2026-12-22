@@ -1,0 +1,314 @@
+# MarocSphere — Restructuring Plan
+
+> The single source of truth for restructuring MarocSphere so that its **code, database and
+> deployment** follow the structure of the wi-mall workspace
+> (a separate local workspace, not in this repo).
+>
+> Started: 2026-12-21 · Owner: kalynux · New repo: `github.com/kalynux/marocsphere-api` ·
+> Legacy (reference only): `github.com/kalynux/MarocSphereIntellegent`
+>
+> This file and [`ENDPOINT-INVENTORY.md`](ENDPOINT-INVENTORY.md) live in
+> `marocsphere-api/docs/restructure/` since 2026-12-22 (D-32). Before that they were in the
+> legacy repo.
+
+---
+
+## How we use this file
+
+1. **One task at a time.** A task is only `[x]` when its *Done when* line is true and verified,
+   not when the code is written.
+2. **Every working session ends with a line in the [Progress log](#progress-log)** — what was
+   done, what was verified, what is next.
+3. **Ambiguity stops the work.** If a task is unclear, contradicts a decision, or needs a
+   choice, it goes to [Open questions](#open-questions) and gets answered *before* we continue.
+   Nobody guesses.
+4. **Decisions are written down** in the [Decisions register](#decisions-register) with a date.
+   Changing a decision means a new dated entry, not editing the old one.
+5. **The current production is a test environment** (D-8): nobody uses it, its data is
+   disposable, and legacy code or endpoints that have no place in the new structure may be
+   deleted. Still, change the Aiven database only through a task in this file, so we always
+   know what was done to it.
+
+Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped (with a reason)
+
+---
+
+## Decisions register
+
+| ID | Date | Decision |
+|---|---|---|
+| D-1 | 2026-12-21 | **Backend stays Spring Boot (Java)**, reorganized into wi-mall/jovi-mall-style modules (`api/`, `config/`, `core/`, `modules/<domain>/…`). |
+| D-2 | 2026-12-21 | **Database moves from PostgreSQL (Aiven) to MongoDB**, single-member replica set `rs0` (like wi-mall), **self-hosted on the VPS**. Flyway is removed; replaced by a wi-mall-style ordered, ledgered, forward-only migration runner. |
+| D-3 | 2026-12-21 | **Hosting moves from Cloudflare (Containers + Pages) to Dokploy on a new dedicated VPS.** Images built by GitHub Actions, pushed to GHCR, deployed by pressing Deploy. DNS stays at Cloudflare. |
+| D-4 | 2026-12-21 | **Polyrepo, like wi-mall**: one backend repo + one repo per frontend audience (`landing`, `partner-dash`, `admin-dash`). |
+| D-5 | 2026-12-21 | **Repos live under an account the owner controls** (`kalynux`). The previous developers' repo (`MouadBourquouquou/MarocSphereIntellegent`, 187 commits) is kept only as a read-only history reference. |
+| D-6 | 2026-12-22 | This repo was re-initialised with a fresh history (`0c88cc0`) and is the **legacy system** we keep alive until cutover (Step 5). |
+| D-7 | 2026-12-21 | Python AI services (chat assistant, price prediction) are **out of scope**; the API only relays to them by URL. |
+| D-8 | 2026-12-22 | **The current production is a test environment.** No real users. All data can be re-provided; legacy code and endpoints not needed in the new structure may be deleted. Real users only arrive after the restructuring. |
+| D-9 | 2026-12-22 | The authorization holes on the legacy API are **accepted until cutover** (answer to Q-2). Fixed by design in the new backend (Step 3). |
+| D-10 | 2026-12-22 | **VPS is deferred** until the work is finished and ready to deploy (answer to Q-5). Until then everything is built and tested **locally with Docker Compose**. The VPS tasks moved from 0.5 to Step 5. |
+| D-11 | 2026-12-22 | **No data import.** The existing Postgres data is exported once as a snapshot for reference only; the new MongoDB starts empty and is filled by a seed script (answer to Q-3 and the Step 2 question). |
+| D-12 | 2026-12-22 | Old numeric-id URLs do **not** need to keep working (answer to Q-4). No `legacyId` field. |
+| D-13 | 2026-12-22 | **We do not wait for the previous developers' `.env`.** We create our own (new secrets, new resources where needed). `.env.example` stays the contract. |
+| D-14 | 2026-12-22 | **The legacy backend is not run locally.** Porting works from the code and [`ENDPOINT-INVENTORY.md`](ENDPOINT-INVENTORY.md) only (Q-7a). |
+| D-15 | 2026-12-22 | **The old data is dropped entirely — no snapshot.** Supersedes the snapshot part of D-11; the new MongoDB starts empty + seed (Q-7b). |
+| D-16 | 2026-12-22 | **Itineraries kept; creation gets built** (inventory D-a). |
+| D-17 | 2026-12-22 | **Orders and reservations are two different things** (inventory D-b). *Order*: the client buys an artisanal product and has it **delivered**. *Reservation*: the client **goes to the artisan's workshop** to make the product with the artisan. Implementation design: Q-8. |
+| D-18 | 2026-12-22 | **DMC role kept, minimal** (inventory D-c): DMCs are travel agencies offering routes and guides. For now the platform itself suggests routes and guides; DMCs only get admin CRUD and grow later. |
+| D-19 | 2026-12-22 | **Guides can edit experiences and manage experience images**, like artisans do for products (inventory D-d). |
+| D-20 | 2026-12-22 | **Payment is online only, with Stripe**, for orders and bookings (Q-8a). See Q-11 (Stripe availability for a Moroccan business) and Q-13 (when a booking that needs confirmation is charged). |
+| D-21 | 2026-12-22 | **Delivery is done by carrier partners** (DHL, FedEx, …) through their APIs: the platform sends them the order details. **Morocco and international** (Q-8b). Integration details: Q-12. |
+| D-22 | 2026-12-22 | **Cart holds products from several artisans; checkout splits it into one order per artisan**, like wi-mall (Q-8c). |
+| D-23 | 2026-12-22 | **Workshop scheduling**: the artisan sets up time slots; the client books a date inside an available slot; **the artisan must confirm** the booking (Q-8d). |
+| D-24 | 2026-12-22 | **Products have a draft → publish / unpublish workflow**: the artisan decides when a product goes live and can hide it later (Q-9). |
+| D-25 | 2026-12-22 | API conventions (Q-10): **English resource names** (R-1); **marketplace browsable without login** — products, artisans, guides, experiences, landmarks under `/api/public` (R-2); **`/api/account`** prefix for what every role shares (R-3). |
+| D-26 | 2026-12-22 | **The Stripe account is held by the owner's Hong Kong company** (Q-11). Hong Kong is a Stripe-supported country. How artisans in Morocco get paid from it is Q-14. |
+| D-27 | 2026-12-22 | **Carrier integration** (Q-12): the platform creates each shipment through the carrier's API and receives tracking/status updates back (webhook or polling). **DHL first**; FedEx and others later behind the same `shipping` interface. |
+| D-28 | 2026-12-22 | **Bookings that need artisan confirmation are paid by authorise-then-capture** (Q-13a): the card is authorised at booking and charged only when the artisan confirms; a rejection or no answer releases the authorisation. Authorisations expire after about 7 days, so an unconfirmed booking must be auto-cancelled before that (exact delay in 2.4). |
+| D-29 | 2026-12-22 | **New local workspace** `marocsphere/` (`backend/`, `frontend/`, like wi-mall); legacy repo stays where it is as the reference. **`kalynux/marocsphere-api` is a public GitHub repo** created with `gh`. **Java 21** (LTS). |
+| D-30 | 2026-12-22 | Step 1 technical choices (no owner input needed, can be vetoed): **Spring Boot 4.2.1**, **MongoDB 8.0**; JWT via Spring Security's resource server (HS256, our own secret), no Lombok (Java records). **No `toolbox` image**: migrations are Java classes compiled into `app.jar`, so the runtime image runs them (`docker compose run --rm api migrate up`). **No Actuator**: our own `/api/health/live` and `/ready`. R2 and AI settings are added with the modules that use them (3.3, 3.9), not in 1.5. |
+| D-31 | 2026-12-22 | **Artisan and guide payouts** (Q-14): the platform collects every payment on its Stripe account (D-26) and pays artisans and guides their share outside Stripe Connect (method decided in 2.4). **Platform commission: 5 %**, set by the env variable `PLATFORM_COMMISSION_PERCENT` so it can change at launch. Each order or booking records the rate it was charged at, so a later change never rewrites past sales. |
+| D-32 | 2026-12-22 | **Production compose and shared docs live in `marocsphere-api`** (Q-15 (b)): `deploy/` holds `docker-compose.prod.yml` + its README (like the frontends will); `docs/` holds this plan, the inventory, ADRs and the runbook. No separate workspace repo. |
+| D-33 | 2026-12-22 | **Production starts empty except for the main admin account.** The seed (2.3) is for development and test only and refuses to run when `APP_ENV=production`. The main admin is created by a one-off command built with auth (3.1). |
+| D-34 | 2026-12-22 | **Guide and experience bookings use the same flow as artisan workshops** (D-23, D-28): the guide sets time slots, the client books inside one, the guide confirms; the card is authorised at booking and charged on confirmation. |
+| D-35 | 2026-12-22 | **Commerce is designed fresh, not ported.** Legacy reservations (`PRODUCT` / `EXPERIENCE` / `GUIDE` types) and orders give no shape to the new design; ADR-002 (2.4) starts from the decisions and from wi-mall's modules. No products or other data carry over (D-15). The legacy repo is left as it is: a read-only reference, with no further commits. |
+
+---
+
+## Open questions
+
+Answer these before the task that needs them starts.
+
+| ID | Needed by | Question | Answer |
+|---|---|---|---|
+| Q-1 | 0.3, Step 2 | Access to the **Cloudflare account** (Worker, Pages, R2 `marocsphere-images`, DNS for `marocsphere.com`) and to **Aiven**? | **Yes**, owner has access. (2026-12-22) |
+| Q-2 | 0.3.e | Patch the legacy authorization holes now, or accept the risk until cutover? | **Accept until cutover** → D-9. (2026-12-22) |
+| Q-3 | 0.3.f | Has migration V7 already run on production? | **Irrelevant**: all production data can be re-provided → D-8, D-11. (2026-12-22) |
+| Q-4 | Step 5 | Must old numeric-id URLs keep working? | **No** → D-12. (2026-12-22) |
+| Q-5 | Step 5 | VPS provider and size? | **Deferred** until deployment → D-10. (2026-12-22) |
+| Q-6 | Step 2 | What happens to the existing Postgres data? | **Export a snapshot only**, start Mongo empty + seed → D-11. (2026-12-22) |
+| Q-7 | 0.3.c, 0.3.d, 0.6, 2.2 | Run the legacy backend locally? Keep a snapshot of the old data? | (a) **Skip it**, work from code + inventory → D-14. (b) **Drop the old data entirely** → D-15. (2026-12-22) |
+| Q-8 | 3.3, 3.5 | Order vs. reservation design: payment, delivery, cart scope, workshop scheduling. | Stripe online only · carrier partners, Morocco + international · multi-artisan cart split per artisan · artisan slots + client books + artisan confirms → D-20…D-23. (2026-12-22) |
+| Q-9 | 3.3 | Keep the draft → publish/unpublish workflow, or no drafts? | **Keep the workflow** → D-24. (2026-12-22) |
+| Q-10 | 0.4.c | Conventions R-1, R-2, R-3. | **All OK**; marketplace browsable without login → D-25. (2026-12-22) |
+| Q-11 | 3.12 (start early) | **Stripe and Morocco.** Stripe does not appear to offer accounts to businesses registered in Morocco (the usual route is a company registered in a supported country, e.g. US or UK). Paying artisans out (Stripe Connect) has the same question. Which legal entity will hold the Stripe account, and can it pay out to Moroccan artisans? *To verify on stripe.com/global — legal/business lead time, not code.* | **Hong Kong company** → D-26. (2026-12-22) |
+| Q-12 | 3.13 | **Carrier integration.** Reading of D-21: the platform creates the shipment through each carrier's API (DHL, FedEx…) and receives tracking/status updates back (webhook or polling) — "we will expose API" = the endpoints carriers call back. Correct? Which carrier first? | **Correct; DHL first** → D-27. (2026-12-22) |
+| Q-13 | 3.5, 3.12 | **When is a booking charged**, since the artisan must confirm it (D-23)? (a) Card authorised at booking, charged only when the artisan confirms (Stripe manual capture; an authorisation expires after about 7 days), or (b) charged at booking, refunded if the artisan rejects. Same question for orders if the artisan must accept them. | **(a) authorise, capture on confirmation** → D-28. Whether orders also need artisan acceptance is settled in 2.4. (2026-12-22) |
+| Q-14 | 2.4, 3.12 | **Artisan payouts.** With the Stripe account in Hong Kong (D-26), how is each artisan in Morocco paid: Stripe Connect payouts to Moroccan bank accounts (to verify — Morocco may not be a supported payout country), or the platform collects everything and pays artisans another way (bank transfer, a payout provider)? Platform commission per sale? | **The platform collects everything and pays artisans another way; commission 5 %, in an env variable** → D-31. (2026-12-22) |
+| Q-15 | 1.10 | **Where do the production compose file and the shared docs (this plan, runbook, ADRs) live?** wi-mall uses a separate workspace repo (`kalynux/backend`) next to the service repos. With a single backend service, the alternative is a `deploy/` folder inside `marocsphere-api`, like the frontends will have. | **(b) `deploy/` inside `marocsphere-api`** → D-32. (2026-12-22) |
+
+---
+
+## Target shape (reference)
+
+```
+marocsphere/                         ← local workspace folder (like wi-mall/)
+├── backend/
+│   └── marocsphere-api/             ← repo · Spring Boot + MongoDB
+│       ├── deploy/                  ← docker-compose.prod.yml (api · mongo rs0) + README (D-32)
+│       └── docs/                    ← restructure/ (this plan, inventory) · ADR-*.md · RUNBOOK.md
+└── frontend/
+    ├── landing/                     ← repo · Angular SSR · public site, blog, login/sign-up, client area
+    ├── partner-dash/                ← repo · Angular static · artisans + guides (like vendor-dash)
+    ├── admin-dash/                  ← repo · Angular static · ADMIN, ADMIN_DATA, SUPPORT
+    └── DEPLOY-FRONTENDS.md
+```
+
+Backend package layout:
+
+```
+ma/marocsphere/
+├── api/        SecurityConfig · JwtFilter · RequestIdFilter · GlobalExceptionHandler · HealthController
+├── config/     typed @ConfigurationProperties (Jwt, R2, Ai, Cors) + fail-fast env validation
+├── core/       errors/ · responses/ · auth/ · database/ (MigrationRunner) · storage/ (R2)
+└── modules/<domain>/  controllers/ services/ repositories/ models/ dto/ validators/ config/
+```
+
+API routes are grouped by audience: `/api/public`, `/api/auth`, `/api/client`, `/api/artisan`,
+`/api/guide`, `/api/admin`, `/api/support`. The role check sits once on the controller class;
+"my own data" comes from the token (`/me`), never from an `{id}` in the URL.
+
+Spring ↔ wi-mall dictionary:
+
+| wi-mall (Express) | MarocSphere (Spring) |
+|---|---|
+| `routes.ts` + `requireRole([...])` | `@RequestMapping("/api/client")` + `@PreAuthorize("hasRole('CLIENT')")` on the class |
+| zod schema `.parse(req.body)` | DTO `record` + `@Valid` / `@NotBlank` / `@Email` |
+| `asyncHandler` + error middleware | `@RestControllerAdvice` → `{success:false, requestId, error:{code,message}}` |
+| `responses.ts` `{success, data, meta}` | `ApiResponse<T>` |
+| mongoose `*.model.ts` | `@Document` class in `models/` |
+| `*.repository.ts` | `interface XRepository extends MongoRepository<X, String>` |
+| `npm run migrate:up` + `schema_migrations` | `java -jar app.jar migrate` + `schema_migrations` collection |
+
+---
+
+## Step 0 — Safety and groundwork
+
+| | Task | Status |
+|---|---|---|
+| 0.1 | Take control of the code: fresh git history, pushed to `kalynux/MarocSphereIntellegent`. | [x] 2026-12-22 |
+| 0.2 | Repos under an account we control; old repo kept as read-only reference. | [x] 2026-12-22 |
+| 0.3 | Stabilise the legacy system (feature freeze + blocking fixes) — see below. | [x] 2026-12-22 |
+| 0.4 | Endpoint inventory (`docs/restructure/ENDPOINT-INVENTORY.md`). | [x] 2026-12-22 |
+| 0.5 | ~~New VPS + Dokploy~~ — moved to Step 5 (D-10). | [-] |
+| 0.6 | ~~Receive / create a `.env` for the legacy system~~ — dropped: legacy is not run (D-14). The new backend's `.env` is created in **1.5**. | [-] |
+
+### 0.3 — Stabilise the legacy system
+
+Rule from now on: **no new features on the legacy system.** The legacy code is kept compiling and
+runnable only because it is the reference we port from, and its frontend code is carried into
+the new repos in Step 4.
+
+- [x] **0.3.a** Local toolchain: install Node **≥ 22.22.3 or 24 LTS** (machine had 22.18; Angular 22 refuses to run). 2026-12-22
+  *Done when:* `node -v` satisfies Angular and `npx ng version` runs in `frontend/`. ✅ Node 26.15.1, Angular CLI 22.0.6.
+  *Note:* Docker Desktop was not running on 2026-12-22 — start it before the first task that runs containers.
+- [x] **0.3.b** Fix the 4 frontend TypeScript build errors. 2026-12-22
+  - `marketplace.ts:180` — API returns `PagedResponse<Produit>`; now reads `page.content`.
+  - `services/marketplace.service.ts` (3 errors) — file was imported nowhere (dead mock data); **deleted** (D-8).
+  *Done when:* `npm run build` in `frontend/` exits 0. ✅ Verified with Node 24 (0 errors; warnings only: CSS budgets, 2 unused imports, CommonJS libs — left for Step 4).
+  *Known limitation:* the client marketplace loads only the **first 20 products** (backend default page size). Proper pagination comes with the new API (Step 3.3) and the new `landing` app (Step 4.1).
+- [-] **0.3.c** ~~Fix the local port mismatch (8080/8081)~~ — dropped: legacy is not run locally (D-14).
+- [-] **0.3.d** ~~Run the legacy backend locally~~ — dropped (D-14).
+- [-] **0.3.e** ~~Patch the legacy authorization holes~~ — dropped, risk accepted until cutover (D-9).
+- [-] **0.3.f** ~~Record whether V7 ran on production~~ — dropped, data is disposable (D-8).
+- [x] **0.3.g** Access to Cloudflare and Aiven confirmed by the owner (Q-1). 2026-12-22
+
+### 0.4 — Endpoint inventory
+
+The checklist for Step 3. **169 endpoints across 33 controllers.**
+
+- [x] **0.4.a** Generate [`ENDPOINT-INVENTORY.md`](ENDPOINT-INVENTORY.md): one row per endpoint — method, current path (linked to source), current access rule, dashboard that calls it, target module, **new path**, status (`port` / `split` / `merge` / `decide` / `drop`). 2026-12-22
+  Result: 169 rows — 108 port · 8 split · 7 merge · 11 decide · 35 drop → about 134 endpoints in the new API.
+- [x] **0.4.b** Every endpoint without a caller marked `drop`, except unused-but-intended features, marked `decide`. 2026-12-22
+- [x] **0.4.c** Owner review: answer **D-a…D-e** (itineraries, orders, DMC, experience editing/images, product publish) and confirm **R-1…R-3** (English names, public marketplace data, `/api/account` prefix) in the inventory. 2026-12-22
+  All answered (→ D-16…D-19, D-24, D-25). ✅ 0 `decide` rows left: 119 port · 8 split · 7 merge · 35 drop.
+  *Done when:* every row has a target module, a new path and a status, no `decide` row is left, and the owner has signed off.
+
+---
+
+## Step 1 — Backend skeleton (new repo `marocsphere-api`, no business code)
+
+- [x] **1.1** Repo `kalynux/marocsphere-api` created (public, D-29) in `marocsphere/backend/marocsphere-api`; Spring Boot 4.2.1, **Java 21**, Spring Data MongoDB, Spring Security (+ OAuth2 resource server for JWT). No JPA, no Flyway, no Actuator (D-30). 2026-12-22
+- [x] **1.2** `core/responses`: `ApiResponse<T>`, `PageMeta` — success envelope `{success, data, meta?, message?}`. 2026-12-22
+- [x] **1.3** `core/errors`: `ErrorCode` registry, `AppException`, `ApiError`; `api/GlobalExceptionHandler` + `ErrorEnvelopeController` → `{success:false, requestId, error:{code, message, statusCode, details?}}`. 2026-12-22
+- [x] **1.4** `api/` security: JWT (HS256) issue + verify, token blacklist (TTL index), route-prefix role rules + `@EnableMethodSecurity`, 401/403 in the envelope with precise codes (missing / invalid / expired / revoked / forbidden), CORS from config, `RequestIdFilter`. Public routes ignore a stale token. 2026-12-22
+- [x] **1.5** `config/`: typed `@Validated` properties (App, Jwt, Cors, Commerce) — the app refuses to start and names the missing variable. `.env.example` is the contract; **our own local `.env`** created with a new random JWT secret (git-ignored). 2026-12-22
+  Added 2026-12-22: `PLATFORM_COMMISSION_PERCENT` (required, 0–100, in percent; D-31), with fail-fast tests.
+- [x] **1.6** `core/database/MigrationRunner` + `MigrationCli`: `java -jar app.jar migrate status | up [--dry-run]`; ordered by id, append-only `schema_migrations` ledger (checksum, environment, who, duration, outcome), forward-only, stops at first failure. First migration `0001-token-blacklist-indexes`. 2026-12-22
+- [x] **1.7** Health: `/api/health/live` (touches nothing) and `/api/health/ready` (pings Mongo, 503 in ≤ 5 s when down). 2026-12-22
+- [x] **1.8** Dockerfile: `builder` + `runtime` (JRE 21, non-root, HEALTHCHECK on `/live`, exec-form entrypoint). No `toolbox` target (D-30). 2026-12-22
+- [x] **1.9** `.github/workflows/ci.yml` (`mvnw verify` + image build) and `release.yml` (`main` → `:test`, `production` → `:production` + `:latest`, always `:sha-xxxxxxx`, GHCR). 2026-12-22
+  ✅ First push (`d09af60`): CI green; Release green and `ghcr.io/kalynux/marocsphere-api:test` published. The first Release run failed because a Maven download from Maven Central failed once; a plain re-run passed. Re-run once before debugging if it happens again.
+- [x] **1.10** `deploy/docker-compose.prod.yml` (D-32): api + mongo 8.0 `rs0` + init, Traefik labels (HTTPS, HTTP→HTTPS, depooling on `/live`), memory caps for compose and Swarm, log rotation, Mongo bound to `BIND_ADDR`, env file at Dokploy's `../files/api/.env`. `deploy/README.md`: config split, first deploy, release, rollback, verify. 2026-12-22
+  ✅ `docker compose config` passes in the Dokploy layout and fails clearly on a missing `GHCR_OWNER` / `API_HOST`. Not yet run on a real host: that happens at Step 5 (D-10).
+- [x] **1.11** `docker-compose.dev.yml`: mongo 8.0 `rs0` + init + api, ports on 127.0.0.1 only. 2026-12-22
+- [x] **1.12** `CLAUDE.md` + `README.md` for the repo. 2026-12-22
+  *Done when:* CI is green, the image builds, and with `docker compose -f docker-compose.dev.yml up` locally, `/api/health/ready` returns UP against Mongo.
+  ✅ Local part verified 2026-12-22: `./mvnw verify` 33/33 tests pass (real Mongo via Testcontainers); image builds; dev stack healthy, `/ready` = UP, 503 in 5 s with Mongo stopped; `migrate status → up → up` (second is a no-op), dry-run writes nothing. ✅ CI green on GitHub (1.9). After 1.5's commission setting: 36/36. **Step 1 complete.**
+
+---
+
+## Step 2 — Data model and seed (no import, no snapshot — D-11, D-15)
+
+- [ ] **2.1** ADR `ADR-001-MONGO-DATA-MODEL.md`: final collection list, embeddings, indexes, id strategy (`_id` ObjectId only — D-12).
+- [-] **2.2** ~~Export a snapshot of the Aiven database~~ — dropped: old data is dropped entirely (D-15).
+- [ ] **2.4** ADR `ADR-002-COMMERCE-FLOWS.md`: design the flows with no legacy equivalent — product `sale` + `workshop` options (D-17, D-24), workshop slots and bookings with artisan confirmation (D-23), cart split per artisan (D-22), order lifecycle (payment status + delivery status), Stripe payments (D-20, needs Q-13), carrier shipping (D-21, D-27: DHL first), authorise-then-capture for bookings (D-28), the same slot + confirm + authorise-then-capture flow for guide and experience bookings (D-34), payouts to artisans and guides outside Stripe with the commission rate recorded per sale (D-31), designed fresh with no legacy shape (D-35). Uses wi-mall's `catalog`, `cart`, `orders`, `booking`, `payments`, `shipments` modules as the reference.
+  *Done when:* every capability in the inventory's "New capabilities" section has its collections, statuses and endpoints written down, and the owner has signed off.
+- [ ] **2.3** Dev/test seed, a `java -jar app.jar seed` command next to `migrate` (no toolbox, D-30): one account per role, a few cooperatives, artisans with products, guides with experiences, landmarks — enough to click through every screen. **Refuses to run when `APP_ENV=production`** (D-33). Replaces `db/seed/seed_test.sql`.
+  *Done when:* an empty Mongo + `migrate up` + `seed` gives a usable app, running `seed` twice changes nothing, and `seed` with `APP_ENV=production` exits non-zero without writing.
+
+Collection mapping (draft, finalised in 2.1). "From" says which legacy table each collection's
+**shape** comes from; no data is copied (D-11).
+
+| Collection | From |
+|---|---|
+| `users` | `utilisateurs` (credentials, role, status) |
+| `clients`, `artisans`, `guides`, `dmcs` | role subtables, each with `user_id`; artisan sustainability profile embedded |
+| `cooperatives` | `cooperatives` |
+| `products` | `produits` + `product_images` (embedded) + sustainability data (embedded) |
+| `experiences` | `experiences` + `experience_images` (embedded) |
+| `reservations` | *redesigned* (D-35) — workshop / experience / guide bookings, `type` field, status history (D-17, D-23, D-34) |
+| `availability_rules` | *new* — time slots of artisan workshops and of guides (D-23, D-34) |
+| `carts` | *new* — per client, several artisans (D-22) |
+| `orders` | `commandes` + `commande_items` (embedded); one order per artisan; payment status + delivery status (D-17, D-22) |
+| `payments`, `shipments` | *new* — Stripe payments (D-20), carrier shipments (D-21); exact shape in 2.4 |
+| `reviews`, `platform_reviews`, `favorites`, `notifications` | same-named tables |
+| `conversations` + `messages` | guide / support / client / AI chats, `type` field |
+| `landmarks`, `itineraries` | same-named tables (itineraries kept and creation built — D-16; `hotels` and `event_traces` dropped — no caller) |
+| `token_blacklist` | TTL index |
+| `schema_migrations` | migration ledger |
+
+---
+
+## Step 3 — Port the modules (dependency order)
+
+Each module is done when it has: model · repository · service · controller (audience-prefixed, role on class) · DTOs with validation · tests · `api-doc` page — **and every inventory row assigned to it is ported or dropped**.
+
+| # | Module | Covers (legacy controllers) | Status |
+|---|---|---|---|
+| 3.1 | auth + users | Auth · plus the one-off command that creates the main admin account in production (D-33) | [ ] |
+| 3.2 | clients · artisans · guides · cooperatives · dmcs | Client, Artisan, Guide, Cooperative, DMC | [ ] |
+| 3.3 | catalog | Produit, Image, Sustainability | [ ] |
+| 3.4 | experiences | Experience, ExperienceImage | [ ] |
+| 3.5 | reservations (bookings) + orders | Reservation, Commande — two distinct flows (D-17): workshop/experience/guide **bookings** with slots + confirmation by the artisan or guide (D-23, D-34); **orders** with their lifecycle. Client order placement completes once 3.11–3.13 exist | [ ] |
+| 3.6 | reviews · favorites · notifications | Avis, Review, Favorite, Notification | [ ] |
+| 3.7 | messaging + support | ClientMessage, GuideMessage, SupportMessage, UserSupportMessage, Support (agents) | [ ] |
+| 3.8 | landmarks · itineraries | Landmark, LandmarkPublic, Itineraire *(itinerary creation is new — D-16)* | [ ] |
+| 3.9 | assistant + pricing | AiConversation, Message, Chat, Pricing | [ ] |
+| 3.10 | admins | Admin, AdminData *(AdminData endpoints are all dropped)* | [ ] |
+| 3.11 | cart | *new* — several artisans, split per artisan at checkout (D-22) | [ ] |
+| 3.12 | payments | *new* — Stripe via the Hong Kong company (D-20, D-26); authorise-then-capture for bookings (D-28, D-34); payouts to artisans and guides outside Stripe, `PLATFORM_COMMISSION_PERCENT` recorded per sale (D-31) | [ ] |
+| 3.13 | shipping | *new* — carrier APIs, **DHL first** (D-21, D-27), Morocco + international | [ ] |
+
+Hotel and EvenementTrace have no caller and are dropped with their collections (inventory, last section).
+Module ↔ row assignment is the inventory's section headings.
+
+*Done when:* every row of `ENDPOINT-INVENTORY.md` is `ported` or `dropped`.
+
+---
+
+## Step 4 — Split the frontends
+
+Each repo gets: Dockerfile · `deploy/docker-compose.prod.yml` (Traefik labels) · `ci.yml` + `release.yml` · `CLAUDE.md` · Node pinned in `engines`, Dockerfile and CI · services pointing at the new `/api/<audience>` paths.
+
+- [ ] **4.1** `landing` (Angular SSR, Node container): landing page, blog (prerendered), login, sign-up, client area (marketplace, product details, favourites, chat, notifications, profile, support chat).
+- [ ] **4.2** `partner-dash` (Angular static, nginx): artisan dashboard + product details + sustainability; guide dashboard.
+- [ ] **4.3** `admin-dash` (Angular static, nginx): admin, adminData, support dashboards.
+- [ ] **4.4** Remove dead code during the split (`pages/explore`, `pages/guides`, `pages/home`, `pages/marketplace` are unused today).
+  *Done when:* all three apps run locally against the local API stack.
+
+---
+
+## Step 5 — Deploy and switch over
+
+No maintenance window or rollback period is needed: nobody uses the legacy system (D-8).
+
+- [ ] **5.1** Choose VPS provider and size *(Q-5, discussed at this point — D-10)*. Install Dokploy.
+- [ ] **5.2** Create Dokploy projects `MarocSphere-Backend` and `MarocSphere-Frontend`; deploy the `:production` images.
+- [ ] **5.3** Run `migrate up` on the production Mongo and create the main admin account (D-33). **No seed** in production.
+- [ ] **5.4** DNS switch at Cloudflare: `api.marocsphere.com` (Worker custom domain → VPS A record, grey cloud), `marocsphere.com` (Pages → VPS), partner/admin subdomains.
+- [ ] **5.5** Smoke test every app on the real domains.
+- [ ] **5.6** Decommission: Cloudflare Worker/Container, Pages project, Aiven database (no snapshot — D-15).
+
+---
+
+## Step 6 — Operations
+
+- [ ] **6.1** Daily `mongodump` to R2 + one **restore drill** (a backup is only real once restored).
+- [ ] **6.2** `RUNBOOK.md`: deploy · migrate · rollback · secret rotation.
+- [ ] **6.3** Memory caps + healthchecks verified in every compose file.
+
+---
+
+## Progress log
+
+| Date | Task | What happened | Next |
+|---|---|---|---|
+| 2026-12-21 | — | Audited legacy repo: backend unit tests pass; frontend build fails (4 TS errors) and needs Node ≥ 22.22.3; worker typechecks; local port mismatch 8080/8081; authorization holes found. Studied wi-mall; decisions D-1…D-5 taken. | Plan file |
+| 2026-12-22 | 0.1, 0.2 | Owner re-initialised the repo and pushed to `kalynux/MarocSphereIntellegent` (`0c88cc0`, 615 files, no secrets tracked). Plan file created. | 0.3 — answer Q-1, Q-2 first |
+| 2026-12-22 | Q-1…Q-6, 0.3 | Owner answered all open questions → D-8…D-12 (prod is a test env, data disposable, VPS deferred, snapshot-only, no legacyId). Plan rewritten for Steps 0, 1, 2, 5. 0.3.e/0.3.f dropped, 0.3.g done. **0.3.b done**: frontend builds with 0 errors. Not committed (owner's choice). | 0.3.a (owner: Node ≥ 22.22.3), then 0.4 endpoint inventory; 0.3.c/0.3.d and 2.2 wait for the `.env` (0.6) |
+| 2026-12-22 | 0.3.a, 0.4.a, 0.4.b | Node 26.15.1 installed (0.3.a done; Docker Desktop not running yet). Owner: no waiting for the old `.env`, we make our own → D-13, Q-7 opened. **Endpoint inventory generated** from the code: 169 endpoints, 173 frontend calls all traced; 108 port · 8 split · 7 merge · 11 decide · 35 drop → ~134 new endpoints. Step 3 table re-aligned (assistant → 3.9; hotels, event traces dropped). Not committed. | Owner: 0.4.c review (D-a…D-e, R-1…R-3) and Q-7 |
+| 2026-12-22 | 0.4.c, Q-7 | Owner answered D-a…D-d and Q-7 → D-14…D-19. Inventory regenerated: 117 port · 8 split · 7 merge · 2 decide · 35 drop. Legacy local run (0.3.c/d), legacy `.env` (0.6) and the data snapshot (2.2) dropped; **0.3 complete**. Order-vs-reservation design proposed (wi-mall: cart → order for delivered goods, booking module for time-slot sessions). | Owner: Q-8 (order/reservation design), Q-9 (publish), Q-10 (R-1…R-3) |
+| 2026-12-22 | 0.4.c, Q-8…Q-10 | Owner answered all → D-20…D-25 (Stripe online only; carrier partners, Morocco + international; multi-artisan cart; artisan slots + confirmation; publish workflow; English names, public marketplace, `/api/account`). **Step 0 complete**: inventory has 0 `decide` rows (119 port · 8 split · 7 merge · 35 drop) and a "New capabilities" section. Added task 2.4 (ADR-002 commerce flows) and Step 3 modules 3.11 cart, 3.12 payments, 3.13 shipping. Web check: Stripe does not appear to support Morocco-registered businesses → Q-11. Opened Q-12 (carrier integration), Q-13 (charge timing). | **Step 1** (backend skeleton). Q-11…Q-13 only block 2.4 / 3.5 / 3.12 / 3.13 |
+| 2026-12-22 | Q-11…Q-13, Step 1 | Owner answered Q-11 (Hong Kong company), Q-12 (correct, DHL first), Q-13 (authorise then capture) and the Step 1 setup → D-26…D-29; opened Q-14 (artisan payouts). **Step 1 built** in `marocsphere/backend/marocsphere-api` (D-30): 1.1–1.8, 1.11, 1.12 done and verified locally (33 tests green, dev stack healthy). Public repo `kalynux/marocsphere-api` created; files staged, **not committed or pushed** (waiting for owner's go). | Owner: OK to commit + push (→ 1.9 CI run), Q-15 (→ 1.10). Then Step 2.1 (ADR-001 data model) |
+| 2026-12-22 | Q-14, Q-15, 1.5, 1.9, 1.10 | Owner answered Q-14 (platform collects, pays artisans another way, 5 % commission in env), Q-15 (b) and the open points → D-31…D-35 (production empty except main admin; guide bookings same flow; commerce designed fresh; legacy left as is). **First commit + push** of `marocsphere-api` (`d09af60`): CI green, image `:test` published (first Release run hit a one-off Maven Central download failure; re-run passed). Added `PLATFORM_COMMISSION_PERCENT` (required, 0–100) + 3 fail-fast tests → 36/36. Wrote `deploy/docker-compose.prod.yml` + `deploy/README.md` (`compose config` valid). Plan and inventory moved here into `docs/restructure/`; inventory source links now point at the legacy repo on GitHub at `0c88cc0`. **Step 1 complete.** | Step 2.1 (ADR-001 data model), then 2.4 (ADR-002 commerce flows) |

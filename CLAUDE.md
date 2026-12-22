@@ -2,8 +2,13 @@
 
 Spring Boot 4.2 · Java 21 · MongoDB (replica set `rs0`) · stateless JWT. It is being rebuilt
 from the legacy `MarocSphereIntellegent` repo (Spring + Postgres + Flyway) following
-`RESTRUCTURE-PLAN.md`. Every legacy endpoint and its new path is listed in `ENDPOINT-INVENTORY.md`.
-Both files currently live in the legacy repo under `docs/restructure/`.
+[`docs/restructure/RESTRUCTURE-PLAN.md`](docs/restructure/RESTRUCTURE-PLAN.md), the single source
+of truth: decisions (D-n), open questions (Q-n), tasks and the progress log. Every legacy endpoint
+and its new path is listed in [`docs/restructure/ENDPOINT-INVENTORY.md`](docs/restructure/ENDPOINT-INVENTORY.md).
+The target shape is wi-mall's `jovi-mall` (a separate local workspace, not in this repo).
+
+Ambiguity stops the work: an unclear task goes to the plan's Open questions, not into a guess.
+Each working session ends with a line in the plan's Progress log.
 
 ## Layout
 
@@ -12,13 +17,17 @@ src/main/java/ma/marocsphere/
 ├── MarocSphereApplication.java   main(); `migrate …` arguments run the migration CLI instead of the API
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
-├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties)
+├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
+│               CommerceProperties)
 ├── core/
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist
 │   └── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
+
+deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
+docs/     restructure/ (plan, inventory) · ADR-*.md (from Step 2)
 ```
 
 ## Rules
@@ -40,6 +49,12 @@ frontend uses a code, never rename it.
 - `@PreAuthorize("hasRole('ARTISAN')")` on the controller class.
 
 Anything outside these prefixes is refused.
+
+**Admin controllers default to ADMIN only.** The `/api/admin/**` prefix also lets ADMIN_DATA in,
+so the class carries `@PreAuthorize("hasRole('ADMIN')")`. Only the reads that the inventory
+marks *(ADMIN, ADMIN_DATA)* add `@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")` on the
+method, which overrides the class rule. If an annotation is forgotten, ADMIN_DATA gets refused.
+It can never gain write access that way.
 
 **"My own data" comes from the token**, never from an id in the URL. Use
 `@AuthenticationPrincipal Jwt jwt`, then `jwt.getSubject()` for the user id, in
@@ -67,6 +82,8 @@ Anything outside these prefixes is refused.
 - It gets a mapping in `application.yml` (`${VAR:}`).
 - It gets a documented line in `.env.example`, which is the contract.
 - Never commit `.env`. The repository is **public**.
+- A variable the production stack needs is also listed in `deploy/README.md`. The production
+  compose file is `deploy/docker-compose.prod.yml`.
 
 ## Commands
 

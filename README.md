@@ -57,6 +57,12 @@ required one is missing, the app refuses to start and names the variable.
 | `production` | `ghcr.io/kalynux/marocsphere-api:production` + `:latest` + `:sha-xxxxxxx` |
 
 CI (`ci.yml`) runs the tests and builds the image on every push; `release.yml` publishes it.
-The server (Dokploy) pulls images and never builds.
+The server (Dokploy) pulls images and never builds. The production stack and how to deploy,
+release and roll back are in [`deploy/`](deploy/README.md).
+
+## Docs
+
+- [`docs/restructure/RESTRUCTURE-PLAN.md`](docs/restructure/RESTRUCTURE-PLAN.md): the rebuild plan (decisions, tasks, progress).
+- [`docs/restructure/ENDPOINT-INVENTORY.md`](docs/restructure/ENDPOINT-INVENTORY.md): every legacy endpoint and its new path.
 
 See [`CLAUDE.md`](CLAUDE.md) for the code conventions.
