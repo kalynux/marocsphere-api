@@ -19,22 +19,41 @@ class FailFastConfigTests {
 	private static final String MONGO = "--spring.mongodb.uri=mongodb://localhost:1/unused";
 	private static final String CORS = "--marocsphere.cors.allowed-origins=http://localhost:4200";
 	private static final String GOOD_SECRET = "--marocsphere.jwt.secret=0123456789abcdef0123456789abcdef";
+	private static final String COMMISSION = "--marocsphere.commerce.commission-percent=5";
 
 	@Test
 	void missingJwtSecretStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, "--marocsphere.jwt.secret="))
+		assertThatThrownBy(() -> start(MONGO, CORS, COMMISSION, "--marocsphere.jwt.secret="))
 			.rootCause().hasMessageContaining("JWT_SECRET must be set");
 	}
 
 	@Test
 	void shortJwtSecretStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, "--marocsphere.jwt.secret=too-short"))
+		assertThatThrownBy(() -> start(MONGO, CORS, COMMISSION, "--marocsphere.jwt.secret=too-short"))
 			.rootCause().hasMessageContaining("at least 32 characters");
 	}
 
 	@Test
 	void missingCorsOriginsStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, "--marocsphere.cors.allowed-origins="))
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins="))
 			.rootCause().hasMessageContaining("CORS_ALLOWED_ORIGINS must be set");
+	}
+
+	@Test
+	void missingCommissionStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent="))
+			.rootCause().hasMessageContaining("PLATFORM_COMMISSION_PERCENT must be set");
+	}
+
+	@Test
+	void commissionAbove100StopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=105"))
+			.rootCause().hasMessageContaining("between 0 and 100");
+	}
+
+	@Test
+	void negativeCommissionStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=-1"))
+			.rootCause().hasMessageContaining("between 0 and 100");
 	}
 }

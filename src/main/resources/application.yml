@@ -36,6 +36,8 @@ marocsphere:
     issuer: ${JWT_ISSUER:marocsphere-api}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  commerce:
+    commission-percent: ${PLATFORM_COMMISSION_PERCENT:}
 
 logging:
   pattern:

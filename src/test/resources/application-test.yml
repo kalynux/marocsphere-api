@@ -11,3 +11,5 @@ marocsphere:
     issuer: marocsphere-api
   cors:
     allowed-origins: http://localhost:4200
+  commerce:
+    commission-percent: 5
