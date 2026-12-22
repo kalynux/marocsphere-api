@@ -1,0 +1,451 @@
+# ADR-001 — The MongoDB data model
+
+**Date:** 2026-12-22
+**Status:** Proposed. Waiting for owner sign-off and answers to Q-16…Q-19 (end of this file).
+**Scope:** marocsphere-api, every collection except the commerce ones (those are ADR-002).
+**Answers:** task **2.1** of [RESTRUCTURE-PLAN.md](restructure/RESTRUCTURE-PLAN.md)
+
+---
+
+## Context
+
+The legacy API stored everything in PostgreSQL: 33 tables, numeric ids, French names, Flyway.
+The new API stores it in MongoDB 8.0 (replica set `rs0`, D-2). Two facts make this a redesign
+rather than a translation:
+
+- **No data is imported** (D-11, D-15). The legacy tables only show which fields the screens
+  need. They impose no shape, so every quirk can be fixed now at no cost.
+- **Old numeric ids do not need to survive** (D-12), so ids are ObjectIds only.
+
+The references are wi-mall's jovi-mall (`users` plus one profile collection per role, a
+collection-name registry, indexes managed by migrations) and the legacy schema
+(`V1__initial_schema.sql` … `V7`) for which fields exist and which ones the frontend actually reads.
+
+The commerce collections (`reservations`, `availability_rules`, `carts`, `orders`, `payments`,
+`shipments`, `payouts`) are only **listed** here (§ 13). Their fields and status machines come from
+ADR-002 (task 2.4), because they have no legacy equivalent worth copying (D-35).
+
+---
+
+## D-1 · Conventions that apply to every collection
+
+| Rule | Detail | Why |
+|---|---|---|
+| **Ids** | `_id` is an ObjectId. The API exposes it as a 24-character hex string, `id`. Java fields are `String`. | D-12. No sequences, no `legacyId`. |
+| **References** | A plain id field named after its target: `artisanId`, `userId`. Never `DBRef`, and never `@DBRef` lazy loading. | Explicit queries. Nothing loads by surprise. |
+| **Field names** | **camelCase**, English, same as the Java field and the API JSON (`createdAt`, `pricePerPerson`). | ⚠ jovi-mall uses snake_case. The skeleton already stores camelCase (`expiresAt`, `appliedAt`), and so does the API envelope (`requestId`, `statusCode`). One name per field, end to end, with no mapping layer to keep in sync. |
+| **Collection names** | snake_case plural (`platform_reviews`), every one a constant in `core.database.Collections`. | Like jovi-mall's `COLLECTIONS` registry. |
+| **Timestamps** | `createdAt`, `updatedAt` (`Instant`, UTC), set by Spring Data auditing (`@CreatedDate`, `@LastModifiedDate`). | Like jovi-mall's `timestamps`. |
+| **Enums** | Stored as UPPER_SNAKE strings (`PUBLISHED`), never as ordinals. | Adding a value never shifts the others. |
+| **Money** | An **integer number of minor units** (`long`, e.g. `15000` = 150.00) plus a `currency` (ISO 4217, e.g. `MAD`) on the same document. Never `double`. | Stripe works in minor units. Floats round (legacy `prix double precision`, and experience prices were even stored as **strings**). Which currency to use is Q-19. The shape works for any answer. |
+| **Durations** | An integer number of minutes (`durationMinutes`). | Legacy `duree` was free text ("2h30"), which nothing can sort or validate. |
+| **Lists** | Real arrays (`languages: ["fr","en"]`), never comma-joined strings. | Legacy `langues`, `specialites`, `inclus` were strings. |
+| **Images** | Stored as the R2 object **key** (`products/<id>/<uuid>.webp`), never as a full URL. The API builds the URL from the configured public base (added in 3.3). | Changing the CDN domain is then a config change, not a data migration. |
+| **Indexes** | Created by **migrations**, one migration per module (`M0002…`), never by `@Indexed` auto-creation (CLAUDE.md). Each collection below lists its own. | Like jovi-mall with `autoIndex` off. An index build at boot can fail silently. |
+| **Validation** | In the application (DTO `@Valid` + service rules). No MongoDB `$jsonSchema` validators. | One place for rules. jovi-mall does the same with Mongoose. |
+
+## D-2 · Accounts: `users` plus one profile collection per role
+
+One `users` document per account holds the login and the common identity. **Each role that has
+its own data gets a profile collection** that points at it with a unique `userId`, the shape of
+jovi-mall's `users` + `vendors`:
+
+| Role | Profile collection | Created when |
+|---|---|---|
+| CLIENT | `clients` | sign-up, or by an admin |
+| ARTISAN | `artisans` | sign-up, or by an admin |
+| GUIDE | `guides` | sign-up, or by an admin |
+| DMC | `dmcs` | by an admin (D-18) |
+| SUPPORT | `support_agents` | by an admin |
+| ADMIN, ADMIN_DATA | none: `users` is enough | by an admin, or the main-admin command (D-33) |
+
+**One role per account**, as in the legacy system. The JWT already carries a single `role` claim.
+Someone who is both an artisan and a guide would need two accounts. *This is Q-16.*
+
+Public URLs use the **profile id** (`/api/public/artisans/{artisanId}`), never the user id.
+Private ones resolve the profile from the token (`/api/artisan/me`).
+
+## D-3 · Embed or reference
+
+**Embed** when the data is bounded, belongs to one parent, and is read with it. **Use a separate
+collection** when the data grows without limit or is queried on its own.
+
+| Embedded | In | Bound |
+|---|---|---|
+| images | `products`, `experiences` | at most **10** each, enforced by the service |
+| sustainability assessment | `products` | one per product (legacy had a UNIQUE `produit_id`) |
+| sustainability summary | `artisans` | one, recomputed when one of the artisan's products changes |
+| rating aggregates (`ratingAverage`, `ratingCount`) | `artisans`, `guides`, `experiences` | updated in the same write as the review |
+| days and stops | `itineraries` | a trip, not a log |
+| order lines | `orders` (ADR-002) | one checkout |
+
+| Separate collection | Why |
+|---|---|
+| `messages` | A conversation can grow to thousands of messages, and the 16 MB document limit is real. |
+| `reviews`, `favorites`, `notifications` | Grow per user. Listed and paginated on their own. |
+
+## D-4 · Deleting things
+
+- **Products and experiences are soft-deleted** (`deletedAt`): favourites, reviews, orders and
+  bookings point at them, and "this product was removed" must stay explainable. Every public and
+  partner query filters `deletedAt: null`. Images in R2 are removed when the item is deleted.
+- **Accounts are never hard-deleted once they carry money or history** (orders, bookings,
+  payouts, reviews). The admin `DELETE` endpoints in the inventory **close** the account:
+  `status: CLOSED`, personal data anonymised, records kept. This is jovi-mall's ADR-A02
+  (anonymise-and-retain). *Your call on this is Q-18.*
+- Everything else (favourites, notifications, conversation-less data) is deleted outright.
+
+## D-5 · Search and filtering
+
+- Public lists (`/api/public/products`, `/experiences`, `/guides`, `/artisans`) are **paginated**
+  (`page`, `size`, max 100) and return `PageMeta`. The legacy marketplace showed only 20 products.
+- Free-text search uses one **text index** per searchable collection (name + description). It is
+  enough for a marketplace this size. A search engine (Atlas Search, Meilisearch) is a later
+  decision, not a schema change.
+- Landmarks are stored as **GeoJSON points** with a `2dsphere` index, so "near me" and map
+  bounds are plain queries.
+
+---
+
+## The collections
+
+`type` gives the Java type of each field. `?` means optional (absent or `null`).
+**Bold** fields are required. Every collection also has `_id`, `createdAt` and `updatedAt`.
+
+### 1 · `users` (module: users, 3.1)
+
+| Field | Type | Notes |
+|---|---|---|
+| **email** | String | stored lowercase and trimmed, unique |
+| **passwordHash** | String | BCrypt. Never serialised. |
+| **role** | Role | `CLIENT · ARTISAN · GUIDE · DMC · SUPPORT · ADMIN · ADMIN_DATA` |
+| **status** | UserStatus | `ENABLED · SUSPENDED · CLOSED` (CLOSED is new, D-4) |
+| firstName?, lastName?, phone? | String | |
+| nationality?, preferredLanguage? | String | `preferredLanguage` is a BCP-47 tag (`fr`, `en`, `ar`) |
+| avatarKey? | String | R2 key. Legacy kept avatars on artisans only. Every role can have one. |
+| passwordChangedAt? | Instant | a token issued before it is refused (revoke-all, like jovi-mall) |
+| suspendedAt?, suspendedReason? | | set together with `status: SUSPENDED` |
+| closedAt? | Instant | set together with `status: CLOSED` |
+| lastLoginAt? | Instant | |
+
+Indexes: `{email: 1}` unique · `{role: 1, status: 1, createdAt: -1}` (admin lists).
+
+### 2 · `clients` (3.2)
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | unique |
+
+Nothing else for now: the client's identity lives on `users`. It stays a collection because
+orders, carts and addresses (ADR-002) hang off it.
+Indexes: `{userId: 1}` unique.
+
+### 3 · `artisans` (3.2)
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | unique |
+| craftCategory? | String | legacy `categorie_artisanat` |
+| bio?, city? | String | **new**: the public profile needs them, and legacy had none |
+| cooperativeId? | String | → `cooperatives` |
+| independent | boolean | legacy `independant` |
+| exportEligible | boolean | legacy `eligible_export` |
+| dmcId? | String | → `dmcs` (D-18, minimal) |
+| bannerKey? | String | R2 key |
+| sustainabilitySummary? | object | recomputed. Legacy `artisan_sustainability_profile`: `productsAssessed`, `averageScore`, `overallBadge`, `totalCarbonSavedKg`, `totalWaterSavedLiters`, `ecoFriendlyProducts`, `localMaterialPercent`, `recycledMaterialPercent`, `renewableEnergyPercent`, `computedAt` |
+| ratingAverage, ratingCount | double, int | D-3 |
+
+Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{"sustainabilitySummary.overallBadge": 1}`.
+
+### 4 · `guides` (3.2)
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | unique |
+| bio?, city? | String | |
+| languages | String[] | legacy `langues`, was a string |
+| specialties | String[] | legacy `specialites`, was a string |
+| yearsOfExperience? | int | |
+| licenseNumber? | String | |
+| certificationStatus? | String | legacy `statut_certification` |
+| certificationScore? | double | legacy `score_certification` |
+| available | boolean | legacy `disponible` |
+| dmcId? | String | → `dmcs` |
+| ratingAverage, ratingCount | double, int | |
+
+Indexes: `{userId: 1}` unique · `{city: 1, available: 1}` · text `{bio, specialties}` (public search).
+
+### 5 · `cooperatives` (3.2)
+
+| Field | Type | Notes |
+|---|---|---|
+| **name** | String | |
+| **nameKey** | String | lowercase, accents and spaces removed: what search and uniqueness use |
+| city? | String | **new** |
+
+Indexes: `{nameKey: 1}` unique. ⚠ Nothing can create a cooperative in production today: *Q-17.*
+
+### 6 · `dmcs` (3.2, admin CRUD only, D-18)
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | unique |
+| **companyName** | String | legacy `nom_entreprise` |
+| coverageArea? | String | legacy `zone_couverture` |
+
+Indexes: `{userId: 1}` unique.
+
+### 7 · `support_agents` (3.7)
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | unique |
+| specialty?, coverageArea? | String | legacy `supports` |
+
+Indexes: `{userId: 1}` unique.
+
+### 8 · `products` (3.3)
+
+| Field | Type | Notes |
+|---|---|---|
+| **artisanId** | String | |
+| **name** | String | |
+| description? | String | legacy was `varchar(255)`, now unlimited |
+| category? | String | |
+| materials | String[] | legacy `materiels`, was a string |
+| manufacturingProcess? | String | |
+| **status** | PublicationStatus | `DRAFT · PUBLISHED · UNPUBLISHED` (D-24). New products start `DRAFT`. |
+| publishedAt? | Instant | |
+| images | ProductImage[] | `{id, key, cover, order}`, ≤ 10, exactly one `cover` once there is one image |
+| sustainability? | object | § 8a |
+| *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. |
+| ratingAverage, ratingCount | double, int | reserved for product reviews if ADR-002 adds them |
+| deletedAt? | Instant | D-4 |
+
+Indexes: `{artisanId: 1, deletedAt: 1, createdAt: -1}` (the artisan's own list) ·
+`{status: 1, deletedAt: 1, category: 1, publishedAt: -1}` (the public marketplace) ·
+text `{name, description}`.
+
+**8a · `sustainability`** keeps every field the artisan form sends today (all 28 are read by the
+frontend), grouped instead of flat:
+
+| Group | Fields |
+|---|---|
+| materials | `mainMaterial`, `rawMaterialSource`, `materialSource`, `usesNaturalDyes`, `usesRecycledMaterials`, `usesOrganicMaterials`, `recycledMaterialPercent`, `localSourcingPercent`, `productWeightKg` |
+| production | `productionType`, `productionHours`, `energySource`, `usesRenewableEnergy`, `waterRecycling`, `waterUsageLiters`, `wasteRecycledPercent`, `recyclesWaste` |
+| logistics | `packagingType` (`ECO_FRIENDLY · RECYCLED · STANDARD · PLASTIC_HEAVY`, V5), `transportDistanceKm`, `usesLocalSuppliers`, `usesRecycledMaterialsPractice` |
+| computed (by the API, never sent by the form) | `score`, `badge`, `carbonFootprintKg`, `materialCo2`, `productionCo2`, `transportCo2`, `packagingCo2`, `assessedAt` |
+
+The legacy table has overlapping pairs (`rawMaterialSource` / `materialSource`,
+`usesRecycledMaterials` / `…Practice`). They are **kept as they are** until the scoring code is
+ported in 3.3. Merging them changes the score, so it is a decision for that task, not for this ADR.
+
+### 9 · `experiences` (3.4)
+
+| Field | Type | Notes |
+|---|---|---|
+| **guideId** | String | |
+| **title** | String | |
+| description? | String | |
+| category? | String | |
+| city?, meetingPoint? | String | legacy `localisation`, `lieu_rendez_vous` |
+| durationMinutes? | int | was free text |
+| languages | String[] | |
+| included, notIncluded | String[] | legacy `inclus`, `non_inclus`, were strings |
+| program? | String | legacy `programme` |
+| maxParticipants? | int | |
+| *price, slots, booking rules* | | **ADR-002** (D-34): same booking flow as workshops |
+| **status** | PublicationStatus | `DRAFT · PUBLISHED` (the legacy toggle). `UNPUBLISHED` is allowed too, for symmetry with products. |
+| images | ExperienceImage[] | `{id, key, cover, order}`, ≤ 10 |
+| ratingAverage, ratingCount | double, int | |
+| bookingsCount | int | legacy `nombre_reservations`, maintained by bookings |
+| deletedAt? | Instant | |
+
+Indexes: `{guideId: 1, deletedAt: 1, createdAt: -1}` · `{status: 1, deletedAt: 1, city: 1, category: 1}` · text `{title, description}`.
+
+### 10 · `reviews`, `platform_reviews`, `favorites`, `notifications` (3.6)
+
+**`reviews`**: a client's review of an artisan or a guide (legacy `avis`).
+
+| Field | Type | Notes |
+|---|---|---|
+| **clientId** | String | |
+| **targetType** | String | `ARTISAN · GUIDE` (ADR-002 may add `PRODUCT`, `EXPERIENCE` tied to a completed order or booking) |
+| **targetId** | String | |
+| **rating** | int | 1–5. The legacy table did not check the range. |
+| comment? | String | |
+
+Indexes: `{targetType: 1, targetId: 1, createdAt: -1}` · `{clientId: 1, targetType: 1, targetId: 1}` **unique**,
+which means **one review per client per target**: a new review replaces the old one. New rule.
+
+**`platform_reviews`**: the rating popup, any role (R-3).
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | was `client_id`. Any role now. |
+| **rating** | int | 1–5 |
+| comment? | String | |
+| **status** | ReviewStatus | `PENDING · APPROVED · REJECTED` |
+
+Indexes: `{userId: 1}` unique · `{status: 1, createdAt: -1}`.
+
+**`favorites`**
+
+| Field | Type | Notes |
+|---|---|---|
+| **clientId** | String | |
+| **itemType** | String | `PRODUCT · EXPERIENCE · GUIDE · ARTISAN` (ARTISAN is new) |
+| **itemId** | String | |
+
+Indexes: `{clientId: 1, itemType: 1, itemId: 1}` unique · `{clientId: 1, createdAt: -1}`.
+
+**`notifications`**
+
+| Field | Type | Notes |
+|---|---|---|
+| **userId** | String | |
+| **type** | NotificationType | `RESERVATION · ORDER · PAYMENT · MESSAGE · FAVORITE · SYSTEM` |
+| **title**, **message** | String | |
+| link? | String | an app route, e.g. `/client/reservations/<id>` (V3) |
+| refType?, refId? | String | the record it is about. Replaces legacy `reservation_id`. |
+| readAt? | Instant | replaces boolean `lu`: read *and* when |
+
+Indexes: `{userId: 1, createdAt: -1}` · `{userId: 1, readAt: 1}` (unread count).
+Kept forever for now. A TTL can be added later by a migration without a schema change.
+
+### 11 · `conversations` + `messages` (3.7, 3.9)
+
+All four legacy chat systems in two collections. Each conversation has a `type`:
+
+| `type` | Between | Legacy |
+|---|---|---|
+| `CLIENT_GUIDE` | a client and a guide | `guide_conversations` |
+| `SUPPORT` | a user (client, artisan, guide) and a support agent | `support_conversations` |
+| `ASSISTANT` | a client and the AI assistant | `ai_conversations` |
+
+**`conversations`**
+
+| Field | Type | Notes |
+|---|---|---|
+| **type** | ConversationType | |
+| clientId? | String | `CLIENT_GUIDE`, `ASSISTANT` |
+| guideId? | String | `CLIENT_GUIDE` |
+| userId?, userRole? | String | `SUPPORT`: who asked |
+| supportAgentId? | String | `SUPPORT` |
+| title? | String | `ASSISTANT`: renameable (#15) |
+| lastMessageAt?, lastMessagePreview? | | for the conversation lists |
+| unread | Map<String,int> | per side, e.g. `{"CLIENT": 0, "GUIDE": 2}`. Legacy had one counter for both sides. |
+| closedAt? | Instant | `SUPPORT` |
+
+Indexes: `{type: 1, clientId: 1, guideId: 1}` **unique, partial on `type: CLIENT_GUIDE`**
+(get-or-create, #44 / #85) · `{clientId: 1, type: 1, lastMessageAt: -1}` ·
+`{guideId: 1, lastMessageAt: -1}` · `{supportAgentId: 1, closedAt: 1, lastMessageAt: -1}` ·
+`{userId: 1, type: 1}`.
+
+**`messages`**
+
+| Field | Type | Notes |
+|---|---|---|
+| **conversationId** | String | |
+| **senderRole** | String | `CLIENT · GUIDE · ARTISAN · SUPPORT · AI` |
+| senderUserId? | String | `null` for `AI` |
+| senderName? | String | snapshot at send time (legacy `sender_name`) |
+| **body** | String | legacy `contenu` |
+
+Indexes: `{conversationId: 1, createdAt: 1}`.
+
+### 12 · `landmarks`, `itineraries` (3.8)
+
+**`landmarks`**
+
+| Field | Type | Notes |
+|---|---|---|
+| **name** | String | |
+| description? | String | |
+| **category** | String | |
+| **zone** | String | the legacy region / city |
+| **location** | GeoJSON Point | `{type: "Point", coordinates: [lng, lat]}`, from legacy `latitude`, `longitude` |
+| entryFee? | long | minor units + `currency` (D-1). Legacy `prix_entree double`. |
+| priceCategory? | String | legacy `categorie_prix` |
+| unesco | boolean | |
+| historicalPeriod?, architecturalNotes?, intangibleHeritage? | String | |
+
+Indexes: `{location: "2dsphere"}` · `{zone: 1, category: 1}` · text `{name, description}`.
+CSV import (#100) upserts by `{name, zone}`. An index on those two keeps re-imports idempotent.
+
+**`itineraries`**: the legacy `jours` was free-form JSON in a string. This is its real shape.
+
+| Field | Type | Notes |
+|---|---|---|
+| **clientId** | String | |
+| **title** | String | |
+| startDate? | LocalDate | |
+| generatedByAi | boolean | legacy `genere_paria` |
+| days | Day[] | `{day: 1, city?, stops: [{kind, refId?, title, time?, note?}]}` |
+
+`kind` is `LANDMARK · EXPERIENCE · ARTISAN · NOTE`. `refId` points at the matching collection, and
+`title` is a snapshot, so a stop still reads correctly if its target is deleted.
+Indexes: `{clientId: 1, createdAt: -1}`.
+
+### 13 · Commerce: designed in ADR-002
+
+| Collection | Holds | Decisions |
+|---|---|---|
+| `availability_rules` | time slots of artisan workshops and guides | D-23, D-34 |
+| `reservations` | workshop / experience / guide bookings, status history, Stripe authorisation | D-17, D-23, D-28, D-34 |
+| `carts` | one per client, several artisans | D-22 |
+| `orders` | one per artisan per checkout, embedded lines with name and price snapshots, payment status + delivery status, **commission rate charged** | D-17, D-22, D-31 |
+| `payments` | Stripe payment intents and webhook events (deduplicated) | D-20, D-26, D-28 |
+| `shipments` | carrier shipments and tracking events, DHL first | D-21, D-27 |
+| `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe) | D-31 |
+
+D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
+
+### 14 · Platform
+
+| Collection | Holds | Indexes |
+|---|---|---|
+| `token_blacklist` | revoked JWT ids (Step 1) | TTL on `expiresAt` (M0001, exists) |
+| `schema_migrations` | the migration ledger (Step 1) | — |
+
+---
+
+## Dropped legacy fields and tables
+
+The legacy system has no users (D-8), so nothing is lost. **Veto any of these and it comes back.**
+
+| Legacy | Why it goes |
+|---|---|
+| `clients.tier_abonnement` | Displayed as "BASIC", and nothing sells or checks a subscription. |
+| `clients.has_reviewed` | Derived: "a `platform_reviews` row exists for this user". |
+| `artisans.qr_trace_id` | Only for `evenements_trace`, which is dropped (no caller). |
+| `guides.qr_token` | Generated and returned, never read by any screen. |
+| `admin_data.mode_acces`, `admins` table | No caller. ADMIN and ADMIN_DATA need nothing beyond `users`. |
+| `produits.actif` + `deleted` | Replaced by `status` + `deletedAt`. |
+| `produits.disponibilite`, `nb_commandes`, `note`, `image_url` | Replaced by stock (ADR-002), order counts computed from `orders`, `ratingAverage`, `images[]`. |
+| `experiences.image`, `note`, `prix` (a string) | Replaced by `images[]`, `ratingAverage`, the ADR-002 price. |
+| `hotels`, `evenements_trace` | No caller (inventory, last section). |
+| `messages.client_id` | Derivable from the conversation. |
+
+---
+
+## Consequences
+
+- `core.database.Collections` gets one constant per collection above, added by the module that
+  first uses it (Step 3), not all at once.
+- Each module's first migration creates its indexes (`M0002-users-indexes`, …), so the index list
+  in this ADR becomes code module by module and `migrate status` shows what exists.
+- Spring Data auditing (`@EnableMongoAuditing`) is switched on in 3.1, with `users`.
+- The seed (2.3) writes exactly these shapes, so it waits for the sign-off here.
+- ADR-002 fills in § 13 and the `sale` / `workshop` / price fields of `products` and `experiences`.
+
+---
+
+## Questions for the owner
+
+| ID | Question | Recommendation |
+|---|---|---|
+| **Q-16** | **One role per account?** A person who is both an artisan and a guide (or a guide who also wants to buy as a client) would need a second account with another email. The alternative, several roles on one account like jovi-mall, means a role switcher in every dashboard and a JWT that carries a list. | **One role per account** for now (as the legacy system does). Can be widened later without moving data: `role` becomes `roles`. |
+| **Q-17** | **Who creates cooperatives?** Sign-up lets an artisan *search* for their cooperative, but no endpoint creating one survived the inventory, and production starts empty (D-33), so the search would always come back empty. (a) Admins manage the list: 4 new `/api/admin/cooperatives` endpoints. (b) At sign-up, an artisan who doesn't find theirs types its name and it is created. (c) Both. | **(c)**: artisans are never blocked, and admins can fix names and merge duplicates. |
+| **Q-18** | **What does "delete a user" do** (admin `DELETE` on clients, artisans, guides)? Once orders, bookings and payouts exist, removing the account breaks money records. | **Close and anonymise, keep the records** (D-4, like wi-mall ADR-A02). A hard delete only for an account with no history at all. |
+| **Q-19** | **Which currency are prices set and charged in?** MAD only; MAD set by artisans with prices shown converted for foreign visitors; or EUR / USD for everything. Matters for Stripe, payouts to Moroccan artisans, and DHL rates. *Needed by 2.4, not by this ADR*: every amount already carries its `currency`. | MAD set by artisans and charged in MAD, if the Hong Kong Stripe account can charge in MAD (to verify in 2.4). Show approximate conversions for foreign visitors. |
