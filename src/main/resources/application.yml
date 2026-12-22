@@ -1,0 +1,44 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  All configuration comes from environment variables. `.env.example` lists them
+#  all and is the contract; copy it to `.env` for local work (never committed).
+#  A missing required variable stops the app at start-up with a clear message.
+# ─────────────────────────────────────────────────────────────────────────────
+spring:
+  application:
+    name: marocsphere-api
+  # Local runs read `.env` from the working directory. In Docker the variables come
+  # from the compose file instead, and this file is simply absent (hence `optional`).
+  config:
+    import: optional:file:.env[.properties]
+  mongodb:
+    uri: ${MONGO_URI}
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  main:
+    banner-mode: off
+
+server:
+  port: ${PORT:8080}
+  # Finish in-flight requests on SIGTERM before stopping (a deploy restarts the container).
+  shutdown: graceful
+  error:
+    whitelabel:
+      enabled: false
+
+marocsphere:
+  environment: ${APP_ENV:development}
+  jwt:
+    secret: ${JWT_SECRET:}
+    ttl: ${JWT_TTL:24h}
+    issuer: ${JWT_ISSUER:marocsphere-api}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+logging:
+  pattern:
+    # The request id on every line, so a user's error report can be found in the logs.
+    correlation: "[%X{requestId:-}] "
+  include-application-name: false

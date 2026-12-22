@@ -1,0 +1,11 @@
+# Keep the build context small, and keep secrets out of image layers.
+target/
+.git/
+.github/
+.idea/
+.vscode/
+*.log
+.env
+.env.*
+!.env.example
+docker-compose*.yml

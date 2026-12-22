@@ -1,0 +1,13 @@
+# Test profile. MongoDB comes from Testcontainers (@ServiceConnection overrides this URI).
+spring:
+  mongodb:
+    uri: mongodb://replaced-by-testcontainers:27017/test
+
+marocsphere:
+  environment: test
+  jwt:
+    secret: test-secret-that-is-at-least-32-characters-long
+    ttl: 1h
+    issuer: marocsphere-api
+  cors:
+    allowed-origins: http://localhost:4200

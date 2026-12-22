@@ -1,0 +1,62 @@
+# Local development stack: MongoDB (replica set rs0, like production) + the API.
+#
+#   Everything in Docker:
+#     docker compose -f docker-compose.dev.yml up --build
+#     docker compose -f docker-compose.dev.yml run --rm api migrate up
+#
+#   Only Mongo in Docker, the API from your IDE or `./mvnw spring-boot:run`:
+#     docker compose -f docker-compose.dev.yml up -d mongo mongo-init
+#
+# Needs a `.env` next to this file (cp .env.example .env, then set JWT_SECRET).
+# Ports are bound to 127.0.0.1 only: nothing here is reachable from your network.
+name: marocsphere-dev
+
+services:
+  mongo:
+    image: mongo:8.0
+    # A one-member replica set: MongoDB transactions need one, and production runs rs0.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Runs once: initiates rs0 if it is not yet, waits for a primary, exits 0.
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    command: >
+      mongosh --host mongo:27017 --quiet --eval '
+        try { rs.status(); print("rs0 already initiated"); }
+        catch (e) { print("initiating rs0"); rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]}); }
+        while (!db.hello().isWritablePrimary) { sleep(200); }
+        print("rs0 primary ready");
+      '
+
+  api:
+    build:
+      context: .
+      target: runtime
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      MONGO_URI: mongodb://mongo:27017/marocsphere?replicaSet=rs0
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-data:

@@ -1,0 +1,70 @@
+# Release — builds the image and pushes it to GitHub Container Registry (GHCR).
+# The VPS never builds: Dokploy only pulls the finished image (same model as wi-mall).
+#
+#   branch `main`        → ghcr.io/<owner>/marocsphere-api:test        + :sha-xxxxxxx
+#   branch `production`  → ghcr.io/<owner>/marocsphere-api:production  + :latest + :sha-xxxxxxx
+#   tag `v*`             → ghcr.io/<owner>/marocsphere-api:<tag>       + :sha-xxxxxxx
+#
+# ⚠ `latest` and `production` move ONLY on the production branch. A push to `main` must never
+#   become the image production pulls on its next restart.
+#
+# ⚠ This does NOT wait for the tests: ci.yml runs in parallel on the same push. A failing test
+#   still produces an image. Check CI is green before deploying a new tag.
+#
+# Deploy by pinning the immutable `sha-xxxxxxx` tag (shown in the run summary) in Dokploy;
+# rolling back = pinning the previous sha.
+name: Release image
+
+on:
+  push:
+    branches: [main, production]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/marocsphere-api
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/production' }}
+            type=raw,value=production,enable=${{ github.ref == 'refs/heads/production' }}
+            type=raw,value=test,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,format=short
+            type=ref,event=tag
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          # amd64 only: the VPS is x86.
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Deployable tag
+        run: |
+          echo "Built from $GITHUB_REF_NAME. Pin this in the Dokploy environment:" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "API_TAG=sha-$(git rev-parse --short HEAD)" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY

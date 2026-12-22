@@ -1,0 +1,62 @@
+# marocsphere-api
+
+The MarocSphere backend: a Spring Boot 4 (Java 21) API on MongoDB, laid out like wi-mall's
+`jovi-mall` (a modular monolith, with routes grouped by audience).
+
+## Run it locally
+
+You need Docker Desktop and Java 21. Maven is not needed: use the bundled `./mvnw`.
+
+```bash
+cp .env.example .env          # then set JWT_SECRET (the command is in the file)
+
+# A. Everything in Docker
+docker compose -f docker-compose.dev.yml up --build
+docker compose -f docker-compose.dev.yml run --rm api migrate up
+
+# B. Mongo in Docker, the API on your machine (faster edit → run loop)
+docker compose -f docker-compose.dev.yml up -d mongo mongo-init
+./mvnw spring-boot:run
+java -jar target/app.jar migrate up       # after ./mvnw package
+```
+
+Check it: `curl http://localhost:8080/api/health/ready` should return
+`{"success":true,"data":{"status":"UP","checks":{"mongo":"UP"}}}`.
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+The tests start a real MongoDB in Docker (Testcontainers), so Docker must be running.
+
+## Migrations
+
+Database changes (indexes, data fixes) are Java classes in `core/database/migrations/`,
+recorded in the `schema_migrations` collection. They replace the legacy Flyway SQL files.
+
+```bash
+java -jar app.jar migrate status            # what has run, what is pending
+java -jar app.jar migrate up --dry-run      # what would change
+java -jar app.jar migrate up                # apply
+```
+
+They never run automatically at start-up: running them is a deliberate step of a deploy.
+
+## Configuration
+
+Every environment variable is listed and explained in [`.env.example`](.env.example). If a
+required one is missing, the app refuses to start and names the variable.
+
+## Releases
+
+| Push to | Image |
+|---|---|
+| `main` | `ghcr.io/kalynux/marocsphere-api:test` + `:sha-xxxxxxx` |
+| `production` | `ghcr.io/kalynux/marocsphere-api:production` + `:latest` + `:sha-xxxxxxx` |
+
+CI (`ci.yml`) runs the tests and builds the image on every push; `release.yml` publishes it.
+The server (Dokploy) pulls images and never builds.
+
+See [`CLAUDE.md`](CLAUDE.md) for the code conventions.
