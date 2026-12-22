@@ -1,6 +1,6 @@
 # Auth and account — sign-up, login, logout, who am I
 
-Step 3.1. Source: `modules/auth/` (sign-up, login, logout) and `modules/users/` (`/api/account/me`).
+Step 3.1 (password and identity: 3.2). Source: `modules/auth/` (sign-up, login, logout, password) and `modules/users/` (`/api/account/me`).
 Shared rules (envelope, error codes, the cookie): [../README.md](../README.md).
 
 | Endpoint | Who | What |
@@ -9,6 +9,8 @@ Shared rules (envelope, error codes, the cookie): [../README.md](../README.md).
 | `POST /api/auth/login` | anyone | Sign in |
 | `POST /api/auth/logout` | anyone | End the session (always succeeds) |
 | `GET /api/account/me` | any signed-in user | Who is signed in |
+| `PUT /api/account/me` | any signed-in user | Change my name, phone, nationality, language |
+| `PUT /api/account/password` | any signed-in user | Change my password |
 
 Every call needs `credentials: 'include'`, or the cookie is neither stored nor sent.
 
@@ -90,7 +92,8 @@ the frontend can go straight to the dashboard.
     `cooperative al-fakhar`);
   - neither: an independent artisan.
 
-  Sending both is a `VALIDATION_ERROR`. The cooperative search endpoint comes with Step 3.2.
+  Sending both is a `VALIDATION_ERROR`. The search: `GET /api/public/cooperatives/search?q=`
+  ([../cooperatives/README.md](../cooperatives/README.md)).
 
 ### Guide
 
@@ -99,7 +102,7 @@ the frontend can go straight to the dashboard.
 ```
 
 Both optional; at most 10 languages. A new guide is **not yet listed or bookable**: an admin
-certifies them first (Step 3.2), then they set up their private tour.
+certifies them first, then they set up their private tour ([../guides/README.md](../guides/README.md)).
 
 ### Answers
 
@@ -142,6 +145,37 @@ loads.
 
 ---
 
+## `PUT /api/account/me`
+
+Every role changes its own identity here (Step 3.2):
+
+```json
+{ "firstName": "Sara", "lastName": "Alami", "phone": "+33 6 00 00 00 00", "nationality": "FR", "preferredLanguage": "en" }
+```
+
+Same rules as sign-up: `firstName` and `lastName` required, the others optional. It replaces
+the whole identity: a missing `phone` or `nationality` is cleared, a missing
+`preferredLanguage` becomes `fr`. The email cannot be changed here (an `email` sent is ignored). `200` with the
+signed-in user; `400 VALIDATION_ERROR`.
+
+## `PUT /api/account/password`
+
+```json
+{ "currentPassword": "…", "newPassword": "at least 8 characters" }
+```
+
+| Status | When |
+|---|---|
+| `200` | Changed. `data` = `{ user, expiresAt }`, `message: "Password changed"`, and a **new cookie** |
+| `400 AUTH_WRONG_PASSWORD` | `currentPassword` is wrong. Nothing changes, the session stays |
+| `400 VALIDATION_ERROR` | `newPassword` is not 8–72 characters (72 bytes) |
+
+Every other session of this account ends (other browsers and devices get `401
+AUTH_TOKEN_REVOKED`); this browser stays signed in with the new cookie. Accounts an admin
+created start with a password the admin chose: the person changes it here.
+
+---
+
 ## When a session ends before it expires
 
 The next call answers `401 AUTH_TOKEN_REVOKED` as soon as:
@@ -152,7 +186,7 @@ The next call answers `401 AUTH_TOKEN_REVOKED` as soon as:
 
 ## Closed accounts (D-38)
 
-Closing an account (an admin action, coming with Step 3.2) removes what identifies the person:
+Closing an account (an admin action: `DELETE /api/admin/<kind>/{id}`) removes what identifies the person:
 email, names, phone, nationality, password, the client's addresses, the artisan's bio and
 pick-up address, the guide's bio and licence. Orders, bookings, reviews and payouts stay, under
 the same ids. The email is free again for a new account.

@@ -64,6 +64,16 @@ public class Cooperative {
 		return city;
 	}
 
+	/** Sets the name and its {@code nameKey} together, so they never disagree. */
+	public void rename(String name, String nameKey) {
+		this.name = name;
+		this.nameKey = nameKey;
+	}
+
+	public void setCity(String city) {
+		this.city = city;
+	}
+
 	public String getCreatedByUserId() {
 		return createdByUserId;
 	}

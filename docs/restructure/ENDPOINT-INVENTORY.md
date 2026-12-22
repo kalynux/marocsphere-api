@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 3 legacy rows** (#23–#25, Step 3.1), plus `GET /api/account/me` (new capability below).
+**Ported so far: 25 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -85,56 +85,52 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 33 | [`GET /api/clients`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L36) | any logged-in user | admin, adminData | `GET /api/admin/clients (ADMIN, ADMIN_DATA)` | `port` |  | [ ] |
-| 34 | [`DELETE /api/clients/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L41) | any logged-in user | admin | `DELETE /api/admin/clients/{id}` | `port` | Today any logged-in user can delete any client. | [ ] |
-| 35 | [`GET /api/clients/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L47) | any logged-in user · checks caller | client | `GET /api/client/me` | `port` |  | [ ] |
+| 33 | [`GET /api/clients`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L36) | any logged-in user | admin, adminData | `GET /api/admin/clients (ADMIN, ADMIN_DATA)` | `port` | Filters `status`, `q`, paging; closed accounts hidden unless `status=CLOSED`. | [x] |
+| 34 | [`DELETE /api/clients/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L41) | any logged-in user | admin | `DELETE /api/admin/clients/{id}` | `port` | Closes and anonymises the account (D-38). Today any logged-in user can delete any client. | [x] |
+| 35 | [`GET /api/clients/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L47) | any logged-in user · checks caller | client | `GET /api/client/me` | `port` |  | [x] |
 | 38 | [`GET /api/clients/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L70) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. | — |
-| 39 | [`PUT /api/clients/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L76) | any logged-in user | admin, client | `PUT /api/client/me`<br>`PUT /api/admin/clients/{id}` | `split` | Own profile vs. admin edit (incl. suspend). Today any logged-in user can edit any client. | [ ] |
-| 40 | [`POST /api/clients`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L82) | any logged-in user | admin | `POST /api/admin/clients` | `port` |  | [ ] |
+| 39 | [`PUT /api/clients/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L76) | any logged-in user | admin, client | `PUT /api/account/me`<br>`PUT /api/admin/clients/{id}` | `split` | Own identity moved to `PUT /api/account/me`, shared by every role (D-51); suspend is its own endpoint. Today any logged-in user can edit any client. | [x] |
+| 40 | [`POST /api/clients`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L82) | any logged-in user | admin | `POST /api/admin/clients` | `port` | The admin sets an initial password (D-51). | [x] |
 
 ## 3.2 · artisans
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 17 | [`DELETE /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L25) | any logged-in user | admin | `DELETE /api/admin/artisans/{id}` | `port` |  | [ ] |
-| 18 | [`GET /api/artisans/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L31) | any logged-in user · checks caller | artisan | `GET /api/artisan/me` | `port` |  | [ ] |
-| 19 | [`GET /api/artisans`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L38) | any logged-in user | admin, adminData, client | `GET /api/admin/artisans (ADMIN, ADMIN_DATA)`<br>`GET /api/public/artisans` | `split` | Admin list vs. marketplace list. | [ ] |
-| 20 | [`GET /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L43) | public | client | `GET /api/public/artisans/{id}` | `port` | Public artisan profile. | [ ] |
-| 21 | [`PUT /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L49) | any logged-in user | admin, artisan | `PUT /api/artisan/me`<br>`PUT /api/admin/artisans/{id}` | `split` | Own profile vs. admin edit. Today any logged-in user can edit any artisan. | [ ] |
-| 22 | [`POST /api/artisans`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L55) | any logged-in user | admin | `POST /api/admin/artisans` | `port` |  | [ ] |
-| 163 | [`GET /api/artisans/{artisanId}/sustainability/profile`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L43) | any logged-in user | client | `GET /api/public/artisans/{id}/sustainability` | `port` | Artisan sustainability profile on the public profile. | [ ] |
-| 164 | [`GET /api/artisans/{artisanId}/sustainability/dashboard`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L52) | any logged-in user | artisan | `GET /api/artisan/sustainability/dashboard` | `port` |  | [ ] |
+| 17 | [`DELETE /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L25) | any logged-in user | admin | `DELETE /api/admin/artisans/{id}` | `port` | Closes and anonymises the account (D-38). | [x] |
+| 18 | [`GET /api/artisans/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L31) | any logged-in user · checks caller | artisan | `GET /api/artisan/me` | `port` |  | [x] |
+| 19 | [`GET /api/artisans`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L38) | any logged-in user | admin, adminData, client | `GET /api/admin/artisans (ADMIN, ADMIN_DATA)`<br>`GET /api/public/artisans` | `split` | Admin list vs. marketplace list. | [x] |
+| 20 | [`GET /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L43) | public | client | `GET /api/public/artisans/{id}` | `port` | Public artisan profile. | [x] |
+| 21 | [`PUT /api/artisans/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L49) | any logged-in user | admin, artisan | `PUT /api/artisan/me`<br>`PUT /api/admin/artisans/{id}` | `split` | Own profile vs. admin edit. Today any logged-in user can edit any artisan. | [x] |
+| 22 | [`POST /api/artisans`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ArtisanController.java#L55) | any logged-in user | admin | `POST /api/admin/artisans` | `port` |  | [x] |
 
 ## 3.2 · guides
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 74 | [`GET /api/guides`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L32) | any logged-in user | admin, adminData, client | `GET /api/admin/guides (ADMIN, ADMIN_DATA)`<br>`GET /api/public/guides` | `split` | Admin list vs. marketplace list. | [ ] |
-| 75 | [`DELETE /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L37) | any logged-in user | admin | `DELETE /api/admin/guides/{id}` | `port` | Today any logged-in user can delete any guide. | [ ] |
-| 76 | [`GET /api/guides/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L43) | any logged-in user · checks caller | guide | `GET /api/guide/me` | `port` |  | [ ] |
-| 77 | [`GET /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L50) | any logged-in user | client | `GET /api/public/guides/{id}` | `port` | Public guide profile. | [ ] |
-| 78 | [`GET /api/guides/{id}/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L56) | any logged-in user | client | `GET /api/public/guides/{id}/experiences` | `port` |  | [ ] |
-| 79 | [`GET /api/guides/{id}/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L61) | any logged-in user | client | `GET /api/public/guides/{id}/reviews` | `port` |  | [ ] |
-| 80 | [`POST /api/guides`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L66) | any logged-in user | admin | `POST /api/admin/guides` | `port` |  | [ ] |
-| 81 | [`PUT /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L72) | any logged-in user | admin, guide | `PUT /api/guide/me`<br>`PUT /api/admin/guides/{id}` | `split` | Own profile vs. admin edit. | [ ] |
+| 74 | [`GET /api/guides`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L32) | any logged-in user | admin, adminData, client | `GET /api/admin/guides (ADMIN, ADMIN_DATA)`<br>`GET /api/public/guides` | `split` | Admin list vs. marketplace list. | [x] |
+| 75 | [`DELETE /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L37) | any logged-in user | admin | `DELETE /api/admin/guides/{id}` | `port` | Closes and anonymises the account (D-38). Today any logged-in user can delete any guide. | [x] |
+| 76 | [`GET /api/guides/me`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L43) | any logged-in user · checks caller | guide | `GET /api/guide/me` | `port` |  | [x] |
+| 77 | [`GET /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L50) | any logged-in user | client | `GET /api/public/guides/{id}` | `port` | Public guide profile: listed guides only (certified, available, enabled). | [x] |
+| 80 | [`POST /api/guides`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L66) | any logged-in user | admin | `POST /api/admin/guides` | `port` |  | [x] |
+| 81 | [`PUT /api/guides/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L72) | any logged-in user | admin, guide | `PUT /api/guide/me`<br>`PUT /api/admin/guides/{id}` | `split` | Own profile vs. admin edit. Only the admin certifies. | [x] |
 
 ## 3.2 · cooperatives
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
 | 48 | [`GET /api/cooperatives/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CooperativeController.java#L22) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
-| 49 | [`GET /api/cooperatives/search`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CooperativeController.java#L33) | any logged-in user | login/sign-up | `GET /api/public/cooperatives/search` | `port` | Must be public: sign-up calls it before login (broken today — always "not found"). | [ ] |
+| 49 | [`GET /api/cooperatives/search`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CooperativeController.java#L33) | any logged-in user | login/sign-up | `GET /api/public/cooperatives/search` | `port` | Must be public: sign-up calls it before login (broken today — always "not found"). | [x] |
 | 50 | [`POST /api/cooperatives`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CooperativeController.java#L41) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
 
 ## 3.2 · dmcs
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 51 | [`GET /api/dmcs`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L23) | any logged-in user | admin, adminData | `GET /api/admin/dmcs (ADMIN, ADMIN_DATA)` | `port` | D-c: role kept, minimal — admin CRUD only, no DMC dashboard for now. | [ ] |
+| 51 | [`GET /api/dmcs`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L23) | any logged-in user | admin, adminData | `GET /api/admin/dmcs (ADMIN, ADMIN_DATA)` | `port` | D-c: role kept, minimal — admin CRUD only, no DMC dashboard for now. | [x] |
 | 52 | [`GET /api/dmcs/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L28) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
-| 53 | [`POST /api/dmcs`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L33) | any logged-in user | admin | `POST /api/admin/dmcs` | `port` | Today any logged-in user can create DMCs. | [ ] |
-| 54 | [`PUT /api/dmcs/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L38) | any logged-in user | admin | `PUT /api/admin/dmcs/{id}` | `port` |  | [ ] |
-| 55 | [`DELETE /api/dmcs/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L43) | any logged-in user | admin | `DELETE /api/admin/dmcs/{id}` | `port` |  | [ ] |
+| 53 | [`POST /api/dmcs`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L33) | any logged-in user | admin | `POST /api/admin/dmcs` | `port` | Today any logged-in user can create DMCs. | [x] |
+| 54 | [`PUT /api/dmcs/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L38) | any logged-in user | admin | `PUT /api/admin/dmcs/{id}` | `port` |  | [x] |
+| 55 | [`DELETE /api/dmcs/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/DMCController.java#L43) | any logged-in user | admin | `DELETE /api/admin/dmcs/{id}` | `port` | Closes the account (D-38). | [x] |
 
 ## 3.3 · catalog
 
@@ -158,6 +154,8 @@ Conventions:
 | 161 | [`GET /api/produits/{produitId}/sustainability`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L29) | public | — (service method never called) | — | `drop` | Service method never called; sustainability is embedded in the product. | — |
 | 162 | [`GET /api/artisans/{artisanId}/sustainability`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L38) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. | — |
 | 165 | [`DELETE /api/produits/{produitId}/sustainability`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L57) | any logged-in user | — (service method never called) | — | `drop` | Service method never called. | — |
+| 163 | [`GET /api/artisans/{artisanId}/sustainability/profile`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L43) | any logged-in user | client | `GET /api/public/artisans/{id}/sustainability` | `port` | Artisan sustainability profile on the public profile. Moved from 3.2: needs the sustainability data (D-51). | [ ] |
+| 164 | [`GET /api/artisans/{artisanId}/sustainability/dashboard`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/SustainabilityController.java#L52) | any logged-in user | artisan | `GET /api/artisan/sustainability/dashboard` | `port` | Moved from 3.2: needs the sustainability data (D-51). | [ ] |
 
 ## 3.4 · experiences
 
@@ -175,6 +173,7 @@ Conventions:
 | 67 | [`GET /api/experiences/{experienceId}/images`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L85) | any logged-in user | — (no caller) | `GET /api/guide/experiences/{id}/images` | `port` | D-d. | [ ] |
 | 68 | [`DELETE /api/experiences/{experienceId}/images/{imageId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L90) | any logged-in user · checks caller | — (no caller) | `DELETE /api/guide/experiences/{id}/images/{imageId}` | `port` | D-d. | [ ] |
 | 69 | [`PUT /api/experiences/{experienceId}/images/{imageId}/cover`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ExperienceImageController.java#L125) | any logged-in user · checks caller | — (no caller) | `PUT /api/guide/experiences/{id}/images/{imageId}/cover` | `port` | D-d. | [ ] |
+| 78 | [`GET /api/guides/{id}/experiences`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L56) | any logged-in user | client | `GET /api/public/guides/{id}/experiences` | `port` | Moved from 3.2: needs experiences (D-51). | [ ] |
 
 ## 3.5 · reservations
 
@@ -223,6 +222,7 @@ Conventions:
 | 28 | [`GET /api/avis/artisan/{artisanId}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L33) | any logged-in user | artisan | `GET /api/artisan/reviews` | `port` | Reviews the artisan received; id from token. | [ ] |
 | 29 | [`POST /api/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L38) | any logged-in user | client | `POST /api/client/reviews` | `port` |  | [ ] |
 | 30 | [`GET /api/avis/check`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AvisController.java#L44) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
+| 79 | [`GET /api/guides/{id}/avis`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/GuideController.java#L61) | any logged-in user | client | `GET /api/public/guides/{id}/reviews` | `port` | Moved from 3.2: needs reviews (D-51). | [ ] |
 
 ## 3.6 · platform-reviews
 
@@ -371,11 +371,16 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Cart** with several artisans, split into one order per artisan | D-22 | 3.11 |
 | **Payments**: Stripe, online only, for orders and bookings | D-20 | 3.12 |
 | **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
-| **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 |
-| Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history | D-38 | 3.2 |
+| **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 ✅ |
+| Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history (deferred until there is history to check, D-51) | D-38 | 3.2 ✅ |
 | **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 ✅ |
 | `GET /api/account/me`: who is signed in (the frontends call it on load) | D-36, D-40 | 3.1 ✅ |
 | `admin create-main` command: production's main admin account | D-33 | 3.1 ✅ |
+| `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
+| Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |
+| Client **delivery addresses** (`/api/client/addresses`, one default, at most 10) | ADR-002 D-5 | 3.2 ✅ |
+| Guide **private tour** offer (`/api/guide/private-tour`: price per hour in MAD, hours, notice) | ADR-002 D-1 | 3.2 ✅ |
+| Guide **certification** by an admin; only certified guides are listed | D-50 | 3.2 ✅ |
 
 ## Regenerating
 

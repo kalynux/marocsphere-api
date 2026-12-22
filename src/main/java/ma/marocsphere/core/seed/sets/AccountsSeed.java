@@ -108,6 +108,7 @@ public class AccountsSeed implements SeedSet {
 			Integer cooperative, boolean exportEligible, Document pickupAddress) {
 		ctx.insertIfAbsent(Collections.ARTISANS, new Document("_id", SeedIds.of(SeedIds.ARTISANS, n))
 			.append("userId", userId(user))
+			.append("accountEnabled", true)
 			.append("craftCategory", craft)
 			.append("bio", bio)
 			.append("city", city)
@@ -124,6 +125,7 @@ public class AccountsSeed implements SeedSet {
 			List<String> specialties, int years, String license, long pricePerHour) {
 		ctx.insertIfAbsent(Collections.GUIDES, new Document("_id", SeedIds.of(SeedIds.GUIDES, n))
 			.append("userId", userId(user))
+			.append("accountEnabled", true)
 			.append("bio", bio)
 			.append("city", city)
 			.append("languages", languages)

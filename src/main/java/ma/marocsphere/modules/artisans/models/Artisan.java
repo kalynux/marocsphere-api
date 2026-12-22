@@ -14,7 +14,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 /**
  * An ARTISAN's profile (ADR-001 § 3). {@code independent} is true exactly when
  * {@code cooperativeId} is null. {@code pickupAddress} is where the carrier collects parcels
- * (ADR-002 D-5). Endpoints come in 3.2.
+ * (ADR-002 D-5).
  */
 @Document(Collections.ARTISANS)
 public class Artisan {
@@ -25,6 +25,12 @@ public class Artisan {
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String userId;
 
+	/**
+	 * A copy of "the account is ENABLED", kept in step by {@code UserService} (suspend,
+	 * reactivate, close), so the public lists can filter and page on the profile alone.
+	 */
+	private boolean accountEnabled = true;
+
 	private String craftCategory;
 
 	private String bio;
@@ -34,7 +40,7 @@ public class Artisan {
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String cooperativeId;
 
-	private boolean independent;
+	private boolean independent = true;
 
 	private boolean exportEligible;
 
@@ -60,8 +66,7 @@ public class Artisan {
 		this.userId = userId;
 		this.craftCategory = craftCategory;
 		this.city = city;
-		this.cooperativeId = cooperativeId;
-		this.independent = cooperativeId == null;
+		setCooperativeId(cooperativeId);
 		this.exportEligible = exportEligible;
 	}
 
@@ -73,8 +78,20 @@ public class Artisan {
 		return userId;
 	}
 
+	public boolean isAccountEnabled() {
+		return accountEnabled;
+	}
+
+	public void setAccountEnabled(boolean accountEnabled) {
+		this.accountEnabled = accountEnabled;
+	}
+
 	public String getCraftCategory() {
 		return craftCategory;
+	}
+
+	public void setCraftCategory(String craftCategory) {
+		this.craftCategory = craftCategory;
 	}
 
 	public String getBio() {
@@ -89,8 +106,18 @@ public class Artisan {
 		return city;
 	}
 
+	public void setCity(String city) {
+		this.city = city;
+	}
+
 	public String getCooperativeId() {
 		return cooperativeId;
+	}
+
+	/** Also sets {@code independent}: the two never disagree. */
+	public void setCooperativeId(String cooperativeId) {
+		this.cooperativeId = cooperativeId;
+		this.independent = cooperativeId == null;
 	}
 
 	public boolean isIndependent() {
@@ -101,8 +128,16 @@ public class Artisan {
 		return exportEligible;
 	}
 
+	public void setExportEligible(boolean exportEligible) {
+		this.exportEligible = exportEligible;
+	}
+
 	public String getDmcId() {
 		return dmcId;
+	}
+
+	public void setDmcId(String dmcId) {
+		this.dmcId = dmcId;
 	}
 
 	public Address getPickupAddress() {

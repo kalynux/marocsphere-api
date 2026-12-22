@@ -115,10 +115,81 @@ Any `401` means the same thing to a frontend: the user is not signed in any more
 | `/api/artisan/**` | ARTISAN |
 | `/api/guide/**` | GUIDE |
 | `/api/support/**` | SUPPORT |
-| `/api/admin/**` | ADMIN (some reads also ADMIN_DATA) |
+| `/api/admin/**` | ADMIN; ADMIN_DATA may also call the `GET` routes marked so (it never writes) |
 
 "My own …" routes never take the user's id: it comes from the session
 (`GET /api/artisan/products`, not `/api/artisans/{id}/products`).
+
+---
+
+## Lists and paging
+
+Every list that can grow takes `page` (from 1) and `limit` (1–100, default 20) and answers with
+`meta`:
+
+```
+GET /api/public/guides?page=2&limit=12
+→ "meta": { "total": 40, "page": 2, "limit": 12, "pages": 4 }
+```
+
+A `page` past the end gives an empty `data`. `limit` above 100, or `page` below 1, is a
+`VALIDATION_ERROR`. Short lists that cannot grow much (a client's addresses, the cooperative
+search) are plain arrays without `meta`.
+
+---
+
+## Accounts managed by an admin
+
+`/api/admin/clients`, `/artisans`, `/guides` and `/dmcs` share one shape:
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/admin/<kind>?status=&q=&page=&limit=` | ADMIN, ADMIN_DATA | The list, newest account first |
+| `POST /api/admin/<kind>` | ADMIN | Create the account and its profile |
+| `PUT /api/admin/<kind>/{id}` | ADMIN | Change the identity and the profile |
+| `POST /api/admin/<kind>/{id}/suspend` | ADMIN | Suspend (not DMCs) |
+| `POST /api/admin/<kind>/{id}/reactivate` | ADMIN | Lift a suspension (not DMCs) |
+| `DELETE /api/admin/<kind>/{id}` | ADMIN | Close and anonymise the account |
+
+- `{id}` is the **profile** id (`data.id`), not the account's `userId`.
+- `status`: `ENABLED`, `SUSPENDED` or `CLOSED`. Without it the list shows every account that
+  is **not** closed.
+- `q` finds text in the email, first name or last name, ignoring case. It is matched as typed:
+  `.*` is not a pattern.
+- Each entry carries `account`, the person behind the profile:
+
+  ```json
+  "account": {
+    "userId": "…", "email": "amina@example.com", "firstName": "Amina", "lastName": "Tazi",
+    "phone": "+212 600 000 000", "nationality": "MA", "preferredLanguage": "fr",
+    "status": "SUSPENDED", "suspendedAt": "2026-12-22T09:00:00Z", "suspendedReason": "Chargebacks",
+    "lastLoginAt": "2026-12-21T18:12:00Z", "createdAt": "2026-11-02T10:00:00Z"
+  }
+  ```
+
+**Creating.** The body is `{ "account": {…}, "profile": {…} }` (clients have no `profile`).
+`account` takes the sign-up fields: `email`, `password`, `firstName`, `lastName`, `phone`,
+`nationality`, `preferredLanguage`. The admin sets an initial `password` (required, except for a
+DMC, which has none) and gives it to the person, who changes it with
+`PUT /api/account/password`. `409 AUTH_EMAIL_TAKEN` when the email is in use.
+
+**Updating.** `account` is the identity only (`firstName`, `lastName`, `phone`, `nationality`,
+`preferredLanguage`): an admin does not change emails or passwords here.
+
+**Suspending** takes an optional `{ "reason": "≤ 500 characters" }`. The person's sessions end at
+once (`401 AUTH_TOKEN_REVOKED`), login answers `403 AUTH_ACCOUNT_SUSPENDED`, and an artisan or
+guide leaves the marketplace until reactivated.
+
+**Closing** (`DELETE`) ends the sessions and removes what identifies the person (D-38: details
+in [auth/README.md](./auth/README.md#closed-accounts-d-38)). It cannot be undone: a closed
+account answers `409 ACCOUNT_CLOSED` to updates, suspension and reactivation. Its email is free
+for a new account.
+
+| Status | When |
+|---|---|
+| `403 AUTH_FORBIDDEN` | ADMIN_DATA tried a write, or the role is not an admin at all |
+| `404 NOT_FOUND` | No profile with this id |
+| `409 ACCOUNT_CLOSED` | The account is closed |
 
 ---
 
@@ -126,4 +197,9 @@ Any `401` means the same thing to a frontend: the user is not signed in any more
 
 | Module | Page | Status |
 |---|---|---|
-| auth + account | [auth/README.md](./auth/README.md) | ✅ Step 3.1 |
+| auth + account | [auth/README.md](./auth/README.md) | ✅ Step 3.1, password and identity 3.2 |
+| clients | [clients/README.md](./clients/README.md) | ✅ Step 3.2 |
+| artisans | [artisans/README.md](./artisans/README.md) | ✅ Step 3.2 |
+| guides | [guides/README.md](./guides/README.md) | ✅ Step 3.2 |
+| cooperatives | [cooperatives/README.md](./cooperatives/README.md) | ✅ Step 3.2 |
+| DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |

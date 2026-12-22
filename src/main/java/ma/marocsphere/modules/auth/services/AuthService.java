@@ -1,11 +1,9 @@
 package ma.marocsphere.modules.auth.services;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.Set;
 
 import ma.marocsphere.core.auth.JwtService;
-import ma.marocsphere.core.auth.PasswordConfig;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.auth.TokenBlacklistService;
 import ma.marocsphere.core.errors.AppException;
@@ -14,17 +12,15 @@ import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.auth.dto.RegisterRequest;
 import ma.marocsphere.modules.auth.dto.SessionResponse;
 import ma.marocsphere.modules.clients.services.ClientService;
-import ma.marocsphere.modules.cooperatives.models.Cooperative;
 import ma.marocsphere.modules.cooperatives.services.CooperativeService;
 import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.users.dto.AccountFields;
 import ma.marocsphere.modules.users.dto.AccountResponse;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.repositories.UserRepository;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
-import org.springframework.dao.DataAccessException;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -34,12 +30,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Sign-up, login and logout. A successful sign-up or login returns a {@link Session}: the token
- * for the cookie and the body for the response.
+ * Sign-up, login, logout and password change. A successful one returns a {@link Session}: the
+ * token for the cookie and the body for the response.
  */
 @Service
 public class AuthService {
@@ -64,7 +58,6 @@ public class AuthService {
 	private final JwtDecoder jwtDecoder;
 	private final TokenBlacklistService blacklist;
 	private final MongoTemplate mongo;
-	private final TransactionTemplate tx;
 
 	/**
 	 * Compared against when the email is unknown, so an unknown email takes as long as a wrong
@@ -74,8 +67,7 @@ public class AuthService {
 
 	public AuthService(UserRepository users, UserService userService, ClientService clients, ArtisanService artisans,
 			GuideService guides, CooperativeService cooperatives, PasswordEncoder passwords, JwtService jwt,
-			JwtDecoder jwtDecoder, TokenBlacklistService blacklist, MongoTemplate mongo,
-			PlatformTransactionManager transactionManager) {
+			JwtDecoder jwtDecoder, TokenBlacklistService blacklist, MongoTemplate mongo) {
 		this.users = users;
 		this.userService = userService;
 		this.clients = clients;
@@ -87,7 +79,6 @@ public class AuthService {
 		this.jwtDecoder = jwtDecoder;
 		this.blacklist = blacklist;
 		this.mongo = mongo;
-		this.tx = new TransactionTemplate(transactionManager);
 		this.dummyHash = passwords.encode("not-a-real-password-" + new ObjectId());
 	}
 
@@ -101,82 +92,34 @@ public class AuthService {
 		if (!SELF_SERVICE.contains(req.role())) {
 			throw new AppException(ErrorCode.AUTH_ROLE_NOT_ALLOWED);
 		}
-		if (!PasswordConfig.fitsBcrypt(req.password())) {
-			throw invalidField("password", "Password must be at most 72 bytes");
-		}
 		if (req.role() == Role.ARTISAN && req.artisan() == null) {
-			throw invalidField("artisan", "Required for an artisan account");
+			throw UserService.invalidField("artisan", "Required for an artisan account");
 		}
 		String email = User.normaliseEmail(req.email());
 		if (users.existsByEmail(email)) {
 			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
 		}
+		User user = userService.newUser(email, req.password(), req.role(), new AccountFields(req.firstName(),
+				req.lastName(), req.phone(), req.nationality(), req.preferredLanguage()));
+		String userId = user.getId();
 
-		// The id is chosen now so a cooperative typed at sign-up can name its creator. The
-		// cooperative is resolved before the transaction (see CooperativeService#findOrCreate).
-		String userId = new ObjectId().toHexString();
-		String cooperativeId = req.role() == Role.ARTISAN ? resolveCooperative(req.artisan(), userId) : null;
+		// Resolved before the transaction, with the new id as creator (see CooperativeService#findOrCreate).
+		RegisterRequest.ArtisanDetails a = req.artisan();
+		String cooperativeId = req.role() == Role.ARTISAN
+				? cooperatives.resolveForArtisan(a.cooperativeId(), a.cooperativeName(), a.city(), userId, "artisan.")
+				: null;
 
-		User user = new User();
-		user.setId(userId);
-		user.setCreatedAt(Instant.now());
-		user.setEmail(email);
-		user.setPasswordHash(passwords.encode(req.password()));
-		user.setRole(req.role());
-		user.setStatus(UserStatus.ENABLED);
-		user.setFirstName(req.firstName().trim());
-		user.setLastName(req.lastName().trim());
-		user.setPhone(blankToNull(req.phone()));
-		user.setNationality(blankToNull(req.nationality()));
-		user.setPreferredLanguage(req.preferredLanguage() == null ? "fr" : req.preferredLanguage());
-
-		try {
-			tx.executeWithoutResult(status -> {
-				users.insert(user);
-				switch (req.role()) {
-					case CLIENT -> clients.createFor(userId);
-					case ARTISAN -> {
-						RegisterRequest.ArtisanDetails a = req.artisan();
-						artisans.createFor(userId, a.craftCategory().trim(), blankToNull(a.city()), cooperativeId,
-								a.exportsAbroad());
-					}
-					case GUIDE -> guides.createFor(userId, req.guide() == null ? null : blankToNull(req.guide().city()),
-							req.guide() == null ? null : req.guide().languages());
-					default -> throw new IllegalStateException("not a self-service role: " + req.role());
-				}
-			});
-		}
-		catch (DuplicateKeyException taken) {
-			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
-		}
-		catch (DataAccessException e) {
-			// Two sign-ups with the same email at the same instant: the loser's transaction fails
-			// with a write conflict rather than a duplicate key.
-			if (users.existsByEmail(email)) {
-				throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+		userService.insertWithProfile(user, () -> {
+			switch (req.role()) {
+				case CLIENT -> clients.createFor(userId);
+				case ARTISAN -> artisans.createFor(userId, a.craftCategory().trim(), blankToNull(a.city()), cooperativeId,
+						a.exportsAbroad());
+				case GUIDE -> guides.createFor(userId, req.guide() == null ? null : blankToNull(req.guide().city()),
+						req.guide() == null ? null : req.guide().languages());
+				default -> throw new IllegalStateException("not a self-service role: " + req.role());
 			}
-			throw e;
-		}
-		return signIn(user);
-	}
-
-	private String resolveCooperative(RegisterRequest.ArtisanDetails a, String userId) {
-		boolean byId = a.cooperativeId() != null && !a.cooperativeId().isBlank();
-		boolean byName = a.cooperativeName() != null && !a.cooperativeName().isBlank();
-		if (byId && byName) {
-			throw invalidField("artisan.cooperativeName", "Give the cooperative found by search, or its name, not both");
-		}
-		if (byId) {
-			return cooperatives.findById(a.cooperativeId().trim())
-				.map(Cooperative::getId)
-				.orElseThrow(() -> invalidField("artisan.cooperativeId", "No cooperative with this id"));
-		}
-		if (byName) {
-			return cooperatives.findOrCreate(a.cooperativeName(), a.city(), userId)
-				.map(Cooperative::getId)
-				.orElseThrow(() -> invalidField("artisan.cooperativeName", "Cooperative name must contain letters"));
-		}
-		return null;
+		});
+		return signIn(user, Instant.now());
 	}
 
 	// ── Login / logout ───────────────────────────────────────────────────────
@@ -200,7 +143,11 @@ public class AuthService {
 		if (NO_DASHBOARD.contains(user.getRole())) {
 			throw new AppException(ErrorCode.AUTH_ROLE_NO_DASHBOARD);
 		}
-		return signIn(user);
+		Instant now = Instant.now();
+		mongo.updateFirst(Query.query(Criteria.where("id").is(user.getId())), new Update().set("lastLoginAt", now),
+				User.class);
+		user.setLastLoginAt(now);
+		return signIn(user, now);
 	}
 
 	/**
@@ -221,19 +168,31 @@ public class AuthService {
 		}
 	}
 
-	private Session signIn(User user) {
-		Instant now = Instant.now();
-		mongo.updateFirst(Query.query(Criteria.where("id").is(user.getId())), new Update().set("lastLoginAt", now),
-				User.class);
-		user.setLastLoginAt(now);
-		JwtService.IssuedToken token = jwt.issue(user.getId(), user.getRole(), now);
-		AccountResponse account = AccountResponse.of(user, userService.profileId(user).orElse(null));
-		return new Session(token.value(), new SessionResponse(account, token.expiresAt()));
+	// ── Password ─────────────────────────────────────────────────────────────
+
+	/**
+	 * Checks the current password, sets the new one, and ends every session opened before (the
+	 * token check refuses tokens older than {@code passwordChangedAt}). Returns a fresh session
+	 * for this device.
+	 */
+	public Session changePassword(String userId, String currentPassword, String newPassword) {
+		User user = userService.requireById(userId);
+		if (!userService.passwordMatches(user, currentPassword)) {
+			throw new AppException(ErrorCode.AUTH_WRONG_PASSWORD);
+		}
+		return signIn(user, userService.setPassword(user, newPassword));
 	}
 
-	private static AppException invalidField(String field, String message) {
-		return new AppException(ErrorCode.VALIDATION_ERROR, ErrorCode.VALIDATION_ERROR.defaultMessage(),
-				Map.of("fields", Map.of(field, message)));
+	/**
+	 * Tokens carry whole seconds and a password change refuses those older than the second after
+	 * it, so a session opened in that same second is dated at the change: it stays valid.
+	 */
+	private Session signIn(User user, Instant issuedAt) {
+		Instant changedAt = user.getPasswordChangedAt();
+		Instant iat = changedAt != null && changedAt.isAfter(issuedAt) ? changedAt : issuedAt;
+		JwtService.IssuedToken token = jwt.issue(user.getId(), user.getRole(), iat);
+		AccountResponse account = AccountResponse.of(user, userService.profileId(user).orElse(null));
+		return new Session(token.value(), new SessionResponse(account, token.expiresAt()));
 	}
 
 	private static String blankToNull(String s) {

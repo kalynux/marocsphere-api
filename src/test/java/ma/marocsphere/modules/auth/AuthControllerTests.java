@@ -163,7 +163,7 @@ class AuthControllerTests {
 		List<Document> coops = mongo.getCollection(Collections.COOPERATIVES).find().into(new java.util.ArrayList<>());
 		assertThat(coops).hasSize(1);
 		Document coop = coops.getFirst();
-		assertThat(coop.getString("name")).isEqualTo("Coopérative  Al Fakhar");
+		assertThat(coop.getString("name")).isEqualTo("Coopérative Al Fakhar");
 		assertThat(coop.getString("city")).isEqualTo("Safi");
 		assertThat(coop.get("createdByUserId")).isEqualTo(rawUser("a1@example.com").get("_id"));
 

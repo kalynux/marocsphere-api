@@ -11,6 +11,7 @@ import ma.marocsphere.core.auth.JwtService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -35,8 +36,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  *   /api/artisan/**                              ARTISAN
  *   /api/guide/**                                GUIDE
  *   /api/support/**                              SUPPORT
- *   /api/admin/**                                ADMIN or ADMIN_DATA (ADMIN-only actions add
- *                                                @PreAuthorize("hasRole('ADMIN')") on the method)
+ *   /api/admin/**                                GET: ADMIN or ADMIN_DATA (an ADMIN-only read
+ *                                                says so on its method); any other method: ADMIN.
+ *                                                ADMIN_DATA only reads, so its writes get 403
+ *                                                before the body is even validated.
  *   anything else                                refused
  * </pre>
  *
@@ -76,7 +79,8 @@ public class SecurityConfig {
 				.requestMatchers("/api/artisan/**").hasRole("ARTISAN")
 				.requestMatchers("/api/guide/**").hasRole("GUIDE")
 				.requestMatchers("/api/support/**").hasRole("SUPPORT")
-				.requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "ADMIN_DATA")
+				.requestMatchers(HttpMethod.GET, "/api/admin/**").hasAnyRole("ADMIN", "ADMIN_DATA")
+				.requestMatchers("/api/admin/**").hasRole("ADMIN")
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(rs -> rs
 				.bearerTokenResolver(bearerTokenResolver())

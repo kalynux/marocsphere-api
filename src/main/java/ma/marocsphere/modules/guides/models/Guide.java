@@ -12,7 +12,13 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
-/** A GUIDE's profile (ADR-001 § 4) with their private-tour offering. Endpoints come in 3.2. */
+/**
+ * A GUIDE's profile (ADR-001 § 4) with their private-tour offering (ADR-002 D-1).
+ *
+ * <p>Shown to the public only when all three hold: {@code accountEnabled} (kept in step by
+ * {@code UserService}), {@code certificationStatus = CERTIFIED} (an admin checked the licence)
+ * and {@code available} (the guide's own switch, which can only be on once certified).
+ */
 @Document(Collections.GUIDES)
 public class Guide {
 
@@ -21,6 +27,8 @@ public class Guide {
 
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String userId;
+
+	private boolean accountEnabled = true;
 
 	private String bio;
 
@@ -39,7 +47,6 @@ public class Guide {
 
 	private Double certificationScore;
 
-	/** Shown in the public list and bookable. A new guide starts hidden until certified. */
 	private boolean available;
 
 	@Field(targetType = FieldType.OBJECT_ID)
@@ -63,7 +70,12 @@ public class Guide {
 	public Guide(String userId, String city, List<String> languages) {
 		this.userId = userId;
 		this.city = city;
-		this.languages = languages == null ? new ArrayList<>() : new ArrayList<>(languages);
+		setLanguages(languages);
+	}
+
+	/** Certified, and both the account and the guide's own switch are on. */
+	public boolean isListed() {
+		return accountEnabled && available && certificationStatus == CertificationStatus.CERTIFIED;
 	}
 
 	public String getId() {
@@ -72,6 +84,14 @@ public class Guide {
 
 	public String getUserId() {
 		return userId;
+	}
+
+	public boolean isAccountEnabled() {
+		return accountEnabled;
+	}
+
+	public void setAccountEnabled(boolean accountEnabled) {
+		this.accountEnabled = accountEnabled;
 	}
 
 	public String getBio() {
@@ -86,16 +106,32 @@ public class Guide {
 		return city;
 	}
 
+	public void setCity(String city) {
+		this.city = city;
+	}
+
 	public List<String> getLanguages() {
 		return languages;
+	}
+
+	public void setLanguages(List<String> languages) {
+		this.languages = languages == null ? new ArrayList<>() : new ArrayList<>(languages);
 	}
 
 	public List<String> getSpecialties() {
 		return specialties;
 	}
 
+	public void setSpecialties(List<String> specialties) {
+		this.specialties = specialties == null ? new ArrayList<>() : new ArrayList<>(specialties);
+	}
+
 	public Integer getYearsOfExperience() {
 		return yearsOfExperience;
+	}
+
+	public void setYearsOfExperience(Integer yearsOfExperience) {
+		this.yearsOfExperience = yearsOfExperience;
 	}
 
 	public String getLicenseNumber() {
@@ -110,8 +146,16 @@ public class Guide {
 		return certificationStatus;
 	}
 
+	public void setCertificationStatus(CertificationStatus certificationStatus) {
+		this.certificationStatus = certificationStatus;
+	}
+
 	public Double getCertificationScore() {
 		return certificationScore;
+	}
+
+	public void setCertificationScore(Double certificationScore) {
+		this.certificationScore = certificationScore;
 	}
 
 	public boolean isAvailable() {
@@ -124,6 +168,10 @@ public class Guide {
 
 	public String getDmcId() {
 		return dmcId;
+	}
+
+	public void setDmcId(String dmcId) {
+		this.dmcId = dmcId;
 	}
 
 	public PrivateTour getPrivateTour() {

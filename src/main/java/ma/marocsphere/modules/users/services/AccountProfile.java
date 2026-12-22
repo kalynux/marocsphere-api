@@ -17,8 +17,15 @@ public interface AccountProfile {
 	Optional<String> profileId(String userId);
 
 	/**
+	 * The account was suspended ({@code enabled = false}) or re-enabled. Profiles shown to the
+	 * public (artisans, guides) hide or show themselves; the others ignore it.
+	 */
+	default void onAccountEnabledChanged(String userId, boolean enabled) {
+	}
+
+	/**
 	 * Removes the personal data from this user's profile when the account is closed (D-38). The
-	 * profile itself stays: orders, bookings and reviews point to it.
+	 * profile itself stays: orders, bookings and reviews point to it. It is also no longer shown.
 	 */
 	void anonymise(String userId);
 }

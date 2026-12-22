@@ -1,23 +1,44 @@
 package ma.marocsphere.modules.users.services;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.PasswordConfig;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.modules.users.dto.AccountFields;
+import ma.marocsphere.modules.users.dto.NewAccountFields;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.repositories.UserRepository;
 import org.bson.types.ObjectId;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Accounts: read, the main admin (D-33), close and anonymise (D-38). */
+/**
+ * Accounts: create (with their profile), read, edit, suspend, close and anonymise (D-38), and the
+ * main admin (D-33). Every change of status goes through here, so the profiles stay in step
+ * ({@link AccountProfile#onAccountEnabledChanged}).
+ */
 @Service
 public class UserService {
 
@@ -25,17 +46,22 @@ public class UserService {
 	public static final int ADMIN_PASSWORD_MIN = 12;
 
 	private final UserRepository users;
-	private final List<AccountProfile> profiles;
+	/** Looked up lazily: the profile services also depend on this one. */
+	private final ObjectProvider<AccountProfile> profiles;
 	private final PasswordEncoder passwords;
+	private final MongoTemplate mongo;
 	private final TransactionTemplate tx;
 
-	public UserService(UserRepository users, List<AccountProfile> profiles, PasswordEncoder passwords,
-			PlatformTransactionManager transactionManager) {
+	public UserService(UserRepository users, ObjectProvider<AccountProfile> profiles, PasswordEncoder passwords,
+			MongoTemplate mongo, PlatformTransactionManager transactionManager) {
 		this.users = users;
 		this.profiles = profiles;
 		this.passwords = passwords;
+		this.mongo = mongo;
 		this.tx = new TransactionTemplate(transactionManager);
 	}
+
+	// ── Read ─────────────────────────────────────────────────────────────────
 
 	public Optional<User> findById(String id) {
 		if (id == null || !ObjectId.isValid(id)) {
@@ -49,13 +75,199 @@ public class UserService {
 		return findById(id).orElseThrow(() -> new AppException(ErrorCode.AUTH_TOKEN_REVOKED));
 	}
 
+	/** The account behind a profile; a profile always has one. */
+	public User requireAccountOf(String userId) {
+		return findById(userId).orElseThrow(() -> new IllegalStateException("profile without account: " + userId));
+	}
+
+	public Map<String, User> findByIds(Collection<String> ids) {
+		return users.findAllById(ids.stream().filter(ObjectId::isValid).distinct().toList())
+			.stream()
+			.collect(Collectors.toMap(User::getId, Function.identity()));
+	}
+
 	/** The id of the user's role profile ({@code clients}, {@code artisans}, …), if that role has one. */
 	public Optional<String> profileId(User user) {
-		return profiles.stream()
-			.filter(p -> p.role() == user.getRole())
-			.findFirst()
-			.flatMap(p -> p.profileId(user.getId()));
+		return profileOf(user.getRole()).flatMap(p -> p.profileId(user.getId()));
 	}
+
+	/**
+	 * The admin lists (3.2): accounts of one role, in {@code pageable}'s order, of one status
+	 * (default: every status but CLOSED, whose rows are anonymised noise) and matching {@code q}
+	 * (part of the email, first or last name, any case). Uses the {@code role_status_createdAt}
+	 * index.
+	 */
+	public Page<User> page(Role role, UserStatus status, String q, Pageable pageable) {
+		Criteria criteria = Criteria.where("role").is(role);
+		if (status != null) {
+			criteria = criteria.and("status").is(status);
+		}
+		else {
+			criteria = criteria.and("status").ne(UserStatus.CLOSED);
+		}
+		if (q != null && !q.isBlank()) {
+			Pattern p = Pattern.compile(Pattern.quote(q.trim()), Pattern.CASE_INSENSITIVE);
+			criteria = criteria.orOperator(Criteria.where("email").regex(p), Criteria.where("firstName").regex(p),
+					Criteria.where("lastName").regex(p));
+		}
+		Query countQuery = Query.query(criteria);
+		Query query = Query.query(criteria).with(pageable);
+		List<User> content = mongo.find(query, User.class);
+		return PageableExecutionUtils.getPage(content, pageable,
+				() -> mongo.count(countQuery, User.class));
+	}
+
+	// ── Create ───────────────────────────────────────────────────────────────
+
+	/**
+	 * A new, enabled account, not saved yet. The id is chosen now, so the profile (and a
+	 * cooperative typed at sign-up) can point at it before the insert.
+	 *
+	 * @param rawPassword null for an account that cannot sign in (DMC)
+	 */
+	public User newUser(String email, String rawPassword, Role role, AccountFields fields) {
+		if (rawPassword != null && !PasswordConfig.fitsBcrypt(rawPassword)) {
+			throw invalidField("password", "Password must be at most 72 bytes");
+		}
+		User user = new User();
+		user.setId(new ObjectId().toHexString());
+		user.setCreatedAt(Instant.now());
+		user.setEmail(email);
+		user.setPasswordHash(rawPassword == null ? null : passwords.encode(rawPassword));
+		user.setRole(role);
+		user.setStatus(UserStatus.ENABLED);
+		apply(user, fields);
+		return user;
+	}
+
+	/**
+	 * Inserts the account and runs {@code createProfile} in the same transaction: both exist, or
+	 * neither does.
+	 *
+	 * @throws AppException AUTH_EMAIL_TAKEN when another account has this email
+	 */
+	public void insertWithProfile(User user, Runnable createProfile) {
+		if (users.existsByEmail(user.getEmail())) {
+			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+		}
+		try {
+			tx.executeWithoutResult(status -> {
+				users.insert(user);
+				createProfile.run();
+			});
+		}
+		catch (DuplicateKeyException taken) {
+			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+		}
+		catch (DataAccessException e) {
+			// Two creations with the same email at the same instant: the loser's transaction fails
+			// with a write conflict rather than a duplicate key.
+			if (users.existsByEmail(user.getEmail())) {
+				throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+			}
+			throw e;
+		}
+	}
+
+	/** An account created by an admin (D-51): it needs a password unless its role cannot sign in. */
+	public User newUserByAdmin(NewAccountFields fields, Role role) {
+		boolean signsIn = role != Role.DMC;
+		if (signsIn && (fields.password() == null || fields.password().isBlank())) {
+			throw invalidField("account.password", "Password is required");
+		}
+		return newUser(User.normaliseEmail(fields.email()), signsIn ? fields.password() : null, role,
+				fields.identity());
+	}
+
+	// ── Edit ─────────────────────────────────────────────────────────────────
+
+	/** Replaces the identity fields (names, phone, nationality, language). */
+	public User updateIdentity(String userId, AccountFields fields) {
+		User user = requireOpen(userId);
+		apply(user, fields);
+		return users.save(user);
+	}
+
+	/** Suspends the account: its sessions end at once and its public profile is hidden. */
+	public User suspend(String userId, String reason) {
+		User user = requireOpen(userId);
+		user.setStatus(UserStatus.SUSPENDED);
+		user.setSuspendedAt(Instant.now());
+		user.setSuspendedReason(reason == null || reason.isBlank() ? null : reason.trim());
+		User saved = users.save(user);
+		profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, false));
+		return saved;
+	}
+
+	public User reactivate(String userId) {
+		User user = requireOpen(userId);
+		user.setStatus(UserStatus.ENABLED);
+		user.setSuspendedAt(null);
+		user.setSuspendedReason(null);
+		User saved = users.save(user);
+		profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, true));
+		return saved;
+	}
+
+	/**
+	 * Closes the account and removes what identifies the person (D-38, like wi-mall ADR-A02).
+	 * Their orders, bookings, payouts and reviews stay and keep pointing to the same ids. Every
+	 * open session ends at once (the token check refuses a CLOSED account). Cannot be undone.
+	 * Closing a closed account does nothing.
+	 *
+	 * <p>Called by the admin DELETE endpoints on clients, artisans, guides and DMCs (3.2). A hard
+	 * delete of an account with no history waits until history exists (orders, bookings: D-51).
+	 */
+	public void closeAndAnonymise(String userId) {
+		User user = findById(userId).orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "User not found"));
+		if (user.getStatus() == UserStatus.CLOSED) {
+			return;
+		}
+		Instant now = Instant.now();
+		tx.executeWithoutResult(status -> {
+			user.setStatus(UserStatus.CLOSED);
+			user.setClosedAt(now);
+			// Keeps the unique index happy and frees the real address for a new account.
+			user.setEmail("closed+" + user.getId() + "@closed.invalid");
+			user.setPasswordHash(null);
+			user.setPasswordChangedAt(now);
+			user.setFirstName(null);
+			user.setLastName(null);
+			user.setPhone(null);
+			user.setNationality(null);
+			// The R2 object itself is deleted once uploads exist (3.3).
+			user.setAvatarKey(null);
+			user.setSuspendedReason(null);
+			users.save(user);
+			profileOf(user.getRole()).ifPresent(p -> p.anonymise(user.getId()));
+		});
+	}
+
+	/**
+	 * Sets a new password and ends every session opened until now.
+	 *
+	 * <p>A token's {@code iat} has whole seconds, so the change is recorded at the start of the
+	 * <em>next</em> second: every token issued so far is older, including one issued earlier in
+	 * this same second. The new session must be issued at the returned instant.
+	 *
+	 * @return when the change counts from: issue the new session's token at this time
+	 */
+	public Instant setPassword(User user, String rawPassword) {
+		if (!PasswordConfig.fitsBcrypt(rawPassword)) {
+			throw invalidField("newPassword", "Password must be at most 72 bytes");
+		}
+		Instant changedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).plusSeconds(1);
+		user.setPasswordHash(passwords.encode(rawPassword));
+		user.setPasswordChangedAt(changedAt);
+		users.save(user);
+		return changedAt;
+	}
+
+	public boolean passwordMatches(User user, String rawPassword) {
+		return user.getPasswordHash() != null && passwords.matches(rawPassword, user.getPasswordHash());
+	}
+
+	// ── Main admin (D-33) ────────────────────────────────────────────────────
 
 	public enum MainAdminResult {
 		CREATED,
@@ -88,47 +300,38 @@ public class UserService {
 		if (users.existsByEmail(normalised)) {
 			return MainAdminResult.EMAIL_TAKEN;
 		}
-		User admin = new User();
-		admin.setEmail(normalised);
-		admin.setPasswordHash(passwords.encode(password));
-		admin.setRole(Role.ADMIN);
-		admin.setStatus(UserStatus.ENABLED);
-		admin.setFirstName("Main");
-		admin.setLastName("Admin");
-		admin.setPreferredLanguage("fr");
-		users.insert(admin);
+		users.insert(newUser(normalised, password, Role.ADMIN, new AccountFields("Main", "Admin", null, null, "fr")));
 		return MainAdminResult.CREATED;
 	}
 
-	/**
-	 * Closes the account and removes what identifies the person (D-38, like wi-mall ADR-A02).
-	 * Their orders, bookings, payouts and reviews stay and keep pointing to the same ids. Every
-	 * open session ends at once (the token check refuses a CLOSED account). Cannot be undone.
-	 *
-	 * <p>Called by the admin DELETE endpoints on clients, artisans, guides and DMCs (3.2).
-	 */
-	public void closeAndAnonymise(String userId) {
+	// ── Helpers ──────────────────────────────────────────────────────────────
+
+	private User requireOpen(String userId) {
 		User user = findById(userId).orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "User not found"));
 		if (user.getStatus() == UserStatus.CLOSED) {
-			return;
+			throw new AppException(ErrorCode.ACCOUNT_CLOSED);
 		}
-		Instant now = Instant.now();
-		tx.executeWithoutResult(status -> {
-			user.setStatus(UserStatus.CLOSED);
-			user.setClosedAt(now);
-			// Keeps the unique index happy and frees the real address for a new account.
-			user.setEmail("closed+" + user.getId() + "@closed.invalid");
-			user.setPasswordHash(null);
-			user.setPasswordChangedAt(now);
-			user.setFirstName(null);
-			user.setLastName(null);
-			user.setPhone(null);
-			user.setNationality(null);
-			// The R2 object itself is deleted once uploads exist (3.3).
-			user.setAvatarKey(null);
-			user.setSuspendedReason(null);
-			users.save(user);
-			profiles.stream().filter(p -> p.role() == user.getRole()).forEach(p -> p.anonymise(user.getId()));
-		});
+		return user;
+	}
+
+	private Optional<AccountProfile> profileOf(Role role) {
+		return profiles.orderedStream().filter(p -> p.role() == role).findFirst();
+	}
+
+	private static void apply(User user, AccountFields fields) {
+		user.setFirstName(fields.firstName().trim());
+		user.setLastName(fields.lastName().trim());
+		user.setPhone(blankToNull(fields.phone()));
+		user.setNationality(blankToNull(fields.nationality()));
+		user.setPreferredLanguage(fields.preferredLanguage() == null ? "fr" : fields.preferredLanguage());
+	}
+
+	public static AppException invalidField(String field, String message) {
+		return new AppException(ErrorCode.VALIDATION_ERROR, ErrorCode.VALIDATION_ERROR.defaultMessage(),
+				Map.of("fields", Map.of(field, message)));
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
 	}
 }

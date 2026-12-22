@@ -20,18 +20,19 @@ src/main/java/ma/marocsphere/
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties), ProductionSafetyCheck
 ├── core/
-│   ├── responses/  ApiResponse<T>, PageMeta: the success envelope
+│   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck,
 │   │               PasswordConfig (BCrypt)
-│   ├── common/     value types shared by modules (Address)
+│   ├── common/     value types shared by modules (Address, AddressRequest)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
 │   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
-    ├── auth/           register, login, logout; SessionCookies (the ms_session cookie)
-    ├── users/          User, /api/account/me, close + anonymise, `admin create-main` (cli/)
-    └── clients/ artisans/ guides/ cooperatives/   profile models + services (endpoints in 3.2)
+    ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session)
+    ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
+    │                   `admin create-main` (cli/)
+    └── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -58,8 +59,9 @@ frontend uses a code, never rename it.
 
 Anything outside these prefixes is refused.
 
-**Admin controllers default to ADMIN only.** The `/api/admin/**` prefix also lets ADMIN_DATA in,
-so the class carries `@PreAuthorize("hasRole('ADMIN')")`. Only the reads that the inventory
+**Admin controllers default to ADMIN only.** The `/api/admin/**` prefix lets ADMIN_DATA in for
+`GET` only (any other method is ADMIN at the URL level, so a write is a 403 before validation),
+and the class carries `@PreAuthorize("hasRole('ADMIN')")`. Only the reads that the inventory
 marks *(ADMIN, ADMIN_DATA)* add `@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")` on the
 method, which overrides the class rule. If an annotation is forgotten, ADMIN_DATA gets refused.
 It can never gain write access that way.
@@ -87,6 +89,12 @@ It can never gain write access that way.
 **Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
 also read, and wins. Every authenticated request also checks the user (exists, ENABLED, no
 password change since the token): suspending or closing an account ends its sessions at once.
+
+**Account profiles.** Each role with a profile collection has a service implementing
+`AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:
+artisans and guides keep an `accountEnabled` copy for the marketplace) and on close
+(`anonymise`). A new profile kind implements it too. Admin lists go through `UserService.page`
+(role, status, `q`), then load the profiles of that page.
 
 **api-doc.** Porting a module includes its page in `api-doc/<module>/README.md`, written for
 the frontend developers: every endpoint, its body, its answers and error codes.
@@ -135,7 +143,8 @@ Tests start a real MongoDB with Testcontainers (`TestcontainersConfiguration`), 
 
 `api/TestEndpoints` holds test-only endpoints that exercise the envelope, errors and security.
 A token is only accepted for a real, enabled account: create one with `support/TestUsers`.
-Tests that write start from `mongo.getDb().drop()` then `migrations.up(false)`. The test Mongo is a
+API tests extend `support/ApiTest`: it empties and migrates the database before each test and
+has `getAs` / `postAs` / `putAs` / `deleteAs(user, …)` helpers (`null` = anonymous). The test Mongo is a
 replica set, like production, so transactions work.
 Each module adds its own tests:
 - a controller test with MockMvc, covering each role and the 401/403 cases;

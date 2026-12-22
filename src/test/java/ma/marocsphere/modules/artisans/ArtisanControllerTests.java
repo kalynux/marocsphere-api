@@ -1,0 +1,179 @@
+package ma.marocsphere.modules.artisans;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
+import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.support.ApiTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** {@code /api/artisan}, {@code /api/public/artisans} and {@code /api/admin/artisans} (3.2). */
+class ArtisanControllerTests extends ApiTest {
+
+	@Autowired
+	ArtisanRepository artisans;
+
+	User admin;
+
+	@BeforeEach
+	void anAdmin() {
+		admin = user(Role.ADMIN);
+	}
+
+	static String profile(String craft, String city, String cooperativeJson) {
+		return """
+				{"craftCategory":"%s","bio":"Hand-woven rugs","city":"%s"%s,"exportEligible":true,
+				 "pickupAddress":{"fullName":"Atelier","phone":"+212600000001","line1":"Derb 4","city":"%s","countryCode":"MA"}}"""
+			.formatted(craft, city, cooperativeJson == null ? "" : "," + cooperativeJson, city);
+	}
+
+	ResultActions create(String email, String profileJson) throws Exception {
+		return postAs(admin, "/api/admin/artisans",
+				"{\"account\":%s,\"profile\":%s}".formatted(newAccount(email), profileJson));
+	}
+
+	/** An artisan created by the admin: [profile id, user id]. */
+	String[] artisan(String email, String craft, String city) throws Exception {
+		ResultActions r = create(email, profile(craft, city, null)).andExpect(status().isCreated());
+		return new String[] { read(r, "$.data.id"), read(r, "$.data.account.userId") };
+	}
+
+	// ── Admin ────────────────────────────────────────────────────────────────
+
+	@Test
+	void adminCreatesAnArtisanWithANewCooperative() throws Exception {
+		create("nadia@example.test", profile("Rugs", "Fes", "\"cooperativeName\":\"  Coopérative  Al Amal \""))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.data.cooperative.name").value("Coopérative Al Amal"))
+			.andExpect(jsonPath("$.data.independent").value(false))
+			.andExpect(jsonPath("$.data.exportEligible").value(true))
+			.andExpect(jsonPath("$.data.pickupAddress.countryCode").value("MA"));
+		// The same name, written differently, joins the same cooperative.
+		create("omar@example.test", profile("Rugs", "Fes", "\"cooperativeName\":\"cooperative al amal\""))
+			.andExpect(status().isCreated());
+		assertThat(mongo.getCollection("cooperatives").countDocuments()).isEqualTo(1);
+	}
+
+	@Test
+	void thePickUpAddressMustBeInMorocco() throws Exception {
+		create("x@example.test", profile("Rugs", "Fes", null).replace("\"countryCode\":\"MA\"", "\"countryCode\":\"FR\""))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields['profile.pickupAddress.countryCode']").exists());
+		assertThat(users.findByEmail("x@example.test")).isEmpty();
+	}
+
+	@Test
+	void anUnknownDmcIsRefused() throws Exception {
+		postAs(admin, "/api/admin/artisans", "{\"account\":%s,\"profile\":%s,\"dmcId\":\"%s\"}"
+			.formatted(newAccount("d@example.test"), profile("Rugs", "Fes", null), "0".repeat(24)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.dmcId").exists());
+	}
+
+	@Test
+	void adminListsAndUpdatesArtisans() throws Exception {
+		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		artisan("omar@example.test", "Pottery", "Safi");
+		getAs(admin, "/api/admin/artisans").andExpect(jsonPath("$.data", hasSize(2)));
+		getAs(admin, "/api/admin/artisans?q=omar").andExpect(jsonPath("$.data[0].craftCategory").value("Pottery"));
+		getAs(user(Role.ADMIN_DATA), "/api/admin/artisans").andExpect(status().isOk());
+
+		putAs(admin, "/api/admin/artisans/" + a[0],
+				"{\"account\":%s,\"profile\":%s}".formatted(identity("Nadia"), profile("Leather", "Marrakech", null)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.account.firstName").value("Nadia"))
+			.andExpect(jsonPath("$.data.craftCategory").value("Leather"))
+			.andExpect(jsonPath("$.data.independent").value(true));
+		putAs(user(Role.ADMIN_DATA), "/api/admin/artisans/" + a[0],
+				"{\"account\":%s,\"profile\":%s}".formatted(identity("X"), profile("X", "X", null)))
+			.andExpect(status().isForbidden());
+	}
+
+	// ── Own ──────────────────────────────────────────────────────────────────
+
+	@Test
+	void theArtisanEditsTheirOwnProfile() throws Exception {
+		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		String bearer = bearerOf(a[1], Role.ARTISAN);
+		call(get("/api/artisan/me"), bearer).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.id").value(a[0]))
+			.andExpect(jsonPath("$.data.account.email").value("nadia@example.test"));
+		call(withJson(put("/api/artisan/me"), profile("Zellige", "Tetouan", null)), bearer).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.craftCategory").value("Zellige"))
+			.andExpect(jsonPath("$.data.city").value("Tetouan"));
+		call(withJson(put("/api/artisan/me"), "{\"craftCategory\":\"\"}"), bearer).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.craftCategory").exists());
+	}
+
+	@Test
+	void onlyArtisansReachTheArtisanArea() throws Exception {
+		getAs(user(Role.CLIENT), "/api/artisan/me").andExpect(status().isForbidden());
+		getAs(null, "/api/artisan/me").andExpect(status().isUnauthorized());
+		postAs(user(Role.CLIENT), "/api/admin/artisans", "{}").andExpect(status().isForbidden());
+	}
+
+	// ── Public ───────────────────────────────────────────────────────────────
+
+	@Test
+	void thePublicListFiltersAndShowsNoPrivateData() throws Exception {
+		String[] fes = artisan("nadia@example.test", "Rugs", "Fes");
+		artisan("omar@example.test", "Pottery", "Safi");
+
+		getAs(null, "/api/public/artisans").andExpect(status().isOk()).andExpect(jsonPath("$.data", hasSize(2)));
+		getAs(null, "/api/public/artisans?city=fes").andExpect(jsonPath("$.data", hasSize(1)))
+			.andExpect(jsonPath("$.data[0].id").value(fes[0]))
+			.andExpect(jsonPath("$.data[0].firstName").value("Amina"))
+			.andExpect(jsonPath("$.data[0].email").doesNotExist())
+			.andExpect(jsonPath("$.data[0].account").doesNotExist())
+			.andExpect(jsonPath("$.data[0].pickupAddress").doesNotExist());
+		getAs(null, "/api/public/artisans?city=Fe").andExpect(jsonPath("$.data", hasSize(0)));
+		getAs(null, "/api/public/artisans?craftCategory=POTTERY").andExpect(jsonPath("$.data", hasSize(1)));
+		getAs(null, "/api/public/artisans/" + fes[0]).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.craftCategory").value("Rugs"));
+		getAs(null, "/api/public/artisans/nope").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void aSuspendedArtisanLeavesTheMarketplaceUntilReactivated() throws Exception {
+		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		postAs(admin, "/api/admin/artisans/" + a[0] + "/suspend", null).andExpect(status().isOk());
+		assertThat(artisans.findById(a[0]).map(Artisan::isAccountEnabled)).contains(false);
+		getAs(null, "/api/public/artisans").andExpect(jsonPath("$.data", hasSize(0)));
+		getAs(null, "/api/public/artisans/" + a[0]).andExpect(status().isNotFound());
+		call(get("/api/artisan/me"), bearerOf(a[1], Role.ARTISAN)).andExpect(status().isUnauthorized());
+
+		postAs(admin, "/api/admin/artisans/" + a[0] + "/reactivate", null).andExpect(status().isOk());
+		getAs(null, "/api/public/artisans/" + a[0]).andExpect(status().isOk());
+	}
+
+	@Test
+	void aClosedArtisanIsAnonymisedAndHidden() throws Exception {
+		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		deleteAs(admin, "/api/admin/artisans/" + a[0]).andExpect(status().isOk());
+		Artisan closed = artisans.findById(a[0]).orElseThrow();
+		assertThat(closed.getBio()).isNull();
+		assertThat(closed.getPickupAddress()).isNull();
+		assertThat(closed.isAccountEnabled()).isFalse();
+		getAs(null, "/api/public/artisans/" + a[0]).andExpect(status().isNotFound());
+		postAs(admin, "/api/admin/artisans/" + a[0] + "/reactivate", null).andExpect(status().isConflict());
+	}
+
+	@Test
+	void aSelfRegisteredArtisanIsListed() throws Exception {
+		postAs(null, "/api/auth/register", """
+				{"email":"self@example.test","password":"a-good-password","firstName":"Hind","lastName":"Idrissi",
+				 "role":"ARTISAN","artisan":{"craftCategory":"Rugs","city":"Fes"}}""").andExpect(status().isCreated());
+		getAs(null, "/api/public/artisans").andExpect(jsonPath("$.data", hasSize(1)))
+			.andExpect(jsonPath("$.data[0].firstName").value("Hind"));
+	}
+}

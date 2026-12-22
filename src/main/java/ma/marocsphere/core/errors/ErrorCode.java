@@ -39,6 +39,26 @@ public enum ErrorCode {
 	/** Sign-up asked for a role that cannot be self-created (only CLIENT, ARTISAN, GUIDE can). */
 	AUTH_ROLE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "This type of account cannot be created by sign-up"),
 	AUTH_EMAIL_TAKEN(HttpStatus.CONFLICT, "An account already exists with this email"),
+	/**
+	 * Password change with a wrong current password. 400, not 401: to a frontend every 401 means
+	 * "signed out", and the user is still signed in.
+	 */
+	AUTH_WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "The current password is incorrect"),
+
+	// ── Accounts (users) ───────────────────────────────────────────────────────
+	ACCOUNT_CLOSED(HttpStatus.CONFLICT, "This account is closed"),
+
+	// ── Clients ────────────────────────────────────────────────────────────────
+	CLIENT_ADDRESS_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 10 addresses can be saved"),
+
+	// ── Guides ─────────────────────────────────────────────────────────────────
+	/** A guide asked to be listed or bookable before an admin certified them. */
+	GUIDE_NOT_CERTIFIED(HttpStatus.CONFLICT, "The guide must be certified first"),
+
+	// ── Cooperatives ───────────────────────────────────────────────────────────
+	COOPERATIVE_NAME_TAKEN(HttpStatus.CONFLICT, "A cooperative with this name already exists"),
+	/** Delete refused while artisans belong to it: merge it into another one instead. */
+	COOPERATIVE_IN_USE(HttpStatus.CONFLICT, "Artisans belong to this cooperative"),
 
 	// ── System ─────────────────────────────────────────────────────────────────
 	SYSTEM_NOT_READY(HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready");

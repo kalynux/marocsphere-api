@@ -98,7 +98,7 @@ collection** when the data grows without limit or is queried on its own.
 ## D-5 · Search and filtering
 
 - Public lists (`/api/public/products`, `/experiences`, `/guides`, `/artisans`) are **paginated**
-  (`page`, `size`, max 100) and return `PageMeta`. The legacy marketplace showed only 20 products.
+  (`page` from 1, `limit` 1–100, default 20) and return `PageMeta`. *(3.2: the parameter is `limit`, matching `PageMeta`; first written `size`.)* The legacy marketplace showed only 20 products.
 - Free-text search uses one **text index** per searchable collection (name + description). It is
   enough for a marketplace this size. A search engine (Atlas Search, Meilisearch) is a later
   decision, not a schema change.
@@ -151,11 +151,13 @@ Indexes: `{userId: 1}` unique.
 | independent | boolean | legacy `independant` |
 | exportEligible | boolean | legacy `eligible_export` |
 | dmcId? | String | → `dmcs` (D-18, minimal) |
+| pickupAddress? | Address | where the carrier collects (ADR-002); must be in Morocco |
+| accountEnabled | boolean | **3.2**: copy of "the account is `ENABLED`", kept in step on suspend, reactivate and close, so the marketplace filters on this collection alone |
 | bannerKey? | String | R2 key |
 | sustainabilitySummary? | object | recomputed. Legacy `artisan_sustainability_profile`: `productsAssessed`, `averageScore`, `overallBadge`, `totalCarbonSavedKg`, `totalWaterSavedLiters`, `ecoFriendlyProducts`, `localMaterialPercent`, `recycledMaterialPercent`, `renewableEnergyPercent`, `computedAt` |
 | ratingAverage, ratingCount | double, int | D-3 |
 
-Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{"sustainabilitySummary.overallBadge": 1}`.
+Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, city: 1}` (3.2) · `{"sustainabilitySummary.overallBadge": 1}` (3.3).
 
 ### 4 · `guides` (3.2)
 
@@ -169,11 +171,13 @@ Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{"sustainabilitySummar
 | licenseNumber? | String | |
 | certificationStatus? | String | legacy `statut_certification` |
 | certificationScore? | double | legacy `score_certification` |
-| available | boolean | legacy `disponible` |
+| available | boolean | legacy `disponible`; only while CERTIFIED (3.2) |
 | dmcId? | String | → `dmcs` |
+| privateTour | object | `{enabled, pricePerHour, currency, minHours, maxHours, minNoticeHours}` (ADR-002 D-1) |
+| accountEnabled | boolean | **3.2**: as on `artisans` |
 | ratingAverage, ratingCount | double, int | |
 
-Indexes: `{userId: 1}` unique · `{city: 1, available: 1}` · text `{bio, specialties}` (public search).
+Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, city: 1}` (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
 
 ### 5 · `cooperatives` (3.2)
 

@@ -1,22 +1,65 @@
 package ma.marocsphere.modules.artisans.services;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.errors.AppException;
+import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.modules.artisans.dto.ArtisanProfileRequest;
+import ma.marocsphere.modules.artisans.dto.ArtisanResponse;
+import ma.marocsphere.modules.artisans.dto.PublicArtisanResponse;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
+import ma.marocsphere.modules.cooperatives.dto.CooperativeSummary;
+import ma.marocsphere.modules.cooperatives.models.Cooperative;
+import ma.marocsphere.modules.cooperatives.services.CooperativeService;
+import ma.marocsphere.modules.dmcs.services.DmcService;
+import ma.marocsphere.modules.users.dto.AccountFields;
+import ma.marocsphere.modules.users.dto.AccountSummary;
+import ma.marocsphere.modules.users.dto.NewAccountFields;
+import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.AccountProfile;
+import ma.marocsphere.modules.users.services.UserService;
+import org.bson.types.ObjectId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
 
-/** Artisan profiles. Sign-up creates one; the artisan's own and admin endpoints come in 3.2. */
+/**
+ * Artisan profiles: the artisan's own (inventory #18, #21), the marketplace (#19, #20) and the
+ * admin list, create, edit, suspend and close (#17, #19, #21, #22).
+ */
 @Service
 public class ArtisanService implements AccountProfile {
 
 	private final ArtisanRepository artisans;
+	private final UserService users;
+	private final CooperativeService cooperatives;
+	private final DmcService dmcs;
+	private final MongoTemplate mongo;
 
-	public ArtisanService(ArtisanRepository artisans) {
+	public ArtisanService(ArtisanRepository artisans, UserService users, CooperativeService cooperatives, DmcService dmcs,
+			MongoTemplate mongo) {
 		this.artisans = artisans;
+		this.users = users;
+		this.cooperatives = cooperatives;
+		this.dmcs = dmcs;
+		this.mongo = mongo;
 	}
+
+	// ── AccountProfile ───────────────────────────────────────────────────────
 
 	/** {@code cooperativeId} null = independent. */
 	public Artisan createFor(String userId, String craftCategory, String city, String cooperativeId,
@@ -34,16 +77,158 @@ public class ArtisanService implements AccountProfile {
 		return artisans.findByUserId(userId).map(Artisan::getId);
 	}
 
+	@Override
+	public void onAccountEnabledChanged(String userId, boolean enabled) {
+		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)), new Update().set("accountEnabled", enabled),
+				Artisan.class);
+	}
+
 	/**
 	 * The pick-up address is a home; the bio may name the person. Craft and city stay: they say
-	 * nothing about who it was, and past orders show them.
+	 * nothing about who it was, and past orders show them. No longer shown in the marketplace.
 	 */
 	@Override
 	public void anonymise(String userId) {
 		artisans.findByUserId(userId).ifPresent(artisan -> {
 			artisan.setBio(null);
 			artisan.setPickupAddress(null);
+			artisan.setAccountEnabled(false);
 			artisans.save(artisan);
 		});
+	}
+
+	// ── The artisan's own ────────────────────────────────────────────────────
+
+	public Artisan requireOwn(String userId) {
+		return artisans.findByUserId(userId)
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Artisan profile not found"));
+	}
+
+	public ArtisanResponse updateOwn(String userId, ArtisanProfileRequest req) {
+		Artisan artisan = requireOwn(userId);
+		applyProfile(artisan, req, userId, "");
+		return view(artisans.save(artisan));
+	}
+
+	public ArtisanResponse view(Artisan a) {
+		Cooperative coop = a.getCooperativeId() == null ? null : cooperatives.findById(a.getCooperativeId()).orElse(null);
+		return ArtisanResponse.of(a, AccountSummary.of(users.requireAccountOf(a.getUserId())), CooperativeSummary.of(coop));
+	}
+
+	// ── Marketplace ──────────────────────────────────────────────────────────
+
+	/**
+	 * The public list: artisans whose account is enabled, best rated first. Filters match whole
+	 * values, ignoring case ({@code city=fès} finds "Fès").
+	 */
+	public Page<PublicArtisanResponse> publicPage(String city, String craftCategory, String cooperativeId,
+			Pageable pageable) {
+		Criteria criteria = Criteria.where("accountEnabled").is(true);
+		if (city != null && !city.isBlank()) {
+			criteria = criteria.and("city").regex(exactIgnoringCase(city));
+		}
+		if (craftCategory != null && !craftCategory.isBlank()) {
+			criteria = criteria.and("craftCategory").regex(exactIgnoringCase(craftCategory));
+		}
+		if (cooperativeId != null && !cooperativeId.isBlank()) {
+			if (!ObjectId.isValid(cooperativeId)) {
+				return Page.empty(pageable);
+			}
+			criteria = criteria.and("cooperativeId").is(cooperativeId);
+		}
+		Query countQuery = Query.query(criteria);
+		List<Artisan> content = mongo.find(Query.query(criteria).with(pageable), Artisan.class);
+		List<PublicArtisanResponse> views = toPublic(content);
+		return PageableExecutionUtils.getPage(views, pageable, () -> mongo.count(countQuery, Artisan.class));
+	}
+
+	public PublicArtisanResponse publicProfile(String id) {
+		Artisan a = findById(id).filter(Artisan::isAccountEnabled)
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Artisan not found"));
+		return toPublic(List.of(a)).getFirst();
+	}
+
+	/** One read of `users` and one of `cooperatives` for the whole list. */
+	private List<PublicArtisanResponse> toPublic(List<Artisan> list) {
+		Map<String, User> people = users.findByIds(list.stream().map(Artisan::getUserId).toList());
+		Map<String, Cooperative> coops = cooperatives
+			.findByIds(list.stream().map(Artisan::getCooperativeId).filter(Objects::nonNull).toList());
+		return list.stream()
+			.map(a -> PublicArtisanResponse.of(a, people.get(a.getUserId()),
+					CooperativeSummary.of(a.getCooperativeId() == null ? null : coops.get(a.getCooperativeId()))))
+			.toList();
+	}
+
+	// ── Admin ────────────────────────────────────────────────────────────────
+
+	public Artisan require(String id) {
+		return findById(id).orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Artisan not found"));
+	}
+
+	public Page<ArtisanResponse> adminPage(UserStatus status, String q, Pageable pageable) {
+		Page<User> accounts = users.page(Role.ARTISAN, status, q, pageable);
+		Map<String, Artisan> byUser = artisans.findByUserIdIn(accounts.map(User::getId).getContent())
+			.stream()
+			.collect(Collectors.toMap(Artisan::getUserId, Function.identity()));
+		Map<String, Cooperative> coops = cooperatives.findByIds(
+				byUser.values().stream().map(Artisan::getCooperativeId).filter(Objects::nonNull).toList());
+		return accounts.map(u -> {
+			Artisan a = byUser.get(u.getId());
+			return a == null ? null
+					: ArtisanResponse.of(a, AccountSummary.of(u),
+							CooperativeSummary.of(a.getCooperativeId() == null ? null : coops.get(a.getCooperativeId())));
+		});
+	}
+
+	public ArtisanResponse adminCreate(NewAccountFields account, ArtisanProfileRequest profile, String dmcId) {
+		User user = users.newUserByAdmin(account, Role.ARTISAN);
+		String dmc = dmcs.resolve(dmcId);
+		Artisan artisan = new Artisan(user.getId(), null, null, null, false);
+		// Resolved before the transaction: it may create a cooperative (see CooperativeService).
+		applyProfile(artisan, profile, null, "profile.");
+		artisan.setDmcId(dmc);
+		users.insertWithProfile(user, () -> artisans.save(artisan));
+		return view(artisan);
+	}
+
+	public ArtisanResponse adminUpdate(String id, AccountFields account, ArtisanProfileRequest profile, String dmcId) {
+		Artisan artisan = require(id);
+		String dmc = dmcs.resolve(dmcId);
+		applyProfile(artisan, profile, null, "profile.");
+		artisan.setDmcId(dmc);
+		users.updateIdentity(artisan.getUserId(), account);
+		return view(artisans.save(artisan));
+	}
+
+	// ── Helpers ──────────────────────────────────────────────────────────────
+
+	private Optional<Artisan> findById(String id) {
+		return id == null || !ObjectId.isValid(id) ? Optional.empty() : artisans.findById(id);
+	}
+
+	/**
+	 * @param creatorUserId recorded on a cooperative created from a typed name; null when an
+	 *                      admin typed it
+	 */
+	private void applyProfile(Artisan artisan, ArtisanProfileRequest req, String creatorUserId, String fieldPrefix) {
+		if (req.pickupAddress() != null && !"MA".equals(req.pickupAddress().countryCode())) {
+			throw UserService.invalidField(fieldPrefix + "pickupAddress.countryCode",
+					"The pick-up address must be in Morocco (MA)");
+		}
+		artisan.setCooperativeId(cooperatives.resolveForArtisan(req.cooperativeId(), req.cooperativeName(), req.city(),
+				creatorUserId, fieldPrefix));
+		artisan.setCraftCategory(req.craftCategory().trim());
+		artisan.setBio(blankToNull(req.bio()));
+		artisan.setCity(blankToNull(req.city()));
+		artisan.setExportEligible(Boolean.TRUE.equals(req.exportEligible()));
+		artisan.setPickupAddress(req.pickupAddress() == null ? null : req.pickupAddress().toAddress(null, null));
+	}
+
+	static Pattern exactIgnoringCase(String value) {
+		return Pattern.compile("^" + Pattern.quote(value.trim()) + "$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
 	}
 }
