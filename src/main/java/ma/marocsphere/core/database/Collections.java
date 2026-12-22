@@ -84,6 +84,9 @@ public final class Collections {
 
 	public static final String LANDMARKS = "landmarks";
 
+	/** A client's trip plan: days of stops at landmarks, experiences, artisans and guides. */
+	public static final String ITINERARIES = "itineraries";
+
 	private Collections() {
 	}
 }

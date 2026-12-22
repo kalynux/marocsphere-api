@@ -6,6 +6,8 @@ import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.seed.SeedContext;
 import ma.marocsphere.core.seed.SeedIds;
 import ma.marocsphere.core.seed.SeedSet;
+import ma.marocsphere.core.text.NameKey;
+import ma.marocsphere.modules.landmarks.models.PriceCategory;
 import org.bson.Document;
 import org.springframework.stereotype.Component;
 
@@ -49,15 +51,18 @@ public class LandmarksSeed implements SeedSet {
 	private static void landmark(SeedContext ctx, int n, String name, String category, String zone, double lat,
 			double lng, long entryFee, boolean unesco, String period, String description) {
 		ctx.insertIfAbsent(Collections.LANDMARKS, new Document("_id", SeedIds.of(SeedIds.LANDMARKS, n))
+			.append("version", 0L)
 			.append("name", name)
+			.append("nameKey", NameKey.of(name))
 			.append("description", description)
 			.append("category", category)
 			.append("zone", zone)
+			.append("zoneKey", NameKey.of(zone))
 			// GeoJSON order is [longitude, latitude].
 			.append("location", new Document("type", "Point").append("coordinates", List.of(lng, lat)))
 			.append("entryFee", entryFee)
 			.append("currency", "MAD")
-			.append("priceCategory", entryFee == 0 ? "FREE" : entryFee <= 10_000 ? "LOW" : "MEDIUM")
+			.append("priceCategory", PriceCategory.of(entryFee).name())
 			.append("unesco", unesco)
 			.append("historicalPeriod", period)
 			.append("architecturalNotes", null)

@@ -448,6 +448,23 @@ CSV import (#100) upserts by `{name, zone}`. An index on those two keeps re-impo
 `title` is a snapshot, so a stop still reads correctly if its target is deleted.
 Indexes: `{clientId: 1, createdAt: -1}`.
 
+*As built (3.8, D-60, D-61):* **landmarks** gained `nameKey` and `zoneKey` (`NameKey` of the
+name and zone: the unique name-in-zone the CSV import updates by, and the zone filter),
+`currency`, `version`, `createdAt`, `updatedAt`. `category` is a fixed code
+(`LandmarkCategory`); `priceCategory` is worked out from `entryFee` on every save (`FREE`, `LOW`
+≤ 100 MAD, `MEDIUM` ≤ 300 MAD, `HIGH`). Indexes (migration 0009): `name_zone_unique`
+`{nameKey, zoneKey}` unique (replaces `{name, zone}`) · `location_2dsphere` · `zone_category`
+`{zoneKey, category, nameKey}` · `category` `{category, nameKey}` · `text_name_description`
+(name weight 3, language `none`). The migration also adds the keys and `version: 0` to landmarks
+written before it.
+
+**itineraries** as built: `clientId`, `title`, `startDate?` (`LocalDate`), `notes?`,
+`generatedByAi`, `days: [{city?, note?, stops: [{kind, refId?, title, time?, note?}]}]`, `version`,
+`createdAt`, `updatedAt`. No day number: a day's place in the list is its number. `kind` adds
+`GUIDE` (D-60). `time` is `"HH:mm"`. A linked stop's `title` is the target's name when last saved;
+the API shows the current name while the target exists. Index `client_recent`
+`{clientId, updatedAt: -1}` (the list is ordered by the latest change, not by creation).
+
 ### 13 · Commerce: designed in ADR-002
 
 | Collection | Holds | Decisions |

@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 101 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections), plus the new capabilities marked ✅ below.
+**Ported so far: 110 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections; 3.8: the 9 rows of the landmarks and itineraries sections), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -292,22 +292,22 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 95 | [`GET /api/admin/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L25) | ADMIN | admin | `GET /api/admin/landmarks` | `port` |  | [ ] |
+| 95 | [`GET /api/admin/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L25) | ADMIN | admin | `GET /api/admin/landmarks` | `port` | Filters `q`, `category`, `zone`, `unesco`; paged. `GET /{id}` added (D-61). | [x] |
 | 96 | [`GET /api/admin/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L31) | ADMIN | — (service method never called) | — | `drop` | Service method never called. | — |
-| 97 | [`POST /api/admin/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L37) | ADMIN | admin | `POST /api/admin/landmarks` | `port` |  | [ ] |
-| 98 | [`PUT /api/admin/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L43) | ADMIN | admin | `PUT /api/admin/landmarks/{id}` | `port` |  | [ ] |
-| 99 | [`DELETE /api/admin/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L49) | ADMIN | admin | `DELETE /api/admin/landmarks/{id}` | `port` |  | [ ] |
-| 100 | [`POST /api/admin/landmarks/import-csv`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L56) | ADMIN | admin | `POST /api/admin/landmarks/import-csv` | `port` |  | [ ] |
-| 101 | [`GET /api/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkPublicController.java#L20) | any logged-in user | client | `GET /api/public/landmarks` | `port` | Client dashboard map; login required today. | [ ] |
+| 97 | [`POST /api/admin/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L37) | ADMIN | admin | `POST /api/admin/landmarks` | `port` | Name + zone unique, ignoring case and accents (`409 LANDMARK_EXISTS`). | [x] |
+| 98 | [`PUT /api/admin/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L43) | ADMIN | admin | `PUT /api/admin/landmarks/{id}` | `port` | Replaces every field (legacy patched them). | [x] |
+| 99 | [`DELETE /api/admin/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L49) | ADMIN | admin | `DELETE /api/admin/landmarks/{id}` | `port` | Itineraries keep the stop, marked unavailable. | [x] |
+| 100 | [`POST /api/admin/landmarks/import-csv`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkController.java#L56) | ADMIN | admin | `POST /api/admin/landmarks/import-csv` | `port` | Legacy columns kept; a row with the same name and zone updates (D-60); all or nothing, every wrong line listed (D-61). | [x] |
+| 101 | [`GET /api/landmarks`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkPublicController.java#L20) | any logged-in user | client | `GET /api/public/landmarks` | `port` | Client dashboard map; login required today. Open without login (D-25); filters and `near`; plus `/map` (markers), `/zones`, `/{id}` (D-61). | [x] |
 | 102 | [`GET /api/landmarks/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/LandmarkPublicController.java#L25) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
 
 ## 3.8 · itineraries
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 36 | [`GET /api/clients/{id}/itineraires`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L60) | any logged-in user | client | `GET /api/client/itineraries` | `port` | D-a: kept; creation gets built (#94). | [ ] |
-| 93 | [`GET /api/itineraires/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ItineraireController.java#L22) | any logged-in user | — (no caller) | `GET /api/client/itineraries/{id}` | `port` | D-a: needed once clients create itineraries. | [ ] |
-| 94 | [`POST /api/itineraires`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ItineraireController.java#L28) | any logged-in user | — (no caller) | `POST /api/client/itineraries` | `port` | D-a: build creation (no UI for it today). | [ ] |
+| 36 | [`GET /api/clients/{id}/itineraires`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ClientController.java#L60) | any logged-in user | client | `GET /api/client/itineraries` | `port` | D-a: kept; creation gets built (#94). Summaries, most recently changed first. | [x] |
+| 93 | [`GET /api/itineraires/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ItineraireController.java#L22) | any logged-in user | — (no caller) | `GET /api/client/itineraries/{id}` | `port` | D-a: needed once clients create itineraries. With the stops' availability and the landmarks' coordinates. | [x] |
+| 94 | [`POST /api/itineraires`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/ItineraireController.java#L28) | any logged-in user | — (no caller) | `POST /api/client/itineraries` | `port` | D-a: build creation (no UI for it today). Built (D-16, D-60), with `PUT` (edit) and `DELETE`: a full builder. | [x] |
 
 ## 3.9 · assistant
 
@@ -366,7 +366,8 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Product **sale** and **workshop** options on one product; draft → publish | D-17, D-24 | 3.3 ✅ |
 | Product images stored on **Cloudflare R2** (keys, not URLs; type read from the bytes; at most 10), and **reordering** them (`PUT /api/artisan/products/{id}/images/order`) | ADR-001, D-52 | 3.3 ✅ |
 | Marketplace **search and filters**: words in the name or description, category, sale or workshop, price range, sorts by date, price and rating | D-52 | 3.3 ✅ |
-| Itinerary creation by clients | D-16 | 3.8 |
+| Itinerary **creation and editing** by clients: days of stops at landmarks, experiences, artisans, guides, or notes; stops outlive their target | D-16, D-60 | 3.8 ✅ |
+| Landmarks: public **map** markers (`/api/public/landmarks/map`), **zones** (`/zones`), one landmark (`/{id}`), `near` filter; fixed category codes; CSV import that **updates** and reports every wrong line | D-60, D-61 | 3.8 ✅ |
 | Experience editing + image management | D-19 | 3.4 ✅ (rows above) |
 | An experience's **public page** (`GET /api/public/experiences/{id}`), marketplace **filters** (words, category, city ignoring accents, language, price) and sorts; experiences hidden while their guide is not listed | D-53 | 3.4 ✅ |
 | Workshop **time slots** set by the artisan; client books inside a slot; artisan confirms | D-23 | 3.5 ✅ |

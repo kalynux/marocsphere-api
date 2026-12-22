@@ -27,6 +27,14 @@ import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
+import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
+import ma.marocsphere.modules.itineraries.models.Itinerary;
+import ma.marocsphere.modules.itineraries.models.StopKind;
+import ma.marocsphere.modules.itineraries.services.ItineraryService;
+import ma.marocsphere.modules.landmarks.models.Landmark;
+import ma.marocsphere.modules.landmarks.models.PriceCategory;
+import ma.marocsphere.modules.landmarks.repositories.LandmarkRepository;
+import ma.marocsphere.modules.landmarks.services.LandmarkService;
 import ma.marocsphere.modules.favorites.dto.FavoriteDtos;
 import ma.marocsphere.modules.favorites.services.FavoriteService;
 import ma.marocsphere.modules.bookings.models.ProviderType;
@@ -77,6 +85,15 @@ class SeedReadBackTests {
 
 	@Autowired
 	ClientRepository clients;
+
+	@Autowired
+	LandmarkService landmarkService;
+
+	@Autowired
+	LandmarkRepository landmarkRepository;
+
+	@Autowired
+	ItineraryService itineraries;
 
 	@Autowired
 	ArtisanRepository artisans;
@@ -224,6 +241,32 @@ class SeedReadBackTests {
 		assertThat(support.inbox(agent, SupportConversationService.View.QUEUE, PageRequest.of(0, 10)).getContent())
 			.singleElement()
 			.satisfies(c -> assertThat(c.isOpen()).isTrue());
+	}
+
+	@Test
+	void landmarksAndItinerariesReadBackThroughTheServices() {
+		LandmarkService.Filter all = new LandmarkService.Filter(null, null, null, null, null, 10);
+		assertThat(landmarkService.page(new LandmarkService.Filter("koutoubia", null, null, null, null, 10),
+				PageRequest.of(0, 10), true).getContent()).extracting(Landmark::getName).containsExactly("Mosquée Koutoubia");
+		assertThat(landmarkService.page(new LandmarkService.Filter(null, null, "FES", null, null, 10),
+				PageRequest.of(0, 10), false).getContent()).extracting(Landmark::getName)
+			.containsExactly("Université Al Quaraouiyine");
+		// Within 5 km of Jemaa el-Fna: the four Marrakech landmarks.
+		assertThat(landmarkService.pins(new LandmarkService.Filter(null, null, null, null,
+				new double[] { 31.6258, -7.9891 }, 5))).hasSize(4);
+		assertThat(landmarkService.pins(all)).hasSize(10);
+		Landmark majorelle = landmarkService.require(SeedIds.of(SeedIds.LANDMARKS, 4).toHexString());
+		assertThat(majorelle.getPriceCategory()).isEqualTo(PriceCategory.MEDIUM);
+		assertThat(landmarkRepository.save(majorelle).getVersion()).isEqualTo(1L);
+
+		String client1 = users.findByEmail("client1@marocsphere.test").orElseThrow().getId();
+		Itinerary trip = itineraries.page(client1, PageRequest.of(0, 10)).getContent().getFirst();
+		ItineraryDtos.ItineraryView view = itineraries.view(trip);
+		assertThat(view.days()).hasSize(4);
+		assertThat(view.days()).flatExtracting(ItineraryDtos.DayView::stops)
+			.allSatisfy(s -> assertThat(s.available()).isTrue())
+			.extracting(ItineraryDtos.StopView::kind)
+			.contains(StopKind.LANDMARK, StopKind.EXPERIENCE, StopKind.ARTISAN, StopKind.GUIDE, StopKind.NOTE);
 	}
 
 	@Test

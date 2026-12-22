@@ -48,8 +48,10 @@ src/main/java/ma/marocsphere/
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
-    └── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
-                        events/MessagingEvents (3.7)
+    ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
+    │                   events/MessagingEvents (3.7)
+    ├── landmarks/      landmarks: public list, map, zones; admin CRUD and CSV import (LandmarkCsv) (3.8)
+    └── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -147,6 +149,15 @@ messages: `ConversationViewer` reads them from `users`, so D-38 anonymisation ap
 lists are always oldest first; `before` / `after` take a message id of the same conversation.
 A listener on `AccountEnabledChanged` sends a disabled agent's conversations back to the queue
 and closes a closed requester's open one.
+
+**Landmarks, itineraries** (3.8, D-60, D-61). A landmark is unique by `nameKey` + `zoneKey`
+(`NameKey`): `LandmarkService.save` checks it and turns a duplicate key into `LANDMARK_EXISTS`.
+Always write landmarks through the service: it keeps the keys and `priceCategory` (from the fee)
+in step. The CSV import validates every row with the same `LandmarkDtos.Request` rules as the
+form, refuses the file on any wrong line, then writes in one transaction. An itinerary is saved
+whole; a new linked stop must exist (landmark) or be on the marketplace, a stop already saved
+is kept without that check. Views look targets up in one call per kind (current names,
+availability, landmark coordinates). A closed client's itineraries are deleted.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

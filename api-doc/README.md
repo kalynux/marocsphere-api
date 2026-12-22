@@ -213,3 +213,5 @@ for a new account.
 | notifications | [notifications/README.md](./notifications/README.md) | ✅ Step 3.6 |
 | messaging: direct and support conversations | [messaging/README.md](./messaging/README.md) | ✅ Step 3.7 |
 | support agents (admin) | [support/README.md](./support/README.md) | ✅ Step 3.7 |
+| landmarks: map, filters, CSV import | [landmarks/README.md](./landmarks/README.md) | ✅ Step 3.8 |
+| itineraries | [itineraries/README.md](./itineraries/README.md) | ✅ Step 3.8 |

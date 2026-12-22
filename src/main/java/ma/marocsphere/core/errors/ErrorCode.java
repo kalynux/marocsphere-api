@@ -92,6 +92,13 @@ public enum ErrorCode {
 	/** Another support agent already answers this conversation. */
 	SUPPORT_CONVERSATION_TAKEN(HttpStatus.CONFLICT, "Another agent handles this conversation"),
 
+	// ── Landmarks and itineraries ─────────────────────────────────────────────
+	/** Another landmark has this name in this zone. */
+	LANDMARK_EXISTS(HttpStatus.CONFLICT, "A landmark with this name already exists in this zone"),
+	/** A CSV import was refused: {@code details.lines} says which lines are wrong; nothing was imported. */
+	LANDMARK_IMPORT_INVALID(HttpStatus.BAD_REQUEST, "The CSV file has errors: nothing was imported"),
+	ITINERARY_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 100 itineraries can be saved"),
+
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),
