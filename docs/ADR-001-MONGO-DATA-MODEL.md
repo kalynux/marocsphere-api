@@ -1,7 +1,7 @@
 # ADR-001 — The MongoDB data model
 
 **Date:** 2026-12-22
-**Status:** Proposed. Waiting for owner sign-off and answers to Q-16…Q-19 (end of this file).
+**Status:** **Accepted** 2026-12-22 (plan D-41). Q-16 → D-36, Q-17 → D-37, Q-18 → D-38, Q-19 → D-39 (answers at the end of this file).
 **Scope:** marocsphere-api, every collection except the commerce ones (those are ADR-002).
 **Answers:** task **2.1** of [RESTRUCTURE-PLAN.md](restructure/RESTRUCTURE-PLAN.md)
 
@@ -183,7 +183,7 @@ Indexes: `{userId: 1}` unique · `{city: 1, available: 1}` · text `{bio, specia
 | **nameKey** | String | lowercase, accents and spaces removed: what search and uniqueness use |
 | city? | String | **new** |
 
-Indexes: `{nameKey: 1}` unique. ⚠ Nothing can create a cooperative in production today: *Q-17.*
+Indexes: `{nameKey: 1}` unique. Created by admins **and** by artisans at sign-up, deduplicated on `nameKey` (D-37). `createdByUserId?` records which artisan created it, so admins can review new ones.
 
 ### 6 · `dmcs` (3.2, admin CRUD only, D-18)
 

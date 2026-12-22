@@ -369,6 +369,9 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Cart** with several artisans, split into one order per artisan | D-22 | 3.11 |
 | **Payments**: Stripe, online only, for orders and bookings | D-20 | 3.12 |
 | **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
+| **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 |
+| Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history | D-38 | 3.2 |
+| **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 |
 
 ## Regenerating
 
