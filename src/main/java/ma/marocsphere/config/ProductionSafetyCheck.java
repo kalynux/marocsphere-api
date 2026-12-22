@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * the app refuses to start and lists every one that is wrong, like jovi-mall's boot guards
  * (its mock upload scanner refuses to boot in production).
  *
- * <p>The payment and shipping fakes (D-49) add their own rule here when 3.12 / 3.13 land:
+ * <p>Image storage must be R2 (3.3). The payment and shipping fakes (D-49) add their own rule here when 3.12 / 3.13 land:
  * a fake must never run in production.
  */
 @Component
@@ -19,10 +19,12 @@ public class ProductionSafetyCheck {
 
 	private final AppProperties app;
 	private final AuthCookieProperties cookie;
+	private final StorageProperties storage;
 
-	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie) {
+	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage) {
 		this.app = app;
 		this.cookie = cookie;
+		this.storage = storage;
 	}
 
 	@PostConstruct
@@ -36,6 +38,12 @@ public class ProductionSafetyCheck {
 		}
 		if (!cookie.hasDomain()) {
 			problems.add("AUTH_COOKIE_DOMAIN must be set in production (e.g. .marocsphere.com), or the dashboards cannot share the login (D-40)");
+		}
+		if (storage.provider() != StorageProperties.Provider.R2) {
+			problems.add("STORAGE_PROVIDER must be r2 in production (local files are lost when the container is replaced)");
+		}
+		if (!storage.publicBaseUrl().startsWith("https://")) {
+			problems.add("STORAGE_PUBLIC_BASE_URL must be https in production (browsers block http images on an https page)");
 		}
 		if (!problems.isEmpty()) {
 			throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems));

@@ -21,6 +21,8 @@ import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.repositories.UserRepository;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
+import ma.marocsphere.modules.users.events.AccountEnabledChanged;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
@@ -52,8 +54,11 @@ public class UserService {
 	private final MongoTemplate mongo;
 	private final TransactionTemplate tx;
 
+	private final ApplicationEventPublisher events;
+
 	public UserService(UserRepository users, ObjectProvider<AccountProfile> profiles, PasswordEncoder passwords,
-			MongoTemplate mongo, PlatformTransactionManager transactionManager) {
+			MongoTemplate mongo, PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
+		this.events = events;
 		this.users = users;
 		this.profiles = profiles;
 		this.passwords = passwords;
@@ -194,9 +199,12 @@ public class UserService {
 		user.setStatus(UserStatus.SUSPENDED);
 		user.setSuspendedAt(Instant.now());
 		user.setSuspendedReason(reason == null || reason.isBlank() ? null : reason.trim());
-		User saved = users.save(user);
-		profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, false));
-		return saved;
+		return tx.execute(status -> {
+			User saved = users.save(user);
+			profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, false));
+			events.publishEvent(new AccountEnabledChanged(userId, user.getRole(), false));
+			return saved;
+		});
 	}
 
 	public User reactivate(String userId) {
@@ -204,9 +212,12 @@ public class UserService {
 		user.setStatus(UserStatus.ENABLED);
 		user.setSuspendedAt(null);
 		user.setSuspendedReason(null);
-		User saved = users.save(user);
-		profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, true));
-		return saved;
+		return tx.execute(status -> {
+			User saved = users.save(user);
+			profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, true));
+			events.publishEvent(new AccountEnabledChanged(userId, user.getRole(), true));
+			return saved;
+		});
 	}
 
 	/**
@@ -240,6 +251,7 @@ public class UserService {
 			user.setSuspendedReason(null);
 			users.save(user);
 			profileOf(user.getRole()).ifPresent(p -> p.anonymise(user.getId()));
+			events.publishEvent(new AccountEnabledChanged(user.getId(), user.getRole(), false));
 		});
 	}
 

@@ -22,6 +22,10 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import ma.marocsphere.core.storage.StorageException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -77,6 +81,25 @@ public class GlobalExceptionHandler {
 			MethodArgumentTypeMismatchException.class })
 	ResponseEntity<ApiError> malformed(Exception ex, HttpServletRequest request) {
 		return errors.entity(request, ErrorCode.REQUEST_MALFORMED);
+	}
+
+	/** Over {@code spring.servlet.multipart.max-file-size}: rejected while the upload is read. */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	ResponseEntity<ApiError> tooLarge(MaxUploadSizeExceededException ex, HttpServletRequest request) {
+		return errors.entity(request, ErrorCode.UPLOAD_TOO_LARGE);
+	}
+
+	/** A route that takes a file, called without one, or with a body that is not multipart. */
+	@ExceptionHandler({ MissingServletRequestPartException.class, MultipartException.class })
+	ResponseEntity<ApiError> noFile(Exception ex, HttpServletRequest request) {
+		return errors.entity(request, ErrorCode.VALIDATION_ERROR, ErrorCode.VALIDATION_ERROR.defaultMessage(),
+				Map.of("fields", Map.of("file", "An image file is required (multipart field file)")));
+	}
+
+	@ExceptionHandler(StorageException.class)
+	ResponseEntity<ApiError> storage(StorageException ex, HttpServletRequest request) {
+		log.error("Storage failure on {} {}", request.getMethod(), request.getRequestURI(), ex);
+		return errors.entity(request, ErrorCode.STORAGE_UNAVAILABLE);
 	}
 
 	@ExceptionHandler(NoResourceFoundException.class)

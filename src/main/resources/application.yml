@@ -19,6 +19,11 @@ spring:
     timeout-per-shutdown-phase: 25s
   main:
     banner-mode: off
+  # Image uploads (3.3): one file of at most 10 MB per request (ImageFile.MAX_BYTES).
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
 server:
   port: ${PORT:8080}
@@ -42,6 +47,14 @@ marocsphere:
     cookie:
       domain: ${AUTH_COOKIE_DOMAIN:}
       secure: ${AUTH_COOKIE_SECURE:true}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    public-base-url: ${STORAGE_PUBLIC_BASE_URL:http://localhost:8080/api/public/files}
+    local-dir: ${STORAGE_LOCAL_DIR:./storage}
+    r2-endpoint: ${R2_ENDPOINT:}
+    r2-access-key-id: ${R2_ACCESS_KEY_ID:}
+    r2-secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    r2-bucket: ${R2_BUCKET:}
 
 logging:
   pattern:

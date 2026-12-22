@@ -1,0 +1,99 @@
+package ma.marocsphere.modules.catalog.services;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+import ma.marocsphere.core.storage.StoredFiles;
+import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
+import ma.marocsphere.modules.catalog.dto.ProductViews;
+import ma.marocsphere.modules.catalog.dto.ProductViews.ArtisanRef;
+import ma.marocsphere.modules.catalog.dto.ProductViews.Image;
+import ma.marocsphere.modules.catalog.dto.ProductViews.PublicSale;
+import ma.marocsphere.modules.catalog.dto.ProductViews.PublicWorkshop;
+import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.catalog.models.ProductImage;
+import ma.marocsphere.modules.cooperatives.models.Cooperative;
+import ma.marocsphere.modules.cooperatives.services.CooperativeService;
+import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.services.UserService;
+import org.springframework.stereotype.Component;
+
+/** Turns products into answers: image URLs, and the artisan behind each, looked up once per page. */
+@Component
+public class ProductViewer {
+
+	private final StoredFiles files;
+	private final ArtisanService artisans;
+	private final UserService users;
+	private final CooperativeService cooperatives;
+
+	public ProductViewer(StoredFiles files, ArtisanService artisans, UserService users, CooperativeService cooperatives) {
+		this.files = files;
+		this.artisans = artisans;
+		this.users = users;
+		this.cooperatives = cooperatives;
+	}
+
+	public ProductViews.OwnProduct own(Product p) {
+		return new ProductViews.OwnProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
+				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.getSale(), p.getWorkshop(), images(p),
+				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p), p.getRatingAverage(),
+				p.getRatingCount(), p.getCreatedAt(), p.getUpdatedAt());
+	}
+
+	public List<Image> images(Product p) {
+		return p.getImages().stream().map(this::image).toList();
+	}
+
+	public Image image(ProductImage i) {
+		return new Image(i.id(), files.url(i.key()), i.cover());
+	}
+
+	public ProductViews.PublicProduct publicProduct(Product p) {
+		ArtisanRef artisan = artisanRefs(List.of(p.getArtisanId())).get(p.getArtisanId());
+		return new ProductViews.PublicProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(),
+				p.getMaterials(), p.getManufacturingProcess(), sale(p), workshop(p), images(p), coverUrl(p),
+				p.getSustainability(), artisan, p.getRatingAverage(), p.getRatingCount(), p.getPublishedAt());
+	}
+
+	public List<ProductViews.ProductCard> cards(List<Product> list) {
+		Map<String, ArtisanRef> refs = artisanRefs(list.stream().map(Product::getArtisanId).toList());
+		return list.stream()
+			.map(p -> new ProductViews.ProductCard(p.getId(), p.getName(), p.getCategory(), coverUrl(p), sale(p),
+					workshop(p), p.getSustainability() == null ? null : p.getSustainability().computed().badge(),
+					refs.get(p.getArtisanId()), p.getRatingAverage(), p.getRatingCount(), p.getPublishedAt()))
+			.toList();
+	}
+
+	private String coverUrl(Product p) {
+		ProductImage cover = p.cover();
+		return cover == null ? null : files.url(cover.key());
+	}
+
+	private static PublicSale sale(Product p) {
+		if (!p.isSaleEnabled()) {
+			return null;
+		}
+		int stock = p.getSale().stock() == null ? 0 : p.getSale().stock();
+		return new PublicSale(p.getSale().price(), p.getSale().currency(), stock, stock > 0);
+	}
+
+	private static PublicWorkshop workshop(Product p) {
+		return p.isWorkshopEnabled() ? ProductViews.publicWorkshop(p.getWorkshop()) : null;
+	}
+
+	private Map<String, ArtisanRef> artisanRefs(Collection<String> artisanIds) {
+		Map<String, Artisan> byId = artisans.findByIds(artisanIds);
+		Map<String, User> people = users.findByIds(byId.values().stream().map(Artisan::getUserId).toList());
+		Map<String, Cooperative> coops = cooperatives
+			.findByIds(byId.values().stream().map(Artisan::getCooperativeId).filter(java.util.Objects::nonNull).toList());
+		return byId.values().stream().collect(java.util.stream.Collectors.toMap(Artisan::getId, a -> {
+			User u = people.get(a.getUserId());
+			Cooperative c = a.getCooperativeId() == null ? null : coops.get(a.getCooperativeId());
+			return new ArtisanRef(a.getId(), u == null ? null : u.getFirstName(), u == null ? null : u.getLastName(),
+					a.getCity(), c == null ? null : c.getName());
+		}));
+	}
+}

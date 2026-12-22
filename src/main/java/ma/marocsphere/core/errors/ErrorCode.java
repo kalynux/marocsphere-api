@@ -60,6 +60,15 @@ public enum ErrorCode {
 	/** Delete refused while artisans belong to it: merge it into another one instead. */
 	COOPERATIVE_IN_USE(HttpStatus.CONFLICT, "Artisans belong to this cooperative"),
 
+	// ── Catalog ────────────────────────────────────────────────────────────────
+	PRODUCT_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The product is missing what a published product needs"),
+	PRODUCT_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "A product has at most 10 images"),
+
+	// ── Uploads ────────────────────────────────────────────────────────────────
+	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
+	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),
+	STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "File storage is unavailable, try again"),
+
 	// ── System ─────────────────────────────────────────────────────────────────
 	SYSTEM_NOT_READY(HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready");
 

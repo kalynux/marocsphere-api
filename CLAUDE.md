@@ -18,21 +18,24 @@ src/main/java/ma/marocsphere/
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
-│               CommerceProperties, AuthCookieProperties), ProductionSafetyCheck
+│               CommerceProperties, AuthCookieProperties, StorageProperties), ProductionSafetyCheck
 ├── core/
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck,
 │   │               PasswordConfig (BCrypt)
-│   ├── common/     value types shared by modules (Address, AddressRequest)
+│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
+│   ├── storage/    FileStorage (local or R2), StoredFiles (keys, URLs), ImageFile (type from the bytes),
+│   │               LocalFileController (serves the local store in development)
 │   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
-    │                   `admin create-main` (cli/)
-    └── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
+    │                   events/AccountEnabledChanged, `admin create-main` (cli/)
+    ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
+    └── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -48,7 +51,7 @@ Never return a bare object or a hand-built map.
 **Errors.** Services throw `new AppException(ErrorCode.X, "message", details?)`. Never build an
 error response by hand, and never catch-and-swallow. The client receives
 `{success:false, requestId, error:{code, message, statusCode, details?}}`. A new failure case
-gets a new `ErrorCode` constant prefixed by its module (`CATALOG_PRODUCT_NOT_FOUND`). Once a
+gets a new `ErrorCode` constant prefixed by its module or entity (`PRODUCT_IMAGE_LIMIT_REACHED`). Once a
 frontend uses a code, never rename it.
 
 **Routes are grouped by audience** (see `SecurityConfig` and the inventory's conventions):
@@ -93,8 +96,17 @@ password change since the token): suspending or closing an account ends its sess
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:
 artisans and guides keep an `accountEnabled` copy for the marketplace) and on close
-(`anonymise`). A new profile kind implements it too. Admin lists go through `UserService.page`
+(`anonymise`). A new profile kind implements it too. A module that only keeps a copy of
+"is this account enabled" (catalog: `products.artisanEnabled`) listens to the
+`AccountEnabledChanged` event instead, published inside the same transaction.
+Admin lists go through `UserService.page`
 (role, status, `q`), then load the profiles of that page.
+
+**Files.** Uploads go through `StoredFiles`: it stores the bytes under a new key
+(`folder/<uuid>.<ext>`) and documents keep the **key**, never the URL (ADR-001); `url(key)` builds
+the public address. Replacing a file means a new key, then deleting the old one
+(`deleteQuietly`, after the save), so a cached URL never changes. Read the type from the bytes
+(`ImageFile.sniff`), never from the name. Production must use R2 (`ProductionSafetyCheck`).
 
 **api-doc.** Porting a module includes its page in `api-doc/<module>/README.md`, written for
 the frontend developers: every endpoint, its body, its answers and error codes.
@@ -109,8 +121,8 @@ the frontend developers: every endpoint, its body, its answers and error codes.
 
 **Seed** (`java -jar app.jar seed [--dry-run]`, development and test only; refused in production, D-33).
 - Each set is a `@Component` implementing `SeedSet` in `core/seed/sets/`, with id `NN-what`.
-- A module that needs seed data adds its own set when it is ported (catalog, experiences and
-  availability arrive with 3.3 / 3.4 / 3.5).
+- A module that needs seed data adds its own set when it is ported (catalog came with 3.3;
+  experiences and availability arrive with 3.4 / 3.5).
 - Fixed ids come from `SeedIds` (prefix `5eed`), and documents are written with
   `ctx.insertIfAbsent(...)`, so a re-run changes nothing and never overwrites an edit.
 - Shapes follow ADR-001 / ADR-002. When a module's model lands, its tests read the seeded

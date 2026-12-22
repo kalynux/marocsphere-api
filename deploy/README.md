@@ -35,6 +35,12 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
   by the site and the dashboards (D-40). The app refuses to start in production without both.
 - `CORS_ALLOWED_ORIGINS` must list exact origins (`https://marocsphere.com,https://<dashboard>.marocsphere.com,…`),
   never `*`: the browsers send the login cookie with their calls.
+- Product images go to **Cloudflare R2** (Step 3.3). Set `STORAGE_PROVIDER=r2`,
+  `STORAGE_PUBLIC_BASE_URL` (the bucket's public `https://` address, such as
+  `https://images.marocsphere.com`), `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`),
+  `R2_BUCKET`, and an R2 API token's `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, limited to
+  that bucket with *Object Read & Write*. The app refuses to start in production with local
+  storage or an `http://` image address: the container's disk is not kept between releases.
 - Leave out `SEED_PASSWORD` (the seed refuses to run in production) and `MAIN_ADMIN_PASSWORD`
   (passed to one command only, see "First deploy").
 - `APP_ENV`, `PORT` and `MONGO_URI` are set by the compose file. You don't need to add them.

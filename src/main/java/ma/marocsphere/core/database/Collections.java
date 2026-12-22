@@ -31,6 +31,10 @@ public final class Collections {
 
 	public static final String COOPERATIVES = "cooperatives";
 
+	// ── Catalog (ADR-001 § 8). Owned by 3.3. ──
+
+	public static final String PRODUCTS = "products";
+
 	// ── Places (ADR-001 § 12). Owned by 3.8. ──
 
 	public static final String LANDMARKS = "landmarks";

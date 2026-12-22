@@ -17,3 +17,7 @@ marocsphere:
     cookie:
       domain:
       secure: true
+  storage:
+    provider: local
+    public-base-url: http://localhost/api/public/files
+    local-dir: target/test-storage

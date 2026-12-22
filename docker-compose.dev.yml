@@ -52,6 +52,10 @@ services:
     environment:
       MONGO_URI: mongodb://mongo:27017/marocsphere?replicaSet=rs0
       PORT: "8080"
+      # Uploaded images (STORAGE_PROVIDER=local) survive a container rebuild.
+      STORAGE_LOCAL_DIR: /app/storage
+    volumes:
+      - api-storage:/app/storage
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -60,3 +64,4 @@ services:
 
 volumes:
   mongo-data:
+  api-storage:

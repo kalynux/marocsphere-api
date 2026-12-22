@@ -91,7 +91,9 @@ Every endpoint returns one of two shapes.
 | `REQUEST_MALFORMED` | 400 | The body is not valid JSON, or a value has the wrong type (e.g. an unknown `role`) |
 | `NOT_FOUND` | 404 | No such resource or route |
 | `METHOD_NOT_ALLOWED` | 405 | Wrong HTTP method |
-| `UNSUPPORTED_MEDIA_TYPE` | 415 | The body is not `application/json` |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | The body is not `application/json` (or not `multipart/form-data` for an upload) |
+| `UPLOAD_TOO_LARGE` | 413 | An uploaded file is over 10 MB |
+| `STORAGE_UNAVAILABLE` | 503 | The file store did not answer: try again |
 | `CONFLICT` | 409 | The request clashes with the current state |
 | `INTERNAL_SERVER_ERROR` | 500 | A bug: report it with the `requestId` |
 | `AUTH_MISSING_TOKEN` | 401 | Not signed in |
@@ -203,3 +205,4 @@ for a new account.
 | guides | [guides/README.md](./guides/README.md) | ✅ Step 3.2 |
 | cooperatives | [cooperatives/README.md](./cooperatives/README.md) | ✅ Step 3.2 |
 | DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |
+| catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |

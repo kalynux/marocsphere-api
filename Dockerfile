@@ -49,6 +49,9 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY --from=builder /src/target/app.jar app.jar
+# STORAGE_PROVIDER=local writes here (development only; production uses R2). Owned by `app`,
+# so a Docker volume mounted on it starts writable.
+RUN mkdir -p /app/storage && chown app:app /app/storage
 
 # Never run the API as root.
 USER app

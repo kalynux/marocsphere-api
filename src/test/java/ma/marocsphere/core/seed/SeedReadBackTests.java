@@ -2,11 +2,17 @@ package ma.marocsphere.core.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.MigrationRunner;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
+import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.catalog.models.ProductCategory;
+import ma.marocsphere.modules.catalog.repositories.ProductRepository;
+import ma.marocsphere.modules.catalog.sustainability.Sustainability;
 import ma.marocsphere.modules.auth.services.AuthService;
 import ma.marocsphere.modules.clients.models.Client;
 import ma.marocsphere.modules.clients.repositories.ClientRepository;
@@ -61,6 +67,9 @@ class SeedReadBackTests {
 	CooperativeRepository cooperatives;
 
 	@Autowired
+	ProductRepository products;
+
+	@Autowired
 	AuthService auth;
 
 	@BeforeEach
@@ -94,6 +103,21 @@ class SeedReadBackTests {
 		assertThat(guideProfile.getCertificationStatus()).isEqualTo(CertificationStatus.CERTIFIED);
 		assertThat(guideProfile.getPrivateTour().pricePerHour()).isEqualTo(25_000L);
 		assertThat(guideProfile.getPrivateTour().currency()).isEqualTo("MAD");
+	}
+
+	@Test
+	void productsReadBackThroughTheModelAndArePublic() {
+		List<Product> all = products.findAll();
+		assertThat(all).hasSize(6);
+		assertThat(all.stream().filter(Product::isPublic)).hasSize(5);
+		Product rug = all.stream().filter(p -> p.getName().startsWith("Tapis")).findFirst().orElseThrow();
+		assertThat(rug.getCategory()).isEqualTo(ProductCategory.CARPETS_RUGS);
+		assertThat(rug.isSaleEnabled()).isTrue();
+		assertThat(rug.getWorkshop().meetingAddress().countryCode()).isEqualTo("MA");
+		assertThat(rug.getSustainability().computed().badge()).isEqualTo(Sustainability.Badge.MASTER_ARTISAN);
+		assertThat(rug.getVersion()).isNotNull();
+		Artisan owner = artisans.findById(rug.getArtisanId()).orElseThrow();
+		assertThat(owner.getCity()).isEqualTo("Taznakht");
 	}
 
 	@Test

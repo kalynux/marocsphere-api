@@ -74,7 +74,7 @@ collection** when the data grows without limit or is queried on its own.
 |---|---|---|
 | images | `products`, `experiences` | at most **10** each, enforced by the service |
 | sustainability assessment | `products` | one per product (legacy had a UNIQUE `produit_id`) |
-| sustainability summary | `artisans` | one, recomputed when one of the artisan's products changes |
+| sustainability summary | — | *(3.3, D-52)* not stored: computed from the products when read |
 | rating aggregates (`ratingAverage`, `ratingCount`) | `artisans`, `guides`, `experiences` | updated in the same write as the review |
 | days and stops | `itineraries` | a trip, not a log |
 | order lines | `orders` (ADR-002) | one checkout |
@@ -154,10 +154,10 @@ Indexes: `{userId: 1}` unique.
 | pickupAddress? | Address | where the carrier collects (ADR-002); must be in Morocco |
 | accountEnabled | boolean | **3.2**: copy of "the account is `ENABLED`", kept in step on suspend, reactivate and close, so the marketplace filters on this collection alone |
 | bannerKey? | String | R2 key |
-| sustainabilitySummary? | object | recomputed. Legacy `artisan_sustainability_profile`: `productsAssessed`, `averageScore`, `overallBadge`, `totalCarbonSavedKg`, `totalWaterSavedLiters`, `ecoFriendlyProducts`, `localMaterialPercent`, `recycledMaterialPercent`, `renewableEnergyPercent`, `computedAt` |
+| ~~sustainabilitySummary?~~ | object | **3.3 (D-52): not stored**, computed from the products when read. Was: recomputed. Legacy `artisan_sustainability_profile`: `productsAssessed`, `averageScore`, `overallBadge`, `totalCarbonSavedKg`, `totalWaterSavedLiters`, `ecoFriendlyProducts`, `localMaterialPercent`, `recycledMaterialPercent`, `renewableEnergyPercent`, `computedAt` |
 | ratingAverage, ratingCount | double, int | D-3 |
 
-Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, city: 1}` (3.2) · `{"sustainabilitySummary.overallBadge": 1}` (3.3).
+Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, city: 1}` (3.2). *(The planned `sustainabilitySummary.overallBadge` index is not needed: the summary is not stored, D-52.)*
 
 ### 4 · `guides` (3.2)
 
@@ -213,22 +213,25 @@ Indexes: `{userId: 1}` unique.
 | Field | Type | Notes |
 |---|---|---|
 | **artisanId** | String | |
+| artisanEnabled | boolean | **3.3**: copy of the artisan's "account is `ENABLED`", kept in step by the `AccountEnabledChanged` event, so the marketplace filters on this collection alone |
 | **name** | String | |
 | description? | String | legacy was `varchar(255)`, now unlimited |
-| category? | String | |
+| **category** | ProductCategory | **3.3**: required, a fixed list of 13 (the legacy frontend's) |
 | materials | String[] | legacy `materiels`, was a string |
 | manufacturingProcess? | String | |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED · UNPUBLISHED` (D-24). New products start `DRAFT`. |
 | publishedAt? | Instant | |
-| images | ProductImage[] | `{id, key, cover, order}`, ≤ 10, exactly one `cover` once there is one image |
+| images | ProductImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
 | sustainability? | object | § 8a |
-| *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. |
+| *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52.)* |
 | ratingAverage, ratingCount | double, int | reserved for product reviews if ADR-002 adds them |
 | deletedAt? | Instant | D-4 |
+| version | long | **3.3**: optimistic locking (`@Version`); two simultaneous writes → `409 CONFLICT` |
 
-Indexes: `{artisanId: 1, deletedAt: 1, createdAt: -1}` (the artisan's own list) ·
-`{status: 1, deletedAt: 1, category: 1, publishedAt: -1}` (the public marketplace) ·
-text `{name, description}`.
+Indexes (migration `0004`): `{artisanId: 1, deletedAt: 1, createdAt: -1}` (the artisan's own list) ·
+`{status: 1, artisanEnabled: 1, deletedAt: 1, publishedAt: -1}` (the marketplace, newest) ·
+`{status: 1, artisanEnabled: 1, deletedAt: 1, category: 1, publishedAt: -1}` (by category) ·
+text `{name: 3, description: 1}` with `default_language: "none"` (names mix French, Arabic and English).
 
 **8a · `sustainability`** keeps every field the artisan form sends today (all 28 are read by the
 frontend), grouped instead of flat:
@@ -243,6 +246,9 @@ frontend), grouped instead of flat:
 The legacy table has overlapping pairs (`rawMaterialSource` / `materialSource`,
 `usesRecycledMaterials` / `…Practice`). They are **kept as they are** until the scoring code is
 ported in 3.3. Merging them changes the score, so it is a decision for that task, not for this ADR.
+*(3.3, D-52: kept as they are; the legacy formulas are ported unchanged, except transport
+`INTERNATIONAL`, which legacy never reached.)* `computed` also holds `waterUsageLiters` (the
+artisan's figure, or the estimate).
 
 ### 9 · `experiences` (3.4)
 

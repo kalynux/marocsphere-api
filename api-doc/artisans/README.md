@@ -2,7 +2,7 @@
 
 Step 3.2. Source: `modules/artisans/`. Shared rules (envelope, paging, admin account management):
 [../README.md](../README.md). The artisan's name, phone and language are changed with
-`PUT /api/account/me` ([../auth/README.md](../auth/README.md)). Their products come with Step 3.4.
+`PUT /api/account/me` ([../auth/README.md](../auth/README.md)). Their products are in [../catalog/README.md](../catalog/README.md) (Step 3.3).
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -97,4 +97,4 @@ address or account details: only what a visitor needs.
 `PUT` takes `{ "account": {…identity}, "profile": {…}, "dmcId": null }`. `dmcId` links the artisan
 to a [DMC](../dmcs/README.md) (optional; `null` removes the link).
 
-Closing removes the bio and the pick-up address (D-38); the artisan's products and orders stay.
+Closing removes the bio and the pick-up address (D-38); the artisan's products and orders stay, and the products leave the marketplace.

@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.artisans.services;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -160,6 +161,16 @@ public class ArtisanService implements AccountProfile {
 	}
 
 	// ── Admin ────────────────────────────────────────────────────────────────
+
+	public Optional<Artisan> findByUserId(String userId) {
+		return artisans.findByUserId(userId);
+	}
+
+	/** The artisans with these profile ids, by id (unknown ids are left out). */
+	public Map<String, Artisan> findByIds(Collection<String> ids) {
+		List<String> valid = ids.stream().filter(ObjectId::isValid).distinct().toList();
+		return artisans.findAllById(valid).stream().collect(Collectors.toMap(Artisan::getId, Function.identity()));
+	}
 
 	public Artisan require(String id) {
 		return findById(id).orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Artisan not found"));

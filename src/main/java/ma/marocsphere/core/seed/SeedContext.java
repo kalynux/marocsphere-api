@@ -40,6 +40,17 @@ public final class SeedContext {
 	}
 
 	/**
+	 * A value (a record of a model, e.g. a sustainability assessment) as the API itself would
+	 * store it, so seeded data never drifts from what the code writes.
+	 */
+	public Document toDocument(Object value) {
+		Document doc = new Document();
+		mongo.getConverter().write(value, doc);
+		doc.remove("_class");
+		return doc;
+	}
+
+	/**
 	 * Inserts {@code doc} (which must carry its {@code _id}) unless a document with that id
 	 * already exists, in which case nothing changes, even if the existing one differs.
 	 * Adds {@code createdAt} / {@code updatedAt}. Returns whether it was (or, in a dry run,

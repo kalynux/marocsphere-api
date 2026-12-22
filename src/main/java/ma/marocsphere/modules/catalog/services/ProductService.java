@@ -1,0 +1,264 @@
+package ma.marocsphere.modules.catalog.services;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.errors.AppException;
+import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.storage.StoredFiles;
+import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
+import ma.marocsphere.modules.catalog.dto.ProductRequest;
+import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.catalog.models.ProductCategory;
+import ma.marocsphere.modules.catalog.models.ProductImage;
+import ma.marocsphere.modules.catalog.repositories.ProductRepository;
+import ma.marocsphere.modules.catalog.sustainability.Sustainability;
+import ma.marocsphere.modules.catalog.sustainability.SustainabilityEngine;
+import ma.marocsphere.modules.users.events.AccountEnabledChanged;
+import org.bson.types.ObjectId;
+import org.springframework.context.event.EventListener;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.TextCriteria;
+import org.springframework.data.mongodb.core.query.TextQuery;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.data.support.PageableExecutionUtils;
+import org.springframework.stereotype.Service;
+
+/** Products: the artisan's own (drafts included), and the marketplace (published only). */
+@Service
+public class ProductService {
+
+	private final ProductRepository products;
+	private final ArtisanService artisans;
+	private final StoredFiles files;
+	private final MongoTemplate mongo;
+
+	public ProductService(ProductRepository products, ArtisanService artisans, StoredFiles files, MongoTemplate mongo) {
+		this.products = products;
+		this.artisans = artisans;
+		this.files = files;
+		this.mongo = mongo;
+	}
+
+	// ── The artisan's own ────────────────────────────────────────────────────
+
+	public Product create(String userId, ProductRequest req) {
+		Artisan artisan = artisans.requireOwn(userId);
+		Product product = new Product(artisan.getId());
+		apply(product, req);
+		return products.insert(product);
+	}
+
+	/** One of my products, not deleted; another artisan's answers 404, as if it did not exist. */
+	public Product requireOwn(String userId, String productId) {
+		Artisan artisan = artisans.requireOwn(userId);
+		return findById(productId).filter(p -> p.getDeletedAt() == null && p.getArtisanId().equals(artisan.getId()))
+			.orElseThrow(ProductService::notFound);
+	}
+
+	public Page<Product> ownPage(String userId, PublicationStatus status, Pageable pageable) {
+		Criteria criteria = Criteria.where("artisanId").is(artisans.requireOwn(userId).getId()).and("deletedAt").is(null);
+		if (status != null) {
+			criteria = criteria.and("status").is(status);
+		}
+		return page(Query.query(criteria), pageable);
+	}
+
+	/**
+	 * Replaces what the form edits. A published product must stay publishable (unpublish it
+	 * first to switch both options off). A new category changes the sustainability estimates.
+	 */
+	public Product update(String userId, String productId, ProductRequest req) {
+		Product product = requireOwn(userId, productId);
+		ProductCategory before = product.getCategory();
+		apply(product, req);
+		if (product.isPublished()) {
+			ProductRules.requirePublishable(product);
+		}
+		Sustainability s = product.getSustainability();
+		if (s != null && before != product.getCategory()) {
+			product.setSustainability(new Sustainability(s.materials(), s.production(), s.logistics(),
+					SustainabilityEngine.compute(s.materials(), s.production(), s.logistics(), product.getCategory(),
+							Instant.now())));
+		}
+		return save(product);
+	}
+
+	public Product publish(String userId, String productId) {
+		Product product = requireOwn(userId, productId);
+		if (product.isPublished()) {
+			return product;
+		}
+		ProductRules.requirePublishable(product);
+		product.setStatus(PublicationStatus.PUBLISHED);
+		product.setPublishedAt(Instant.now());
+		return save(product);
+	}
+
+	public Product unpublish(String userId, String productId) {
+		Product product = requireOwn(userId, productId);
+		if (!product.isPublished()) {
+			return product;
+		}
+		product.setStatus(PublicationStatus.UNPUBLISHED);
+		return save(product);
+	}
+
+	/** Soft delete (ADR-001 D-4): orders and reviews may point at it. Its images are removed. */
+	public void delete(String userId, String productId) {
+		Product product = requireOwn(userId, productId);
+		List<String> keys = product.getImages().stream().map(ProductImage::key).toList();
+		product.setDeletedAt(Instant.now());
+		product.setImages(List.of());
+		save(product);
+		keys.forEach(files::deleteQuietly);
+	}
+
+	// ── Marketplace ──────────────────────────────────────────────────────────
+
+	public enum Offering {
+		SALE, WORKSHOP
+	}
+
+	/**
+	 * {@code minPrice}, {@code maxPrice} and a price sort read the sale price, or the price per
+	 * person with {@code offering=WORKSHOP}, and keep only products that have that option.
+	 */
+	public record PublicFilter(String q, ProductCategory category, String artisanId, Offering offering, Long minPrice,
+			Long maxPrice, boolean priceSorted) {
+
+		Offering pricedOffering() {
+			return offering == Offering.WORKSHOP ? Offering.WORKSHOP : Offering.SALE;
+		}
+	}
+
+	public static String priceField(Offering offering) {
+		return offering == Offering.WORKSHOP ? "workshop.pricePerPerson" : "sale.price";
+	}
+
+	/**
+	 * Published products of enabled artisans. {@code q} searches the name and the description
+	 * (whole words); with {@code q} and no explicit sort, the best matches come first.
+	 */
+	public Page<Product> publicPage(PublicFilter f, Pageable pageable, boolean byRelevance) {
+		Criteria criteria = publicCriteria();
+		if (f.category() != null) {
+			criteria = criteria.and("category").is(f.category());
+		}
+		if (f.artisanId() != null) {
+			criteria = criteria.and("artisanId").is(f.artisanId());
+		}
+		if (f.offering() == Offering.SALE) {
+			criteria = criteria.and("sale.enabled").is(true);
+		}
+		if (f.offering() == Offering.WORKSHOP) {
+			criteria = criteria.and("workshop.enabled").is(true);
+		}
+		if (f.minPrice() != null || f.maxPrice() != null || f.priceSorted()) {
+			Offering priced = f.pricedOffering();
+			if (f.offering() == null) {
+				criteria = criteria.and(priced == Offering.SALE ? "sale.enabled" : "workshop.enabled").is(true);
+			}
+			if (f.minPrice() != null || f.maxPrice() != null) {
+				Criteria price = criteria.and(priceField(priced));
+				if (f.minPrice() != null) {
+					price.gte(f.minPrice());
+				}
+				if (f.maxPrice() != null) {
+					price.lte(f.maxPrice());
+				}
+			}
+		}
+		Query query;
+		if (f.q() != null && !f.q().isBlank()) {
+			TextQuery text = TextQuery.queryText(TextCriteria.forDefaultLanguage().matching(f.q().trim()));
+			if (byRelevance) {
+				text.sortByScore();
+			}
+			query = text.addCriteria(criteria);
+		}
+		else {
+			query = Query.query(criteria);
+		}
+		return page(query, pageable);
+	}
+
+	public Product publicProduct(String id) {
+		return findById(id).filter(Product::isPublic).orElseThrow(ProductService::notFound);
+	}
+
+	/** The artisan must be on the marketplace too: a suspended artisan's page is a 404. */
+	public Artisan requirePublicArtisan(String artisanId) {
+		Artisan artisan = artisans.require(artisanId);
+		if (!artisan.isAccountEnabled()) {
+			throw new AppException(ErrorCode.NOT_FOUND, "Artisan not found");
+		}
+		return artisan;
+	}
+
+	// ── Kept in step with the artisan's account ──────────────────────────────
+
+	/**
+	 * Suspending, reactivating or closing an artisan hides or shows all their products at once.
+	 * {@code version} moves too, so an edit loaded before cannot write the old value back.
+	 */
+	@EventListener
+	public void onAccountEnabledChanged(AccountEnabledChanged event) {
+		if (event.role() != Role.ARTISAN) {
+			return;
+		}
+		artisans.findByUserId(event.userId()).ifPresent(a -> mongo.updateMulti(
+				Query.query(Criteria.where("artisanId").is(a.getId())),
+				new Update().set("artisanEnabled", event.enabled()).inc("version", 1), Product.class));
+	}
+
+	// ── Helpers ──────────────────────────────────────────────────────────────
+
+	Product save(Product product) {
+		try {
+			return products.save(product);
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw new AppException(ErrorCode.CONFLICT, "The product changed meanwhile: reload it and try again");
+		}
+	}
+
+	static Criteria publicCriteria() {
+		return Criteria.where("status").is(PublicationStatus.PUBLISHED).and("artisanEnabled").is(true)
+			.and("deletedAt").is(null);
+	}
+
+	private Page<Product> page(Query query, Pageable pageable) {
+		Query count = Query.of(query).limit(0).skip(0);
+		List<Product> content = mongo.find(query.with(pageable), Product.class);
+		return PageableExecutionUtils.getPage(content, pageable, () -> mongo.count(count, Product.class));
+	}
+
+	private Optional<Product> findById(String id) {
+		return id == null || !ObjectId.isValid(id) ? Optional.empty() : products.findById(id);
+	}
+
+	private static void apply(Product product, ProductRequest req) {
+		ProductRules.Options options = ProductRules.options(req);
+		product.setName(req.name().trim());
+		product.setDescription(ProductRules.blankToNull(req.description()));
+		product.setCategory(req.category());
+		product.setMaterials(req.materials() == null ? List.of() : req.materials().stream().map(String::trim).toList());
+		product.setManufacturingProcess(ProductRules.blankToNull(req.manufacturingProcess()));
+		product.setSale(options.sale());
+		product.setWorkshop(options.workshop());
+	}
+
+	static AppException notFound() {
+		return new AppException(ErrorCode.NOT_FOUND, "Product not found");
+	}
+}

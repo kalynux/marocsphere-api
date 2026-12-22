@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
@@ -70,11 +71,11 @@ public abstract class ApiTest {
 		return "Bearer " + jwt.issue(userId, role).value();
 	}
 
-	protected ResultActions call(MockHttpServletRequestBuilder request, User as) throws Exception {
+	protected ResultActions call(AbstractMockHttpServletRequestBuilder<?> request, User as) throws Exception {
 		return call(request, as == null ? null : TestUsers.bearer(jwt, as));
 	}
 
-	protected ResultActions call(MockHttpServletRequestBuilder request, String bearer) throws Exception {
+	protected ResultActions call(AbstractMockHttpServletRequestBuilder<?> request, String bearer) throws Exception {
 		if (bearer != null) {
 			request.header(HttpHeaders.AUTHORIZATION, bearer);
 		}
