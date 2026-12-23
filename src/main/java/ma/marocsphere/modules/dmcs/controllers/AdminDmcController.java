@@ -54,6 +54,13 @@ public class AdminDmcController {
 		return ApiResponse.page(page.getContent().stream().filter(Objects::nonNull).toList(), PageMeta.from(page));
 	}
 
+	/** One account, for a page that is opened by its address or reloaded. Closed ones too. */
+	@RequiresPermission(Permission.ACCOUNTS_VIEW)
+	@GetMapping("/{id}")
+	public ApiResponse<DmcResponse> get(@PathVariable String id) {
+		return ApiResponse.ok(dmcs.view(dmcs.require(id)));
+	}
+
 	@RequiresPermission(Permission.ACCOUNTS_EDIT)
 	@PostMapping
 	public ResponseEntity<ApiResponse<DmcResponse>> create(@Valid @RequestBody DmcDtos.Create body) {

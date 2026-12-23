@@ -54,6 +54,13 @@ public class AdminClientController {
 		return ApiResponse.page(page.getContent().stream().filter(Objects::nonNull).toList(), PageMeta.from(page));
 	}
 
+	/** One account, for a page that is opened by its address or reloaded. Closed ones too. */
+	@RequiresPermission(Permission.ACCOUNTS_VIEW)
+	@GetMapping("/{id}")
+	public ApiResponse<ClientResponse> get(@PathVariable String id) {
+		return ApiResponse.ok(clients.view(clients.require(id)));
+	}
+
 	@RequiresPermission(Permission.ACCOUNTS_EDIT)
 	@PostMapping
 	public ResponseEntity<ApiResponse<ClientResponse>> create(@Valid @RequestBody AdminClientRequests.Create body) {

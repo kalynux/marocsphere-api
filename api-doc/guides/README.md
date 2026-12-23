@@ -15,6 +15,7 @@ Step 3.2. Source: `modules/guides/`. Shared rules (envelope, paging, admin accou
 | `GET /api/public/guides?city=&language=&page=&limit=` | anyone | The marketplace list |
 | `GET /api/public/guides/{id}` | anyone | One guide's public page |
 | `GET /api/admin/guides` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `GET /api/admin/guides/{id}` | `ACCOUNTS_VIEW` | One, closed ones included |
 | `POST /api/admin/guides` | `ACCOUNTS_EDIT` (+ `GUIDES_CERTIFY` to change the certification) | Create |
 | `PUT /api/admin/guides/{id}` | `ACCOUNTS_EDIT` (+ `GUIDES_CERTIFY` to change the certification) | Change, **certify** |
 | `POST /api/admin/guides/{id}/suspend`, `/reactivate` | `ACCOUNTS_SUSPEND` | Suspend, lift |

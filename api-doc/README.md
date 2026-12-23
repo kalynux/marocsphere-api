@@ -158,6 +158,7 @@ search) are plain arrays without `meta`.
 | Endpoint | Permission (clients, artisans, guides, DMCs / support agents) | What |
 |---|---|---|
 | `GET /api/admin/<kind>?status=&q=&page=&limit=` | `ACCOUNTS_VIEW` / `SUPPORT_STAFF_VIEW` | The list, newest account first |
+| `GET /api/admin/<kind>/{id}` | `ACCOUNTS_VIEW` / `SUPPORT_STAFF_VIEW` | One account, closed ones included (anonymised, `status: CLOSED`) |
 | `POST /api/admin/<kind>` | `ACCOUNTS_EDIT` / `SUPPORT_STAFF_EDIT` | Create the account and its profile |
 | `PUT /api/admin/<kind>/{id}` | `ACCOUNTS_EDIT` / `SUPPORT_STAFF_EDIT` | Change the identity and the profile |
 | `POST /api/admin/<kind>/{id}/suspend` | `ACCOUNTS_SUSPEND` / `SUPPORT_STAFF_SUSPEND` | Suspend (not DMCs) |

@@ -12,6 +12,7 @@ Step 3.2. Source: `modules/clients/`. Shared rules (envelope, paging, admin acco
 | `PUT /api/client/addresses/{addressId}` | CLIENT | Replace one |
 | `DELETE /api/client/addresses/{addressId}` | CLIENT | Remove one |
 | `GET /api/admin/clients` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `GET /api/admin/clients/{id}` | `ACCOUNTS_VIEW` | One, closed ones included |
 | `POST /api/admin/clients` | `ACCOUNTS_EDIT` | Create: `{ "account": {…} }` |
 | `PUT /api/admin/clients/{id}` | `ACCOUNTS_EDIT` | Change the identity: `{ "account": {…} }` |
 | `POST /api/admin/clients/{id}/suspend`, `/reactivate` | `ACCOUNTS_SUSPEND` | Suspend, lift |

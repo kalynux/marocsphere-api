@@ -68,6 +68,10 @@ class DmcControllerTests extends ApiTest {
 		postAs(user(Role.ADMIN_DATA), "/api/admin/dmcs", "{}").andExpect(status().isForbidden());
 
 		deleteAs(admin, "/api/admin/dmcs/" + id).andExpect(status().isOk());
+		// A closed account can still be opened: anonymised, marked CLOSED.
+		getAs(user(Role.SUPPORT), "/api/admin/dmcs/" + id).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.companyName").value("Atlas DMC"))
+			.andExpect(jsonPath("$.data.account.status").value("CLOSED"));
 		getAs(admin, "/api/admin/dmcs").andExpect(jsonPath("$.data", hasSize(1)));
 		getAs(admin, "/api/admin/dmcs?q=dmc").andExpect(jsonPath("$.data", hasSize(0)));
 	}

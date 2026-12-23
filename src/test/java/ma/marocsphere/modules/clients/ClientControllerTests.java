@@ -181,6 +181,11 @@ class ClientControllerTests extends ApiTest {
 		String id = clients.findByUserId(client.getId()).orElseThrow().getId();
 		postAs(data, "/api/admin/clients/" + id + "/suspend", null).andExpect(status().isForbidden());
 		deleteAs(data, "/api/admin/clients/" + id).andExpect(status().isForbidden());
+		getAs(data, "/api/admin/clients/" + id).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.id").value(id))
+			.andExpect(jsonPath("$.data.account.userId").value(client.getId()));
+		getAs(data, "/api/admin/clients/000000000000000000000000").andExpect(status().isNotFound());
+		getAs(client, "/api/admin/clients/" + id).andExpect(status().isForbidden());
 		User support = user(Role.SUPPORT);
 		getAs(support, "/api/admin/clients").andExpect(status().isOk());
 		deleteAs(support, "/api/admin/clients/" + id).andExpect(status().isForbidden())

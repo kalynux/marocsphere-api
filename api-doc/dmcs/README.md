@@ -11,6 +11,7 @@ with. It has **no dashboard yet**: its account has no password, so login answers
 | Endpoint | Permission | What |
 |---|---|---|
 | `GET /api/admin/dmcs?status=&q=&page=&limit=` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `GET /api/admin/dmcs/{id}` | `ACCOUNTS_VIEW` | One, closed ones included |
 | `POST /api/admin/dmcs` | `ACCOUNTS_EDIT` | Create |
 | `PUT /api/admin/dmcs/{id}` | `ACCOUNTS_EDIT` | Change |
 | `DELETE /api/admin/dmcs/{id}` | `ACCOUNTS_CLOSE` | Close |

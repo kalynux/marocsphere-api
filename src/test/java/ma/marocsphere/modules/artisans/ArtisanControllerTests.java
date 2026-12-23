@@ -51,6 +51,15 @@ class ArtisanControllerTests extends ApiTest {
 	// ── Admin ────────────────────────────────────────────────────────────────
 
 	@Test
+	void adminOpensOneArtisan() throws Exception {
+		String id = artisan("one@example.test", "Rugs", "Fes")[0];
+		getAs(user(Role.ADMIN_DATA), "/api/admin/artisans/" + id).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.id").value(id))
+			.andExpect(jsonPath("$.data.account.email").value("one@example.test"));
+		getAs(admin, "/api/admin/artisans/not-an-id").andExpect(status().isNotFound());
+	}
+
+	@Test
 	void adminCreatesAnArtisanWithANewCooperative() throws Exception {
 		create("nadia@example.test", profile("Rugs", "Fes", "\"cooperativeName\":\"  Coopérative  Al Amal \""))
 			.andExpect(status().isCreated())

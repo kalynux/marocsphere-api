@@ -42,7 +42,16 @@ class GuideControllerTests extends ApiTest {
 		return new String[] { read(r, "$.data.id"), bearerOf(read(r, "$.data.account.userId"), Role.GUIDE) };
 	}
 
-	static String update(String profileJson, String certification) {
+	@Test
+	void adminOpensOneGuide() throws Exception {
+		String id = listedGuide("one@example.test", "Fes")[0];
+		getAs(user(Role.SUPPORT), "/api/admin/guides/" + id).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.id").value(id))
+			.andExpect(jsonPath("$.data.certificationStatus").value("CERTIFIED"));
+		getAs(admin, "/api/admin/guides/000000000000000000000000").andExpect(status().isNotFound());
+	}
+
+		static String update(String profileJson, String certification) {
 		return "{\"account\":%s,\"profile\":%s,\"certificationStatus\":\"%s\"}".formatted(identity("Youssef"),
 				profileJson, certification);
 	}

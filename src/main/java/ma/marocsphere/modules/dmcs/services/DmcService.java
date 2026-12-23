@@ -49,6 +49,10 @@ public class DmcService implements AccountProfile {
 		// The contact person lives on `users`, already anonymised; the company name stays.
 	}
 
+	public DmcResponse view(Dmc dmc) {
+		return DmcResponse.of(dmc, users.requireAccountOf(dmc.getUserId()));
+	}
+
 	public Dmc require(String id) {
 		return findById(id).orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "DMC not found"));
 	}
