@@ -134,7 +134,9 @@ every 5 minutes): the orders are `CANCELLED`, the stock goes back, the cart stay
 ```
 
 The items, prices and address are copies made at checkout: a later change to the product or the
-address book changes nothing. Who sees what: `client` (name) for the artisan and staff;
+address book changes nothing. Who sees what: `client` for the artisan and staff
+(`{ "id", "userId", "firstName", "lastName" }`: `id` is the client's profile id, which
+`POST /api/artisan/conversations` takes to write to them, [messaging](../messaging/README.md));
 `commissionPercent` and `tracking.pickupDate` for the artisan and staff; `clientSecret` for the
 client while the order waits for payment; `statusHistory`, `refunds` and `paymentId` for staff.
 

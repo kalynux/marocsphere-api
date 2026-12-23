@@ -109,7 +109,11 @@ public final class OrderDtos {
 			long lineTotal) {
 	}
 
-	public record PersonRef(String userId, String firstName, String lastName) {
+	/**
+	 * The client, for the artisan and staff. {@code id} is the client's profile id, as in a booking's
+	 * {@code client.id}: the artisan sends it to {@code POST /api/artisan/conversations}.
+	 */
+	public record PersonRef(String id, String userId, String firstName, String lastName) {
 	}
 
 	public record TrackingView(String carrier, String service, String trackingNumber, ShipmentStatus status,

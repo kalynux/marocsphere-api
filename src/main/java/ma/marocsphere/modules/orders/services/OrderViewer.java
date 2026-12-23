@@ -91,7 +91,7 @@ public class OrderViewer {
 			Map<String, User> clients, Map<String, Shipment> parcels, Map<String, Payment> paying) {
 		User u = clients.get(o.getClientUserId());
 		OrderDtos.PersonRef client = audience == Audience.CLIENT || u == null ? null
-				: new OrderDtos.PersonRef(u.getId(), u.getFirstName(), u.getLastName());
+				: new OrderDtos.PersonRef(o.getClientId(), u.getId(), u.getFirstName(), u.getLastName());
 		Shipment s = o.getShipmentId() == null ? null : parcels.get(o.getShipmentId());
 		OrderDtos.TrackingView tracking = s == null ? null
 				: new OrderDtos.TrackingView(s.getCarrier(), s.getService(), s.getTrackingNumber(), s.getStatus(),

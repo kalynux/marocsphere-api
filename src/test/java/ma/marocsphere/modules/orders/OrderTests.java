@@ -288,7 +288,8 @@ class OrderTests extends ApiTest {
 		getAs(client, CART).andExpect(jsonPath("$.data.lineCount").value(0));
 		getAs(potter, ARTISAN_ORDERS).andExpect(jsonPath("$.data", hasSize(1)))
 			.andExpect(jsonPath("$.data[0].items[0].quantity").value(2))
-			.andExpect(jsonPath("$.data[0].client.userId").value(client.getId()));
+			.andExpect(jsonPath("$.data[0].client.userId").value(client.getId()))
+			.andExpect(jsonPath("$.data[0].client.id").value(clientId));
 		getAs(client, CLIENT_ORDERS).andExpect(jsonPath("$.data", hasSize(2)))
 			.andExpect(jsonPath("$.data[0].clientSecret").doesNotExist());
 		assertThat(kinds(potter)).containsExactly(NotificationKind.PROVIDER_ORDER_TO_SHIP);
