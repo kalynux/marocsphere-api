@@ -8,12 +8,12 @@ with. It has **no dashboard yet**: its account has no password, so login answers
 `401 AUTH_INVALID_CREDENTIALS`. It exists so artisans and guides can be linked to it (their
 `dmcId`). Only admins manage it.
 
-| Endpoint | Who | What |
+| Endpoint | Permission | What |
 |---|---|---|
-| `GET /api/admin/dmcs?status=&q=&page=&limit=` | ADMIN, ADMIN_DATA | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
-| `POST /api/admin/dmcs` | ADMIN | Create |
-| `PUT /api/admin/dmcs/{id}` | ADMIN | Change |
-| `DELETE /api/admin/dmcs/{id}` | ADMIN | Close |
+| `GET /api/admin/dmcs?status=&q=&page=&limit=` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `POST /api/admin/dmcs` | `ACCOUNTS_EDIT` | Create |
+| `PUT /api/admin/dmcs/{id}` | `ACCOUNTS_EDIT` | Change |
+| `DELETE /api/admin/dmcs/{id}` | `ACCOUNTS_CLOSE` | Close |
 
 There is no suspend: a DMC cannot sign in anyway.
 

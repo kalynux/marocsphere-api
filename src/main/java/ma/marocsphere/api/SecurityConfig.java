@@ -11,7 +11,6 @@ import ma.marocsphere.core.auth.JwtService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -36,14 +35,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  *   /api/artisan/**                              ARTISAN
  *   /api/guide/**                                GUIDE
  *   /api/support/**                              SUPPORT
- *   /api/admin/**                                GET: ADMIN or ADMIN_DATA (an ADMIN-only read
- *                                                says so on its method); any other method: ADMIN.
- *                                                ADMIN_DATA only reads, so its writes get 403
- *                                                before the body is even validated.
+ *   /api/admin/**                                staff: DEVELOPER, SUPER_ADMIN, ADMIN, ADMIN_DATA,
+ *                                                SUPPORT. Each route then needs its permission
+ *                                                (@RequiresPermission, checked with the person's
+ *                                                matrix by PermissionInterceptor, 3.10, D-64).
  *   anything else                                refused
  * </pre>
  *
- * Every controller ALSO puts its role on the class ({@code @PreAuthorize("hasRole('CLIENT')")}),
+ * Every controller ALSO puts its role on the class ({@code @PreAuthorize("hasRole('CLIENT')")},
+ * {@code @StaffOnly} under {@code /api/admin}),
  * like wi-mall's {@code requireRole} on a router: two checks, so a controller placed under the
  * wrong prefix is still protected.
  *
@@ -79,8 +79,7 @@ public class SecurityConfig {
 				.requestMatchers("/api/artisan/**").hasRole("ARTISAN")
 				.requestMatchers("/api/guide/**").hasRole("GUIDE")
 				.requestMatchers("/api/support/**").hasRole("SUPPORT")
-				.requestMatchers(HttpMethod.GET, "/api/admin/**").hasAnyRole("ADMIN", "ADMIN_DATA")
-				.requestMatchers("/api/admin/**").hasRole("ADMIN")
+				.requestMatchers("/api/admin/**").hasAnyRole("DEVELOPER", "SUPER_ADMIN", "ADMIN", "ADMIN_DATA", "SUPPORT")
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(rs -> rs
 				.bearerTokenResolver(bearerTokenResolver())

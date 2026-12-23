@@ -9,11 +9,11 @@ removes empty ones.
 | Endpoint | Who | What |
 |---|---|---|
 | `GET /api/public/cooperatives/search?q=` | anyone | Find one by name, for the sign-up and profile forms |
-| `GET /api/admin/cooperatives?q=&page=&limit=` | ADMIN | The list, by name, with artisan counts |
-| `POST /api/admin/cooperatives` | ADMIN | Create |
-| `PUT /api/admin/cooperatives/{id}` | ADMIN | Rename, change the city |
-| `DELETE /api/admin/cooperatives/{id}` | ADMIN | Delete one with no artisans |
-| `POST /api/admin/cooperatives/{id}/merge` | ADMIN | Move its artisans into another, then delete it |
+| `GET /api/admin/cooperatives?q=&page=&limit=` | `COOPERATIVES_VIEW` | The list, by name, with artisan counts |
+| `POST /api/admin/cooperatives` | `COOPERATIVES_EDIT` | Create |
+| `PUT /api/admin/cooperatives/{id}` | `COOPERATIVES_EDIT` | Rename, change the city |
+| `DELETE /api/admin/cooperatives/{id}` | `COOPERATIVES_EDIT` | Delete one with no artisans |
+| `POST /api/admin/cooperatives/{id}/merge` | `COOPERATIVES_EDIT` | Move its artisans into another, then delete it |
 
 ---
 

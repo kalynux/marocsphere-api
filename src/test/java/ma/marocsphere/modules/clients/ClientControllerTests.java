@@ -180,7 +180,11 @@ class ClientControllerTests extends ApiTest {
 		adminCreate(data, "x@example.test").andExpect(status().isForbidden());
 		String id = clients.findByUserId(client.getId()).orElseThrow().getId();
 		postAs(data, "/api/admin/clients/" + id + "/suspend", null).andExpect(status().isForbidden());
-		getAs(user(Role.SUPPORT), "/api/admin/clients").andExpect(status().isForbidden());
+		deleteAs(data, "/api/admin/clients/" + id).andExpect(status().isForbidden());
+		User support = user(Role.SUPPORT);
+		getAs(support, "/api/admin/clients").andExpect(status().isOk());
+		deleteAs(support, "/api/admin/clients/" + id).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.details.permission").value("ACCOUNTS_CLOSE"));
 	}
 
 	@Test

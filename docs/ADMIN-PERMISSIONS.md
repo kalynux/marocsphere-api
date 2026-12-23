@@ -1,0 +1,158 @@
+# Staff levels and permissions
+
+Step 3.10 (D-64 owner, D-65 technical). Who among the platform's staff may do what, and how a
+SUPER_ADMIN changes that for one person. The code is the source of truth:
+`core/auth/Permission.java` holds every row of the table below, and
+`GET /api/admin/staff/{id}/permissions` shows a person's matrix.
+
+## The levels
+
+| Level | Role | Who | Dashboard |
+|---|---|---|---|
+| 0 | `DEVELOPER` | the developers maintaining the platform | admin-dash |
+| 1 | `SUPER_ADMIN` | the owner (the main admin) and the people they trust as much | admin-dash |
+| 2 | `ADMIN` | operations: content, moderation, bookings, the support team | admin-dash |
+| – | `ADMIN_DATA` | analysts: dashboards and lists, read only | admin-dash |
+| 3 | `SUPPORT` | the support team: answers users, looks after their accounts | admin-dash |
+| 4 | `CLIENT`, `ARTISAN`, `GUIDE`, `DMC` | the marketplace's users (not staff) | their own |
+
+`ADMIN_DATA` is outside the ladder. For the rules below it counts as **between levels 2 and 3**:
+an ADMIN can be allowed to manage ADMIN_DATA accounts, a SUPPORT never can.
+
+## The rules
+
+1. **Downward only.** A member manages accounts of a **lower** level only, never their own level
+   or above. They can **see** members of their own level (an ADMIN sees the other ADMINs).
+2. **Higher levels hold the lower levels' powers.** By default an ADMIN can do everything a SUPPORT
+   can, a SUPER_ADMIN everything an ADMIN can.
+3. **The one exception:** a SUPER_ADMIN may **create** another SUPER_ADMIN, but cannot edit,
+   suspend or close them afterwards. Only a DEVELOPER can.
+4. **DEVELOPER can do everything**, including managing SUPER_ADMINs and their permissions. Its
+   own permissions cannot be changed. Developer accounts are created only on the server
+   (`admin create-developer`), never through the API, and in production only on purpose.
+5. **Nobody acts on themselves** through the staff endpoints: no suspending, closing or editing your
+   own permissions. Your own name, phone and password go through `/api/account` like everyone.
+6. **ADMIN_DATA only reads.** No permission that changes something can be given to it.
+7. **Every change by staff is recorded** in the audit log: who, what, on which record, when.
+
+## The permission matrix
+
+Each staff member has a matrix: their level's **defaults**, plus permissions **granted** to them,
+minus permissions **revoked** from them. Only the differences are stored, so when a level's
+defaults change in the code, everyone at that level follows.
+
+A SUPER_ADMIN (or a DEVELOPER) changes the matrix of someone **below** them:
+
+- **Grant** a permission the person's level does not have by default, for example let one ADMIN
+  create ADMIN_DATA accounts. A grant is allowed only up to the permission's **ceiling** (the
+  "Grantable to" column): never a power over the person's own level or above. You can only give
+  what you hold yourself.
+- **Revoke** a default, for example an ADMIN who may see the support team but not suspend them.
+
+A change applies on the person's **next request**, without signing in again.
+
+## Every staff action
+
+**Default** is the lowest level holding it out of the box (and those above it, by rule 2);
+"+ DATA" means ADMIN_DATA has it too. **Grantable to** is the lowest level it can be granted to.
+
+### Marketplace accounts (clients, artisans, guides, DMCs)
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `ACCOUNTS_VIEW` | List and open clients, artisans, guides, DMCs | SUPPORT + DATA | SUPPORT |
+| `ACCOUNTS_EDIT` | Create them, edit their identity and profile | SUPPORT | SUPPORT |
+| `ACCOUNTS_SUSPEND` | Suspend and reactivate them | SUPPORT | SUPPORT |
+| `ACCOUNTS_CLOSE` | Close and anonymise them (cannot be undone) | **ADMIN** | SUPPORT |
+| `GUIDES_CERTIFY` | Change a guide's certification (what lets them be listed) | **ADMIN** | SUPPORT |
+
+SUPPORT looks after users' accounts day to day. Two actions start at ADMIN: closing, because it
+destroys personal data for good, and certifying a guide, because it is a trust decision (D-50).
+Either can be granted to a senior support agent.
+
+### Staff accounts
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `SUPPORT_STAFF_VIEW` | List and open support agents | SUPPORT + DATA | SUPPORT |
+| `SUPPORT_STAFF_EDIT` | Create support agents, edit them | ADMIN | ADMIN |
+| `SUPPORT_STAFF_SUSPEND` | Suspend and reactivate support agents | ADMIN | ADMIN |
+| `SUPPORT_STAFF_CLOSE` | Close support agents' accounts | ADMIN | ADMIN |
+| `DATA_STAFF_VIEW` | List and open ADMIN_DATA accounts | SUPER_ADMIN | ADMIN |
+| `DATA_STAFF_EDIT` | Create ADMIN_DATA accounts, edit them | SUPER_ADMIN | ADMIN |
+| `DATA_STAFF_SUSPEND` | Suspend and reactivate them | SUPER_ADMIN | ADMIN |
+| `DATA_STAFF_CLOSE` | Close them | SUPER_ADMIN | ADMIN |
+| `ADMIN_STAFF_VIEW` | List and open ADMIN accounts | ADMIN | ADMIN |
+| `ADMIN_STAFF_EDIT` | Create ADMINs, edit them | SUPER_ADMIN | SUPER_ADMIN |
+| `ADMIN_STAFF_SUSPEND` | Suspend and reactivate ADMINs | SUPER_ADMIN | SUPER_ADMIN |
+| `ADMIN_STAFF_CLOSE` | Close ADMINs' accounts | SUPER_ADMIN | SUPER_ADMIN |
+| `SUPER_ADMIN_STAFF_VIEW` | List and open SUPER_ADMIN accounts | SUPER_ADMIN | SUPER_ADMIN |
+| `SUPER_ADMIN_STAFF_CREATE` | Create another SUPER_ADMIN (rule 3) | SUPER_ADMIN | SUPER_ADMIN |
+| `SUPER_ADMIN_STAFF_MANAGE` | Edit, suspend, reactivate, close a SUPER_ADMIN | DEVELOPER | DEVELOPER |
+| `DEVELOPER_STAFF_VIEW` | List and open DEVELOPER accounts | DEVELOPER | DEVELOPER |
+
+Support agents are created at `/api/admin/support-agents` (they have a support profile);
+SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.
+
+### Permissions and audit
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `PERMISSIONS_VIEW` | See another member's matrix (your own is always visible) | SUPER_ADMIN | SUPER_ADMIN |
+| `PERMISSIONS_MANAGE` | Grant and revoke for members below you | SUPER_ADMIN | SUPER_ADMIN |
+| `AUDIT_VIEW` | Read the audit log | SUPER_ADMIN | SUPER_ADMIN |
+
+### Bookings and reviews
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `BOOKINGS_VIEW` | List and open every booking | SUPPORT + DATA | SUPPORT |
+| `BOOKINGS_CANCEL` | Cancel a booking for the platform (refunds the client) | **ADMIN** | SUPPORT |
+| `REVIEWS_VIEW` | List and open reviews of artisans and guides | SUPPORT + DATA | SUPPORT |
+| `REVIEWS_MODERATE` | Hide and unhide a review, with a reason | SUPPORT | SUPPORT |
+| `PLATFORM_REVIEWS_MODERATE` | List, approve, reject, delete reviews of MarocSphere itself | **ADMIN** | SUPPORT |
+
+Cancelling moves money, so it starts at ADMIN. Hiding an abusive review is everyday support work.
+Reviews of MarocSphere are shown on the public site, so choosing them belongs to ADMIN.
+
+### Content
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `LANDMARKS_VIEW` | The admin list of landmarks | SUPPORT + DATA | SUPPORT |
+| `LANDMARKS_EDIT` | Create, edit, delete landmarks | ADMIN | SUPPORT |
+| `LANDMARKS_IMPORT` | Import landmarks from a CSV file | ADMIN | SUPPORT |
+| `COOPERATIVES_VIEW` | The admin list of cooperatives | SUPPORT + DATA | SUPPORT |
+| `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives | ADMIN | SUPPORT |
+
+### Analytics
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `STATS_VIEW` | The platform statistics (`/api/admin/stats`) | ADMIN + DATA | SUPPORT |
+| `PRICING_VIEW` | The price predictions | ADMIN + DATA | SUPPORT |
+
+### Not in the matrix
+
+- **The support inbox** (`/api/support/conversations`) is the SUPPORT role's own work: it needs a
+  support agent profile and stays with SUPPORT.
+- **Your own account** (`/api/account/…`): profile, password, notifications, and
+  `GET /api/account/permissions` (your level and your effective permissions, which the dashboard
+  uses to show or hide its buttons).
+
+## Defaults per level, in short
+
+| | DEVELOPER | SUPER_ADMIN | ADMIN | ADMIN_DATA | SUPPORT |
+|---|---|---|---|---|---|
+| Marketplace accounts | all | all | all | view | view, edit, suspend |
+| Guide certification | ✓ | ✓ | ✓ | | |
+| Support agents | all | all | all | view | view |
+| ADMIN_DATA accounts | all | all | | | |
+| ADMIN accounts | all | all | view | | |
+| SUPER_ADMIN accounts | all | view, create | | | |
+| DEVELOPER accounts | view | | | | |
+| Permissions, audit | all | all | | | |
+| Bookings | all | all | all | view | view |
+| Reviews | all | all | all | view | view, hide |
+| Landmarks, cooperatives | all | all | all | view | view |
+| Stats, pricing | ✓ | ✓ | ✓ | ✓ | |

@@ -118,7 +118,7 @@ collection** when the data grows without limit or is queried on its own.
 |---|---|---|
 | **email** | String | stored lowercase and trimmed, unique |
 | **passwordHash** | String | BCrypt. Never serialised. |
-| **role** | Role | `CLIENT · ARTISAN · GUIDE · DMC · SUPPORT · ADMIN · ADMIN_DATA` |
+| **role** | Role | `CLIENT · ARTISAN · GUIDE · DMC · SUPPORT · ADMIN · ADMIN_DATA`; **3.10**: `+ SUPER_ADMIN · DEVELOPER` |
 | **status** | UserStatus | `ENABLED · SUSPENDED · CLOSED` (CLOSED is new, D-4) |
 | firstName?, lastName?, phone? | String | |
 | nationality?, preferredLanguage? | String | `preferredLanguage` is a BCP-47 tag (`fr`, `en`, `ar`) |
@@ -129,6 +129,16 @@ collection** when the data grows without limit or is queried on its own.
 | lastLoginAt? | Instant | |
 
 Indexes: `{email: 1}` unique · `{role: 1, status: 1, createdAt: -1}` (admin lists).
+
+*As built (3.10, D-64, D-65):* `role` gained the staff levels `DEVELOPER` (0) and `SUPER_ADMIN`
+(1) above `ADMIN`; `admin create-main` creates a SUPER_ADMIN. Staff accounts carry their
+permission matrix as differences from their level's defaults: `permissionGrants?` and
+`permissionRevocations?` (`List<String>` of `Permission` codes; absent = the defaults). A new
+collection **`audit_log`** records every successful staff change: `at`, `actorUserId`
+(→ `users`), `actorRole`, `method`, `route` (the pattern, e.g. `/api/admin/staff/{id}`),
+`targetId?`, `pathVariables`, `permissions` (those checked), `status`, `requestId`,
+`details?`. Indexes (migration `0011-staff-audit`): `{at: -1, _id: -1}`,
+`{actorUserId: 1, at: -1, _id: -1}`, `{targetId: 1, at: -1, _id: -1}`. Never deleted.
 
 ### 2 · `clients` (3.2)
 

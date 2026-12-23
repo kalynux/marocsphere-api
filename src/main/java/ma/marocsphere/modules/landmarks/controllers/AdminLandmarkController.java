@@ -3,6 +3,9 @@ package ma.marocsphere.modules.landmarks.controllers;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import ma.marocsphere.core.auth.Permission;
+import ma.marocsphere.core.auth.RequiresPermission;
+import ma.marocsphere.core.auth.StaffOnly;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
@@ -15,7 +18,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,10 +30,10 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** {@code /api/admin/landmarks} (inventory #95, #97–#100). Writes are ADMIN only. */
+/** {@code /api/admin/landmarks} (inventory #95, #97–#100). Each route's permission: docs/ADMIN-PERMISSIONS.md. */
 @RestController
 @RequestMapping("/api/admin/landmarks")
-@PreAuthorize("hasRole('ADMIN')")
+@StaffOnly
 public class AdminLandmarkController {
 
 	private final LandmarkService landmarks;
@@ -40,8 +42,8 @@ public class AdminLandmarkController {
 		this.landmarks = landmarks;
 	}
 
+	@RequiresPermission(Permission.LANDMARKS_VIEW)
 	@GetMapping
-	@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")
 	public ApiResponse<List<LandmarkDtos.LandmarkView>> list(@Valid PageQuery paging,
 			@RequestParam(required = false) String q, @RequestParam(required = false) LandmarkCategory category,
 			@RequestParam(required = false) String zone, @RequestParam(required = false) Boolean unesco,
@@ -53,12 +55,13 @@ public class AdminLandmarkController {
 				PageMeta.from(page));
 	}
 
+	@RequiresPermission(Permission.LANDMARKS_VIEW)
 	@GetMapping("/{id}")
-	@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")
 	public ApiResponse<LandmarkDtos.LandmarkView> get(@PathVariable String id) {
 		return ApiResponse.ok(LandmarkDtos.LandmarkView.of(landmarks.require(id)));
 	}
 
+	@RequiresPermission(Permission.LANDMARKS_EDIT)
 	@PostMapping
 	public ResponseEntity<ApiResponse<LandmarkDtos.LandmarkView>> create(@Valid @RequestBody LandmarkDtos.Request body) {
 		return ResponseEntity.status(HttpStatus.CREATED)
@@ -66,12 +69,14 @@ public class AdminLandmarkController {
 	}
 
 	/** Replaces every field. */
+	@RequiresPermission(Permission.LANDMARKS_EDIT)
 	@PutMapping("/{id}")
 	public ApiResponse<LandmarkDtos.LandmarkView> update(@PathVariable String id,
 			@Valid @RequestBody LandmarkDtos.Request body) {
 		return ApiResponse.ok(LandmarkDtos.LandmarkView.of(landmarks.update(id, body)));
 	}
 
+	@RequiresPermission(Permission.LANDMARKS_EDIT)
 	@DeleteMapping("/{id}")
 	public ApiResponse<Void> delete(@PathVariable String id) {
 		landmarks.delete(id);
@@ -79,6 +84,7 @@ public class AdminLandmarkController {
 	}
 
 	/** Multipart field {@code file}. All or nothing: a wrong line refuses the file (D-60). */
+	@RequiresPermission(Permission.LANDMARKS_IMPORT)
 	@PostMapping(path = "/import-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ApiResponse<LandmarkDtos.ImportResult> importCsv(@RequestPart("file") MultipartFile file) {
 		LandmarkDtos.ImportResult result = landmarks.importCsv(file);

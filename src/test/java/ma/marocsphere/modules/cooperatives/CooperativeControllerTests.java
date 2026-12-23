@@ -122,7 +122,10 @@ class CooperativeControllerTests extends ApiTest {
 
 	@Test
 	void onlyAdminsManageCooperatives() throws Exception {
-		getAs(user(Role.ADMIN_DATA), "/api/admin/cooperatives").andExpect(status().isForbidden());
+		getAs(user(Role.ADMIN_DATA), "/api/admin/cooperatives").andExpect(status().isOk());
+		postAs(user(Role.ADMIN_DATA), "/api/admin/cooperatives", "{\"name\":\"X\"}").andExpect(status().isForbidden());
+		postAs(user(Role.SUPPORT), "/api/admin/cooperatives", "{\"name\":\"X\"}").andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.details.permission").value("COOPERATIVES_EDIT"));
 		postAs(user(Role.ARTISAN), "/api/admin/cooperatives", "{\"name\":\"X\"}").andExpect(status().isForbidden());
 		postAs(null, "/api/admin/cooperatives", "{\"name\":\"X\"}").andExpect(status().isUnauthorized());
 	}

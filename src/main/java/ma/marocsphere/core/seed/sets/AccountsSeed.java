@@ -17,10 +17,11 @@ import org.springframework.stereotype.Component;
  * {@code .test} domain, so nothing can ever be mailed to them. People are fictional.
  *
  * <pre>
- *   admin@marocsphere.test     ADMIN          client1@…  CLIENT   artisan1@…  ARTISAN (cooperative)
- *   data@marocsphere.test      ADMIN_DATA     client2@…  CLIENT   artisan2@…  ARTISAN (independent)
- *   support@marocsphere.test   SUPPORT        guide1@…   GUIDE    artisan3@…  ARTISAN (cooperative)
- *   dmc@marocsphere.test       DMC            guide2@…   GUIDE
+ *   developer@marocsphere.test   DEVELOPER    client1@…  CLIENT   artisan1@…  ARTISAN (cooperative)
+ *   superadmin@marocsphere.test  SUPER_ADMIN  client2@…  CLIENT   artisan2@…  ARTISAN (independent)
+ *   admin@marocsphere.test       ADMIN        guide1@…   GUIDE    artisan3@…  ARTISAN (cooperative)
+ *   data@marocsphere.test        ADMIN_DATA   guide2@…   GUIDE
+ *   support@marocsphere.test     SUPPORT      dmc@…      DMC
  * </pre>
  */
 @Component
@@ -33,7 +34,10 @@ public class AccountsSeed implements SeedSet {
 
 	@Override
 	public void apply(SeedContext ctx) {
-		// ── Platform staff: `users` only, plus the support agent's profile ──
+		// ── Platform staff: `users` only, plus the support agent's profile. The staff levels (D-64):
+		// developer 0, super admin 1, admin 2, support 3; ADMIN_DATA reads only ──
+		user(ctx, 12, "developer@marocsphere.test", Role.DEVELOPER, "Driss", "Developer", "fr", null);
+		user(ctx, 13, "superadmin@marocsphere.test", Role.SUPER_ADMIN, "Nadia", "Superadmin", "fr", null);
 		user(ctx, 1, "admin@marocsphere.test", Role.ADMIN, "Amina", "Admin", "fr", null);
 		user(ctx, 2, "data@marocsphere.test", Role.ADMIN_DATA, "Omar", "Data", "fr", null);
 		user(ctx, 3, "support@marocsphere.test", Role.SUPPORT, "Salma", "Support", "fr", null);

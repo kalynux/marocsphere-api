@@ -103,7 +103,12 @@ public class UserService {
 	 * index.
 	 */
 	public Page<User> page(Role role, UserStatus status, String q, Pageable pageable) {
-		Criteria criteria = Criteria.where("role").is(role);
+		return page(List.of(role), status, q, pageable);
+	}
+
+	/** The same, over several roles (the staff list, 3.10). */
+	public Page<User> page(Collection<Role> roles, UserStatus status, String q, Pageable pageable) {
+		Criteria criteria = Criteria.where("role").in(roles);
 		if (status != null) {
 			criteria = criteria.and("status").is(status);
 		}
@@ -279,11 +284,18 @@ public class UserService {
 		return user.getPasswordHash() != null && passwords.matches(rawPassword, user.getPasswordHash());
 	}
 
+	/** A staff member's permission matrix (3.10): only the differences from the level's defaults. */
+	public User setPermissions(User user, List<String> grants, List<String> revocations) {
+		user.setPermissionGrants(grants);
+		user.setPermissionRevocations(revocations);
+		return users.save(user);
+	}
+
 	// ── Main admin (D-33) ────────────────────────────────────────────────────
 
 	public enum MainAdminResult {
 		CREATED,
-		/** An ADMIN already exists: nothing done, so the command is safe to re-run. */
+		/** A SUPER_ADMIN already exists (create-main): nothing done, so the command is safe to re-run. */
 		ADMIN_EXISTS,
 		EMAIL_TAKEN,
 		PASSWORD_TOO_SHORT,
@@ -292,10 +304,24 @@ public class UserService {
 	}
 
 	/**
-	 * Creates the first ADMIN account (D-33: production starts with nothing else). Refuses when
-	 * any ADMIN already exists: later admins are created by an admin (3.10).
+	 * Creates the first SUPER_ADMIN account (D-33: production starts with nothing else; D-64: the main
+	 * admin is level 1). Refuses when a SUPER_ADMIN already exists: later ones are created by a
+	 * SUPER_ADMIN (3.10).
 	 */
 	public MainAdminResult createMainAdmin(String email, String password) {
+		return createFromServer(Role.SUPER_ADMIN, email, password, "Main", "Admin", true);
+	}
+
+	/**
+	 * A DEVELOPER account (level 0, D-64): only from the server command line, never the API. Several
+	 * may exist, so this never refuses because one does.
+	 */
+	public MainAdminResult createDeveloper(String email, String password) {
+		return createFromServer(Role.DEVELOPER, email, password, "Developer", "MarocSphere", false);
+	}
+
+	private MainAdminResult createFromServer(Role role, String email, String password, String firstName,
+			String lastName, boolean onlyTheFirst) {
 		String normalised = User.normaliseEmail(email);
 		if (normalised == null || !normalised.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
 			return MainAdminResult.EMAIL_INVALID;
@@ -306,13 +332,13 @@ public class UserService {
 		if (!PasswordConfig.fitsBcrypt(password)) {
 			return MainAdminResult.PASSWORD_TOO_LONG;
 		}
-		if (users.existsByRole(Role.ADMIN)) {
+		if (onlyTheFirst && users.existsByRole(role)) {
 			return MainAdminResult.ADMIN_EXISTS;
 		}
 		if (users.existsByEmail(normalised)) {
 			return MainAdminResult.EMAIL_TAKEN;
 		}
-		users.insert(newUser(normalised, password, Role.ADMIN, new AccountFields("Main", "Admin", null, null, "fr")));
+		users.insert(newUser(normalised, password, role, new AccountFields(firstName, lastName, null, null, "fr")));
 		return MainAdminResult.CREATED;
 	}
 

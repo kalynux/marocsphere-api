@@ -62,9 +62,9 @@ image build.
 | `POST /api/{artisan,guide}/reservations/{id}/cancel` | ARTISAN, GUIDE | Cancel a confirmed booking, with a reason |
 | `POST /api/{artisan,guide}/reservations/{id}/complete` | ARTISAN, GUIDE | The session took place |
 | `POST /api/{artisan,guide}/reservations/{id}/no-show` | ARTISAN, GUIDE | The client did not come |
-| `GET /api/admin/reservations?…` | ADMIN, ADMIN_DATA | Every booking |
-| `GET /api/admin/reservations/{id}` | ADMIN, ADMIN_DATA | One booking, with its history and payment |
-| `POST /api/admin/reservations/{id}/cancel` | ADMIN | Cancel any active booking, with a reason |
+| `GET /api/admin/reservations?…` | `BOOKINGS_VIEW` | Every booking |
+| `GET /api/admin/reservations/{id}` | `BOOKINGS_VIEW` | One booking, with its history and payment |
+| `POST /api/admin/reservations/{id}/cancel` | `BOOKINGS_CANCEL` | Cancel any active booking, with a reason |
 
 ---
 

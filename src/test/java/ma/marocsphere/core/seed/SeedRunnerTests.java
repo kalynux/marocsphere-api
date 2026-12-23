@@ -55,7 +55,7 @@ class SeedRunnerTests {
 					"05-experiences", "06-availability", "07-feedback", "08-messaging", "09-itineraries", "10-assistant");
 		List<String> roles = mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>());
 		assertThat(roles).containsExactlyInAnyOrderElementsOf(Arrays.stream(Role.values()).map(Role::name).toList());
-		assertThat(count(Collections.USERS)).isEqualTo(11);
+		assertThat(count(Collections.USERS)).isEqualTo(13);
 		assertThat(count(Collections.CLIENTS)).isEqualTo(2);
 		assertThat(count(Collections.ARTISANS)).isEqualTo(3);
 		assertThat(count(Collections.GUIDES)).isEqualTo(2);

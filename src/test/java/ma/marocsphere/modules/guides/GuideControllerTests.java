@@ -116,6 +116,24 @@ class GuideControllerTests extends ApiTest {
 			.andExpect(status().isForbidden());
 		getAs(user(Role.ADMIN_DATA), "/api/admin/guides").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data", hasSize(1)));
+
+		// SUPPORT edits a guide but leaves the certification alone, unless granted GUIDES_CERTIFY (D-64)
+		User support = user(Role.SUPPORT);
+		putAs(support, "/api/admin/guides/" + id, update(profile("Rabat", null, false), "PENDING"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.city").value("Rabat"));
+		putAs(support, "/api/admin/guides/" + id, update(profile("Rabat", null, false), "CERTIFIED"))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.details.permission").value("GUIDES_CERTIFY"));
+		users.save(withGrant(support, "GUIDES_CERTIFY"));
+		putAs(support, "/api/admin/guides/" + id, update(profile("Rabat", null, false), "CERTIFIED"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.certificationStatus").value("CERTIFIED"));
+	}
+
+	static User withGrant(User user, String permission) {
+		user.setPermissionGrants(java.util.List.of(permission));
+		return user;
 	}
 
 	// ── Private tour ─────────────────────────────────────────────────────────

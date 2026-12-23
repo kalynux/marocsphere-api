@@ -10,11 +10,11 @@ Step 3.2. Source: `modules/artisans/`. Shared rules (envelope, paging, admin acc
 | `PUT /api/artisan/me` | ARTISAN | Change my profile |
 | `GET /api/public/artisans?city=&craftCategory=&cooperativeId=&page=&limit=` | anyone | The marketplace list |
 | `GET /api/public/artisans/{id}` | anyone | One artisan's public page |
-| `GET /api/admin/artisans` | ADMIN, ADMIN_DATA | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
-| `POST /api/admin/artisans` | ADMIN | Create: `{ "account", "profile", "dmcId" }` |
-| `PUT /api/admin/artisans/{id}` | ADMIN | Change: `{ "account", "profile", "dmcId" }` |
-| `POST /api/admin/artisans/{id}/suspend`, `/reactivate` | ADMIN | Suspend, lift |
-| `DELETE /api/admin/artisans/{id}` | ADMIN | Close and anonymise |
+| `GET /api/admin/artisans` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `POST /api/admin/artisans` | `ACCOUNTS_EDIT` | Create: `{ "account", "profile", "dmcId" }` |
+| `PUT /api/admin/artisans/{id}` | `ACCOUNTS_EDIT` | Change: `{ "account", "profile", "dmcId" }` |
+| `POST /api/admin/artisans/{id}/suspend`, `/reactivate` | `ACCOUNTS_SUSPEND` | Suspend, lift |
+| `DELETE /api/admin/artisans/{id}` | `ACCOUNTS_CLOSE` | Close and anonymise |
 
 ---
 

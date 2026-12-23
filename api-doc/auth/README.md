@@ -37,7 +37,7 @@ Login, sign-up and `/me` return the same object:
 
 - `role` decides the dashboard (table in [../README.md](../README.md#signing-in-the-session-cookie)).
 - `profileId` is the id of the role's profile (client, artisan, guide…); `null` for roles
-  without one (ADMIN, ADMIN_DATA).
+  without one (DEVELOPER, SUPER_ADMIN, ADMIN, ADMIN_DATA).
 - `email` is always lowercase.
 
 ---
@@ -110,7 +110,7 @@ certifies them first, then they set up their private tour ([../guides/README.md]
 |---|---|
 | `201` | Created. `data` = `{ user, expiresAt }`, cookie set |
 | `400 VALIDATION_ERROR` | A field: see `details.fields` (also `artisan` when missing, `artisan.cooperativeId` when unknown, `artisan.cooperativeName` when given with an id or with no letters) |
-| `400 AUTH_ROLE_NOT_ALLOWED` | `role` is ADMIN, ADMIN_DATA, SUPPORT or DMC: those accounts are created by an admin |
+| `400 AUTH_ROLE_NOT_ALLOWED` | `role` is a staff role or DMC: those accounts are created by staff, or on the server |
 | `400 REQUEST_MALFORMED` | `role` is not a known role, or the JSON is broken |
 | `409 AUTH_EMAIL_TAKEN` | An account already uses this email |
 
@@ -193,5 +193,6 @@ the same ids. The email is free again for a new account.
 
 ## Development accounts
 
-After `seed`, every account in `core/seed/sets/AccountsSeed.java` (`admin@marocsphere.test`,
+After `seed`, every account in `core/seed/sets/AccountsSeed.java` (`developer@marocsphere.test`,
+`superadmin@…`, `admin@…`, `data@…`, `support@…`,
 `client1@…`, `artisan1@…`, `guide1@…`, …) signs in with the `SEED_PASSWORD` from your `.env`.

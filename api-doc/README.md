@@ -29,7 +29,7 @@ What a frontend must do:
   |---|---|
   | `CLIENT` | the client area of the landing site |
   | `ARTISAN`, `GUIDE` | partner-dash |
-  | `ADMIN`, `ADMIN_DATA`, `SUPPORT` | admin-dash |
+  | `DEVELOPER`, `SUPER_ADMIN`, `ADMIN`, `ADMIN_DATA`, `SUPPORT` | admin-dash: it then calls `GET /api/account/permissions` to know which screens to show |
   | `DMC` | no dashboard yet: login is refused with `AUTH_ROLE_NO_DASHBOARD` |
 
 Tools and tests may instead send `Authorization: Bearer <token>` (the token is the cookie's
@@ -100,7 +100,7 @@ Every endpoint returns one of two shapes.
 | `AUTH_TOKEN_INVALID` | 401 | The session is damaged: sign in again |
 | `AUTH_TOKEN_EXPIRED` | 401 | The session has expired: sign in again |
 | `AUTH_TOKEN_REVOKED` | 401 | The session was ended: logout, suspension, account closed, or password changed |
-| `AUTH_FORBIDDEN` | 403 | Signed in, but this role cannot do that |
+| `AUTH_FORBIDDEN` | 403 | Signed in, but not allowed. On `/api/admin/**`, `details.permission` names the permission that was missing (e.g. `ACCOUNTS_CLOSE`) when one would allow it |
 | `SYSTEM_NOT_READY` | 503 | The server is starting or its database is unreachable |
 
 Any `401` means the same thing to a frontend: the user is not signed in any more.
@@ -117,7 +117,17 @@ Any `401` means the same thing to a frontend: the user is not signed in any more
 | `/api/artisan/**` | ARTISAN |
 | `/api/guide/**` | GUIDE |
 | `/api/support/**` | SUPPORT |
-| `/api/admin/**` | ADMIN; ADMIN_DATA may also call the `GET` routes marked so (it never writes) |
+| `/api/admin/**` | staff (DEVELOPER, SUPER_ADMIN, ADMIN, ADMIN_DATA, SUPPORT), and each route needs one **permission** (below) |
+
+### Staff permissions (3.10, D-64)
+
+Staff have levels: DEVELOPER 0, SUPER_ADMIN 1, ADMIN 2, SUPPORT 3; ADMIN_DATA reads only.
+Each admin route needs a permission (`ACCOUNTS_VIEW`, `BOOKINGS_CANCEL`, …). A level holds a
+set by default, and a SUPER_ADMIN may give a member more, or take some away. The full list, who
+has what by default and how far each may be given: **[docs/ADMIN-PERMISSIONS.md](../docs/ADMIN-PERMISSIONS.md)**.
+The admin dashboard reads the signed-in member's permissions with `GET /api/account/permissions`
+([staff/README.md](./staff/README.md)) to hide what they cannot do; the server checks anyway. A
+change to someone's permissions applies from their next request.
 
 "My own …" routes never take the user's id: it comes from the session
 (`GET /api/artisan/products`, not `/api/artisans/{id}/products`).
@@ -144,14 +154,18 @@ search) are plain arrays without `meta`.
 
 `/api/admin/clients`, `/artisans`, `/guides`, `/dmcs` and `/support-agents` share one shape:
 
-| Endpoint | Who | What |
+| Endpoint | Permission (clients, artisans, guides, DMCs / support agents) | What |
 |---|---|---|
-| `GET /api/admin/<kind>?status=&q=&page=&limit=` | ADMIN, ADMIN_DATA | The list, newest account first |
-| `POST /api/admin/<kind>` | ADMIN | Create the account and its profile |
-| `PUT /api/admin/<kind>/{id}` | ADMIN | Change the identity and the profile |
-| `POST /api/admin/<kind>/{id}/suspend` | ADMIN | Suspend (not DMCs) |
-| `POST /api/admin/<kind>/{id}/reactivate` | ADMIN | Lift a suspension (not DMCs) |
-| `DELETE /api/admin/<kind>/{id}` | ADMIN | Close and anonymise the account |
+| `GET /api/admin/<kind>?status=&q=&page=&limit=` | `ACCOUNTS_VIEW` / `SUPPORT_STAFF_VIEW` | The list, newest account first |
+| `POST /api/admin/<kind>` | `ACCOUNTS_EDIT` / `SUPPORT_STAFF_EDIT` | Create the account and its profile |
+| `PUT /api/admin/<kind>/{id}` | `ACCOUNTS_EDIT` / `SUPPORT_STAFF_EDIT` | Change the identity and the profile |
+| `POST /api/admin/<kind>/{id}/suspend` | `ACCOUNTS_SUSPEND` / `SUPPORT_STAFF_SUSPEND` | Suspend (not DMCs) |
+| `POST /api/admin/<kind>/{id}/reactivate` | `ACCOUNTS_SUSPEND` / `SUPPORT_STAFF_SUSPEND` | Lift a suspension (not DMCs) |
+| `DELETE /api/admin/<kind>/{id}` | `ACCOUNTS_CLOSE` / `SUPPORT_STAFF_CLOSE` | Close and anonymise the account |
+
+By default SUPPORT views, creates, edits and suspends marketplace accounts; closing them is
+ADMIN and above. Changing a guide's certification also needs `GUIDES_CERTIFY`. The other staff
+(SUPER_ADMIN, ADMIN, ADMIN_DATA) are managed at `/api/admin/staff`.
 
 - `{id}` is the **profile** id (`data.id`), not the account's `userId`.
 - `status`: `ENABLED`, `SUSPENDED` or `CLOSED`. Without it the list shows every account that
@@ -189,7 +203,7 @@ for a new account.
 
 | Status | When |
 |---|---|
-| `403 AUTH_FORBIDDEN` | ADMIN_DATA tried a write, or the role is not an admin at all |
+| `403 AUTH_FORBIDDEN` | The permission is missing (`details.permission`), or the role is not staff at all |
 | `404 NOT_FOUND` | No profile with this id |
 | `409 ACCOUNT_CLOSED` | The account is closed |
 
@@ -217,3 +231,5 @@ for a new account.
 | itineraries | [itineraries/README.md](./itineraries/README.md) | ✅ Step 3.8 |
 | AI assistant (n8n contract: [assistant/N8N-CONTRACT.md](./assistant/N8N-CONTRACT.md)) | [assistant/README.md](./assistant/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
 | price predictions (admin) | [pricing/README.md](./pricing/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
+| staff: levels, permissions, audit log | [staff/README.md](./staff/README.md) | ✅ Step 3.10 |
+| statistics (admin) | [stats/README.md](./stats/README.md) | ✅ Step 3.10 |

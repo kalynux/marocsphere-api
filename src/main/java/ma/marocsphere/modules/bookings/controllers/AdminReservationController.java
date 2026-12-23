@@ -4,6 +4,9 @@ import java.time.Instant;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import ma.marocsphere.core.auth.Permission;
+import ma.marocsphere.core.auth.RequiresPermission;
+import ma.marocsphere.core.auth.StaffOnly;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
@@ -16,7 +19,6 @@ import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.bookings.services.ReservationService;
 import ma.marocsphere.modules.bookings.services.ReservationViewer;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/admin/reservations")
-@PreAuthorize("hasRole('ADMIN')")
+@StaffOnly
 public class AdminReservationController {
 
 	private final ReservationService reservations;
@@ -45,8 +47,8 @@ public class AdminReservationController {
 	}
 
 	/** {@code from} / {@code to} filter on the start ({@code from} included, {@code to} not). */
+	@RequiresPermission(Permission.BOOKINGS_VIEW)
 	@GetMapping
-	@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")
 	public ApiResponse<List<ReservationViews.AdminReservation>> list(@Valid PageQuery paging,
 			@RequestParam(required = false) ReservationStatus status,
 			@RequestParam(required = false) OfferingType offeringType,
@@ -61,13 +63,14 @@ public class AdminReservationController {
 		return ApiResponse.page(viewer.admins(page.getContent()), PageMeta.from(page));
 	}
 
+	@RequiresPermission(Permission.BOOKINGS_VIEW)
 	@GetMapping("/{id}")
-	@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")
 	public ApiResponse<ReservationViews.AdminReservation> get(@PathVariable String id) {
 		return ApiResponse.ok(viewer.admin(reservations.require(id)));
 	}
 
 	/** Any active booking; {@code reason} required. */
+	@RequiresPermission(Permission.BOOKINGS_CANCEL)
 	@PostMapping("/{id}/cancel")
 	public ApiResponse<ReservationViews.AdminReservation> cancel(@AuthenticationPrincipal Jwt jwt,
 			@PathVariable String id, @Valid @RequestBody(required = false) BookingDtos.ReasonRequest body) {

@@ -1,6 +1,8 @@
 package ma.marocsphere.modules.users.models;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
@@ -56,6 +58,14 @@ public class User {
 	private Instant closedAt;
 
 	private Instant lastLoginAt;
+
+	/**
+	 * Staff only (3.10, D-64): permission codes granted on top of the level's defaults, and defaults
+	 * revoked. Only the differences are stored, so a level's defaults can change in the code.
+	 */
+	private List<String> permissionGrants = new ArrayList<>();
+
+	private List<String> permissionRevocations = new ArrayList<>();
 
 	@CreatedDate
 	private Instant createdAt;
@@ -213,5 +223,21 @@ public class User {
 
 	public Instant getUpdatedAt() {
 		return updatedAt;
+	}
+
+	public List<String> getPermissionGrants() {
+		return permissionGrants == null ? List.of() : permissionGrants;
+	}
+
+	public void setPermissionGrants(List<String> permissionGrants) {
+		this.permissionGrants = new ArrayList<>(permissionGrants);
+	}
+
+	public List<String> getPermissionRevocations() {
+		return permissionRevocations == null ? List.of() : permissionRevocations;
+	}
+
+	public void setPermissionRevocations(List<String> permissionRevocations) {
+		this.permissionRevocations = new ArrayList<>(permissionRevocations);
 	}
 }

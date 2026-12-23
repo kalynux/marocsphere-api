@@ -24,8 +24,8 @@ src/main/java/ma/marocsphere/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
-│   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck,
-│   │               PasswordConfig (BCrypt)
+│   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
+│   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
@@ -37,7 +37,7 @@ src/main/java/ma/marocsphere/
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
-    │                   events/AccountEnabledChanged, `admin create-main` (cli/)
+    │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
     ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
     ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
@@ -54,11 +54,13 @@ src/main/java/ma/marocsphere/
     ├── landmarks/      landmarks: public list, map, zones; admin CRUD and CSV import (LandmarkCsv) (3.8)
     ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
     ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
-    └── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
+    ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
+    ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
+    └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
-docs/     restructure/ (plan, inventory) · ADR-*.md (from Step 2)
+docs/     restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
 ```
 
 ## Rules
@@ -81,12 +83,16 @@ frontend uses a code, never rename it.
 
 Anything outside these prefixes is refused.
 
-**Admin controllers default to ADMIN only.** The `/api/admin/**` prefix lets ADMIN_DATA in for
-`GET` only (any other method is ADMIN at the URL level, so a write is a 403 before validation),
-and the class carries `@PreAuthorize("hasRole('ADMIN')")`. Only the reads that the inventory
-marks *(ADMIN, ADMIN_DATA)* add `@PreAuthorize("hasAnyRole('ADMIN', 'ADMIN_DATA')")` on the
-method, which overrides the class rule. If an annotation is forgotten, ADMIN_DATA gets refused.
-It can never gain write access that way.
+**Admin routes need a permission, not a role** (3.10, D-64, D-65, `docs/ADMIN-PERMISSIONS.md`).
+`/api/admin/**` lets every staff role in, and the controller class carries `@StaffOnly`. Each
+handler then carries `@RequiresPermission(Permission.X)`, checked by `PermissionInterceptor`
+against the caller's matrix (level defaults + grants − revocations, read from the database on
+each request). A handler without the annotation is refused at run time, and `AdminRoutesTests`
+fails the build. When the permission depends on the record (a staff target's role, a guide's
+certification), use `@RequiresPermission(inService = true)` and call `StaffAccess.require(...)`
+in the service. A new admin action gets a new `Permission` constant with its default level and
+ceiling, and a row in `docs/ADMIN-PERMISSIONS.md`. Writes made through `/api/admin/**` are
+audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`.
 
 **"My own data" comes from the token**, never from an id in the URL. Use
 `@AuthenticationPrincipal Jwt jwt`, then `jwt.getSubject()` for the user id, in
@@ -218,7 +224,8 @@ the frontend developers: every endpoint, its body, its answers and error codes.
 docker compose -f docker-compose.dev.yml up --build  # local stack: mongo rs0 + api on :8080
 docker compose -f docker-compose.dev.yml run --rm api migrate status|up [--dry-run]
 docker compose -f docker-compose.dev.yml run --rm api seed [--dry-run]
-MAIN_ADMIN_PASSWORD=… java -jar target/app.jar admin create-main --email <email>
+MAIN_ADMIN_PASSWORD=… java -jar target/app.jar admin create-main --email <email>       # the main SUPER_ADMIN
+DEVELOPER_PASSWORD=… java -jar target/app.jar admin create-developer --email <email>  # level 0; production needs --allow-production
 ```
 
 ## Tests

@@ -5,10 +5,11 @@ import java.util.Map;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import ma.marocsphere.core.auth.Permission;
+import ma.marocsphere.core.auth.RequiresPermission;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.responses.ApiResponse;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,7 +47,7 @@ class TestEndpoints {
 		return ApiResponse.ok(Map.of("userId", jwt.getSubject(), "role", jwt.getClaimAsString("role")));
 	}
 
-	@PreAuthorize("hasRole('ADMIN')")
+	@RequiresPermission(Permission.ACCOUNTS_CLOSE)
 	@GetMapping("/api/admin/_test/admin-only")
 	ApiResponse<String> adminOnly() {
 		return ApiResponse.ok("ok");

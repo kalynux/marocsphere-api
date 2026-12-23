@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 120 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections; 3.8: the 9 rows of the landmarks and itineraries sections; 3.9: the 10 rows of the assistant and pricing sections), plus the new capabilities marked ✅ below.
+**Ported so far: 125 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections; 3.8: the 9 rows of the landmarks and itineraries sections; 3.9: the 10 rows of the assistant and pricing sections; 3.10: the 5 rows of the admins section), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -336,12 +336,12 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 1 | [`GET /api/admins`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L54) | ADMIN | admin | `GET /api/admin/admins` | `port` |  | [ ] |
-| 2 | [`GET /api/admins/stats`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L60) | ADMIN, ADMIN_DATA | admin, adminData | `GET /api/admin/stats (ADMIN, ADMIN_DATA)` | `port` | Used by admin and adminData dashboards. | [ ] |
+| 1 | [`GET /api/admins`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L54) | ADMIN | admin | `GET /api/admin/staff` (any staff role the caller may view, `?role=`) | `port` | Renamed: one endpoint for every staff level (D-64). | [x] |
+| 2 | [`GET /api/admins/stats`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L60) | ADMIN, ADMIN_DATA | admin, adminData | `GET /api/admin/stats` (`STATS_VIEW`: ADMIN and above, ADMIN_DATA) | `port` | Used by admin and adminData dashboards. Counted in the database: accounts per role, marketplace, bookings per status, breakdowns (D-65). | [x] |
 | 3 | [`GET /api/admins/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L79) | ADMIN | — (no caller) | — | `drop` | No caller. | — |
-| 4 | [`POST /api/admins`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L85) | ADMIN | admin | `POST /api/admin/admins` | `port` | Also how ADMIN_DATA accounts are created (`role` in body). | [ ] |
-| 5 | [`PUT /api/admins/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L91) | ADMIN | admin | `PUT /api/admin/admins/{id}` | `port` |  | [ ] |
-| 6 | [`DELETE /api/admins/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L97) | ADMIN | admin | `DELETE /api/admin/admins/{id}` | `port` |  | [ ] |
+| 4 | [`POST /api/admins`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L85) | ADMIN | admin | `POST /api/admin/staff` | `port` | Also how ADMIN_DATA and SUPER_ADMIN accounts are created (`role` in body); SUPPORT at support-agents, DEVELOPER on the server only. | [x] |
+| 5 | [`PUT /api/admins/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L91) | ADMIN | admin | `PUT /api/admin/staff/{id}` | `port` | Identity only; plus suspend / reactivate. | [x] |
+| 6 | [`DELETE /api/admins/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminController.java#L97) | ADMIN | admin | `DELETE /api/admin/staff/{id}` | `port` | Closes and anonymises (D-38). | [x] |
 | 7 | [`GET /api/admin-data`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminDataController.java#L24) | ADMIN_DATA | — (no caller) | — | `drop` | No caller. ADMIN_DATA accounts are managed through /api/admin/admins. | — |
 | 8 | [`GET /api/admin-data/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminDataController.java#L30) | ADMIN_DATA | — (no caller) | — | `drop` | No caller. | — |
 | 9 | [`POST /api/admin-data`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/AdminDataController.java#L36) | ADMIN_DATA | — (no caller) | — | `drop` | No caller. | — |
@@ -390,7 +390,11 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history (deferred until there is history to check, D-51) | D-38 | 3.2 ✅ |
 | **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 ✅ |
 | `GET /api/account/me`: who is signed in (the frontends call it on load) | D-36, D-40 | 3.1 ✅ |
-| `admin create-main` command: production's main admin account | D-33 | 3.1 ✅ |
+| `admin create-main` command: production's main admin account (a SUPER_ADMIN since 3.10) | D-33, D-64 | 3.1 ✅ |
+| **Staff levels** DEVELOPER 0 · SUPER_ADMIN 1 · ADMIN 2 · SUPPORT 3 (+ ADMIN_DATA read only); downward-only management; `admin create-developer` (server only) | D-64 | 3.10 ✅ |
+| **Permission matrix** per staff member (level defaults + grants − revocations, changed by a SUPER_ADMIN): `/api/admin/staff/{id}/permissions`, `GET /api/account/permissions`; every admin route names its permission (`docs/ADMIN-PERMISSIONS.md`) | D-64, D-65 | 3.10 ✅ |
+| **Audit log** of every staff change (`GET /api/admin/audit`) | D-65 | 3.10 ✅ |
+| Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
 | `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
 | Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |
 | Client **delivery addresses** (`/api/client/addresses`, one default, at most 10) | ADR-002 D-5 | 3.2 ✅ |

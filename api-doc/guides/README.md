@@ -14,11 +14,11 @@ Step 3.2. Source: `modules/guides/`. Shared rules (envelope, paging, admin accou
 | `PUT /api/guide/private-tour` | GUIDE | Change it |
 | `GET /api/public/guides?city=&language=&page=&limit=` | anyone | The marketplace list |
 | `GET /api/public/guides/{id}` | anyone | One guide's public page |
-| `GET /api/admin/guides` | ADMIN, ADMIN_DATA | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
-| `POST /api/admin/guides` | ADMIN | Create |
-| `PUT /api/admin/guides/{id}` | ADMIN | Change, **certify** |
-| `POST /api/admin/guides/{id}/suspend`, `/reactivate` | ADMIN | Suspend, lift |
-| `DELETE /api/admin/guides/{id}` | ADMIN | Close and anonymise |
+| `GET /api/admin/guides` | `ACCOUNTS_VIEW` | The list ([shared shape](../README.md#accounts-managed-by-an-admin)) |
+| `POST /api/admin/guides` | `ACCOUNTS_EDIT` (+ `GUIDES_CERTIFY` to change the certification) | Create |
+| `PUT /api/admin/guides/{id}` | `ACCOUNTS_EDIT` (+ `GUIDES_CERTIFY` to change the certification) | Change, **certify** |
+| `POST /api/admin/guides/{id}/suspend`, `/reactivate` | `ACCOUNTS_SUSPEND` | Suspend, lift |
+| `DELETE /api/admin/guides/{id}` | `ACCOUNTS_CLOSE` | Close and anonymise |
 
 ---
 

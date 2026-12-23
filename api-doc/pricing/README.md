@@ -8,14 +8,14 @@ predictions come from an **n8n workflow** (D-62, contract in
 [../assistant/N8N-CONTRACT.md](../assistant/N8N-CONTRACT.md#pricing)). With `AI_PROVIDER=fake` the
 API makes up plausible prices from the reference price, the tier and the season. Nothing is stored.
 
-| Endpoint | Who | What |
+| Endpoint | Permission | What |
 |---|---|---|
-| `GET /api/admin/pricing/cities` | ADMIN, ADMIN_DATA | The cities that can be asked about |
-| `GET /api/admin/pricing/categories` | ADMIN, ADMIN_DATA | Categories and their items |
-| `GET /api/admin/pricing/tiers` | ADMIN, ADMIN_DATA | `Standard`, `Luxury` |
-| `GET /api/admin/pricing/evolution?…` | ADMIN, ADMIN_DATA | One prediction per month |
+| `GET /api/admin/pricing/cities` | `PRICING_VIEW` | The cities that can be asked about |
+| `GET /api/admin/pricing/categories` | `PRICING_VIEW` | Categories and their items |
+| `GET /api/admin/pricing/tiers` | `PRICING_VIEW` | `Standard`, `Luxury` |
+| `GET /api/admin/pricing/evolution?…` | `PRICING_VIEW` | One prediction per month |
 
-All are `GET` (the legacy evolution was a `POST`): they only read, so ADMIN_DATA has them too.
+All are `GET` (the legacy evolution was a `POST`): they only read, so ADMIN_DATA has them too. SUPPORT does not by default.
 
 ## The lists
 

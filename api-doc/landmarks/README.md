@@ -13,12 +13,12 @@ not** (D-25). Admins keep the list, one by one or by CSV import.
 | `GET /api/public/landmarks/map?q=&category=&zone=&unesco=&near=&radiusKm=` | anyone | Every match as a marker, unpaged |
 | `GET /api/public/landmarks/zones` | anyone | The zones, for the filter |
 | `GET /api/public/landmarks/{id}` | anyone | One |
-| `GET /api/admin/landmarks?q=&category=&zone=&unesco=&sort=&page=&limit=` | ADMIN, ADMIN_DATA | The list |
-| `GET /api/admin/landmarks/{id}` | ADMIN, ADMIN_DATA | One |
-| `POST /api/admin/landmarks` | ADMIN | Create |
-| `PUT /api/admin/landmarks/{id}` | ADMIN | Replace every field |
-| `DELETE /api/admin/landmarks/{id}` | ADMIN | Delete |
-| `POST /api/admin/landmarks/import-csv` | ADMIN | Import a CSV file (multipart field `file`) |
+| `GET /api/admin/landmarks?q=&category=&zone=&unesco=&sort=&page=&limit=` | `LANDMARKS_VIEW` | The list |
+| `GET /api/admin/landmarks/{id}` | `LANDMARKS_VIEW` | One |
+| `POST /api/admin/landmarks` | `LANDMARKS_EDIT` | Create |
+| `PUT /api/admin/landmarks/{id}` | `LANDMARKS_EDIT` | Replace every field |
+| `DELETE /api/admin/landmarks/{id}` | `LANDMARKS_EDIT` | Delete |
+| `POST /api/admin/landmarks/import-csv` | `LANDMARKS_IMPORT` | Import a CSV file (multipart field `file`) |
 
 ---
 

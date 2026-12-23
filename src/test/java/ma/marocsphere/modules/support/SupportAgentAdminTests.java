@@ -59,7 +59,12 @@ class SupportAgentAdminTests extends ApiTest {
 				{"account":{"email":"nopass@example.test","firstName":"A","lastName":"B"}}""")
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields['account.password']").exists());
-		getAs(user(Role.SUPPORT), PATH).andExpect(status().isForbidden());
+		User agent = user(Role.SUPPORT);
+		getAs(agent, PATH).andExpect(status().isOk());
+		postAs(agent, PATH, """
+				{"account":{"email":"other@example.test","password":"initial-password","firstName":"A","lastName":"B"}}""")
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.details.permission").value("SUPPORT_STAFF_EDIT"));
 		getAs(user(Role.ADMIN), PATH + "/nope").andExpect(status().isNotFound());
 	}
 }

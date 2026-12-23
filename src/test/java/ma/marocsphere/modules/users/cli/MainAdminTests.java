@@ -25,7 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** The one-off command that creates production's main admin (D-33). */
+/** The one-off commands that create the main SUPER_ADMIN (D-33, D-64) and the developers. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -63,12 +63,12 @@ class MainAdminTests {
 		assertThat(service.createMainAdmin(" Owner@Example.com ", PASSWORD)).isEqualTo(MainAdminResult.CREATED);
 
 		User admin = users.findByEmail("owner@example.com").orElseThrow();
-		assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
+		assertThat(admin.getRole()).isEqualTo(Role.SUPER_ADMIN);
 		assertThat(admin.getCreatedAt()).isNotNull();
 		mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
 			.content("{\"email\":\"owner@example.com\",\"password\":\"" + PASSWORD + "\"}"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.user.role").value("ADMIN"));
+			.andExpect(jsonPath("$.data.user.role").value("SUPER_ADMIN"));
 	}
 
 	@Test
@@ -88,16 +88,43 @@ class MainAdminTests {
 		assertThat(service.createMainAdmin("not-an-email", PASSWORD)).isEqualTo(MainAdminResult.EMAIL_INVALID);
 		User client = TestUsers.create(users, passwords, Role.CLIENT);
 		assertThat(service.createMainAdmin(client.getEmail(), PASSWORD)).isEqualTo(MainAdminResult.EMAIL_TAKEN);
-		assertThat(users.existsByRole(Role.ADMIN)).isFalse();
+		assertThat(users.existsByRole(Role.SUPER_ADMIN)).isFalse();
 		assertThat(AdminCli.report(MainAdminResult.EMAIL_TAKEN)).isEqualTo(1);
 	}
 
 	@Test
 	void parsesTheCommandLine() {
-		assertThat(AdminCli.parse(new String[] { "create-main", "--email", "a@b.co" })).isEqualTo("a@b.co");
+		assertThat(AdminCli.parse(new String[] { "create-main", "--email", "a@b.co" }))
+			.isEqualTo(new AdminCli.Command(AdminCli.Kind.MAIN, "a@b.co", false));
+		assertThat(AdminCli.parse(new String[] { "create-developer", "--email", "a@b.co" }))
+			.isEqualTo(new AdminCli.Command(AdminCli.Kind.DEVELOPER, "a@b.co", false));
+		assertThat(AdminCli.parse(new String[] { "create-developer", "--email", "a@b.co", "--allow-production" }))
+			.isEqualTo(new AdminCli.Command(AdminCli.Kind.DEVELOPER, "a@b.co", true));
+		assertThat(AdminCli.parse(new String[] { "create-main", "--email", "a@b.co", "--allow-production" })).isNull();
 		assertThat(AdminCli.parse(new String[] { "create-main" })).isNull();
 		assertThat(AdminCli.parse(new String[] { "create-main", "--email" })).isNull();
 		assertThat(AdminCli.parse(new String[] { "create-main", "--password", "x" })).isNull();
 		assertThat(AdminCli.parse(new String[] {})).isNull();
+	}
+
+	@Test
+	void createsDevelopersOutsideProductionOnlyWhenAsked() throws Exception {
+		assertThat(service.createDeveloper("dev@example.com", PASSWORD)).isEqualTo(MainAdminResult.CREATED);
+		assertThat(service.createDeveloper("dev2@example.com", PASSWORD)).as("several developers may exist")
+			.isEqualTo(MainAdminResult.CREATED);
+		assertThat(users.findByEmail("dev@example.com").orElseThrow().getRole()).isEqualTo(Role.DEVELOPER);
+		assertThat(service.createDeveloper("dev@example.com", PASSWORD)).isEqualTo(MainAdminResult.EMAIL_TAKEN);
+		mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"email\":\"dev@example.com\",\"password\":\"" + PASSWORD + "\"}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.user.role").value("DEVELOPER"));
+
+		AdminCli.Command dev = new AdminCli.Command(AdminCli.Kind.DEVELOPER, "x@y.co", false);
+		assertThat(AdminCli.refusedInProduction(dev, "production")).isTrue();
+		assertThat(AdminCli.refusedInProduction(dev, "development")).isFalse();
+		assertThat(AdminCli.refusedInProduction(new AdminCli.Command(AdminCli.Kind.DEVELOPER, "x@y.co", true), "production"))
+			.isFalse();
+		assertThat(AdminCli.refusedInProduction(new AdminCli.Command(AdminCli.Kind.MAIN, "x@y.co", false), "production"))
+			.isFalse();
 	}
 }

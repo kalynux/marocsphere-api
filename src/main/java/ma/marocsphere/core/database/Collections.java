@@ -93,6 +93,11 @@ public final class Collections {
 	/** Their messages: the client's and the assistant's replies. */
 	public static final String ASSISTANT_MESSAGES = "assistant_messages";
 
+	// ── Staff (3.10) ──
+
+	/** Every change made by a staff member: who, what, on which record, when (D-65). */
+	public static final String AUDIT_LOG = "audit_log";
+
 	private Collections() {
 	}
 }

@@ -23,18 +23,18 @@ Two kinds of review:
 | `GET /api/public/guides/{id}/reviews?sort=&page=&limit=` | anyone | A guide's reviews |
 | `GET /api/artisan/reviews?sort=&page=&limit=` | ARTISAN | My reviews |
 | `GET /api/guide/reviews?sort=&page=&limit=` | GUIDE | My reviews |
-| `GET /api/admin/reviews?…` | ADMIN, ADMIN_DATA | Every review |
-| `GET /api/admin/reviews/{id}` | ADMIN, ADMIN_DATA | One review |
-| `POST /api/admin/reviews/{id}/hide` | ADMIN | Hide it, with a reason |
-| `POST /api/admin/reviews/{id}/unhide` | ADMIN | Show it again |
+| `GET /api/admin/reviews?…` | `REVIEWS_VIEW` | Every review |
+| `GET /api/admin/reviews/{id}` | `REVIEWS_VIEW` | One review |
+| `POST /api/admin/reviews/{id}/hide` | `REVIEWS_MODERATE` | Hide it, with a reason |
+| `POST /api/admin/reviews/{id}/unhide` | `REVIEWS_MODERATE` | Show it again |
 | `GET /api/account/platform-review` | signed in | My review of MarocSphere (`data: null` if none) |
 | `POST /api/account/platform-review` | CLIENT, ARTISAN, GUIDE | Write or replace it |
 | `DELETE /api/account/platform-review` | signed in | Delete it |
 | `GET /api/public/platform-reviews?page=&limit=` | anyone | Approved reviews of MarocSphere |
-| `GET /api/admin/platform-reviews?status=&page=&limit=` | ADMIN | Every review of MarocSphere |
-| `POST /api/admin/platform-reviews/{id}/approve` | ADMIN | Show it on the site |
-| `POST /api/admin/platform-reviews/{id}/reject` | ADMIN | Refuse it, optional reason |
-| `DELETE /api/admin/platform-reviews/{id}` | ADMIN | Delete it |
+| `GET /api/admin/platform-reviews?status=&page=&limit=` | `PLATFORM_REVIEWS_MODERATE` | Every review of MarocSphere |
+| `POST /api/admin/platform-reviews/{id}/approve` | `PLATFORM_REVIEWS_MODERATE` | Show it on the site |
+| `POST /api/admin/platform-reviews/{id}/reject` | `PLATFORM_REVIEWS_MODERATE` | Refuse it, optional reason |
+| `DELETE /api/admin/platform-reviews/{id}` | `PLATFORM_REVIEWS_MODERATE` | Delete it |
 
 ---
 
@@ -156,5 +156,5 @@ why). Closing the account deletes it.
 
 **Admin.** `GET /api/admin/platform-reviews?status=PENDING` (all when absent), newest first, with
 the author's `userId`, full name and `email`, and `moderatedAt` / `moderatedBy`.
-`approve`, `reject` (`{ "reason": "…" }` optional, at most 500 characters) and `DELETE` are
-ADMIN only; so is the list (`ADMIN_DATA` cannot see it).
+`approve`, `reject` (`{ "reason": "…" }` optional, at most 500 characters), `DELETE` and the
+list all need `PLATFORM_REVIEWS_MODERATE` (ADMIN and above by default; `ADMIN_DATA` cannot see it).

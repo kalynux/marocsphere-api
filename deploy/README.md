@@ -73,7 +73,8 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
 2. **Deploy**, without `--build`.
 3. Migrations: `docker compose -p <project> run --rm api migrate up`, then run `migrate status`
    and check that it shows nothing pending.
-4. Main admin account: production starts empty except for this one account (D-33). On the
+4. Main admin account: production starts empty except for this one account (D-33), a
+   **SUPER_ADMIN** (level 1, D-64). On the
    server, type the password at the prompt (it stays out of the shell history and the `.env`),
    then create the account:
 
@@ -83,8 +84,14 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
    unset MAIN_ADMIN_PASSWORD
    ```
 
-   It prints `main admin created`. Re-running it is harmless: once an admin exists it does
-   nothing. Sign in to admin-dash with that email to check.
+   It prints `main super admin created`. Re-running it is harmless: once a SUPER_ADMIN exists it
+   does nothing. Sign in to admin-dash with that email to check. The other staff are created
+   from admin-dash (`/api/admin/staff`, `/api/admin/support-agents`).
+
+   A **DEVELOPER** account (level 0: everything, SUPER_ADMINs included) is never created
+   through the API. If one is really needed in production, the same way with
+   `DEVELOPER_PASSWORD` and `admin create-developer --email <email> --allow-production`; without
+   the flag the command refuses when `APP_ENV=production`.
 5. Verify (below).
 
 ## Releasing a change
