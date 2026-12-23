@@ -187,6 +187,11 @@ Indexes: `{reference: 1}` unique · `{clientId: 1, createdAt: -1}` · `{provider
 Prices are **not** stored in the cart. They are read live, so a price change is never hidden.
 At most 50 lines. Unpublished or deleted products are flagged in `GET /cart` and refused at checkout.
 
+*As built (3.11, D-66):* the cart answers grouped per artisan, lines flagged `AVAILABLE`,
+`NOT_ENOUGH_STOCK`, `OUT_OF_STOCK` or `UNAVAILABLE`; quantity 1–99 and at most the stock;
+`POST /api/client/cart/merge` hands over a visitor's browser cart at sign-in. Checkout (below) is
+built with 3.12 and 3.13.
+
 **Checkout, in two calls:**
 
 1. **Quote**: `POST /api/client/checkout/quote {addressId}`. The cart is grouped **per artisan**.
@@ -388,6 +393,7 @@ New paths, grouped by audience. Rows already in the inventory are marked *(inv #
 | GET, POST, PUT, DELETE | `/api/client/addresses[/{id}]` | delivery addresses |
 | GET, DELETE | `/api/client/cart` | read · empty |
 | PUT, DELETE | `/api/client/cart/items/{productId}` | set quantity · remove |
+| POST | `/api/client/cart/merge` | the visitor's browser cart, at sign-in *(3.11, D-66)* |
 | POST | `/api/client/checkout/quote` | D-4 step 1 |
 | POST | `/api/client/checkout` | D-4 step 2 → `clientSecret` |
 | GET | `/api/client/orders` · `/api/client/orders/{id}` | with shipment tracking |

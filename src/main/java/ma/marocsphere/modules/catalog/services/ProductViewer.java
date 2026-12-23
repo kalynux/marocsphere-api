@@ -78,7 +78,8 @@ public class ProductViewer {
 		return p.isWorkshopEnabled() ? ProductViews.publicWorkshop(p.getWorkshop()) : null;
 	}
 
-	private Map<String, ArtisanRef> artisanRefs(Collection<String> artisanIds) {
+	/** The short artisan block of the cards, by artisan id (also the cart's groups, 3.11). */
+	public Map<String, ArtisanRef> artisanRefs(Collection<String> artisanIds) {
 		Map<String, Artisan> byId = artisans.findByIds(artisanIds);
 		Map<String, User> people = users.findByIds(byId.values().stream().map(Artisan::getUserId).toList());
 		Map<String, Cooperative> coops = cooperatives

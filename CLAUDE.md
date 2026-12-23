@@ -54,6 +54,7 @@ src/main/java/ma/marocsphere/
     ├── landmarks/      landmarks: public list, map, zones; admin CRUD and CSV import (LandmarkCsv) (3.8)
     ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
     ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
+    ├── cart/           a client's cart, grouped per artisan; visitor cart merge (3.11)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)

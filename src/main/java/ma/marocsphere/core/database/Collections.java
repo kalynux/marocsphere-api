@@ -93,6 +93,11 @@ public final class Collections {
 	/** Their messages: the client's and the assistant's replies. */
 	public static final String ASSISTANT_MESSAGES = "assistant_messages";
 
+	// ── Cart (3.11, ADR-002 D-4) ──
+
+	/** One per client: products from several artisans, split per artisan at checkout (D-22). */
+	public static final String CARTS = "carts";
+
 	// ── Staff (3.10) ──
 
 	/** Every change made by a staff member: who, what, on which record, when (D-65). */

@@ -9,28 +9,33 @@ import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.MigrationRunner;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
+import ma.marocsphere.modules.assistant.models.AssistantConversation;
+import ma.marocsphere.modules.assistant.models.AssistantMessage;
+import ma.marocsphere.modules.assistant.models.MessageRole;
+import ma.marocsphere.modules.assistant.services.AssistantService;
+import ma.marocsphere.modules.auth.services.AuthService;
+import ma.marocsphere.modules.bookings.dto.BookingDtos;
+import ma.marocsphere.modules.bookings.models.AvailabilityRule;
+import ma.marocsphere.modules.bookings.models.ProviderType;
+import ma.marocsphere.modules.bookings.repositories.AvailabilityRuleRepository;
+import ma.marocsphere.modules.bookings.services.BookingService;
+import ma.marocsphere.modules.cart.dto.CartDtos;
+import ma.marocsphere.modules.cart.services.CartService;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.catalog.sustainability.Sustainability;
-import ma.marocsphere.modules.auth.services.AuthService;
-import ma.marocsphere.modules.bookings.dto.BookingDtos;
-import ma.marocsphere.modules.bookings.models.AvailabilityRule;
-import ma.marocsphere.modules.bookings.repositories.AvailabilityRuleRepository;
-import ma.marocsphere.modules.bookings.services.BookingService;
 import ma.marocsphere.modules.clients.models.Client;
 import ma.marocsphere.modules.clients.repositories.ClientRepository;
 import ma.marocsphere.modules.cooperatives.repositories.CooperativeRepository;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
 import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
+import ma.marocsphere.modules.favorites.dto.FavoriteDtos;
+import ma.marocsphere.modules.favorites.services.FavoriteService;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
-import ma.marocsphere.modules.assistant.models.AssistantConversation;
-import ma.marocsphere.modules.assistant.models.AssistantMessage;
-import ma.marocsphere.modules.assistant.models.MessageRole;
-import ma.marocsphere.modules.assistant.services.AssistantService;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 import ma.marocsphere.modules.itineraries.models.Itinerary;
 import ma.marocsphere.modules.itineraries.models.StopKind;
@@ -39,9 +44,6 @@ import ma.marocsphere.modules.landmarks.models.Landmark;
 import ma.marocsphere.modules.landmarks.models.PriceCategory;
 import ma.marocsphere.modules.landmarks.repositories.LandmarkRepository;
 import ma.marocsphere.modules.landmarks.services.LandmarkService;
-import ma.marocsphere.modules.favorites.dto.FavoriteDtos;
-import ma.marocsphere.modules.favorites.services.FavoriteService;
-import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.messaging.models.Conversation;
 import ma.marocsphere.modules.messaging.models.Message;
 import ma.marocsphere.modules.messaging.models.Side;
@@ -140,6 +142,9 @@ class SeedReadBackTests {
 
 	@Autowired
 	MessageService messages;
+
+	@Autowired
+	CartService carts;
 
 	@BeforeEach
 	void seeded() {
@@ -291,6 +296,20 @@ class SeedReadBackTests {
 		assertThat(trip.days()).flatExtracting(ItineraryDtos.DayView::stops)
 			.allSatisfy(s -> assertThat(s.available()).isTrue())
 			.hasSize(4);
+	}
+
+	@Test
+	void theCartReadsBackGroupedPerArtisan() {
+		String client1 = users.findByEmail("client1@marocsphere.test").orElseThrow().getId();
+		CartDtos.CartView cart = carts.view(client1);
+		assertThat(cart.groups()).hasSize(2);
+		assertThat(cart.groups().getFirst().lines()).extracting(CartDtos.Line::name).containsExactly("Tajine émaillé de Safi");
+		assertThat(cart.groups().get(1).lines()).extracting(CartDtos.Line::status)
+			.containsExactly(CartDtos.LineStatus.AVAILABLE, CartDtos.LineStatus.OUT_OF_STOCK);
+		assertThat(cart.itemsSubtotal()).isEqualTo(2 * 35_000L + 120_000L);
+		assertThat(cart.readyForCheckout()).isFalse();
+		String client2 = users.findByEmail("client2@marocsphere.test").orElseThrow().getId();
+		assertThat(carts.view(client2).lineCount()).isZero();
 	}
 
 	@Test

@@ -233,3 +233,4 @@ for a new account.
 | price predictions (admin) | [pricing/README.md](./pricing/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
 | staff: levels, permissions, audit log | [staff/README.md](./staff/README.md) | ✅ Step 3.10 |
 | statistics (admin) | [stats/README.md](./stats/README.md) | ✅ Step 3.10 |
+| cart: several artisans, grouped per artisan, visitor cart merge | [cart/README.md](./cart/README.md) | ✅ Step 3.11 (checkout with 3.12–3.13) |

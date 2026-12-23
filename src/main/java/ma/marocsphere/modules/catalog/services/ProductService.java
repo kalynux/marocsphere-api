@@ -199,6 +199,12 @@ public class ProductService {
 		return products.findAllById(valid).stream().filter(Product::isPublic).toList();
 	}
 
+	/** These products as stored, on the marketplace or not (the cart flags those that left it, 3.11). */
+	public List<Product> findByIds(Collection<String> ids) {
+		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
+		return products.findAllById(valid);
+	}
+
 	public Product publicProduct(String id) {
 		return findById(id).filter(Product::isPublic).orElseThrow(ProductService::notFound);
 	}

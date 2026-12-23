@@ -383,7 +383,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Support agents: admin `GET /api/admin/support-agents/{id}`, **suspend / reactivate** | D-59 | 3.7 ✅ |
 | The provider's booking view carries `client.id`, to write to the client | D-59 | 3.7 ✅ |
 | Client **orders**: place, list, cancel, track | D-17, D-22 | 3.5, after 3.11–3.13 (D-54) |
-| **Cart** with several artisans, split into one order per artisan | D-22 | 3.11 |
+| **Cart** with several artisans, grouped per artisan (`/api/client/cart`), visitor cart merged at sign-in; the split into one order per artisan happens at checkout | D-22, D-66 | 3.11 ✅ (checkout: 3.12–3.13) |
 | **Payments**: Stripe, online only, for orders and bookings | D-20 | 3.12 |
 | **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
 | **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 ✅ |

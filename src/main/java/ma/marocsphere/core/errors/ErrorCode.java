@@ -84,6 +84,14 @@ public enum ErrorCode {
 	REVIEW_NOT_ALLOWED(HttpStatus.CONFLICT, "Only a client with a completed booking can review"),
 	FAVORITE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 500 favorites can be saved"),
 
+	// ── Cart ───────────────────────────────────────────────────────────────────
+
+	/** The product is on the marketplace but cannot be bought (workshop only, sale switched off). */
+	CART_PRODUCT_NOT_FOR_SALE(HttpStatus.CONFLICT, "This product cannot be bought online"),
+	/** More than the stock asked for; {@code details.stock} says how many are left. */
+	CART_NOT_ENOUGH_STOCK(HttpStatus.CONFLICT, "Not enough of this product in stock"),
+	CART_LINE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 50 different products can be in the cart"),
+
 	// ── Messaging and support ──────────────────────────────────────────────────
 	/** An artisan or guide may open a conversation only with a client who booked them (D-58). */
 	MESSAGING_NOT_ALLOWED(HttpStatus.CONFLICT, "You can only write first to a client who booked you"),
