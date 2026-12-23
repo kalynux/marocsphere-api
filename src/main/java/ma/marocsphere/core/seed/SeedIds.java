@@ -26,6 +26,8 @@ public final class SeedIds {
 	public static final int CONVERSATIONS = 14;
 	public static final int MESSAGES = 15;
 	public static final int ITINERARIES = 16;
+	public static final int ASSISTANT_CONVERSATIONS = 17;
+	public static final int ASSISTANT_MESSAGES = 18;
 
 	private SeedIds() {
 	}

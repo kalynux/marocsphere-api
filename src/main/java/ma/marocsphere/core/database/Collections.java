@@ -87,6 +87,12 @@ public final class Collections {
 	/** A client's trip plan: days of stops at landmarks, experiences, artisans and guides. */
 	public static final String ITINERARIES = "itineraries";
 
+	/** A client's conversations with the AI assistant (3.9, D-63). */
+	public static final String ASSISTANT_CONVERSATIONS = "assistant_conversations";
+
+	/** Their messages: the client's and the assistant's replies. */
+	public static final String ASSISTANT_MESSAGES = "assistant_messages";
+
 	private Collections() {
 	}
 }

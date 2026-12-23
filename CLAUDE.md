@@ -19,8 +19,9 @@ src/main/java/ma/marocsphere/
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
+│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role, JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck,
@@ -51,7 +52,9 @@ src/main/java/ma/marocsphere/
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
     ├── landmarks/      landmarks: public list, map, zones; admin CRUD and CSV import (LandmarkCsv) (3.8)
-    └── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
+    ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
+    ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
+    └── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
 
 api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
@@ -158,6 +161,17 @@ form, refuses the file on any wrong line, then writes in one transaction. An iti
 whole; a new linked stop must exist (landmark) or be on the marketplace, a stop already saved
 is kept without that check. Views look targets up in one call per kind (current names,
 availability, landmark coordinates). A closed client's itineraries are deleted.
+
+**AI: assistant and pricing** (3.9, D-62, D-63). Both are n8n workflows behind `core/ai/AiClient`
+(`AI_PROVIDER=fake` or `n8n`; the fake is refused in production). The wire format is
+`api-doc/assistant/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
+in step. An exchange is saved only after the assistant answered (both messages in one
+transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the
+database. A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
+if wrong; saving it goes through `ItineraryService.createGenerated`, which applies the itinerary
+rules. Assistant conversations live in their own collections (`assistant_conversations`,
+`assistant_messages`), not in `conversations`. A closed client's are deleted. `/api/health/ready`
+shows `checks.ai` but never fails on it.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

@@ -3,6 +3,8 @@ package ma.marocsphere.config;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 
 class ProductionSafetyCheckTests {
@@ -20,6 +22,15 @@ class ProductionSafetyCheckTests {
 	static final PaymentProperties FAKE = new PaymentProperties(PaymentProperties.Provider.FAKE,
 			PaymentProperties.FakeResult.SUCCEEDED);
 
+	static final AiProperties N8N = ai(AiProperties.Provider.N8N);
+
+	static final AiProperties FAKE_AI = ai(AiProperties.Provider.FAKE);
+
+	static AiProperties ai(AiProperties.Provider provider) {
+		return new AiProperties(provider, "https://n8n.example.com/webhook/a", "https://n8n.example.com/webhook/p",
+				"s".repeat(40), null, Duration.ofSeconds(5), Duration.ofSeconds(60), Duration.ofSeconds(30));
+	}
+
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage) {
 		return check(env, domain, secure, storage, null);
 	}
@@ -27,8 +38,13 @@ class ProductionSafetyCheckTests {
 	/** {@code payments} null: a real provider (none exists before 3.12, so the record cannot say it yet). */
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments) {
+		return check(env, domain, secure, storage, payments, N8N);
+	}
+
+	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
+			PaymentProperties payments, AiProperties ai) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
-				payments == null ? new PaymentProperties(null, null) : payments);
+				payments == null ? new PaymentProperties(null, null) : payments, ai);
 	}
 
 	@Test
@@ -60,7 +76,14 @@ class ProductionSafetyCheckTests {
 	}
 
 	@Test
+	void productionRefusesTheFakeAi() {
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, null, FAKE_AI).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("AI_PROVIDER");
+	}
+
+	@Test
 	void otherEnvironmentsMayUseALocalCookie() {
-		assertThatCode(() -> check("development", null, false, LOCAL, FAKE).check()).doesNotThrowAnyException();
+		assertThatCode(() -> check("development", null, false, LOCAL, FAKE, FAKE_AI).check()).doesNotThrowAnyException();
 	}
 }

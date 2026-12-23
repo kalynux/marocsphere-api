@@ -27,6 +27,10 @@ import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
+import ma.marocsphere.modules.assistant.models.AssistantConversation;
+import ma.marocsphere.modules.assistant.models.AssistantMessage;
+import ma.marocsphere.modules.assistant.models.MessageRole;
+import ma.marocsphere.modules.assistant.services.AssistantService;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 import ma.marocsphere.modules.itineraries.models.Itinerary;
 import ma.marocsphere.modules.itineraries.models.StopKind;
@@ -94,6 +98,9 @@ class SeedReadBackTests {
 
 	@Autowired
 	ItineraryService itineraries;
+
+	@Autowired
+	AssistantService assistant;
 
 	@Autowired
 	ArtisanRepository artisans;
@@ -267,6 +274,23 @@ class SeedReadBackTests {
 			.allSatisfy(s -> assertThat(s.available()).isTrue())
 			.extracting(ItineraryDtos.StopView::kind)
 			.contains(StopKind.LANDMARK, StopKind.EXPERIENCE, StopKind.ARTISAN, StopKind.GUIDE, StopKind.NOTE);
+	}
+
+	@Test
+	void theAssistantConversationReadsBackAndItsDraftSaves() {
+		String client1 = users.findByEmail("client1@marocsphere.test").orElseThrow().getId();
+		AssistantConversation c = assistant.page(client1, PageRequest.of(0, 10)).getContent().getFirst();
+		assertThat(c.getTitle()).isEqualTo("Deux jours à Marrakech");
+		List<AssistantMessage> history = assistant.messages(c, null, null, null);
+		assertThat(history).extracting(AssistantMessage::getRole).containsExactly(MessageRole.USER,
+				MessageRole.ASSISTANT, MessageRole.USER, MessageRole.ASSISTANT);
+		AssistantMessage draft = history.getLast();
+		assertThat(draft.getItinerary().days()).hasSize(2);
+		ItineraryDtos.ItineraryView trip = itineraries.view(assistant.saveItinerary(client1, draft.getId()));
+		assertThat(trip.generatedByAi()).isTrue();
+		assertThat(trip.days()).flatExtracting(ItineraryDtos.DayView::stops)
+			.allSatisfy(s -> assertThat(s.available()).isTrue())
+			.hasSize(4);
 	}
 
 	@Test

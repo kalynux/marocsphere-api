@@ -80,12 +80,21 @@ public class ItineraryService {
 	}
 
 	public Itinerary create(String userId, ItineraryDtos.Request req) {
+		return create(userId, req, false);
+	}
+
+	/** A trip the assistant drafted and the client saved (3.9, D-62): the same rules, marked AI. */
+	public Itinerary createGenerated(String userId, ItineraryDtos.Request req) {
+		return create(userId, req, true);
+	}
+
+	private Itinerary create(String userId, ItineraryDtos.Request req, boolean generatedByAi) {
 		String clientId = clients.requireOwn(userId).getId();
 		if (itineraries.countByClientId(clientId) >= MAX_ITINERARIES) {
 			throw new AppException(ErrorCode.ITINERARY_LIMIT_REACHED,
 					"At most " + MAX_ITINERARIES + " itineraries: delete some first");
 		}
-		Itinerary it = new Itinerary(clientId, false);
+		Itinerary it = new Itinerary(clientId, generatedByAi);
 		apply(it, req);
 		return itineraries.save(it);
 	}

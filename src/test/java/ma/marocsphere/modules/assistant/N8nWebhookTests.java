@@ -1,0 +1,192 @@
+package ma.marocsphere.modules.assistant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.modules.bookings.BookingApiTest;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/**
+ * {@code AI_PROVIDER=n8n} against a stand-in for the workflows (3.9, D-62): what the API sends,
+ * how it reads the answers, and what a failure does. The contract is
+ * {@code api-doc/assistant/N8N-CONTRACT.md}.
+ */
+class N8nWebhookTests extends BookingApiTest {
+
+	static final String SECRET = "s".repeat(40);
+
+	static final HttpServer SERVER;
+
+	/** What each path answers next: status and body. */
+	static final Map<String, Object[]> ANSWERS = new ConcurrentHashMap<>();
+
+	static final List<Map<String, String>> RECEIVED = java.util.Collections.synchronizedList(new ArrayList<>());
+
+	static {
+		try {
+			SERVER = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException(ex);
+		}
+		for (String path : List.of("/webhook/assistant", "/webhook/pricing", "/healthz")) {
+			SERVER.createContext(path, N8nWebhookTests::answer);
+		}
+		SERVER.start();
+	}
+
+	static void answer(HttpExchange ex) throws IOException {
+		String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+		RECEIVED.add(Map.of("path", ex.getRequestURI().getPath(), "body", body,
+				"secret", String.valueOf(ex.getRequestHeaders().getFirst("X-Webhook-Secret")),
+				"length", String.valueOf(ex.getRequestHeaders().getFirst("Content-Length"))));
+		Object[] a = ANSWERS.getOrDefault(ex.getRequestURI().getPath(), new Object[] { 200, "{}" });
+		byte[] out = ((String) a[1]).getBytes(StandardCharsets.UTF_8);
+		ex.getResponseHeaders().add("Content-Type", "application/json");
+		ex.sendResponseHeaders((Integer) a[0], out.length);
+		ex.getResponseBody().write(out);
+		ex.close();
+	}
+
+	@DynamicPropertySource
+	static void n8n(DynamicPropertyRegistry registry) {
+		String base = "http://127.0.0.1:" + SERVER.getAddress().getPort();
+		registry.add("marocsphere.ai.provider", () -> "n8n");
+		registry.add("marocsphere.ai.assistant-webhook-url", () -> base + "/webhook/assistant");
+		registry.add("marocsphere.ai.pricing-webhook-url", () -> base + "/webhook/pricing");
+		registry.add("marocsphere.ai.health-url", () -> base + "/healthz");
+		registry.add("marocsphere.ai.webhook-secret", () -> SECRET);
+	}
+
+	@AfterAll
+	static void stop() {
+		SERVER.stop(0);
+	}
+
+	@BeforeEach
+	void reset() {
+		ANSWERS.clear();
+		RECEIVED.clear();
+	}
+
+	Map<String, String> last(String path) {
+		synchronized (RECEIVED) {
+			return RECEIVED.stream().filter(r -> r.get("path").equals(path)).reduce((a, b) -> b).orElseThrow();
+		}
+	}
+
+	@Test
+	void theAssistantWorkflowGetsTheConversationAndItsReplyIsKept() throws Exception {
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"Visit the Bahia palace.","sources":["guide.pdf", 3, ""],"intent":"recommendation"}""" });
+		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"Ideas for Marrakech?\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.reply.body").value("Visit the Bahia palace."))
+			.andExpect(jsonPath("$.data.reply.sources.length()").value(1))
+			.andExpect(jsonPath("$.data.reply.intent").value("recommendation")), "$.data.conversation.id");
+		Map<String, String> sent = last("/webhook/assistant");
+		assertThat(sent.get("secret")).isEqualTo(SECRET);
+		assertThat(sent.get("length")).isNotEqualTo("null");
+		String clientId = clients.findByUserId(client.getId()).orElseThrow().getId();
+		assertThat((String) JsonPath.read(sent.get("body"), "$.conversationId")).isEqualTo(id);
+		assertThat((String) JsonPath.read(sent.get("body"), "$.clientId")).isEqualTo(clientId);
+		assertThat((String) JsonPath.read(sent.get("body"), "$.message")).isEqualTo("Ideas for Marrakech?");
+		assertThat((List<?>) JsonPath.read(sent.get("body"), "$.history")).isEmpty();
+		assertThat(sent.get("body")).doesNotContain(client.getEmail());
+
+		// A one-item array (n8n "all incoming items") is read as that item; a draft comes with it.
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				[{"reply":"Here is a plan.","itinerary":{"title":"Two days","days":[{"city":"Marrakech",
+				 "stops":[{"kind":"LANDMARK","refId":"%s","time":"09:00"},{"kind":"NOTE","title":"Tea"}]}]}}]"""
+			.formatted("a".repeat(24)) });
+		postAs(client, "/api/client/assistant/chat", "{\"conversationId\":\"" + id + "\",\"message\":\"A plan?\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.reply.body").value("Here is a plan."))
+			.andExpect(jsonPath("$.data.reply.itinerary.days[0].stops.length()").value(2));
+		String body = last("/webhook/assistant").get("body");
+		assertThat((List<String>) JsonPath.read(body, "$.history[*].role")).containsExactly("user", "assistant");
+		assertThat((List<String>) JsonPath.read(body, "$.history[*].content"))
+			.containsExactly("Ideas for Marrakech?", "Visit the Bahia palace.");
+
+		// The draft is saved through the itinerary rules: a stop at no landmark is refused then.
+		String replyId = read(getAs(client, "/api/client/assistant/conversations/" + id + "/messages"), "$.data[3].id");
+		postAs(client, "/api/client/assistant/messages/" + replyId + "/itinerary", "")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields['days[0].stops[0].refId']").exists());
+
+		// A draft the builder would not accept in shape is dropped; the reply stays.
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"Bad plan.","itinerary":{"days":[{"stops":[{"kind":"CASTLE"}]}]}}""" });
+		postAs(client, "/api/client/assistant/chat", "{\"conversationId\":\"" + id + "\",\"message\":\"Again\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.reply.itinerary").doesNotExist());
+	}
+
+	@Test
+	void aFailingWorkflowSavesNothing() throws Exception {
+		for (Object[] answer : List.of(new Object[] { 500, "{\"message\":\"boom\"}" }, new Object[] { 200, "not json" },
+				new Object[] { 200, "{\"reply\":\"  \"}" }, new Object[] { 200, "[1,2]" })) {
+			ANSWERS.put("/webhook/assistant", answer);
+			postAs(client, "/api/client/assistant/chat", "{\"message\":\"Hi\"}")
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.error.code").value("ASSISTANT_UNAVAILABLE"));
+		}
+		assertThat(mongo.getCollection(Collections.ASSISTANT_CONVERSATIONS).countDocuments()).isZero();
+		assertThat(mongo.getCollection(Collections.ASSISTANT_MESSAGES).countDocuments()).isZero();
+	}
+
+	@Test
+	void thePricingWorkflowGetsEveryMonthAtOnce() throws Exception {
+		ANSWERS.put("/webhook/pricing", new Object[] { 200, """
+				{"predictions":[{"month":"2027-01","price":13050.4,"confidence":0.82,"region":"Marrakech-Safi"},
+				 {"month":"2027-03","price":14100,"confidence":0.8}]}""" });
+		getAs(user(Role.ADMIN_DATA), "/api/admin/pricing/evolution?city=Marrakech&category=Hebergement"
+				+ "&item=Hotel (3 stars)&from=2027-01&to=2027-03")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.months[0].price").value(13050))
+			.andExpect(jsonPath("$.data.months[0].region").value("Marrakech-Safi"))
+			.andExpect(jsonPath("$.data.months[1].month").value("2027-02"))
+			.andExpect(jsonPath("$.data.months[1].price").doesNotExist())
+			.andExpect(jsonPath("$.data.months[2].price").value(14100));
+		Map<String, String> sent = last("/webhook/pricing");
+		assertThat(sent.get("secret")).isEqualTo(SECRET);
+		assertThat((List<String>) JsonPath.read(sent.get("body"), "$.months")).containsExactly("2027-01", "2027-02",
+				"2027-03");
+		assertThat((String) JsonPath.read(sent.get("body"), "$.item")).isEqualTo("Hotel (3 stars)");
+		assertThat((Integer) JsonPath.read(sent.get("body"), "$.referencePrice")).isEqualTo(12000);
+		assertThat((String) JsonPath.read(sent.get("body"), "$.tier")).isEqualTo("Standard");
+
+		ANSWERS.put("/webhook/pricing", new Object[] { 502, "" });
+		getAs(user(Role.ADMIN), "/api/admin/pricing/evolution?city=Marrakech&category=Hebergement"
+				+ "&item=Hotel (3 stars)&from=2027-01&to=2027-03")
+			.andExpect(status().isServiceUnavailable())
+			.andExpect(jsonPath("$.error.code").value("PRICING_UNAVAILABLE"));
+	}
+
+	@Test
+	void readinessShowsTheWorkflowsWithoutDependingOnThem() throws Exception {
+		getAs(null, "/api/health/ready").andExpect(status().isOk()).andExpect(jsonPath("$.data.checks.ai").value("UP"));
+		ANSWERS.put("/healthz", new Object[] { 503, "{}" });
+		getAs(null, "/api/health/ready").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.status").value("UP"))
+			.andExpect(jsonPath("$.data.checks.ai").value("DOWN"));
+	}
+}

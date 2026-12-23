@@ -215,3 +215,5 @@ for a new account.
 | support agents (admin) | [support/README.md](./support/README.md) | ✅ Step 3.7 |
 | landmarks: map, filters, CSV import | [landmarks/README.md](./landmarks/README.md) | ✅ Step 3.8 |
 | itineraries | [itineraries/README.md](./itineraries/README.md) | ✅ Step 3.8 |
+| AI assistant (n8n contract: [assistant/N8N-CONTRACT.md](./assistant/N8N-CONTRACT.md)) | [assistant/README.md](./assistant/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
+| price predictions (admin) | [pricing/README.md](./pricing/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |

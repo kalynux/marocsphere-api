@@ -62,4 +62,19 @@ class FailFastConfigTests {
 		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=-1"))
 			.rootCause().hasMessageContaining("between 0 and 100");
 	}
+
+	@Test
+	void n8nWithoutWebhooksStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
+				"--marocsphere.ai.webhook-secret=" + "s".repeat(40)))
+			.rootCause().hasMessageContaining("AI_ASSISTANT_WEBHOOK_URL");
+	}
+
+	@Test
+	void n8nWithAShortSecretStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
+				"--marocsphere.ai.assistant-webhook-url=http://n8n:5678/webhook/a",
+				"--marocsphere.ai.pricing-webhook-url=http://n8n:5678/webhook/p", "--marocsphere.ai.webhook-secret=short"))
+			.rootCause().hasMessageContaining("AI_WEBHOOK_SECRET");
+	}
 }

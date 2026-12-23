@@ -63,6 +63,15 @@ marocsphere:
   payments:
     provider: ${PAYMENT_PROVIDER:fake}
     fake-result: ${FAKE_PAYMENT_RESULT:succeeded}
+  ai:
+    provider: ${AI_PROVIDER:fake}
+    assistant-webhook-url: ${AI_ASSISTANT_WEBHOOK_URL:}
+    pricing-webhook-url: ${AI_PRICING_WEBHOOK_URL:}
+    webhook-secret: ${AI_WEBHOOK_SECRET:}
+    health-url: ${AI_HEALTH_URL:}
+    connect-timeout: ${AI_CONNECT_TIMEOUT:5s}
+    assistant-timeout: ${AI_ASSISTANT_TIMEOUT:60s}
+    pricing-timeout: ${AI_PRICING_TIMEOUT:30s}
   jobs:
     enabled: ${JOBS_ENABLED:true}
 

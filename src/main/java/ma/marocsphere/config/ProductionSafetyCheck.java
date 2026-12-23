@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * (its mock upload scanner refuses to boot in production).
  *
  * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) is refused: production
- * cannot start until Stripe is plugged in (3.12). The shipping fake adds its own rule with 3.13.
+ * cannot start until Stripe is plugged in (3.12). The fake AI (3.9) is refused too. The shipping fake adds its own rule with 3.13.
  */
 @Component
 public class ProductionSafetyCheck {
@@ -21,13 +21,15 @@ public class ProductionSafetyCheck {
 	private final AuthCookieProperties cookie;
 	private final StorageProperties storage;
 	private final PaymentProperties payments;
+	private final AiProperties ai;
 
 	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage,
-			PaymentProperties payments) {
+			PaymentProperties payments, AiProperties ai) {
 		this.app = app;
 		this.cookie = cookie;
 		this.storage = storage;
 		this.payments = payments;
+		this.ai = ai;
 	}
 
 	@PostConstruct
@@ -50,6 +52,9 @@ public class ProductionSafetyCheck {
 		}
 		if (payments.provider() == PaymentProperties.Provider.FAKE) {
 			problems.add("PAYMENT_PROVIDER must not be fake in production (the fake takes no money; Stripe arrives with 3.12)");
+		}
+		if (ai.provider() == AiProperties.Provider.FAKE) {
+			problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
 		}
 		if (!problems.isEmpty()) {
 			throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems));

@@ -415,6 +415,19 @@ unique partial on `type: DIRECT` · `support_open_unique` `{requesterUserId}` un
 `{conversationId, createdAt, _id}` (the `_id` breaks ties for the `before` / `after` cursors).
 `ASSISTANT` comes with 3.9.
 
+*As built (3.9, D-63):* assistant chats are **not** an `ASSISTANT` type here but two collections of
+their own (they have no sides or unread counters, but a title, sources and trip drafts):
+
+- `assistant_conversations`: `clientId`, `title` (null until named), `messageCount`,
+  `lastActivityAt`, `lastMessageAt`, `lastMessagePreview` (≤ 120), `createdAt`. No `version`:
+  changed only by atomic updates. Index `client_recent` `{clientId, lastActivityAt: -1, _id: -1}`.
+- `assistant_messages`: `conversationId`, `clientId`, `role` (`USER` / `ASSISTANT`), `body`,
+  `sources?`, `intent?`, `itinerary?` (a trip draft in the itinerary request shape), `savedItineraryId?`,
+  `createdAt`. Indexes `conversation_time` `{conversationId, createdAt, _id}`, `client` `{clientId}`
+  (account closing deletes them).
+
+Migration `0010-assistant-indexes`.
+
 ### 12 · `landmarks`, `itineraries` (3.8)
 
 **`landmarks`**

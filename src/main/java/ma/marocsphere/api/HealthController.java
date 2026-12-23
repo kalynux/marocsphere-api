@@ -2,6 +2,7 @@ package ma.marocsphere.api;
 
 import java.util.Map;
 
+import ma.marocsphere.core.ai.AiClient;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.responses.ApiResponse;
@@ -19,7 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
  *       uses it, and a failure there means "restart the container". A database outage must not
  *       cause restarts, so the database is deliberately not checked here.</li>
  *   <li>{@code /api/health/ready}: can this instance serve traffic? Pings MongoDB. 503 when it
- *       cannot. Used by deploy checks and monitoring.</li>
+ *       cannot. Used by deploy checks and monitoring. Also says whether the AI workflows answer
+ *       ({@code checks.ai}: UP, DOWN, FAKE or NOT_CHECKED without {@code AI_HEALTH_URL}), for
+ *       information only: the platform works without the assistant, so this never fails.</li>
  * </ul>
  */
 @RestController
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
 	private final MongoTemplate mongo;
+	private final AiClient ai;
 
-	public HealthController(MongoTemplate mongo) {
+	public HealthController(MongoTemplate mongo, AiClient ai) {
 		this.mongo = mongo;
+		this.ai = ai;
 	}
 
 	@GetMapping("/live")
@@ -46,6 +51,6 @@ public class HealthController {
 			throw new AppException(ErrorCode.SYSTEM_NOT_READY, "MongoDB is not reachable",
 					Map.of("mongo", "DOWN"));
 		}
-		return ApiResponse.ok(Map.of("status", "UP", "checks", Map.of("mongo", "UP")));
+		return ApiResponse.ok(Map.of("status", "UP", "checks", Map.of("mongo", "UP", "ai", ai.health().name())));
 	}
 }

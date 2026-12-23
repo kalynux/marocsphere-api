@@ -29,6 +29,11 @@ marocsphere:
   payments:
     provider: fake
     fake-result: succeeded
+  ai:
+    provider: fake
+    connect-timeout: 2s
+    assistant-timeout: 5s
+    pricing-timeout: 5s
   # The tests call the jobs themselves, with the time they need.
   jobs:
     enabled: false

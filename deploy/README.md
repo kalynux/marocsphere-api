@@ -46,6 +46,12 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
   production (D-49, D-55). Until then, deploy the `:test` image only. The booking rules keep their
   `.env.example` defaults (`BOOKING_PAYMENT_MINUTES=30`, `BOOKING_CONFIRM_HOURS=48`,
   `BOOKING_AUTO_COMPLETE_HOURS=48`, `BOOKING_FREE_CANCEL_HOURS=48`) unless the owner changes them.
+- **AI (Step 3.9, D-62):** the assistant and the price predictions are n8n workflows. Set
+  `AI_PROVIDER=n8n`, `AI_ASSISTANT_WEBHOOK_URL`, `AI_PRICING_WEBHOOK_URL` (each workflow's
+  *Production URL*) and `AI_WEBHOOK_SECRET` (at least 32 characters, the same value the Webhook
+  nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
+  `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
+  in production. Contract: `api-doc/assistant/N8N-CONTRACT.md`.
 - `JOBS_ENABLED=true` (the default): the booking jobs run, and two API copies never run the same
   job at once (a lock in the `shedlock` collection).
 - Leave out `SEED_PASSWORD` (the seed refuses to run in production) and `MAIN_ADMIN_PASSWORD`

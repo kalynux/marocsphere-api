@@ -99,6 +99,13 @@ public enum ErrorCode {
 	LANDMARK_IMPORT_INVALID(HttpStatus.BAD_REQUEST, "The CSV file has errors: nothing was imported"),
 	ITINERARY_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 100 itineraries can be saved"),
 
+	// ── Assistant and pricing (3.9) ──────────────────────────────────────────
+	/** The assistant workflow could not answer: nothing was saved, the client may send again. */
+	ASSISTANT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is unavailable, try again"),
+	/** Saving a trip from an assistant reply that has no itinerary draft. */
+	ASSISTANT_NO_ITINERARY(HttpStatus.CONFLICT, "This reply has no itinerary to save"),
+	PRICING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Price predictions are unavailable, try again"),
+
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),

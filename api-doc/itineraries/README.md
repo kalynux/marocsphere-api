@@ -5,8 +5,8 @@ Step 3.8. Source: `modules/itineraries/`. Shared rules (envelope, paging, roles)
 
 A client plans a trip: **days in order, each a list of stops**. A stop is a
 [landmark](../landmarks/README.md), an experience, an artisan, a guide, or a free note (D-60). The
-client builds and edits it; the AI assistant will save its own the same way (Step 3.9, marked
-`generatedByAi`).
+client builds and edits it. A trip the [AI assistant](../assistant/README.md#trip-drafts) drafts
+is saved the same way when the client accepts it, marked `generatedByAi` (Step 3.9).
 
 | Endpoint | Who | What |
 |---|---|---|

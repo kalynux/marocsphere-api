@@ -21,7 +21,8 @@ java -jar target/app.jar migrate up       # after ./mvnw package
 ```
 
 Check it: `curl http://localhost:8080/api/health/ready` should return
-`{"success":true,"data":{"status":"UP","checks":{"mongo":"UP"}}}`.
+`{"success":true,"data":{"status":"UP","checks":{"mongo":"UP","ai":"FAKE"}}}` (`ai` is for
+information only: `FAKE`, or with n8n `UP` / `DOWN` / `NOT_CHECKED`).
 
 ## Tests
 

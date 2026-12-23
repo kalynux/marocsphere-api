@@ -1,0 +1,78 @@
+package ma.marocsphere.core.ai;
+
+import java.time.Instant;
+import java.util.List;
+
+import tools.jackson.databind.JsonNode;
+
+/**
+ * What the platform asks of its AI services (3.9, D-62): the client assistant and the admin price
+ * predictions. n8n workflows answer them ({@link N8nAiClient}); until they exist the fake does
+ * ({@link FakeAiClient}). The wire format is {@code api-doc/assistant/N8N-CONTRACT.md}.
+ *
+ * <p>Each call answers or throws {@link Unavailable}: the services turn that into
+ * {@code ASSISTANT_UNAVAILABLE} / {@code PRICING_UNAVAILABLE}.
+ */
+public interface AiClient {
+
+	/** {@code fake} or {@code n8n}. */
+	String name();
+
+	AssistantReply assistant(AssistantRequest request);
+
+	PricingReply pricing(PricingRequest request);
+
+	/** Whether the AI side answers, for {@code /api/health/ready} (informational only). */
+	Health health();
+
+	/**
+	 * One client message and the conversation so far (oldest first, without this message).
+	 * {@code clientId} is the client profile's id: no name or email leaves the platform.
+	 */
+	record AssistantRequest(String requestId, String conversationId, String clientId, String message,
+			List<Turn> history) {
+	}
+
+	/** {@code role}: {@code user} or {@code assistant}. */
+	record Turn(String role, String content, Instant at) {
+	}
+
+	/**
+	 * {@code reply} is never blank. {@code itinerary}: an optional trip draft, in the shape of
+	 * {@code POST /api/client/itineraries}; the assistant module checks it.
+	 */
+	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary) {
+	}
+
+	/**
+	 * {@code referencePrice}: national reference price, in centimes of {@code currency}.
+	 * {@code months}: {@code yyyy-MM}, in order.
+	 */
+	record PricingRequest(String requestId, String city, String category, String item, String tier,
+			long referencePrice, String currency, List<String> months) {
+	}
+
+	/** One entry per month answered; a month left out has no prediction. */
+	record PricingReply(List<Prediction> predictions) {
+	}
+
+	/** {@code price} in centimes; {@code confidence} 0 to 1. */
+	record Prediction(String month, Long price, Double confidence, String region) {
+	}
+
+	enum Health {
+		UP, DOWN, FAKE, NOT_CHECKED
+	}
+
+	/** The AI side could not be reached, failed, or answered something unreadable. */
+	class Unavailable extends RuntimeException {
+
+		public Unavailable(String message) {
+			super(message);
+		}
+
+		public Unavailable(String message, Throwable cause) {
+			super(message, cause);
+		}
+	}
+}
