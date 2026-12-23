@@ -1,6 +1,6 @@
 # Bookings — availability, slots, reservations, payment
 
-Step 3.5. Source: `modules/bookings/`, `modules/payments/`. Shared rules (envelope, paging, roles):
+Step 3.5; Stripe and refunds 3.12. Source: `modules/bookings/`, `modules/payments/`. Shared rules (envelope, paging, roles):
 [../README.md](../README.md).
 
 Three things can be booked (ADR-002 D-1), called **offerings**:
@@ -65,6 +65,7 @@ image build.
 | `GET /api/admin/reservations?…` | `BOOKINGS_VIEW` | Every booking |
 | `GET /api/admin/reservations/{id}` | `BOOKINGS_VIEW` | One booking, with its history and payment |
 | `POST /api/admin/reservations/{id}/cancel` | `BOOKINGS_CANCEL` | Cancel any active booking, with a reason |
+| `POST /api/admin/reservations/{id}/refund` | `BOOKINGS_REFUND` | Give money back on a closed booking (3.12) |
 
 ---
 
@@ -248,9 +249,25 @@ booking and how to pay for it:
 
 ## Paying
 
-Until Stripe is plugged in (Step 3.12), payments go through a **fake provider** that takes no
-money (D-49). It exists only when the server runs with `PAYMENT_PROVIDER=fake`, and production
-refuses to start with it. The page shows a pretend card form and sends:
+The booking answer carries `payment.provider` and `payment.clientSecret`. What the page does
+depends on the provider the server runs with (3.12, D-67):
+
+### `"provider": "stripe"`
+
+The page shows **Stripe's Payment Element** with that `clientSecret` and confirms it with
+Stripe.js (`stripe.confirmPayment(...)`), using the frontend's own publishable key
+(`pk_live_…` / `pk_test_…`, set in the frontend's config: the API never sends it). The card
+is only **held**: it is charged when the provider accepts.
+
+Stripe then tells the API by webhook, usually within seconds. After `confirmPayment` succeeds,
+**reload the booking every 2 s or so** (up to about 30 s) until `status` leaves
+`PENDING_PAYMENT`. Payment pages, webhooks and refunds: [payments/README.md](../payments/README.md).
+
+### `"provider": "fake"`
+
+For development and demos, a **fake provider** takes no money (D-49). It exists only with
+`PAYMENT_PROVIDER=fake`, and production refuses to start with it. The page shows a pretend card
+form and sends:
 
 `POST /api/public/fake-payments/confirm`
 
@@ -267,9 +284,9 @@ refuses to start with it. The page shows a pretend card form and sends:
 | `CANCELED` | The client gave up: the same |
 | `REQUIRES_ACTION` | Nothing happens (3-D Secure never completed): the booking expires after 30 minutes |
 
-Answer: `{ "paymentId": "…", "result": "SUCCEEDED", "status": "AUTHORIZED" }`. A second confirm
-answers `409 PAYMENT_NOT_PAYABLE`; an unknown secret `404`. With Stripe, the page will use
-Stripe's own form with the same `clientSecret` instead; the rest of this page will not change.
+Answer: `{ "paymentId": "…", "result": "SUCCEEDED", "status": "AUTHORIZED" }`, and the booking
+has already moved. A second confirm answers `409 PAYMENT_NOT_PAYABLE`; an unknown secret `404`.
+The fake hands the server the same event Stripe's webhook would, so both run one code path.
 
 A declined card ends the booking: the client books again. A payment that arrives after
 `paymentDueBy` is released at once and the booking ends `EXPIRED` (the time may already be
@@ -374,9 +391,32 @@ The lists hold only the bookings of my own offerings; another provider's booking
 }
 ```
 
-`POST /api/admin/reservations/{id}/cancel` (ADMIN only) cancels any active booking with a
-**required** `reason` and always refunds in full. It replaces the legacy `DELETE`: bookings are
+`POST /api/admin/reservations/{id}/cancel` (`BOOKINGS_CANCEL`) cancels any active booking with
+a **required** `reason` and always refunds in full. It replaces the legacy `DELETE`: bookings are
 never deleted.
+
+### Refunding a closed booking (3.12)
+
+`POST /api/admin/reservations/{id}/refund` (`BOOKINGS_REFUND`) gives money back on a `COMPLETED`,
+`NO_SHOW` or `CANCELLED` booking that was charged (a goodwill gesture, a complaint settled):
+
+```json
+{ "amount": 10000, "reason": "The session started an hour late" }
+```
+
+- `amount` in centimes, at least 1 and at most what is left (`payment.amountCaptured -
+  payment.amountRefunded`); `reason` required, ≤ 500 characters.
+- The answer is the booking: `refundAmount` adds up every refund made on it.
+- The client is told (`CLIENT_BOOKING_REFUNDED`). The provider's earning goes down; if it was
+  already paid out, the next payout deducts it ([payouts/README.md](../payouts/README.md)).
+- To refund an active booking, cancel it instead.
+
+| Status | When |
+|---|---|
+| `400 VALIDATION_ERROR` | `amount` missing, below 1 or above what is left (`details.fields.amount`); `reason` missing |
+| `409 BOOKING_INVALID_STATUS` | The booking is still active (or rejected, expired) |
+| `409 BOOKING_NOT_REFUNDABLE` | It was never charged, or everything was already refunded |
+| `503 PAYMENT_UNAVAILABLE` | The payment provider did not answer: nothing was refunded, try again |
 
 ---
 
@@ -391,3 +431,6 @@ The server sweeps bookings on its own (only one copy of the API runs each job at
 | 1 h | `CONFIRMED` that ended 48 h ago → `COMPLETED` |
 
 An unpaid booking stops holding its time as soon as `paymentDueBy` passes, even before the sweep.
+
+A charged booking that closes (completed, no-show, or cancelled with money kept) earns its
+provider an **earning**, paid out later: [payouts/README.md](../payouts/README.md).

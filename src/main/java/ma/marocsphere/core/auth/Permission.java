@@ -53,6 +53,13 @@ public enum Permission {
 	REVIEWS_MODERATE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
 	PLATFORM_REVIEWS_MODERATE(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
 
+	// ── Money (3.12, D-67) ──
+	PAYMENTS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
+	BOOKINGS_REFUND(Group.FINANCE, Role.ADMIN, false, Role.SUPPORT, true),
+	EARNINGS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
+	PAYOUTS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
+	PAYOUTS_MANAGE(Group.FINANCE, Role.SUPER_ADMIN, false, Role.ADMIN, true),
+
 	// ── Content ──
 	LANDMARKS_VIEW(Group.CONTENT, Role.SUPPORT, true, Role.SUPPORT, false),
 	LANDMARKS_EDIT(Group.CONTENT, Role.ADMIN, false, Role.SUPPORT, true),
@@ -65,7 +72,7 @@ public enum Permission {
 	PRICING_VIEW(Group.ANALYTICS, Role.ADMIN, true, Role.SUPPORT, false);
 
 	public enum Group {
-		ACCOUNTS, STAFF, GOVERNANCE, OPERATIONS, CONTENT, ANALYTICS
+		ACCOUNTS, STAFF, GOVERNANCE, OPERATIONS, FINANCE, CONTENT, ANALYTICS
 	}
 
 	private final Group group;

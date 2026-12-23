@@ -1,6 +1,6 @@
 # Notifications
 
-Step 3.6. Source: `modules/notifications/`. Shared rules (envelope, paging, roles):
+Step 3.6; payment kinds 3.12. Source: `modules/notifications/`. Shared rules (envelope, paging, roles):
 [../README.md](../README.md).
 
 Every signed-in user has notifications, whatever their role. The API writes them when a booking
@@ -54,10 +54,12 @@ yet. Times in `data` are UTC instants: show them in `data.timezone`, as for book
 
 `refType` / `refId` say what to open: `RESERVATION` (a booking, as the recipient sees it in
 [bookings](../bookings/README.md)), `REVIEW` (a [review](../reviews/README.md)) or `CONVERSATION`
-(a [conversation](../messaging/README.md): `data.conversationType` says which route opens it).
+(a [conversation](../messaging/README.md): `data.conversationType` says which route opens it),
+`PAYOUT` (a payout, `GET /api/{artisan,guide}/payouts/{id}`) or `PAYOUT_ACCOUNT` (the bank
+account page): [payouts](../payouts/README.md).
 
-`category` groups kinds for tabs or icons: `RESERVATION`, `REVIEW` and `MESSAGE` today; `ORDER`,
-`PAYMENT`, `FAVORITE`, `SYSTEM` come with their modules.
+`category` groups kinds for tabs or icons: `RESERVATION`, `REVIEW`, `MESSAGE` and `PAYMENT` today;
+`ORDER`, `FAVORITE`, `SYSTEM` come with their modules.
 
 ---
 
@@ -73,11 +75,14 @@ yet. Times in `data` are UTC instants: show them in `data.timezone`, as for book
 | `CLIENT_BOOKING_CANCELLED` | client | The provider or MarocSphere cancelled | `reason`, `cancelledBy`, `refundAmount` + `currency` when it was charged |
 | `PROVIDER_BOOKING_CANCELLED` | artisan or guide | The client or MarocSphere cancelled a booking they had seen (paid) | `cancelledBy`, `reason`, `refundAmount` + `currency` when it was charged |
 | `CLIENT_BOOKING_COMPLETED` | client | The session is over: invite them to review `providerType` / `providerId` | |
+| `CLIENT_BOOKING_REFUNDED` | client | MarocSphere gave money back after the booking closed (3.12); category `PAYMENT` | `reservationId`, `reference`, `amount`, `totalRefunded`, `currency` |
+| `PROVIDER_PAYOUT_PAID` | artisan or guide | A transfer was sent to them (3.12); category `PAYMENT` | `payoutId`, `reference`, `amount`, `currency` |
+| `PAYOUT_ACCOUNT_CHANGED` | artisan or guide | Their bank account for payouts was saved (3.12): if it was not them, they must tell support; category `PAYMENT` | `first` (no account before), `ribLast4` |
 | `PROVIDER_REVIEW_RECEIVED` | artisan or guide | A client reviewed them for the first time (an edit does not notify) | `reviewId`, `rating` |
 | `MESSAGE_RECEIVED` | anyone in a conversation | A message arrived and they had nothing unread in that conversation (the next ones, until they read, add none) | `conversationId`, `conversationType` (`DIRECT` or `SUPPORT`), `messageId`, `senderRole`, `senderName` (absent when support wrote), `preview` |
 | `SUPPORT_CONVERSATION_CLOSED` | client, artisan or guide | Support closed their request; write again with a new one | `conversationId` |
 
-The two message kinds carry only the extra `data` above. Every booking kind carries `reference`, `offeringType`, `offeringId`, `title`, `providerType`,
+The two message kinds and the three payment kinds carry only the extra `data` above. Every booking kind carries `reference`, `offeringType`, `offeringId`, `title`, `providerType`,
 `providerId`, `startAt`, `timezone`, `participants`. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE`
 or `ADMIN` (MarocSphere). `refundAmount` is in centimes; `0` means a late cancellation with no
 refund.

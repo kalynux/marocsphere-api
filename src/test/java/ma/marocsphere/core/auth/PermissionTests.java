@@ -49,6 +49,21 @@ class PermissionTests {
 	}
 
 	@Test
+	void moneyIsReadByAdminsAndDataPaidOutBySuperAdmins() {
+		assertThat(Permission.defaultsFor(Role.SUPPORT)).doesNotContain(Permission.PAYMENTS_VIEW,
+				Permission.BOOKINGS_REFUND, Permission.EARNINGS_VIEW, Permission.PAYOUTS_VIEW);
+		assertThat(Permission.defaultsFor(Role.ADMIN)).contains(Permission.PAYMENTS_VIEW, Permission.BOOKINGS_REFUND,
+				Permission.EARNINGS_VIEW, Permission.PAYOUTS_VIEW)
+			.doesNotContain(Permission.PAYOUTS_MANAGE);
+		assertThat(Permission.defaultsFor(Role.ADMIN_DATA)).contains(Permission.PAYMENTS_VIEW, Permission.EARNINGS_VIEW,
+				Permission.PAYOUTS_VIEW)
+			.doesNotContain(Permission.BOOKINGS_REFUND);
+		assertThat(Permission.defaultsFor(Role.SUPER_ADMIN)).contains(Permission.PAYOUTS_MANAGE);
+		assertThat(Permission.PAYOUTS_MANAGE.isGrantableTo(Role.ADMIN)).isTrue();
+		assertThat(Permission.PAYOUTS_MANAGE.isGrantableTo(Role.SUPPORT)).isFalse();
+	}
+
+	@Test
 	void adminDataOnlyReads() {
 		Set<Permission> data = Permission.defaultsFor(Role.ADMIN_DATA);
 		assertThat(data).isNotEmpty().noneMatch(Permission::write)

@@ -1,6 +1,9 @@
 package ma.marocsphere.modules.payments.providers;
 
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 
 import org.bson.types.ObjectId;
@@ -22,13 +25,19 @@ public class FakePaymentProvider implements PaymentProvider {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 
+	private final Clock clock;
+
+	public FakePaymentProvider(Clock clock) {
+		this.clock = clock;
+	}
+
 	@Override
 	public String name() {
 		return "fake";
 	}
 
 	@Override
-	public Intent createIntent(long amount, String currency, String idempotencyKey) {
+	public Intent createIntent(IntentRequest request) {
 		String id = "fake_pi_" + new ObjectId().toHexString();
 		byte[] secret = new byte[16];
 		RANDOM.nextBytes(secret);
@@ -36,8 +45,9 @@ public class FakePaymentProvider implements PaymentProvider {
 	}
 
 	@Override
-	public void capture(String intentId, long amount) {
-		// Nothing is held, so nothing to charge.
+	public Captured capture(String intentId, long amount) {
+		// Nothing is held, so nothing to charge, and no fee to report.
+		return new Captured(null);
 	}
 
 	@Override
@@ -48,5 +58,10 @@ public class FakePaymentProvider implements PaymentProvider {
 	@Override
 	public String refund(String intentId, long amount, String idempotencyKey) {
 		return "fake_re_" + new ObjectId().toHexString();
+	}
+
+	@Override
+	public Instant captureBefore(String intentId) {
+		return clock.instant().plus(Duration.ofDays(HOLD_DAYS));
 	}
 }

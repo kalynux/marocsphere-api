@@ -10,4 +10,6 @@ public interface PaymentRepository extends MongoRepository<Payment, String> {
 	Optional<Payment> findByProviderIntentId(String providerIntentId);
 
 	Optional<Payment> findByClientSecret(String clientSecret);
+
+	Optional<Payment> findFirstByPurposeAndPurposeIdOrderByCreatedAtDesc(Payment.Purpose purpose, String purposeId);
 }

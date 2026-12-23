@@ -383,8 +383,10 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Support agents: admin `GET /api/admin/support-agents/{id}`, **suspend / reactivate** | D-59 | 3.7 ✅ |
 | The provider's booking view carries `client.id`, to write to the client | D-59 | 3.7 ✅ |
 | Client **orders**: place, list, cancel, track | D-17, D-22 | 3.5, after 3.11–3.13 (D-54) |
-| **Cart** with several artisans, grouped per artisan (`/api/client/cart`), visitor cart merged at sign-in; the split into one order per artisan happens at checkout | D-22, D-66 | 3.11 ✅ (checkout: 3.12–3.13) |
-| **Payments**: Stripe, online only, for orders and bookings | D-20 | 3.12 |
+| **Cart** with several artisans, grouped per artisan (`/api/client/cart`), visitor cart merged at sign-in; the split into one order per artisan happens at checkout | D-22, D-66 | 3.11 ✅ (checkout: 3.13) |
+| **Payments**: Stripe, online only, for orders and bookings: Stripe provider over its REST API, signed webhook `/api/webhooks/stripe` (each event once), the fake running the same events; Stripe's fee recorded; admin `GET /api/admin/payments`; admin refund of a closed booking (`POST /api/admin/reservations/{id}/refund`) | D-20, D-67 | 3.12 ✅ for bookings (orders: 3.13) |
+| **Earnings ledger and payouts** outside Stripe: an earning per charged booking (held 7 days, then released; refunds lower it or add an adjustment), bank account per artisan and guide (password to change it), payouts made by the team (`/api/admin/payouts`, prepared the 1st and 15th), the provider's `/earnings`, `/payouts`, `/payout-account` | D-31, D-46, D-67 | 3.12 ✅ |
+| Prices shown in EUR / USD next to MAD (`GET /api/public/fx-rates`), display only | D-39 | with 3.13 (D-67) |
 | **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
 | **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 ✅ |
 | Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history (deferred until there is history to check, D-51) | D-38 | 3.2 ✅ |

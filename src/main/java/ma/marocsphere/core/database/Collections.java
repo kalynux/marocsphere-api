@@ -56,6 +56,21 @@ public final class Collections {
 
 	public static final String PAYMENTS = "payments";
 
+	/** Every Stripe webhook event received, once (unique id, kept 45 days): a replay changes nothing (3.12). */
+	public static final String PAYMENT_WEBHOOK_EVENTS = "payment_webhook_events";
+
+	/**
+	 * What MarocSphere owes each artisan and guide (ADR-002 D-8, 3.12): one line per charged
+	 * booking (orders with 3.13), plus adjustments for refunds made after a payout.
+	 */
+	public static final String EARNINGS = "earnings";
+
+	/** A bank transfer to an artisan or guide, grouping released earnings (3.12). */
+	public static final String PAYOUTS = "payouts";
+
+	/** The bank account each artisan and guide is paid on, one each (3.12). */
+	public static final String PAYOUT_ACCOUNTS = "payout_accounts";
+
 	// ── Background jobs (ADR-002 D-10). ──
 
 	/** ShedLock's lock per job, so two copies of the API never run the same job at once. */

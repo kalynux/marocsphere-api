@@ -496,9 +496,9 @@ the API shows the current name while the target exists. Index `client_recent`
 | `reservations` | workshop / experience / guide bookings, status history, Stripe authorisation | D-17, D-23, D-28, D-34 |
 | `carts` | one per client, several artisans. *As built (3.11, D-66):* `clientId` (unique, migration `0012-carts`), `lines: [{productId, artisanId, quantity, addedAt}]` (≤ 50, no prices), `version`, `createdAt`, `updatedAt` | D-22 |
 | `orders` | one per artisan per checkout, embedded lines with name and price snapshots, payment status + delivery status, **commission rate charged** | D-17, D-22, D-31 |
-| `payments` | Stripe payment intents and webhook events (deduplicated) | D-20, D-26, D-28 |
+| `payments` | Stripe payment intents and webhook events (deduplicated). *As built (3.12, D-67):* plus `fee` (Stripe's fee at capture); indexes `{status, createdAt}`, `{createdAt}`; webhook events in `payment_webhook_events` (`_id` = Stripe's event id, TTL 45 days on `receivedAt`) | D-20, D-26, D-28 |
 | `shipments` | carrier shipments and tracking events, DHL first | D-21, D-27 |
-| `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe) | D-31 |
+| `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe). *As built (3.12, D-67):* three collections. `earnings` (one per charged booking, unique `source.type` + `source.id`, plus negative adjustments; `{beneficiaryType, beneficiaryId, status, createdAt}`, `{status, holdUntil}`, `payoutId`, `reservationId`), `payouts` (unique `reference` `MS-P-…`, the earnings taken, a copy of the bank account) and `payout_accounts` (one per artisan or guide, unique `{beneficiaryType, beneficiaryId}`); migration `0013-payments-earnings-payouts` | D-31 |
 
 *(3.5, D-55: `availability_rules`, `reservations` and `payments` are built for bookings, with two
 helper collections: `provider_locks`, one document per booked provider that every booking

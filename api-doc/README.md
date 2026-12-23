@@ -112,6 +112,7 @@ Any `401` means the same thing to a frontend: the user is not signed in any more
 | Prefix | Who |
 |---|---|
 | `/api/health/**`, `/api/public/**`, `/api/auth/**` | anyone (a token sent here is ignored) |
+| `/api/webhooks/**` | outside services, each checked by its signature (Stripe: [payments](./payments/README.md)) |
 | `/api/account/**` | any signed-in user |
 | `/api/client/**` | CLIENT |
 | `/api/artisan/**` | ARTISAN |
@@ -221,7 +222,7 @@ for a new account.
 | DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |
 | catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |
 | experiences | [experiences/README.md](./experiences/README.md) | ✅ Step 3.4 |
-| bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5 (orders: after 3.11–3.13) |
+| bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5, Stripe and refunds 3.12 (orders: 3.13) |
 | reviews: artisans, guides, MarocSphere | [reviews/README.md](./reviews/README.md) | ✅ Step 3.6 |
 | favorites | [favorites/README.md](./favorites/README.md) | ✅ Step 3.6 |
 | notifications | [notifications/README.md](./notifications/README.md) | ✅ Step 3.6 |
@@ -233,4 +234,6 @@ for a new account.
 | price predictions (admin) | [pricing/README.md](./pricing/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
 | staff: levels, permissions, audit log | [staff/README.md](./staff/README.md) | ✅ Step 3.10 |
 | statistics (admin) | [stats/README.md](./stats/README.md) | ✅ Step 3.10 |
-| cart: several artisans, grouped per artisan, visitor cart merge | [cart/README.md](./cart/README.md) | ✅ Step 3.11 (checkout with 3.12–3.13) |
+| cart: several artisans, grouped per artisan, visitor cart merge | [cart/README.md](./cart/README.md) | ✅ Step 3.11 (checkout with 3.13) |
+| payments: Stripe, webhook, fake, admin | [payments/README.md](./payments/README.md) | ✅ Step 3.12 (Stripe ready; runs on the fake until the keys are set) |
+| earnings and payouts: ledger, bank accounts, transfers | [payouts/README.md](./payouts/README.md) | ✅ Step 3.12 |

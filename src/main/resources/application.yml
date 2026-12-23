@@ -63,6 +63,14 @@ marocsphere:
   payments:
     provider: ${PAYMENT_PROVIDER:fake}
     fake-result: ${FAKE_PAYMENT_RESULT:succeeded}
+    earnings-hold-days: ${EARNINGS_HOLD_DAYS:7}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      api-base: ${STRIPE_API_BASE:https://api.stripe.com}
+      api-version: ${STRIPE_API_VERSION:2024-06-20}
+      connect-timeout: ${STRIPE_CONNECT_TIMEOUT:5s}
+      timeout: ${STRIPE_TIMEOUT:30s}
   ai:
     provider: ${AI_PROVIDER:fake}
     assistant-webhook-url: ${AI_ASSISTANT_WEBHOOK_URL:}

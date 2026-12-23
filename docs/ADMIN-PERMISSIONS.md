@@ -115,6 +115,20 @@ SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.
 Cancelling moves money, so it starts at ADMIN. Hiding an abusive review is everyday support work.
 Reviews of MarocSphere are shown on the public site, so choosing them belongs to ADMIN.
 
+### Money (3.12)
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `PAYMENTS_VIEW` | List and open every payment (`/api/admin/payments`) | ADMIN + DATA | SUPPORT |
+| `BOOKINGS_REFUND` | Give money back on a closed booking | **ADMIN** | SUPPORT |
+| `EARNINGS_VIEW` | The earnings ledger and who is owed what | ADMIN + DATA | SUPPORT |
+| `PAYOUTS_VIEW` | List and open payouts, bank details masked | ADMIN + DATA | SUPPORT |
+| `PAYOUTS_MANAGE` | Make payouts, mark them paid or failed; see bank details whole | **SUPER_ADMIN** | ADMIN |
+
+Reading money is ADMIN's and the data team's, not front-line support's. A refund moves money
+like a cancellation, so it starts at ADMIN. Payouts send money out of the company to a bank
+account: the main admin makes them by default, and may hand the task to an ADMIN they trust.
+
 ### Content
 
 | Permission | What it allows | Default | Grantable to |
@@ -153,6 +167,8 @@ Reviews of MarocSphere are shown on the public site, so choosing them belongs to
 | DEVELOPER accounts | view | | | | |
 | Permissions, audit | all | all | | | |
 | Bookings | all | all | all | view | view |
+| Payments, earnings, payouts | all | all | view, refund | view | |
+| Making payouts | ✓ | ✓ | | | |
 | Reviews | all | all | all | view | view, hide |
 | Landmarks, cooperatives | all | all | all | view | view |
 | Stats, pricing | ✓ | ✓ | ✓ | ✓ | |

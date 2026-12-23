@@ -21,6 +21,15 @@ public enum NotificationKind {
 	PROVIDER_BOOKING_CANCELLED(NotificationCategory.RESERVATION),
 	/** The session is over: an invitation to review the provider. */
 	CLIENT_BOOKING_COMPLETED(NotificationCategory.RESERVATION),
+	/**
+	 * MarocSphere gave money back after the booking closed (3.12): {@code data.amount} this time,
+	 * {@code data.totalRefunded} in all.
+	 */
+	CLIENT_BOOKING_REFUNDED(NotificationCategory.PAYMENT),
+	/** A payout was sent to the artisan or guide: {@code data.amount}, {@code data.reference}. */
+	PROVIDER_PAYOUT_PAID(NotificationCategory.PAYMENT),
+	/** The bank account payouts go to was changed; if it was not them, they must tell support. */
+	PAYOUT_ACCOUNT_CHANGED(NotificationCategory.PAYMENT),
 	/** A client reviewed the artisan or guide for the first time ({@code data.rating}). */
 	PROVIDER_REVIEW_RECEIVED(NotificationCategory.REVIEW),
 	/**

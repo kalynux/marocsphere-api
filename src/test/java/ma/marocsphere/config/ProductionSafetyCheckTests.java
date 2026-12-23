@@ -20,7 +20,18 @@ class ProductionSafetyCheckTests {
 	}
 
 	static final PaymentProperties FAKE = new PaymentProperties(PaymentProperties.Provider.FAKE,
-			PaymentProperties.FakeResult.SUCCEEDED);
+			PaymentProperties.FakeResult.SUCCEEDED, null, 7);
+
+	static final PaymentProperties STRIPE_LIVE = stripe("sk_live_abc");
+
+	static final PaymentProperties STRIPE_TEST = stripe("sk_test_abc");
+
+	static PaymentProperties stripe(String key) {
+		return new PaymentProperties(PaymentProperties.Provider.STRIPE, PaymentProperties.FakeResult.SUCCEEDED,
+				new PaymentProperties.Stripe(key, "whsec_abc", "https://api.stripe.com", "2024-06-20",
+						Duration.ofSeconds(5), Duration.ofSeconds(30)),
+				7);
+	}
 
 	static final AiProperties N8N = ai(AiProperties.Provider.N8N);
 
@@ -35,7 +46,7 @@ class ProductionSafetyCheckTests {
 		return check(env, domain, secure, storage, null);
 	}
 
-	/** {@code payments} null: a real provider (none exists before 3.12, so the record cannot say it yet). */
+	/** {@code payments} null: Stripe with a live key. */
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments) {
 		return check(env, domain, secure, storage, payments, N8N);
@@ -44,7 +55,7 @@ class ProductionSafetyCheckTests {
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments, AiProperties ai) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
-				payments == null ? new PaymentProperties(null, null) : payments, ai);
+				payments == null ? STRIPE_LIVE : payments, ai);
 	}
 
 	@Test
@@ -73,6 +84,13 @@ class ProductionSafetyCheckTests {
 		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, FAKE).check())
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("PAYMENT_PROVIDER");
+	}
+
+	@Test
+	void productionRefusesAStripeTestKey() {
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, STRIPE_TEST).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("STRIPE_SECRET_KEY");
 	}
 
 	@Test

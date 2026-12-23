@@ -50,6 +50,8 @@ import ma.marocsphere.modules.messaging.models.Side;
 import ma.marocsphere.modules.messaging.services.DirectConversationService;
 import ma.marocsphere.modules.messaging.services.MessageService;
 import ma.marocsphere.modules.messaging.services.SupportConversationService;
+import ma.marocsphere.modules.payouts.models.PayoutAccount;
+import ma.marocsphere.modules.payouts.services.PayoutAccountService;
 import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
 import ma.marocsphere.modules.reviews.models.PlatformReview;
 import ma.marocsphere.modules.reviews.services.PlatformReviewService;
@@ -145,6 +147,9 @@ class SeedReadBackTests {
 
 	@Autowired
 	CartService carts;
+
+	@Autowired
+	PayoutAccountService payoutAccounts;
 
 	@BeforeEach
 	void seeded() {
@@ -310,6 +315,16 @@ class SeedReadBackTests {
 		assertThat(cart.readyForCheckout()).isFalse();
 		String client2 = users.findByEmail("client2@marocsphere.test").orElseThrow().getId();
 		assertThat(carts.view(client2).lineCount()).isZero();
+	}
+
+	@Test
+	void payoutAccountsReadBackForArtisan1AndGuide1Only() {
+		PayoutAccount artisan1 = payoutAccounts.find(ProviderType.ARTISAN, SeedIds.of(SeedIds.ARTISANS, 1).toHexString())
+			.orElseThrow();
+		assertThat(artisan1.getRib()).hasSize(24).startsWith("999");
+		assertThat(artisan1.getUserId()).isEqualTo(users.findByEmail("artisan1@marocsphere.test").orElseThrow().getId());
+		assertThat(payoutAccounts.find(ProviderType.GUIDE, SeedIds.of(SeedIds.GUIDES, 1).toHexString())).isPresent();
+		assertThat(payoutAccounts.find(ProviderType.ARTISAN, SeedIds.of(SeedIds.ARTISANS, 2).toHexString())).isEmpty();
 	}
 
 	@Test

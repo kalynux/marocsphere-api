@@ -303,6 +303,18 @@ amountCaptured, amountRefunded, refunds: [{stripeRefundId, amount, reason, byUse
 > `stripePaymentIntentId`, so the fake (D-49) and Stripe share one shape. Refunds are
 > `{id, amount, reason, at}`. The provider sits behind `PaymentProvider`; until Stripe, the fake
 > answers `POST /api/public/fake-payments/confirm`, and production refuses it.
+>
+> **As built (3.12, D-67).** Stripe over its REST API (the JDK's HTTP client, no SDK), selected
+> by `PAYMENT_PROVIDER=stripe`; the webhook verifies `Stripe-Signature` (5 minutes) and stores each
+> event once (`payment_webhook_events`, id = Stripe's event id, TTL 45 days). Handled:
+> `payment_intent.amount_capturable_updated` (held), `payment_failed`, `canceled`,
+> `charge.refunded` (a dashboard refund is recorded) and `charge.dispute.created` (logged; disputes
+> are answered in Stripe's dashboard for now). The fake builds the same events and runs them
+> through the same handler. Idempotency keys: `booking-<reservationId>`, `capture-<intent>`,
+> `cancel-<intent>`, `refund-<paymentId>-<n>`. Stripe's fee is stored on the payment at capture
+> (`fee`, D-45). Production refuses the fake and `sk_test_` keys. Admin refunds go through the
+> booking (`POST /api/admin/reservations/{id}/refund`), not through the payment. Order payments
+> (`capture_method: automatic`, `purpose: ORDER`) come with checkout (3.13).
 
 ## D-8 · Earnings and payouts (D-31)
 
@@ -334,6 +346,19 @@ in one transaction (the replica set allows it).
 They are entered by the beneficiary, shown **masked** to everyone, and shown in full only on the
 admin payout screen. Any change notifies the beneficiary by email, which catches account takeover.
 
+> **As built (3.12, D-67).** Earnings are made when a **charged** booking closes: `COMPLETED`, but
+> also `NO_SHOW` and a late `CANCELLED` (the client was not refunded, so the provider keeps the
+> money, less the commission). `source` is `{type: BOOKING | ADJUSTMENT, id}`; `gross` is what was
+> charged minus what was refunded. A refund lowers an earning not yet in a payout (`REVERSED` at
+> zero); once in a payout or paid, a negative `ADJUSTMENT` earning (released at once) is deducted
+> from the next payout. The hold runs from the session's end. Bank details live in their own
+> collection, `payout_accounts` (one per artisan or guide, deleted when the account closes), so
+> the profiles stay free of them; saving them needs the account's **password**, and the change is
+> announced by an **in-app notification** (no email service yet). Payouts take every released
+> earning of one beneficiary in one currency when the total is above zero; `MS-P-` reference;
+> the full RIB only with `PAYOUTS_MANAGE` (SUPER_ADMIN by default). A job prepares them on the 1st
+> and the 15th (D-46); `POST /api/admin/payouts/run` does the same on demand.
+
 ## D-9 · Showing EUR / USD to foreign visitors (D-39)
 
 **`fx_rates`**: `{base: "MAD", rates: {EUR, USD}, source, fetchedAt}`, refreshed **daily** by a
@@ -341,6 +366,10 @@ worker from a configurable provider (`FX_RATES_URL`, chosen in 3.12). Bank Al-Ma
 rates are the natural source. `GET /api/public/fx-rates` serves the latest. The frontend shows
 "≈ €13.80" next to the MAD price, **for display only**: the charge is always MAD. Rates older than
 72 h are not shown.
+
+> **Not built in 3.12 (D-67).** The rates are for display only and their source is still to pick
+> (Bank Al-Maghrib's reference rates are the natural one; how to fetch them is still to check);
+> they come with checkout (3.13), where prices are shown next to totals.
 
 ## D-10 · Background jobs
 
@@ -362,6 +391,10 @@ Redis worker lock plays.
 > **As built (3.5).** The three booking jobs run (ShedLock on MongoDB, collection `shedlock`), only
 > in the HTTP API and while `JOBS_ENABLED` is true. An unpaid booking also stops holding its time
 > as soon as `paymentDueBy` passes, before the job sweeps it.
+>
+> **As built (3.12).** "release earnings" runs hourly and also records an earning a booking's event
+> missed (bookings closed in the last 3 days). A new job prepares the payouts on the 1st and the
+> 15th, 07:00 Africa/Casablanca (D-46).
 
 ## D-11 · Configuration added with these modules
 

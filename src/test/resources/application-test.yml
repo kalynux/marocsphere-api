@@ -29,6 +29,12 @@ marocsphere:
   payments:
     provider: fake
     fake-result: succeeded
+    earnings-hold-days: 7
+    stripe:
+      api-base: https://api.stripe.com
+      api-version: 2024-06-20
+      connect-timeout: 2s
+      timeout: 5s
   ai:
     provider: fake
     connect-timeout: 2s

@@ -83,4 +83,13 @@ public final class BookingDtos {
 	/** Why: required to reject or to cancel as a provider or an admin, optional for a client. */
 	public record ReasonRequest(@Size(max = 500, message = "The reason is at most 500 characters") String reason) {
 	}
+
+	/**
+	 * Money back on a closed booking (3.12): {@code amount} in centimes, at most what is left;
+	 * {@code reason} is kept with the refund.
+	 */
+	public record RefundRequest(
+			@NotNull(message = "amount is required") @Min(value = 1, message = "amount must be at least 1") Long amount,
+			@NotBlank(message = "reason is required") @Size(max = 500, message = "The reason is at most 500 characters") String reason) {
+	}
 }

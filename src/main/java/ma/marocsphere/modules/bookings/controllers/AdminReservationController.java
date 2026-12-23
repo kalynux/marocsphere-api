@@ -31,7 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Every booking, for the back office (3.5, inventory #129, #140, #141). Cancelling replaces the
- * legacy hard delete: the booking stays, the client is refunded in full.
+ * legacy hard delete: the booking stays, the client is refunded in full. A closed booking can be
+ * refunded in part or in full (3.12).
  */
 @RestController
 @RequestMapping("/api/admin/reservations")
@@ -76,5 +77,16 @@ public class AdminReservationController {
 			@PathVariable String id, @Valid @RequestBody(required = false) BookingDtos.ReasonRequest body) {
 		return ApiResponse.ok(viewer.admin(reservations.adminCancel(jwt.getSubject(), id,
 				body == null ? null : body.reason())));
+	}
+
+	/**
+	 * Money back on a completed, no-show or cancelled booking that was charged (3.12): at most
+	 * what is left; the client is told and the provider's earning follows.
+	 */
+	@RequiresPermission(Permission.BOOKINGS_REFUND)
+	@PostMapping("/{id}/refund")
+	public ApiResponse<ReservationViews.AdminReservation> refund(@AuthenticationPrincipal Jwt jwt,
+			@PathVariable String id, @Valid @RequestBody BookingDtos.RefundRequest body) {
+		return ApiResponse.ok(viewer.admin(reservations.adminRefund(jwt.getSubject(), id, body.amount(), body.reason())));
 	}
 }

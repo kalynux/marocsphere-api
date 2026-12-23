@@ -30,6 +30,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  *
  * <pre>
  *   /api/health/**, /api/public/**, /api/auth/**  anyone
+ *   /api/webhooks/**                             anyone; each webhook checks its own signature
  *   /api/account/**                              any signed-in user
  *   /api/client/**                               CLIENT
  *   /api/artisan/**                              ARTISAN
@@ -73,7 +74,7 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				// Errors forwarded to /error must render, whoever the caller is.
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-				.requestMatchers("/api/health/**", "/api/public/**", "/api/auth/**").permitAll()
+				.requestMatchers("/api/health/**", "/api/public/**", "/api/auth/**", "/api/webhooks/**").permitAll()
 				.requestMatchers("/api/account/**").authenticated()
 				.requestMatchers("/api/client/**").hasRole("CLIENT")
 				.requestMatchers("/api/artisan/**").hasRole("ARTISAN")
@@ -93,7 +94,7 @@ public class SecurityConfig {
 	/**
 	 * Where the token is read from: the {@code Authorization} header, else the session cookie.
 	 *
-	 * <p>Public, health and auth routes ignore any token sent with them. Otherwise a visitor
+	 * <p>Public, health, auth and webhook routes ignore any token sent with them. Otherwise a visitor
 	 * whose cookie has expired would get 401 while browsing the public marketplace, or could not
 	 * even sign in again. Logout reads its token itself.
 	 */
@@ -101,7 +102,8 @@ public class SecurityConfig {
 		DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
 		return request -> {
 			String path = request.getRequestURI().substring(request.getContextPath().length());
-			if (path.startsWith("/api/public/") || path.startsWith("/api/health/") || path.startsWith("/api/auth/")) {
+			if (path.startsWith("/api/public/") || path.startsWith("/api/health/") || path.startsWith("/api/auth/")
+					|| path.startsWith("/api/webhooks/")) {
 				return null;
 			}
 			String fromHeader = header.resolve(request);

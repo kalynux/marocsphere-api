@@ -16,6 +16,9 @@ Step 3.2. Source: `modules/artisans/`. Shared rules (envelope, paging, admin acc
 | `POST /api/admin/artisans/{id}/suspend`, `/reactivate` | `ACCOUNTS_SUSPEND` | Suspend, lift |
 | `DELETE /api/admin/artisans/{id}` | `ACCOUNTS_CLOSE` | Close and anonymise |
 
+Earnings, payouts and the bank account they are paid on (`/api/artisan/earnings`, `/payouts`,
+`/payout-account`): [payouts/README.md](../payouts/README.md).
+
 ---
 
 ## The profile

@@ -16,6 +16,9 @@ import ma.marocsphere.modules.messaging.models.Conversation;
 import ma.marocsphere.modules.messaging.models.ConversationType;
 import ma.marocsphere.modules.messaging.models.Message;
 import ma.marocsphere.modules.notifications.models.NotificationKind;
+import ma.marocsphere.modules.payouts.events.PayoutEvents;
+import ma.marocsphere.modules.payouts.models.Payout;
+import ma.marocsphere.modules.payouts.models.PayoutAccount;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
@@ -40,7 +43,9 @@ import org.springframework.stereotype.Component;
  *   <li>a first review → the artisan or guide (an edit does not).</li>
  *   <li>a message → whoever reads the other side, only when they had read everything before it;
  *       a support request nobody took tells no agent (they watch the queue);</li>
- *   <li>support closed the conversation → the user.</li>
+ *   <li>support closed the conversation → the user;</li>
+ *   <li>money given back after the booking closed → the client (3.12);</li>
+ *   <li>a payout sent → the artisan or guide; their bank account saved → them (3.12).</li>
  * </ul>
  */
 @Component
@@ -51,6 +56,8 @@ public class NotificationProducers {
 	static final String RESERVATION = "RESERVATION";
 	static final String REVIEW = "REVIEW";
 	static final String CONVERSATION = "CONVERSATION";
+	static final String PAYOUT = "PAYOUT";
+	static final String PAYOUT_ACCOUNT = "PAYOUT_ACCOUNT";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
@@ -128,6 +135,69 @@ public class NotificationProducers {
 		catch (RuntimeException ex) {
 			log.error("could not notify the closing of {}: {}", c.getId(), ex.toString());
 		}
+	}
+
+	@EventListener
+	public void onReservationRefunded(ReservationEvents.Refunded event) {
+		Reservation r = event.reservation();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("reservationId", r.getId());
+			data.put("reference", r.getReference());
+			data.put("amount", event.amount());
+			data.put("totalRefunded", event.totalRefunded());
+			data.put("currency", r.getCurrency());
+			notifications.send(r.getClientUserId(), NotificationKind.CLIENT_BOOKING_REFUNDED, "Remboursement",
+					"MarocSphere vous a remboursé " + money(event.amount(), r.getCurrency()) + " pour la réservation "
+							+ r.getReference() + ".",
+					data, RESERVATION, r.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the refund of {}: {}", r.getReference(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onPayoutPaid(PayoutEvents.Paid event) {
+		Payout p = event.payout();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("payoutId", p.getId());
+			data.put("reference", p.getReference());
+			data.put("amount", p.getAmount());
+			data.put("currency", p.getCurrency());
+			notifications.send(p.getBeneficiaryUserId(), NotificationKind.PROVIDER_PAYOUT_PAID, "Virement envoyé",
+					"Un virement de " + money(p.getAmount(), p.getCurrency()) + " vous a été envoyé (" + p.getReference()
+							+ ").",
+					data, PAYOUT, p.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the payout {}: {}", p.getReference(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onPayoutAccountChanged(PayoutEvents.AccountChanged event) {
+		PayoutAccount a = event.account();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("first", event.first());
+			data.put("ribLast4", a.getRib().substring(a.getRib().length() - 4));
+			notifications.send(a.getUserId(), NotificationKind.PAYOUT_ACCOUNT_CHANGED,
+					event.first() ? "Compte de versement enregistré" : "Compte de versement modifié",
+					"Vos virements iront sur le compte se terminant par " + data.get("ribLast4")
+							+ ". Si ce n'est pas vous, contactez le support.",
+					data, PAYOUT_ACCOUNT, a.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the payout account change of {}: {}", a.getUserId(), ex.toString());
+		}
+	}
+
+	/** 12345 MAD centimes → "123,45 MAD". */
+	static String money(long centimes, String currency) {
+		return String.format(Locale.FRENCH, "%d,%02d %s", centimes / 100, Math.abs(centimes % 100),
+				currency == null ? "" : currency).strip();
 	}
 
 	private String name(String userId) {

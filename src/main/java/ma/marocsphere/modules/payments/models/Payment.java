@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.payments.models;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,13 +26,20 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @Document(Collections.PAYMENTS)
 public class Payment {
 
-	/** What the payment is for. {@code ORDER} arrives with 3.12. */
+	/** What the payment is for. {@code ORDER} arrives with checkout (3.13). */
 	public enum Purpose {
 		BOOKING
 	}
 
 	/** One refund; {@code id} is the provider's. */
 	public record Refund(String id, long amount, String reason, Instant at) {
+	}
+
+	/**
+	 * What the processor kept, as it reported it at capture (D-45): in its settlement currency
+	 * (HKD for the Hong Kong account), with the rate it converted the charge at.
+	 */
+	public record Fee(long amount, String currency, BigDecimal exchangeRate) {
 	}
 
 	@Id
@@ -77,6 +85,9 @@ public class Payment {
 
 	private String failureReason;
 
+	/** Set at capture when the processor reports it (D-45); null with the fake. */
+	private Fee fee;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -110,6 +121,11 @@ public class Payment {
 
 	public Purpose getPurpose() {
 		return purpose;
+	}
+
+	/** Set before the insert, so the provider can carry the id as metadata. */
+	public void setId(String id) {
+		this.id = id;
 	}
 
 	public String getPurposeId() {
@@ -198,6 +214,14 @@ public class Payment {
 
 	public void setFailureReason(String failureReason) {
 		this.failureReason = failureReason;
+	}
+
+	public Fee getFee() {
+		return fee;
+	}
+
+	public void setFee(Fee fee) {
+		this.fee = fee;
 	}
 
 	public Instant getCreatedAt() {

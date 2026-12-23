@@ -22,4 +22,12 @@ public final class PaymentEvents {
 	public record Failed(String paymentId, Payment.Purpose purpose, String purposeId, PaymentStatus status,
 			String reason) {
 	}
+
+	/**
+	 * Part of a charged payment was given back: by the API (a cancellation, an admin refund) or
+	 * in the provider's dashboard. {@code totalRefunded} counts every refund so far.
+	 */
+	public record Refunded(String paymentId, Payment.Purpose purpose, String purposeId, String refundId, long amount,
+			long totalRefunded) {
+	}
 }

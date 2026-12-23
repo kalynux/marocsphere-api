@@ -78,6 +78,17 @@ public enum ErrorCode {
 	// ── Payments ───────────────────────────────────────────────────────────────
 	PAYMENT_NOT_PAYABLE(HttpStatus.CONFLICT, "This payment is not waiting to be paid"),
 	PAYMENT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Payment is unavailable, try again"),
+	/** A webhook whose signature is missing, wrong or too old: not from Stripe, or replayed. */
+	WEBHOOK_SIGNATURE_INVALID(HttpStatus.BAD_REQUEST, "The webhook signature is not valid"),
+	/** An admin refund on a booking that was not charged, or with nothing left to give back. */
+	BOOKING_NOT_REFUNDABLE(HttpStatus.CONFLICT, "Nothing is left to refund on this booking"),
+
+	// ── Earnings and payouts ───────────────────────────────────────────────────
+	/** The artisan or guide has not given the bank account to pay them on. */
+	PAYOUT_ACCOUNT_MISSING(HttpStatus.CONFLICT, "No payout account: the artisan or guide must add one first"),
+	PAYOUT_NOTHING_DUE(HttpStatus.CONFLICT, "Nothing is due to this artisan or guide yet"),
+	/** e.g. marking paid a payout already marked failed. */
+	PAYOUT_INVALID_STATUS(HttpStatus.CONFLICT, "The payout cannot do this in its current status"),
 
 	// ── Reviews and favorites ──────────────────────────────────────────────────
 	/** Only a client with a completed booking of this artisan or guide can review them (D-56). */

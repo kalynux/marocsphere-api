@@ -7,8 +7,8 @@ A client's cart holds products **for sale online** from **any number of artisans
 it is split into **one order per artisan**, each shipped as its own parcel. The cart already
 shows that split: its lines come **grouped per artisan**.
 
-Checkout itself (the shipping quote per artisan, then one payment) comes with payments (3.12)
-and shipping (3.13). Until then the cart is complete, but there is no checkout button to wire.
+Checkout itself (the shipping quote per artisan, then one payment) comes with shipping (3.13),
+on the payments of 3.12. Until then the cart is complete, but there is no checkout button to wire.
 
 | Endpoint | Who | What |
 |---|---|---|

@@ -29,6 +29,7 @@ public final class SeedIds {
 	public static final int ASSISTANT_CONVERSATIONS = 17;
 	public static final int ASSISTANT_MESSAGES = 18;
 	public static final int CARTS = 19;
+	public static final int PAYOUT_ACCOUNTS = 20;
 
 	private SeedIds() {
 	}

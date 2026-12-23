@@ -18,4 +18,11 @@ public final class ReservationEvents {
 	 */
 	public record Moved(Reservation reservation, ReservationStatus from) {
 	}
+
+	/**
+	 * Money went back to the client after the booking closed (an admin refund, 3.12):
+	 * {@code amount} this time, {@code totalRefunded} in all.
+	 */
+	public record Refunded(Reservation reservation, long amount, long totalRefunded) {
+	}
 }

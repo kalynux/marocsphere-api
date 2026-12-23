@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
  * the app refuses to start and lists every one that is wrong, like jovi-mall's boot guards
  * (its mock upload scanner refuses to boot in production).
  *
- * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) is refused: production
- * cannot start until Stripe is plugged in (3.12). The fake AI (3.9) is refused too. The shipping fake adds its own rule with 3.13.
+ * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) and Stripe test keys are
+ * refused (3.12, D-67). The fake AI (3.9) is refused too. The shipping fake adds its own rule with 3.13.
  */
 @Component
 public class ProductionSafetyCheck {
@@ -51,7 +51,10 @@ public class ProductionSafetyCheck {
 			problems.add("STORAGE_PUBLIC_BASE_URL must be https in production (browsers block http images on an https page)");
 		}
 		if (payments.provider() == PaymentProperties.Provider.FAKE) {
-			problems.add("PAYMENT_PROVIDER must not be fake in production (the fake takes no money; Stripe arrives with 3.12)");
+			problems.add("PAYMENT_PROVIDER must be stripe in production (the fake takes no money)");
+		}
+		if (payments.usesStripeTestKey()) {
+			problems.add("STRIPE_SECRET_KEY must be a live key (sk_live_…) in production: a test key takes no money");
 		}
 		if (ai.provider() == AiProperties.Provider.FAKE) {
 			problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");

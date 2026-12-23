@@ -44,7 +44,8 @@ src/main/java/ma/marocsphere/
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
     │                   jobs/ (expire, complete) (3.5)
     │                   events/ReservationEvents.Moved (3.6)
-    ├── payments/       PaymentProvider (fake until Stripe, 3.12), payments, events/ (Authorized, Failed) (3.5)
+    ├── payments/       PaymentProvider (fake, Stripe), payments, events/ (Authorized, Failed, Refunded) (3.5);
+    │                   webhooks/ (StripeSignature, StripeEventHandler, StripeWebhookService), admin list (3.12)
     ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6)
@@ -55,6 +56,7 @@ src/main/java/ma/marocsphere/
     ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
     ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
     ├── cart/           a client's cart, grouped per artisan; visitor cart merge (3.11)
+    ├── payouts/        earnings ledger, payout accounts (RIB), payouts, jobs/ (release, 1st/15th) (3.12)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
@@ -137,14 +139,24 @@ A status move is saved first (optimistic lock), then the payment provider is cal
 is undone if that call fails. Payments never call bookings: they publish `PaymentEvents`, and the
 module that owns the payment listens. Code that needs "now" takes the `Clock` bean; a job method
 takes `Instant now`, so tests call it directly (jobs are off in tests, `JOBS_ENABLED=false`).
-Production refuses `PAYMENT_PROVIDER=fake`.
+Production refuses `PAYMENT_PROVIDER=fake` and Stripe test keys.
+
+**Stripe, earnings, payouts** (3.12, D-67). Every Stripe event, from the webhook or built by the
+fake's confirm, goes through `StripeEventHandler`: add a new event type there, never in the
+controllers, and keep each branch safe to run twice. Stripe calls carry an idempotency key built
+from our ids. Refunds go through what was paid for (`ReservationService.adminRefund`), so the
+booking, the payment and the earning stay in step; `PaymentService` publishes `Refunded`.
+Earnings are written only by `EarningService` (from `ReservationEvents.Moved` and
+`PaymentEvents.Refunded`, plus the hourly catch-up): one per source, so a replay is harmless.
+A payout takes its earnings and is written in one transaction; never set `payoutId` any other
+way. The full RIB is shown only with `PAYOUTS_MANAGE`.
 
 **Reviews, favorites, notifications** (3.6, D-56, D-57). Only a client with a `COMPLETED`
 booking reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the
 provider's rating through `ArtisanService` / `GuideService.setRating` (an update that moves
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
-from events (`ReservationEvents.Moved`, `ReviewEvents.Received`): a module that needs a new one
+from events (`ReservationEvents.Moved`, `ReviewEvents.Received`, `PayoutEvents`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call).
 Favorites, notifications and the platform review are deleted when the account closes (listeners on

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -248,6 +249,45 @@ public class ReservationService {
 		return cancel(r, new Actor(adminUserId, "ADMIN"), requireReason(reason), null);
 	}
 
+	/**
+	 * Money back on a closed booking that was charged (a goodwill gesture, a complaint settled;
+	 * 3.12): at most what is left. The provider's earning follows the refund (D-67).
+	 */
+	public Reservation adminRefund(String adminUserId, String id, long amount, String reason) {
+		Reservation r = require(id);
+		if (r.getStatus() != ReservationStatus.COMPLETED && r.getStatus() != ReservationStatus.NO_SHOW
+				&& r.getStatus() != ReservationStatus.CANCELLED) {
+			throw new AppException(ErrorCode.BOOKING_INVALID_STATUS,
+					"Only a completed, no-show or cancelled booking can be refunded: cancel an active one instead");
+		}
+		Payment p = r.getPaymentId() == null ? null : payments.find(r.getPaymentId()).orElse(null);
+		if (p == null || !p.getStatus().isCharged() || p.refundable() <= 0) {
+			throw new AppException(ErrorCode.BOOKING_NOT_REFUNDABLE);
+		}
+		if (amount > p.refundable()) {
+			throw UserService.invalidField("amount", "At most " + p.refundable() + " can be refunded");
+		}
+		String why = requireReason(reason);
+		long refunded = payments.release(p.getId(), amount, why);
+		for (int attempt = 0;; attempt++) {
+			r.setRefundAmount((r.getRefundAmount() == null ? 0 : r.getRefundAmount()) + refunded);
+			try {
+				Reservation saved = repository.save(r);
+				events.publishEvent(new ReservationEvents.Refunded(saved, refunded, p.getAmountRefunded() + refunded));
+				log.info("booking {} refunded {} by {}", saved.getReference(), refunded, adminUserId);
+				return saved;
+			}
+			catch (OptimisticLockingFailureException ex) {
+				if (attempt >= 2) {
+					log.error("booking {} was refunded {} but its refundAmount could not be saved", r.getReference(),
+							refunded);
+					throw new AppException(ErrorCode.CONFLICT, "Refunded, but the booking changed meanwhile: reload it");
+				}
+				r = require(id);
+			}
+		}
+	}
+
 	/** {@code refund} null: give back all that was charged (or release the hold). */
 	private Reservation cancel(Reservation r, Actor by, String reason, Long refund) {
 		boolean charged = r.getStatus() == ReservationStatus.CONFIRMED;
@@ -340,6 +380,16 @@ public class ReservationService {
 	// ── Used by reviews (3.6, D-56) ──────────────────────────────────────────
 
 	/** An artisan or guide this client had a completed booking with, and when the last one ended. */
+	/**
+	 * Charged bookings that moved to one of {@code statuses} since then (the earnings catch-up,
+	 * 3.12), at most 500, oldest first.
+	 */
+	public List<Reservation> closedSince(Instant since, Collection<ReservationStatus> statuses) {
+		Query q = Query.query(Criteria.where("status").in(statuses).and("paymentId").ne(null).and("updatedAt").gte(since))
+			.with(Sort.by("updatedAt")).limit(500);
+		return mongo.find(q, Reservation.class);
+	}
+
 	public record CompletedWith(ProviderType providerType, String providerId, Instant lastEndAt) {
 	}
 
