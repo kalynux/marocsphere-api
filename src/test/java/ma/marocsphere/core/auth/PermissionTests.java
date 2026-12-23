@@ -49,6 +49,16 @@ class PermissionTests {
 	}
 
 	@Test
+	void supportFollowsOrdersAndAdminsCancelAndRefundThem() {
+		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.ORDERS_VIEW, Permission.SHIPMENTS_MANAGE)
+			.doesNotContain(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND);
+		assertThat(Permission.defaultsFor(Role.ADMIN)).contains(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND);
+		assertThat(Permission.defaultsFor(Role.ADMIN_DATA)).contains(Permission.ORDERS_VIEW)
+			.doesNotContain(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND, Permission.SHIPMENTS_MANAGE);
+		assertThat(Permission.ORDERS_REFUND.isGrantableTo(Role.SUPPORT)).isTrue();
+	}
+
+	@Test
 	void moneyIsReadByAdminsAndDataPaidOutBySuperAdmins() {
 		assertThat(Permission.defaultsFor(Role.SUPPORT)).doesNotContain(Permission.PAYMENTS_VIEW,
 				Permission.BOOKINGS_REFUND, Permission.EARNINGS_VIEW, Permission.PAYOUTS_VIEW);

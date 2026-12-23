@@ -16,6 +16,8 @@ import tools.jackson.databind.JsonNode;
  *
  * <ul>
  *   <li>{@code payment_intent.amount_capturable_updated}: the card is held (manual capture);</li>
+ *   <li>{@code payment_intent.succeeded}: charged (automatic capture: an order's checkout; for a
+ *       held booking it repeats our own capture and changes nothing);</li>
  *   <li>{@code payment_intent.payment_failed}: declined;</li>
  *   <li>{@code payment_intent.canceled}: abandoned, or released by us (then nothing changes);</li>
  *   <li>{@code charge.refunded}: a refund, ours (already counted) or made in Stripe's dashboard;</li>
@@ -48,6 +50,7 @@ public class StripeEventHandler {
 					String intent = object.path("id").asString();
 					payments.authorized(intent, payments.captureBefore(intent));
 				}
+				case "payment_intent.succeeded" -> payments.succeeded(object.path("id").asString());
 				case "payment_intent.payment_failed" -> payments.failed(object.path("id").asString(), PaymentStatus.FAILED,
 						text(object.path("last_payment_error").path("message"), "The card was declined"));
 				case "payment_intent.canceled" -> {

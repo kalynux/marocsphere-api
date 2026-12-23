@@ -222,7 +222,7 @@ for a new account.
 | DMCs | [dmcs/README.md](./dmcs/README.md) | ✅ Step 3.2 |
 | catalog: products, images, sustainability | [catalog/README.md](./catalog/README.md) | ✅ Step 3.3 |
 | experiences | [experiences/README.md](./experiences/README.md) | ✅ Step 3.4 |
-| bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5, Stripe and refunds 3.12 (orders: 3.13) |
+| bookings: availability, slots, reservations, payment | [bookings/README.md](./bookings/README.md) | ✅ Step 3.5, Stripe and refunds 3.12 |
 | reviews: artisans, guides, MarocSphere | [reviews/README.md](./reviews/README.md) | ✅ Step 3.6 |
 | favorites | [favorites/README.md](./favorites/README.md) | ✅ Step 3.6 |
 | notifications | [notifications/README.md](./notifications/README.md) | ✅ Step 3.6 |
@@ -234,6 +234,8 @@ for a new account.
 | price predictions (admin) | [pricing/README.md](./pricing/README.md) | ✅ Step 3.9 (fake until the n8n workflow exists) |
 | staff: levels, permissions, audit log | [staff/README.md](./staff/README.md) | ✅ Step 3.10 |
 | statistics (admin) | [stats/README.md](./stats/README.md) | ✅ Step 3.10 |
-| cart: several artisans, grouped per artisan, visitor cart merge | [cart/README.md](./cart/README.md) | ✅ Step 3.11 (checkout with 3.13) |
+| cart: several artisans, grouped per artisan, visitor cart merge | [cart/README.md](./cart/README.md) | ✅ Step 3.11 |
 | payments: Stripe, webhook, fake, admin | [payments/README.md](./payments/README.md) | ✅ Step 3.12 (Stripe ready; runs on the fake until the keys are set) |
-| earnings and payouts: ledger, bank accounts, transfers | [payouts/README.md](./payouts/README.md) | ✅ Step 3.12 |
+| earnings and payouts: ledger, bank accounts, transfers | [payouts/README.md](./payouts/README.md) | ✅ Step 3.12, orders 3.13 |
+| checkout, orders, shipping: quote, one order per artisan, label, tracking | [orders/README.md](./orders/README.md) | ✅ Step 3.13 (fake carrier until the DHL account exists) |
+| display currencies: EUR / USD rates | [fx/README.md](./fx/README.md) | ✅ Step 3.13 |

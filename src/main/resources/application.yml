@@ -71,6 +71,18 @@ marocsphere:
       api-version: ${STRIPE_API_VERSION:2024-06-20}
       connect-timeout: ${STRIPE_CONNECT_TIMEOUT:5s}
       timeout: ${STRIPE_TIMEOUT:30s}
+  orders:
+    quote-minutes: ${CHECKOUT_QUOTE_MINUTES:15}
+    checkout-expiry-minutes: ${CHECKOUT_EXPIRY_MINUTES:30}
+    ship-days: ${ORDER_SHIP_DAYS:5}
+  shipping:
+    carrier: ${SHIPPING_CARRIER:fake}
+    fake-result: ${FAKE_SHIPPING_RESULT:delivered}
+    fake-step-minutes: ${FAKE_SHIPPING_STEP_MINUTES:30}
+  fx:
+    provider: ${FX_PROVIDER:none}
+    rates-url: ${FX_RATES_URL:}
+    timeout: ${FX_TIMEOUT:10s}
   ai:
     provider: ${AI_PROVIDER:fake}
     assistant-webhook-url: ${AI_ASSISTANT_WEBHOOK_URL:}

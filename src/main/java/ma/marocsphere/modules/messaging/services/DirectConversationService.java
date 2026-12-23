@@ -18,6 +18,7 @@ import ma.marocsphere.modules.messaging.models.ConversationType;
 import ma.marocsphere.modules.messaging.models.Message;
 import ma.marocsphere.modules.messaging.models.Side;
 import ma.marocsphere.modules.messaging.repositories.ConversationRepository;
+import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.dao.DuplicateKeyException;
@@ -44,11 +45,12 @@ public class DirectConversationService {
 	private final ArtisanService artisans;
 	private final GuideService guides;
 	private final ReservationService reservations;
+	private final OrderService orders;
 	private final Clock clock;
 
 	public DirectConversationService(ConversationRepository conversations, MongoTemplate mongo,
 			MessageService messages, ClientService clients, ArtisanService artisans, GuideService guides,
-			ReservationService reservations, Clock clock) {
+			ReservationService reservations, OrderService orders, Clock clock) {
 		this.conversations = conversations;
 		this.mongo = mongo;
 		this.messages = messages;
@@ -56,6 +58,7 @@ public class DirectConversationService {
 		this.artisans = artisans;
 		this.guides = guides;
 		this.reservations = reservations;
+		this.orders = orders;
 		this.clock = clock;
 	}
 
@@ -93,7 +96,10 @@ public class DirectConversationService {
 
 	// ── The artisan or guide ─────────────────────────────────────────────────
 
-	/** Finds the conversation with this client, or starts it if the client booked this provider. */
+	/**
+	 * Finds the conversation with this client, or starts it if the client booked this provider or
+	 * paid an order from this artisan (3.13).
+	 */
 	public Opened providerOpen(ProviderType type, String userId, String clientId) {
 		String providerId = providerId(type, userId);
 		String id = validId(clientId, "clientId");
@@ -102,9 +108,10 @@ public class DirectConversationService {
 			return new Opened(existing.get(), false);
 		}
 		Client client = clients.require(id);
-		if (!reservations.hasBooked(client.getId(), type, providerId)) {
+		if (!reservations.hasBooked(client.getId(), type, providerId)
+				&& !(type == ProviderType.ARTISAN && orders.hasOrdered(client.getId(), providerId))) {
 			throw new AppException(ErrorCode.MESSAGING_NOT_ALLOWED,
-					"You can write first only to a client who booked you; they can write to you");
+					"You can write first only to a client who booked you or ordered from you; they can write to you");
 		}
 		return create(client.getId(), client.getUserId(), type, providerId, userId);
 	}

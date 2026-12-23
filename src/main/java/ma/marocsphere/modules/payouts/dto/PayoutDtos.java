@@ -40,7 +40,7 @@ public final class PayoutDtos {
 	// ── Earnings ─────────────────────────────────────────────────────────────
 
 	public record EarningView(String id, ProviderType beneficiaryType, String beneficiaryId, Earning.SourceType sourceType,
-			String reservationId, String reference, String adjusts, String currency, long gross,
+			String reservationId, String orderId, String reference, String adjusts, String currency, long gross,
 			BigDecimal commissionPercent, long commission, long net, long refunded, EarningStatus status,
 			Instant holdUntil, String payoutId, Instant releasedAt, Instant paidAt, Instant createdAt) {
 	}

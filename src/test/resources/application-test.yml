@@ -35,6 +35,17 @@ marocsphere:
       api-version: 2024-06-20
       connect-timeout: 2s
       timeout: 5s
+  orders:
+    quote-minutes: 15
+    checkout-expiry-minutes: 30
+    ship-days: 5
+  shipping:
+    carrier: fake
+    fake-result: delivered
+    fake-step-minutes: 30
+  fx:
+    provider: fake
+    timeout: 2s
   ai:
     provider: fake
     connect-timeout: 2s

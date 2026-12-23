@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
  * (its mock upload scanner refuses to boot in production).
  *
  * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) and Stripe test keys are
- * refused (3.12, D-67). The fake AI (3.9) is refused too. The shipping fake adds its own rule with 3.13.
+ * refused (3.12, D-67). The fake AI (3.9) is refused too, and the shipping fake and the fake
+ * display rates (3.13, D-68): production cannot start until the DHL account exists (D-49).
  */
 @Component
 public class ProductionSafetyCheck {
@@ -22,14 +23,18 @@ public class ProductionSafetyCheck {
 	private final StorageProperties storage;
 	private final PaymentProperties payments;
 	private final AiProperties ai;
+	private final ShippingProperties shipping;
+	private final FxProperties fx;
 
 	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage,
-			PaymentProperties payments, AiProperties ai) {
+			PaymentProperties payments, AiProperties ai, ShippingProperties shipping, FxProperties fx) {
 		this.app = app;
 		this.cookie = cookie;
 		this.storage = storage;
 		this.payments = payments;
 		this.ai = ai;
+		this.shipping = shipping;
+		this.fx = fx;
 	}
 
 	@PostConstruct
@@ -58,6 +63,12 @@ public class ProductionSafetyCheck {
 		}
 		if (ai.provider() == AiProperties.Provider.FAKE) {
 			problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
+		}
+		if (shipping.carrier() == ShippingProperties.Carrier.FAKE) {
+			problems.add("SHIPPING_CARRIER must be dhl in production (the fake books no parcel); DHL comes with its account");
+		}
+		if (fx.provider() == FxProperties.Provider.FAKE) {
+			problems.add("FX_PROVIDER must be url or none in production (the fake shows made-up EUR / USD prices)");
 		}
 		if (!problems.isEmpty()) {
 			throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems));

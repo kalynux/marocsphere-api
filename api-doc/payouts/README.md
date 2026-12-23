@@ -14,7 +14,7 @@ its commission. This module keeps that ledger and the transfers.
 | `GET /api/{artisan,guide}/payouts/{id}` | ARTISAN, GUIDE | One of them |
 | `GET /api/{artisan,guide}/payout-account` | ARTISAN, GUIDE | My bank account (masked), or `null` |
 | `PUT /api/{artisan,guide}/payout-account` | ARTISAN, GUIDE | Save it (needs my password) |
-| `GET /api/admin/earnings?beneficiaryType=&beneficiaryId=&status=&reservationId=&payoutId=` | `EARNINGS_VIEW` | The whole ledger |
+| `GET /api/admin/earnings?beneficiaryType=&beneficiaryId=&status=&reservationId=&orderId=&payoutId=` | `EARNINGS_VIEW` | The whole ledger |
 | `GET /api/admin/earnings/due` | `EARNINGS_VIEW` | Who is owed what now |
 | `GET /api/admin/payouts?beneficiaryType=&beneficiaryId=&status=` | `PAYOUTS_VIEW` | Every payout |
 | `GET /api/admin/payouts/{id}` | `PAYOUTS_VIEW` | One payout |
@@ -37,10 +37,19 @@ A booking that was charged earns its provider one **earning** when it closes:
 | `CANCELLED` by the client too late (no refund) | what the client paid |
 | `CANCELLED` with a full refund, or never charged | none |
 
+A delivered **order** (3.13) earns its artisan one earning too (`sourceType: "ORDER"`,
+`orderId`, the order's `MS-O-` reference):
+
+- `gross` is the **items' price only**: shipping pays the carrier and is not the artisan's.
+- A refund on the order comes out of the items first: `gross` is the items' price less what
+  was refunded on the order, never below 0 (a refund of everything leaves no earning).
+- It is held `EARNINGS_HOLD_DAYS` after **delivery**. An order cancelled before shipping earns
+  nothing.
+
 ```json
 {
   "id": "…", "beneficiaryType": "ARTISAN", "beneficiaryId": "…", "sourceType": "BOOKING",
-  "reservationId": "…", "reference": "MS-B-7K2Q9P", "adjusts": null, "currency": "MAD",
+  "reservationId": "…", "orderId": null, "reference": "MS-B-7K2Q9P", "adjusts": null, "currency": "MAD",
   "gross": 40000, "commissionPercent": 5, "commission": 2000, "net": 38000, "refunded": 0,
   "status": "HELD", "holdUntil": "2026-12-30T11:00:00Z", "payoutId": null,
   "releasedAt": null, "paidAt": null, "createdAt": "2026-12-23T11:00:00Z"

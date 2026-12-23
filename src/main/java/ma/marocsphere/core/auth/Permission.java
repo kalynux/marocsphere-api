@@ -51,11 +51,17 @@ public enum Permission {
 	BOOKINGS_CANCEL(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
 	REVIEWS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	REVIEWS_MODERATE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
+
+	// ── Orders and shipping (3.13, D-68) ──
+	ORDERS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
+	ORDERS_CANCEL(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
+	SHIPMENTS_MANAGE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
 	PLATFORM_REVIEWS_MODERATE(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
 
 	// ── Money (3.12, D-67) ──
 	PAYMENTS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
 	BOOKINGS_REFUND(Group.FINANCE, Role.ADMIN, false, Role.SUPPORT, true),
+	ORDERS_REFUND(Group.FINANCE, Role.ADMIN, false, Role.SUPPORT, true),
 	EARNINGS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
 	PAYOUTS_VIEW(Group.FINANCE, Role.ADMIN, true, Role.SUPPORT, false),
 	PAYOUTS_MANAGE(Group.FINANCE, Role.SUPER_ADMIN, false, Role.ADMIN, true),

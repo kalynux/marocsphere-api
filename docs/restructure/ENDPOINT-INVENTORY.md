@@ -52,7 +52,7 @@ The **Ported** column is ticked during Step 3, when the new endpoint exists and 
 
 New API size: **135 distinct endpoints** (from 169).
 
-**Ported so far: 125 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections; 3.8: the 9 rows of the landmarks and itineraries sections; 3.9: the 10 rows of the assistant and pricing sections; 3.10: the 5 rows of the admins section), plus the new capabilities marked ✅ below.
+**Ported so far: 127 legacy rows** (3.1: #23–#25; 3.2: the 22 rows of the clients, artisans, guides, cooperatives and DMCs sections; 3.3: the 16 rows of the catalog section; 3.4: the 11 rows of the experiences section; 3.5: the 11 booking rows; 3.6: the 19 rows of the reviews, platform-reviews, favorites and notifications sections; 3.7: the 19 rows of the messaging and support sections; 3.8: the 9 rows of the landmarks and itineraries sections; 3.9: the 10 rows of the assistant and pricing sections; 3.10: the 5 rows of the admins section; 3.13: #45, #47), plus the new capabilities marked ✅ below.
 
 ## Owner decisions (0.4.c)
 
@@ -209,9 +209,9 @@ Conventions:
 
 | # | Legacy endpoint | Access today | Used by | New endpoint(s) | Status | Notes | Ported |
 |---|---|---|---|---|---|---|---|
-| 45 | [`GET /api/artisans/{artisanId}/commandes`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CommandeController.java#L21) | any logged-in user | artisan | `GET /api/artisan/orders` | `port` | D-b: orders kept next to reservations; client-side order endpoints are new — see "New capabilities" below. | [ ] |
+| 45 | [`GET /api/artisans/{artisanId}/commandes`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CommandeController.java#L21) | any logged-in user | artisan | `GET /api/artisan/orders` | `port` | D-b: orders kept next to reservations; client-side order endpoints are new — see "New capabilities" below. *3.13 (D-68):* paid orders only, `status` filter, plus `GET /api/artisan/orders/{id}`. | [x] 3.13 |
 | 46 | [`GET /api/commandes/{id}`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CommandeController.java#L26) | any logged-in user | — (no caller) | — | `drop` | No caller. | — |
-| 47 | [`PUT /api/commandes/{id}/statut`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CommandeController.java#L31) | any logged-in user | artisan | `PATCH /api/artisan/orders/{id}/status` | `port` | D-b: status lifecycle to be designed. | [ ] |
+| 47 | [`PUT /api/commandes/{id}/statut`](https://github.com/kalynux/MarocSphereIntellegent/blob/0c88cc0/backend/src/main/java/ma/marocsphere/controller/CommandeController.java#L31) | any logged-in user | artisan | `PATCH /api/artisan/orders/{id}/status` | `port` | D-b: status lifecycle to be designed. *3.13 (D-68):* no free status setter: the artisan **ships** (`POST /api/artisan/orders/{id}/ship`, label at `/label`) or **cancels** (`/cancel`); delivery comes from the carrier's tracking. | [x] 3.13 |
 
 ## 3.6 · reviews
 
@@ -383,11 +383,12 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Support agents: admin `GET /api/admin/support-agents/{id}`, **suspend / reactivate** | D-59 | 3.7 ✅ |
 | The provider's booking view carries `client.id`, to write to the client | D-59 | 3.7 ✅ |
 | Client **orders**: place, list, cancel, track | D-17, D-22 | 3.5, after 3.11–3.13 (D-54) |
-| **Cart** with several artisans, grouped per artisan (`/api/client/cart`), visitor cart merged at sign-in; the split into one order per artisan happens at checkout | D-22, D-66 | 3.11 ✅ (checkout: 3.13) |
-| **Payments**: Stripe, online only, for orders and bookings: Stripe provider over its REST API, signed webhook `/api/webhooks/stripe` (each event once), the fake running the same events; Stripe's fee recorded; admin `GET /api/admin/payments`; admin refund of a closed booking (`POST /api/admin/reservations/{id}/refund`) | D-20, D-67 | 3.12 ✅ for bookings (orders: 3.13) |
+| **Cart** with several artisans, grouped per artisan (`/api/client/cart`), visitor cart merged at sign-in; the split into one order per artisan happens at checkout | D-22, D-66 | 3.11 ✅ |
+| **Checkout and orders**: a quote per address (`/api/client/checkout/quote`), checkout into one order per artisan and one payment charged at once, the client's orders and cancel (`/api/client/orders`), staff list, cancel and refund (`/api/admin/orders`); order earnings on delivery | D-4, D-5, D-68 | 3.13 ✅ |
+| **Payments**: Stripe, online only, for orders and bookings: Stripe provider over its REST API, signed webhook `/api/webhooks/stripe` (each event once), the fake running the same events; Stripe's fee recorded; admin `GET /api/admin/payments`; admin refund of a closed booking (`POST /api/admin/reservations/{id}/refund`) | D-20, D-67 | 3.12 ✅ bookings, 3.13 ✅ orders |
 | **Earnings ledger and payouts** outside Stripe: an earning per charged booking (held 7 days, then released; refunds lower it or add an adjustment), bank account per artisan and guide (password to change it), payouts made by the team (`/api/admin/payouts`, prepared the 1st and 15th), the provider's `/earnings`, `/payouts`, `/payout-account` | D-31, D-46, D-67 | 3.12 ✅ |
-| Prices shown in EUR / USD next to MAD (`GET /api/public/fx-rates`), display only | D-39 | with 3.13 (D-67) |
-| **Shipping** through carrier partners (DHL, FedEx…), Morocco + international | D-21 | 3.13 |
+| Prices shown in EUR / USD next to MAD (`GET /api/public/fx-rates`), display only | D-39, D-68 | 3.13 ✅ |
+| **Shipping** through carrier partners (DHL, FedEx…), Morocco + international: `ShippingCarrier`, quote, label, pick-up, tracking job, `/api/admin/shipments` | D-21, D-68 | 3.13 ✅ with the fake carrier (DHL when its account exists) |
 | **Cooperatives** managed by admins (`/api/admin/cooperatives` list, create, edit, merge) **and** created by an artisan at sign-up when theirs is missing | D-37 | 3.2 ✅ |
 | Admin `DELETE` on clients, artisans, guides, DMCs **closes and anonymises** the account (keeps its records); hard delete only without history (deferred until there is history to check, D-51) | D-38 | 3.2 ✅ |
 | **Login redirect** to the role's dashboard; session in an httpOnly cookie on `.marocsphere.com` | D-36, D-40 | 3.1 ✅ |

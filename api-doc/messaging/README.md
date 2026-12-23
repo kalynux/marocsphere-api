@@ -36,7 +36,8 @@ and watch the `MESSAGE_RECEIVED` [notification](../notifications/README.md).
   ```
 
 - **An artisan or guide** may write first only to a client **who booked them** (any reservation
-  of one of their offerings, whatever became of it). Otherwise they wait for the client and
+  of one of their offerings, whatever became of it), or, for an artisan, **who paid an order from
+  them** (3.13). Otherwise they wait for the client and
   answer:
 
   ```json
@@ -54,7 +55,7 @@ exists, either side may reopen it, even if the provider has since left the marke
 |---|---|
 | `400 VALIDATION_ERROR` | `providerType` missing or not `ARTISAN` / `GUIDE`, an id that is not an id |
 | `404 NOT_FOUND` | No such artisan, guide or client, or the artisan or guide is not on the marketplace |
-| `409 MESSAGING_NOT_ALLOWED` | The provider tried to start one with a client who never booked them |
+| `409 MESSAGING_NOT_ALLOWED` | The provider tried to start one with a client who never booked them (nor ordered from the artisan) |
 
 ### A conversation
 

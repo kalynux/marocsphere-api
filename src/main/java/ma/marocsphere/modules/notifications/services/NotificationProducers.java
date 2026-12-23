@@ -16,6 +16,9 @@ import ma.marocsphere.modules.messaging.models.Conversation;
 import ma.marocsphere.modules.messaging.models.ConversationType;
 import ma.marocsphere.modules.messaging.models.Message;
 import ma.marocsphere.modules.notifications.models.NotificationKind;
+import ma.marocsphere.modules.orders.events.OrderEvents;
+import ma.marocsphere.modules.orders.models.Order;
+import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.payouts.events.PayoutEvents;
 import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
@@ -29,7 +32,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Turns what bookings and reviews tell into notifications (3.6, D-56). A notification that cannot
+ * Turns what bookings, orders and reviews tell into notifications (3.6, D-56). A notification that cannot
  * be written is logged and dropped: it never undoes the booking or the review.
  *
  * <p>Who hears what:
@@ -45,7 +48,12 @@ import org.springframework.stereotype.Component;
  *       a support request nobody took tells no agent (they watch the queue);</li>
  *   <li>support closed the conversation → the user;</li>
  *   <li>money given back after the booking closed → the client (3.12);</li>
- *   <li>a payout sent → the artisan or guide; their bank account saved → them (3.12).</li>
+ *   <li>a payout sent → the artisan or guide; their bank account saved → them (3.12);</li>
+ *   <li>orders (3.13): paid → the client and the artisan (to ship); shipped, delivered (an
+ *       invitation to review), a delivery problem → the client; back with the artisan → both;
+ *       cancelled after payment → the other side (both when MarocSphere or the deadline did);
+ *       an unpaid checkout that lapses tells no one; money given back without a cancellation →
+ *       the client.</li>
  * </ul>
  */
 @Component
@@ -58,6 +66,7 @@ public class NotificationProducers {
 	static final String CONVERSATION = "CONVERSATION";
 	static final String PAYOUT = "PAYOUT";
 	static final String PAYOUT_ACCOUNT = "PAYOUT_ACCOUNT";
+	static final String ORDER = "ORDER";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
@@ -154,6 +163,105 @@ public class NotificationProducers {
 		}
 		catch (RuntimeException ex) {
 			log.error("could not notify the refund of {}: {}", r.getReference(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onOrderMoved(OrderEvents.Moved event) {
+		Order o = event.order();
+		try {
+			orderMoved(o, event.from());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify {} → {} on {}: {}", event.from(), o.getStatus(), o.getReference(), ex.toString());
+		}
+	}
+
+	private void orderMoved(Order o, OrderStatus from) {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("orderId", o.getId());
+		data.put("reference", o.getReference());
+		data.put("status", o.getStatus().name());
+		switch (o.getStatus()) {
+			case TO_SHIP -> {
+				putIfSet(data, "shipBy", o.getShipBy());
+				notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_PAID, "Commande payée",
+						"Votre paiement pour la commande " + o.getReference() + " est confirmé.", data, ORDER, o.getId());
+				if (o.getArtisanUserId() != null) {
+					notifications.send(o.getArtisanUserId(), NotificationKind.PROVIDER_ORDER_TO_SHIP, "Commande à expédier",
+							"Nouvelle commande " + o.getReference() + " à expédier avant le "
+									+ WHEN.format(o.getShipBy().atZone(ZoneId.of("Africa/Casablanca"))) + ".",
+							data, ORDER, o.getId());
+				}
+			}
+			case SHIPPED -> {
+				putIfSet(data, "trackingNumber", o.getTrackingNumber());
+				putIfSet(data, "carrier", o.getShipping() == null ? null : o.getShipping().carrier());
+				notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_SHIPPED, "Commande expédiée",
+						"Votre commande " + o.getReference() + " est en route (suivi " + o.getTrackingNumber() + ").", data,
+						ORDER, o.getId());
+			}
+			case DELIVERED -> notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_DELIVERED,
+					"Commande livrée", "Votre commande " + o.getReference() + " a été livrée. Donnez votre avis sur l'artisan.",
+					data, ORDER, o.getId());
+			case DELIVERY_FAILED -> notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_DELIVERY_PROBLEM,
+					"Problème de livraison", "Le transporteur signale un problème de livraison pour la commande "
+							+ o.getReference() + ".",
+					data, ORDER, o.getId());
+			case RETURNED -> {
+				notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_DELIVERY_PROBLEM, "Colis retourné",
+						"Le colis de la commande " + o.getReference() + " est retourné à l'artisan. Le support vous contactera.",
+						data, ORDER, o.getId());
+				if (o.getArtisanUserId() != null) {
+					notifications.send(o.getArtisanUserId(), NotificationKind.PROVIDER_ORDER_RETURNED, "Colis retourné",
+							"Le colis de la commande " + o.getReference() + " vous est retourné.", data, ORDER, o.getId());
+				}
+			}
+			case CANCELLED -> {
+				if (o.getPaidAt() == null) {
+					return; // An unpaid checkout that lapsed: nobody to tell.
+				}
+				String by = o.getCancelledBy();
+				putIfSet(data, "cancelledBy", by);
+				putIfSet(data, "reason", o.getCancellationReason());
+				boolean byClient = Role.CLIENT.name().equals(by);
+				boolean byArtisan = Role.ARTISAN.name().equals(by);
+				if (!byClient) {
+					notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_CANCELLED, "Commande annulée",
+							"La commande " + o.getReference() + " a été annulée. Le montant payé vous est remboursé.", data,
+							ORDER, o.getId());
+				}
+				if (!byArtisan && o.getArtisanUserId() != null) {
+					notifications.send(o.getArtisanUserId(), NotificationKind.PROVIDER_ORDER_CANCELLED, "Commande annulée",
+							"La commande " + o.getReference() + " a été annulée : ne l'expédiez pas.", data, ORDER, o.getId());
+				}
+			}
+			default -> {
+				// AWAITING_PAYMENT: nothing to say.
+			}
+		}
+	}
+
+	@EventListener
+	public void onOrderRefunded(OrderEvents.Refunded event) {
+		Order o = event.order();
+		if (event.cancellation()) {
+			return; // The cancellation notice says it.
+		}
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("orderId", o.getId());
+			data.put("reference", o.getReference());
+			data.put("amount", event.amount());
+			data.put("totalRefunded", event.totalRefunded());
+			data.put("currency", o.getCurrency());
+			notifications.send(o.getClientUserId(), NotificationKind.CLIENT_ORDER_REFUNDED, "Remboursement",
+					"MarocSphere vous a remboursé " + money(event.amount(), o.getCurrency()) + " pour la commande "
+							+ o.getReference() + ".",
+					data, ORDER, o.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the refund of {}: {}", o.getReference(), ex.toString());
 		}
 	}
 

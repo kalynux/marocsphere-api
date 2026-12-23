@@ -30,6 +30,27 @@ public enum NotificationKind {
 	PROVIDER_PAYOUT_PAID(NotificationCategory.PAYMENT),
 	/** The bank account payouts go to was changed; if it was not them, they must tell support. */
 	PAYOUT_ACCOUNT_CHANGED(NotificationCategory.PAYMENT),
+	/** Paid (3.13): the artisan must ship before {@code data.shipBy}. */
+	PROVIDER_ORDER_TO_SHIP(NotificationCategory.ORDER),
+	/** The client's payment went through: the artisans prepare the parcels. */
+	CLIENT_ORDER_PAID(NotificationCategory.ORDER),
+	/** {@code data.trackingNumber}, {@code data.carrier}. */
+	CLIENT_ORDER_SHIPPED(NotificationCategory.ORDER),
+	/** Delivered: an invitation to review the artisan. */
+	CLIENT_ORDER_DELIVERED(NotificationCategory.ORDER),
+	/** The carrier reports a problem ({@code data.status} DELIVERY_FAILED) or sent it back (RETURNED). */
+	CLIENT_ORDER_DELIVERY_PROBLEM(NotificationCategory.ORDER),
+	/** Cancelled after payment by the artisan, MarocSphere or the ship-by deadline ({@code data.cancelledBy}); refunded. */
+	CLIENT_ORDER_CANCELLED(NotificationCategory.ORDER),
+	/** Cancelled by the client, MarocSphere or the ship-by deadline ({@code data.cancelledBy}): do not ship it. */
+	PROVIDER_ORDER_CANCELLED(NotificationCategory.ORDER),
+	/** The carrier brought the parcel back to the artisan. */
+	PROVIDER_ORDER_RETURNED(NotificationCategory.ORDER),
+	/**
+	 * MarocSphere gave money back on an order (a damaged or lost parcel, 3.13): {@code data.amount}
+	 * this time, {@code data.totalRefunded} in all.
+	 */
+	CLIENT_ORDER_REFUNDED(NotificationCategory.PAYMENT),
 	/** A client reviewed the artisan or guide for the first time ({@code data.rating}). */
 	PROVIDER_REVIEW_RECEIVED(NotificationCategory.REVIEW),
 	/**

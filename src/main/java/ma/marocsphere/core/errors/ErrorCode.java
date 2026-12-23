@@ -103,6 +103,22 @@ public enum ErrorCode {
 	CART_NOT_ENOUGH_STOCK(HttpStatus.CONFLICT, "Not enough of this product in stock"),
 	CART_LINE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 50 different products can be in the cart"),
 
+	// ── Checkout, orders, shipping (3.13) ─────────────────────────────────────
+
+	/** A line of the cart is unavailable or short of stock: the cart view says which. */
+	CHECKOUT_CART_NOT_READY(HttpStatus.CONFLICT, "Some products in the cart cannot be bought now"),
+	/** An artisan of the cart cannot ship to this address: the quote's {@code groups[].problem} says why. */
+	CHECKOUT_NOT_SHIPPABLE(HttpStatus.CONFLICT, "Part of the cart cannot be shipped to this address"),
+	CHECKOUT_QUOTE_EXPIRED(HttpStatus.CONFLICT, "The quote has expired: ask for a new one"),
+	/** The cart or its prices changed since the quote: ask for a new one. */
+	CHECKOUT_QUOTE_STALE(HttpStatus.CONFLICT, "The cart changed since the quote: ask for a new one"),
+	ORDER_INVALID_STATUS(HttpStatus.CONFLICT, "The order cannot do this in its current status"),
+	ORDER_NOT_REFUNDABLE(HttpStatus.CONFLICT, "Nothing is left to refund on this order"),
+	/** The artisan must add a pick-up address before shipping. */
+	ORDER_NO_PICKUP_ADDRESS(HttpStatus.CONFLICT, "Add a pick-up address before shipping"),
+	/** The carrier could not be reached: nothing changed, try again. */
+	SHIPPING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Shipping is unavailable, try again"),
+
 	// ── Messaging and support ──────────────────────────────────────────────────
 	/** An artisan or guide may open a conversation only with a client who booked them (D-58). */
 	MESSAGING_NOT_ALLOWED(HttpStatus.CONFLICT, "You can only write first to a client who booked you"),

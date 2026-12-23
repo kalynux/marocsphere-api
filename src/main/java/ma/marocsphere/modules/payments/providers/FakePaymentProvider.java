@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 
+import ma.marocsphere.modules.payments.models.Payment;
 import org.bson.types.ObjectId;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -58,6 +59,11 @@ public class FakePaymentProvider implements PaymentProvider {
 	@Override
 	public String refund(String intentId, long amount, String idempotencyKey) {
 		return "fake_re_" + new ObjectId().toHexString();
+	}
+
+	@Override
+	public Payment.Fee fee(String intentId) {
+		return null;
 	}
 
 	@Override

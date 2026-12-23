@@ -209,6 +209,19 @@ built with 3.12 and 3.13.
    nothing happens for 30 min (`CHECKOUT_EXPIRY_MINUTES`), a worker cancels the orders and
    **puts the stock back**. The cart is emptied only once payment succeeds.
 
+> **As built (3.13, D-68).** As above, with these details. The quote stores each artisan's lines
+> and prices; checkout refuses `CHECKOUT_QUOTE_STALE` when the cart, a price or a product changed,
+> and `CHECKOUT_QUOTE_EXPIRED` after `CHECKOUT_QUOTE_MINUTES`. A group the carrier cannot serve
+> is answered with a `problem` (`NO_PICKUP_ADDRESS`, or `NO_EXPORT` for an address abroad and an
+> artisan who is not `exportEligible`) and no `quoteId`. One transaction marks the quote used,
+> takes the stock (`sale.stock >= qty`; the loser gets `CART_NOT_ENOUGH_STOCK`, the code the cart
+> already uses) and writes the orders; then the payment is created (`purpose: ORDER`,
+> `purposeId` = the checkout id, idempotency key `order-<checkoutId>`). If that fails, the orders
+> are deleted, the stock and the quote are given back, and the client gets `PAYMENT_UNAVAILABLE`.
+> The same quote sent again answers the same checkout. A paid checkout takes exactly what was
+> ordered out of the cart (what the client added meanwhile stays); a checkout paid after it was
+> cancelled is refunded in full at once.
+
 ## D-5 · Orders
 
 One order = one artisan = one parcel. Two status fields, as the plan's mapping says (and as
@@ -247,6 +260,20 @@ Indexes: `{reference: 1}` unique · `{clientId: 1, createdAt: -1}` · `{artisanI
 `{id, fullName, phone, line1, line2?, city, postalCode?, countryCode, isDefault}`.
 **Artisans** get one `pickupAddress` (same shape) on their profile. It is required to enable `sale`.
 
+> **As built (3.13, D-68).** As above, with: `paymentStatus` also `CANCELLED` (never paid,
+> nothing charged); `artisanUserId` and `clientUserId` kept for notifications;
+> `refundedAmount` and `refunds[]` per order (one payment covers every order of a checkout);
+> `cancellationReason` + `cancelledBy`; `shipping {carrier, service, estimatedDays,
+> international}` as quoted; items also keep weight and box size so the parcel is booked as
+> priced. An unpaid order is not shown to the artisan. Cancelling is `TO_SHIP` only, for the
+> client, the artisan (with a reason) and staff (`ORDERS_CANCEL`, optionally a smaller refund);
+> afterwards staff refund a damaged or lost parcel without moving the order (`ORDERS_REFUND`,
+> D-44). `DELIVERY_FAILED` may still become `DELIVERED`. A pick-up address is **not** required to
+> enable `sale` (3.2 did not make it so): an artisan without one cannot be checked out
+> (`NO_PICKUP_ADDRESS`), so they notice before a client pays. When a client closes their account,
+> the name, phone and street are removed from their orders that are done; an order still on its
+> way keeps them until it is done.
+
 ## D-6 · Shipping (module 3.13)
 
 One interface, DHL first (D-27):
@@ -277,6 +304,17 @@ interface ShippingCarrier {
 invoiceKey?, parcel {weightGrams, dims}, quotedFee, carrierCost?, status, events[], pickup?,
 lastPolledAt}`. Indexes: `{orderId: 1}` unique · `{carrier: 1, trackingNumber: 1}` unique ·
 `{status: 1, lastPolledAt: 1}` (poller).
+
+> **As built (3.13, D-68).** The interface is `quote`, `create` (which books the pick-up too) and
+> `track`; only the **fake** carrier exists (D-49), and production refuses to start with it
+> until the DHL account exists. The fake prices on the larger of the real and the volume weight
+> (Morocco 35 MAD up to 1 kg + 10 MAD per started kg; abroad 250 MAD + 80 MAD), and tells a
+> tracking story one step every `FAKE_SHIPPING_STEP_MINUTES`, ending as `FAKE_SHIPPING_RESULT`
+> says. **Labels are not in R2**: they carry the client's name, address and phone, and R2 serves
+> public URLs; they are kept in a private collection, `shipping_labels` (bytes, TTL 90 days), and
+> served only to the order's artisan. A shipment keeps the places (`from`, `to`: country, city,
+> postcode) but not the people. The commercial invoice waits for DHL. Staff may ask the carrier
+> again at once (`POST /api/admin/shipments/{id}/refresh`, `SHIPMENTS_MANAGE`).
 
 ## D-7 · Payments (module 3.12)
 
@@ -310,11 +348,20 @@ amountCaptured, amountRefunded, refunds: [{stripeRefundId, amount, reason, byUse
 > `payment_intent.amount_capturable_updated` (held), `payment_failed`, `canceled`,
 > `charge.refunded` (a dashboard refund is recorded) and `charge.dispute.created` (logged; disputes
 > are answered in Stripe's dashboard for now). The fake builds the same events and runs them
-> through the same handler. Idempotency keys: `booking-<reservationId>`, `capture-<intent>`,
+> through the same handler. Idempotency keys: `booking-<reservationId>`, `order-<checkoutId>` (3.13), `capture-<intent>`,
 > `cancel-<intent>`, `refund-<paymentId>-<n>`. Stripe's fee is stored on the payment at capture
 > (`fee`, D-45). Production refuses the fake and `sk_test_` keys. Admin refunds go through the
 > booking (`POST /api/admin/reservations/{id}/refund`), not through the payment. Order payments
 > (`capture_method: automatic`, `purpose: ORDER`) come with checkout (3.13).
+>
+> **As built (3.13, D-68).** `purpose: ORDER`, `purposeId` = the checkout id, automatic capture.
+> `payment_intent.succeeded` records the charge and its fee (read from the charge's balance
+> transaction) and tells the orders module; for a held booking it repeats our own capture and
+> changes nothing. A declined card now also **cancels the intent** at Stripe (bookings too), so a
+> second try on Stripe's form cannot charge a booking or checkout that is already over; one that
+> succeeds anyway is recorded, and the checkout refunds it. A dashboard refund on a checkout with
+> one order is recorded on that order; with several, it is logged as an error for the team to
+> record by hand. Order refunds go through `POST /api/admin/orders/{id}/refund`.
 
 ## D-8 · Earnings and payouts (D-31)
 
@@ -358,6 +405,12 @@ admin payout screen. Any change notifies the beneficiary by email, which catches
 > earning of one beneficiary in one currency when the total is above zero; `MS-P-` reference;
 > the full RIB only with `PAYOUTS_MANAGE` (SUPER_ADMIN by default). A job prepares them on the 1st
 > and the 15th (D-46); `POST /api/admin/payouts/run` does the same on demand.
+>
+> **As built (3.13, D-68).** A **delivered** order earns its artisan (`source.type: ORDER`,
+> `orderId`): `gross` is the items' price only, held `EARNINGS_HOLD_DAYS` after delivery. A
+> refund on the order (cancellation or staff refund) comes **out of the items first**, so it
+> lowers the artisan's earning; the platform absorbs the shipping it already paid the carrier.
+> After a payout, the same negative adjustment as for bookings (`refund:order:<orderId>:<total>`).
 
 ## D-9 · Showing EUR / USD to foreign visitors (D-39)
 
@@ -370,6 +423,15 @@ rates are the natural source. `GET /api/public/fx-rates` serves the latest. The 
 > **Not built in 3.12 (D-67).** The rates are for display only and their source is still to pick
 > (Bank Al-Maghrib's reference rates are the natural one; how to fetch them is still to check);
 > they come with checkout (3.13), where prices are shown next to totals.
+>
+> **As built (3.13, D-68).** `FX_PROVIDER` picks the source: `none` (no rates, MAD only),
+> `fake` (fixed rates, refused in production) or `url`, a feed in ExchangeRate-API's shape at
+> `FX_RATES_URL`. Its open endpoint (`https://open.er-api.com/v6/latest/MAD`) needs no key, allows
+> commercial use, changes once a day and limits how often it is asked; its terms require the
+> credit "Rates By Exchange Rate API", linked, next to the prices, which the endpoint returns as
+> `attribution`. Whether Bank Al-Maghrib offers a feed to call was not checked; ExchangeRate-API's
+> is documented and free, and another source is one more `FxRateSource`. One document,
+> `fx_rates` (`_id: "current"`); an hourly job asks only when the rates are 23 h old.
 
 ## D-10 · Background jobs
 
@@ -395,6 +457,11 @@ Redis worker lock plays.
 > **As built (3.12).** "release earnings" runs hourly and also records an earning a booking's event
 > missed (bookings closed in the last 3 days). A new job prepares the payouts on the 1st and the
 > 15th, 07:00 Africa/Casablanca (D-46).
+>
+> **As built (3.13).** "expire unpaid checkouts" (5 min), "ship deadline" (1 h), "track shipments"
+> (2 h, 200 parcels a run, the least recently asked first) and "FX rates" (hourly, fetching only
+> when the rates are 23 h old) run. The earnings catch-up also covers orders delivered in the
+> last 3 days.
 
 ## D-11 · Configuration added with these modules
 

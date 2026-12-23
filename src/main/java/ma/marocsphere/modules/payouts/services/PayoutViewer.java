@@ -23,7 +23,7 @@ public class PayoutViewer {
 
 	public static PayoutDtos.EarningView earning(Earning e) {
 		return new PayoutDtos.EarningView(e.getId(), e.getBeneficiaryType(), e.getBeneficiaryId(), e.getSource().type(),
-				e.getReservationId(), e.getReference(), e.getAdjusts(), e.getCurrency(), e.getGross(),
+				e.getReservationId(), e.getOrderId(), e.getReference(), e.getAdjusts(), e.getCurrency(), e.getGross(),
 				e.getCommissionPercent(), e.getCommission(), e.getNet(), e.getRefunded(), e.getStatus(), e.getHoldUntil(),
 				e.getPayoutId(), e.getReleasedAt(), e.getPaidAt(), e.getCreatedAt());
 	}

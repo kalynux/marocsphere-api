@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
  * artisans, at most {@value #MAX_LINES} different ones, {@value CartDtos#MAX_QUANTITY} of each
  * and never more than the stock. Prices and stock are read live on every call. A line whose
  * product leaves the marketplace or runs out stays, flagged, until the client removes it.
- * Nothing is reserved here: checkout takes the stock (3.12 / 3.13).
+ * Nothing is reserved here: checkout takes the stock (3.13).
  */
 @Service
 public class CartService {
@@ -80,7 +80,33 @@ public class CartService {
 		return view(carts.findByClientId(clientId).orElse(null));
 	}
 
+	/** The cart's lines as stored, oldest first (checkout, 3.13). */
+	public List<CartLine> lines(String clientId) {
+		return carts.findByClientId(clientId).map(Cart::getLines).orElse(List.of()).stream()
+			.sorted(Comparator.comparing(CartLine::addedAt)).toList();
+	}
+
 	// ── Changing ─────────────────────────────────────────────────────────────
+
+	/**
+	 * Takes a paid checkout's products out of the cart (3.13): each quantity goes down by what
+	 * was ordered, a line at 0 goes. What the client added meanwhile stays.
+	 */
+	public void removeOrdered(String clientId, Map<String, Integer> ordered) {
+		change(clientId, cart -> {
+			List<CartLine> lines = new ArrayList<>();
+			boolean changed = false;
+			for (CartLine l : cart.getLines()) {
+				int left = l.quantity() - ordered.getOrDefault(l.productId(), 0);
+				changed |= left != l.quantity();
+				if (left > 0) {
+					lines.add(l.withQuantity(left));
+				}
+			}
+			cart.setLines(lines);
+			return changed;
+		});
+	}
 
 	/** Adds the product, or sets its quantity: the quantity wanted, not an increment. */
 	public CartDtos.CartView setQuantity(String userId, String productId, int quantity) {

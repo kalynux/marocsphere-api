@@ -60,7 +60,8 @@ public class FakePaymentController {
 		}
 		PaymentProperties.FakeResult result = body.result() == null ? properties.fakeResult() : body.result();
 		ObjectNode event = switch (result) {
-			case SUCCEEDED -> event("payment_intent.amount_capturable_updated", payment);
+			case SUCCEEDED -> event("MANUAL".equals(payment.getCaptureMethod())
+					? "payment_intent.amount_capturable_updated" : "payment_intent.succeeded", payment);
 			case FAILED -> {
 				ObjectNode e = event("payment_intent.payment_failed", payment);
 				intent(e).putObject("last_payment_error").put("message", "The card was declined (fake)");

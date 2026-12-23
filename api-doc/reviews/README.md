@@ -74,13 +74,14 @@ still see it. Editing it does not bring it back.
 
 | Error | When |
 |---|---|
-| `409 REVIEW_NOT_ALLOWED` | No completed booking with this artisan or guide |
+| `409 REVIEW_NOT_ALLOWED` | No completed booking with this artisan or guide, and (for an artisan) no delivered order from them |
 | `404 NOT_FOUND` | No artisan or guide with this id |
 | `400 VALIDATION_ERROR` | A field is wrong (`details.fields`); `targetId` not an id |
 | `409 CONFLICT` | The same review was saved at the same moment elsewhere: reload |
 
 **Who to suggest.** `GET /api/client/reviews/to-write` lists the artisans and guides the client
-had a completed booking with and has not reviewed, the most recent session first:
+had a completed booking with, or received an order from (3.13), and has not reviewed, the most
+recent first. `lastBookingEndAt` is when the last session ended or the last order was delivered:
 
 ```json
 [ { "target": { "type": "GUIDE", "id": "5eed00040000000000000001", "name": "Hassan Idrissi" },
@@ -88,7 +89,8 @@ had a completed booking with and has not reviewed, the most recent session first
 ```
 
 A completed booking also sends the client a `CLIENT_BOOKING_COMPLETED`
-[notification](../notifications/README.md) inviting them to review.
+[notification](../notifications/README.md) inviting them to review; a delivered order sends
+`CLIENT_ORDER_DELIVERED`.
 
 Deleting a review (`DELETE /api/client/reviews/{id}`) puts the provider back in `to-write`.
 

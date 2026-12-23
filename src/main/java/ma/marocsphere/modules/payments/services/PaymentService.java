@@ -31,7 +31,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 /**
- * Payments (ADR-002 D-7), for bookings in 3.5. The card is held when the client pays, charged
+ * Payments (ADR-002 D-7): bookings (3.5) and checkouts (3.13). The card is held when the client pays, charged
  * when the provider accepts, released or refunded otherwise. A provider that cannot be reached
  * answers {@code PAYMENT_UNAVAILABLE} and changes nothing here.
  *
@@ -64,11 +64,20 @@ public class PaymentService {
 	 * payment's id and purpose as metadata, so a payment found in Stripe's dashboard leads back here.
 	 */
 	public Payment create(Payment.Purpose purpose, String purposeId, String clientId, long amount, String currency) {
+		return create(purpose, purposeId, clientId, amount, currency, PaymentProvider.CaptureMethod.MANUAL);
+	}
+
+	/**
+	 * A payment charged as {@code method} says: {@code AUTOMATIC} is charged when the client pays
+	 * and heard through {@link #succeeded} (orders, D-43).
+	 */
+	public Payment create(Payment.Purpose purpose, String purposeId, String clientId, long amount, String currency,
+			PaymentProvider.CaptureMethod method) {
 		String paymentId = new ObjectId().toHexString();
 		PaymentProvider.Intent intent;
 		try {
-			intent = provider.createIntent(new PaymentProvider.IntentRequest(amount, currency,
-					PaymentProvider.CaptureMethod.MANUAL, purpose.name().toLowerCase() + "-" + purposeId,
+			intent = provider.createIntent(new PaymentProvider.IntentRequest(amount, currency, method,
+					purpose.name().toLowerCase() + "-" + purposeId,
 					Map.of("paymentId", paymentId, "purpose", purpose.name(), "purposeId", purposeId)));
 		}
 		catch (RuntimeException ex) {
@@ -78,6 +87,7 @@ public class PaymentService {
 		payment.setId(paymentId);
 		payment.setProviderIntentId(intent.id());
 		payment.setClientSecret(intent.clientSecret());
+		payment.setCaptureMethod(method.name());
 		return payments.insert(payment);
 	}
 
@@ -97,6 +107,40 @@ public class PaymentService {
 		return saved;
 	}
 
+	/**
+	 * A payment charged at once was paid: {@code CAPTURED}, with the processor's fee when it says.
+	 * Also when it had been marked failed or cancelled meanwhile (a second card try): the money
+	 * was taken, so it is recorded, and the orders module refunds a checkout that is over. A held
+	 * payment is captured by {@link #capture} instead, so here it changes nothing (Stripe also
+	 * reports that capture as "succeeded"). Said twice, the second time changes nothing.
+	 */
+	public Payment succeeded(String providerIntentId) {
+		Payment payment = requireByIntent(providerIntentId);
+		boolean open = payment.getStatus() == PaymentStatus.REQUIRES_PAYMENT
+				|| payment.getStatus() == PaymentStatus.FAILED || payment.getStatus() == PaymentStatus.CANCELLED;
+		if (!open || !PaymentProvider.CaptureMethod.AUTOMATIC.name().equals(payment.getCaptureMethod())) {
+			return payment;
+		}
+		if (payment.getStatus() != PaymentStatus.REQUIRES_PAYMENT) {
+			// Paid on another try after we gave up on it: recorded, and its owner refunds it.
+			log.warn("payment {} was {} but the provider says it succeeded", payment.getId(), payment.getStatus());
+		}
+		Payment.Fee fee = null;
+		try {
+			fee = provider.fee(providerIntentId);
+		}
+		catch (RuntimeException ex) {
+			log.warn("could not read the fee of payment {}: {}", payment.getId(), ex.toString());
+		}
+		payment.setStatus(PaymentStatus.CAPTURED);
+		payment.setAmountCaptured(payment.getAmount());
+		payment.setFee(fee);
+		Payment saved = save(payment);
+		events.publishEvent(new PaymentEvents.Captured(saved.getId(), saved.getPurpose(), saved.getPurposeId(),
+				saved.getAmountCaptured()));
+		return saved;
+	}
+
 	/** The client did not pay: {@code FAILED} (declined) or {@code CANCELLED} (abandoned). */
 	public Payment failed(String providerIntentId, PaymentStatus status, String reason) {
 		if (status != PaymentStatus.FAILED && status != PaymentStatus.CANCELLED) {
@@ -109,9 +153,26 @@ public class PaymentService {
 		payment.setStatus(status);
 		payment.setFailureReason(reason);
 		Payment saved = save(payment);
+		if (status == PaymentStatus.FAILED) {
+			closeAtProvider(saved);
+		}
 		events.publishEvent(new PaymentEvents.Failed(saved.getId(), saved.getPurpose(), saved.getPurposeId(), status,
 				reason));
 		return saved;
+	}
+
+	/**
+	 * A declined card leaves Stripe's intent open for another try, but here the booking or the
+	 * checkout is already over: the intent is cancelled so it can no longer be paid. Best effort;
+	 * a payment that still succeeds is refunded by its owner (see {@link #succeeded}).
+	 */
+	private void closeAtProvider(Payment payment) {
+		try {
+			provider.cancel(payment.getProviderIntentId());
+		}
+		catch (RuntimeException ex) {
+			log.warn("could not cancel the declined intent of payment {}: {}", payment.getId(), ex.toString());
+		}
 	}
 
 	// ── What the platform asks ───────────────────────────────────────────────
@@ -182,7 +243,7 @@ public class PaymentService {
 		payment.setAmountRefunded(payment.getAmountRefunded() + amount);
 		payment.setStatus(payment.refundable() == 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED);
 		Payment saved = save(payment);
-		refunded(saved, refundId, amount);
+		refunded(saved, refundId, amount, false);
 		return amount;
 	}
 
@@ -206,13 +267,13 @@ public class PaymentService {
 		payment.setStatus(payment.refundable() == 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED);
 		Payment saved = save(payment);
 		log.warn("payment {} refunded {} outside the API ({})", saved.getId(), missing, id);
-		refunded(saved, id, missing);
+		refunded(saved, id, missing, true);
 		return saved;
 	}
 
-	private void refunded(Payment payment, String refundId, long amount) {
+	private void refunded(Payment payment, String refundId, long amount, boolean atProvider) {
 		events.publishEvent(new PaymentEvents.Refunded(payment.getId(), payment.getPurpose(), payment.getPurposeId(),
-				refundId, amount, payment.getAmountRefunded()));
+				refundId, amount, payment.getAmountRefunded(), atProvider));
 	}
 
 	/** The provider's hold on this payment ends then; past it, it can no longer be captured. */

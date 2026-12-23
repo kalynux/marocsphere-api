@@ -1,7 +1,11 @@
 package ma.marocsphere.modules.reviews.services;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -14,6 +18,7 @@ import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.services.ReservationService;
 import ma.marocsphere.modules.clients.services.ClientService;
 import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.reviews.dto.ReviewDtos;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
@@ -54,11 +59,12 @@ public class ReviewService {
 	private final ArtisanService artisans;
 	private final GuideService guides;
 	private final ReservationService reservations;
+	private final OrderService orders;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public ReviewService(ReviewRepository repository, MongoTemplate mongo, ClientService clients,
-			ArtisanService artisans, GuideService guides, ReservationService reservations,
+			ArtisanService artisans, GuideService guides, ReservationService reservations, OrderService orders,
 			ApplicationEventPublisher events, Clock clock) {
 		this.repository = repository;
 		this.mongo = mongo;
@@ -66,6 +72,7 @@ public class ReviewService {
 		this.artisans = artisans;
 		this.guides = guides;
 		this.reservations = reservations;
+		this.orders = orders;
 		this.events = events;
 		this.clock = clock;
 	}
@@ -81,9 +88,10 @@ public class ReviewService {
 		ProviderType type = req.targetType();
 		String targetId = validId(req.targetId(), "targetId");
 		String targetUserId = targetUserId(type, targetId);
-		if (!reservations.hasCompleted(clientId, type, targetId)) {
-			throw new AppException(ErrorCode.REVIEW_NOT_ALLOWED,
-					"You can review this " + type.name().toLowerCase() + " after a completed booking with them");
+		if (!reservations.hasCompleted(clientId, type, targetId)
+				&& !(type == ProviderType.ARTISAN && orders.hasDelivered(clientId, targetId))) {
+			throw new AppException(ErrorCode.REVIEW_NOT_ALLOWED, "You can review this " + type.name().toLowerCase()
+					+ " after a completed booking with them" + (type == ProviderType.ARTISAN ? " or a delivered order" : ""));
 		}
 		Optional<Review> existing = repository.findByClientIdAndTargetTypeAndTargetId(clientId, type, targetId);
 		Review review = existing.orElseGet(() -> new Review(clientId, userId, type, targetId, targetUserId));
@@ -101,16 +109,31 @@ public class ReviewService {
 		return page(Criteria.where("clientId").is(clients.requireOwn(userId).getId()), pageable);
 	}
 
-	/** The artisans and guides the client had a completed booking with and has not reviewed yet. */
+	/**
+	 * The artisans and guides the client had a completed booking with, or received an order from
+	 * (3.13), and has not reviewed yet; the most recent first. {@code lastEndAt}: when the last
+	 * session ended or the last order was delivered.
+	 */
 	public List<ReservationService.CompletedWith> toWrite(String userId) {
 		String clientId = clients.requireOwn(userId).getId();
 		Set<String> reviewed = repository.findByClientId(clientId)
 			.stream()
 			.map(r -> key(r.getTargetType(), r.getTargetId()))
 			.collect(Collectors.toSet());
-		return reservations.completedProviders(clientId)
+		Map<String, ReservationService.CompletedWith> latest = new HashMap<>();
+		List<ReservationService.CompletedWith> all = new ArrayList<>(reservations.completedProviders(clientId));
+		orders.deliveredFrom(clientId)
+			.forEach(d -> all.add(new ReservationService.CompletedWith(ProviderType.ARTISAN, d.artisanId(),
+					d.lastDeliveredAt())));
+		for (ReservationService.CompletedWith c : all) {
+			latest.merge(key(c.providerType(), c.providerId()), c,
+					(a, b) -> b.lastEndAt() != null && (a.lastEndAt() == null || b.lastEndAt().isAfter(a.lastEndAt())) ? b : a);
+		}
+		return latest.values()
 			.stream()
 			.filter(c -> !reviewed.contains(key(c.providerType(), c.providerId())))
+			.sorted(Comparator.comparing(ReservationService.CompletedWith::lastEndAt,
+					Comparator.nullsLast(Comparator.reverseOrder())))
 			.toList();
 	}
 

@@ -115,12 +115,25 @@ SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.
 Cancelling moves money, so it starts at ADMIN. Hiding an abusive review is everyday support work.
 Reviews of MarocSphere are shown on the public site, so choosing them belongs to ADMIN.
 
+### Orders and shipping (3.13)
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `ORDERS_VIEW` | List and open every order and parcel (`/api/admin/orders`, `/api/admin/shipments`), with the delivery address | SUPPORT + DATA | SUPPORT |
+| `ORDERS_CANCEL` | Cancel an order before it ships (refunds the client) | **ADMIN** | SUPPORT |
+| `SHIPMENTS_MANAGE` | Ask the carrier for a parcel's tracking now | SUPPORT | SUPPORT |
+
+Following an order and its parcel is what support answers clients with every day. Cancelling
+moves money, like a booking's, so it starts at ADMIN. Refreshing a parcel's tracking changes
+nothing but how fresh it is.
+
 ### Money (3.12)
 
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `PAYMENTS_VIEW` | List and open every payment (`/api/admin/payments`) | ADMIN + DATA | SUPPORT |
 | `BOOKINGS_REFUND` | Give money back on a closed booking | **ADMIN** | SUPPORT |
+| `ORDERS_REFUND` | Give money back on a damaged or lost parcel (3.13) | **ADMIN** | SUPPORT |
 | `EARNINGS_VIEW` | The earnings ledger and who is owed what | ADMIN + DATA | SUPPORT |
 | `PAYOUTS_VIEW` | List and open payouts, bank details masked | ADMIN + DATA | SUPPORT |
 | `PAYOUTS_MANAGE` | Make payouts, mark them paid or failed; see bank details whole | **SUPER_ADMIN** | ADMIN |
@@ -167,6 +180,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | DEVELOPER accounts | view | | | | |
 | Permissions, audit | all | all | | | |
 | Bookings | all | all | all | view | view |
+| Orders, parcels | all | all | all | view | view, refresh tracking |
 | Payments, earnings, payouts | all | all | view, refund | view | |
 | Making payouts | ✓ | ✓ | | | |
 | Reviews | all | all | all | view | view, hide |

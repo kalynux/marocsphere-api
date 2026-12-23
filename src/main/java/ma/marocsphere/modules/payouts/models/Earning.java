@@ -28,11 +28,12 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @Document(Collections.EARNINGS)
 public class Earning {
 
+	/** A charged booking, a delivered order (3.13), or a refund made after it was paid out. */
 	public enum SourceType {
-		BOOKING, ADJUSTMENT
+		BOOKING, ORDER, ADJUSTMENT
 	}
 
-	/** Unique: one earning per booking, one adjustment per refund total. */
+	/** Unique: one earning per booking or order, one adjustment per refund total. */
 	public record Source(SourceType type, String id) {
 	}
 
@@ -52,11 +53,15 @@ public class Earning {
 
 	private Source source;
 
-	/** The booking (both kinds). */
+	/** The booking (both kinds), when it is one. */
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String reservationId;
 
-	/** The booking's {@code MS-B-} reference, to show. */
+	/** The order (and its adjustments), when it is one (3.13). */
+	@Field(targetType = FieldType.OBJECT_ID)
+	private String orderId;
+
+	/** The booking's {@code MS-B-} or the order's {@code MS-O-} reference, to show. */
 	private String reference;
 
 	@Field(targetType = FieldType.OBJECT_ID)
@@ -136,6 +141,14 @@ public class Earning {
 
 	public void setSource(Source source) {
 		this.source = source;
+	}
+
+	public String getOrderId() {
+		return orderId;
+	}
+
+	public void setOrderId(String orderId) {
+		this.orderId = orderId;
 	}
 
 	public String getReservationId() {

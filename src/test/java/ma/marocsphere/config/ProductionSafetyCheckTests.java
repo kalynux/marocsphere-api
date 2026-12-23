@@ -52,10 +52,26 @@ class ProductionSafetyCheckTests {
 		return check(env, domain, secure, storage, payments, N8N);
 	}
 
+	/** The only carrier until the DHL account exists (D-49). */
+	static final ShippingProperties FAKE_SHIPPING = new ShippingProperties(ShippingProperties.Carrier.FAKE,
+			ShippingProperties.FakeResult.DELIVERED, 30);
+
+	static final FxProperties FX_URL = new FxProperties(FxProperties.Provider.URL, "https://open.er-api.com/v6/latest/MAD",
+			Duration.ofSeconds(10));
+
+	static final FxProperties FX_NONE = new FxProperties(FxProperties.Provider.NONE, null, Duration.ofSeconds(10));
+
+	static final FxProperties FX_FAKE = new FxProperties(FxProperties.Provider.FAKE, null, Duration.ofSeconds(10));
+
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments, AiProperties ai) {
+		return check(env, domain, secure, storage, payments, ai, FX_URL);
+	}
+
+	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
+			PaymentProperties payments, AiProperties ai, FxProperties fx) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
-				payments == null ? STRIPE_LIVE : payments, ai);
+				payments == null ? STRIPE_LIVE : payments, ai, FAKE_SHIPPING, fx);
 	}
 
 	@Test
@@ -66,9 +82,26 @@ class ProductionSafetyCheckTests {
 			.hasMessageContaining("AUTH_COOKIE_DOMAIN");
 	}
 
+	/**
+	 * Everything else safe, production still refuses to start, and for this reason only: the
+	 * shipping fake is the only carrier until the DHL account exists (D-49, D-68).
+	 */
 	@Test
-	void productionWithASafeCookieStarts() {
-		assertThatCode(() -> check("production", ".marocsphere.com", true).check()).doesNotThrowAnyException();
+	void productionWithEverythingElseSafeWaitsForTheCarrier() {
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("Unsafe production configuration: SHIPPING_CARRIER must be dhl in production (the fake books no "
+					+ "parcel); DHL comes with its account");
+	}
+
+	@Test
+	void productionRefusesTheFakeRatesButAllowsNone() {
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, null, N8N, FX_FAKE).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("FX_PROVIDER");
+		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, null, N8N, FX_NONE).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageNotContaining("FX_PROVIDER");
 	}
 
 	@Test
@@ -102,6 +135,7 @@ class ProductionSafetyCheckTests {
 
 	@Test
 	void otherEnvironmentsMayUseALocalCookie() {
-		assertThatCode(() -> check("development", null, false, LOCAL, FAKE, FAKE_AI).check()).doesNotThrowAnyException();
+		assertThatCode(() -> check("development", null, false, LOCAL, FAKE, FAKE_AI, FX_FAKE).check())
+			.doesNotThrowAnyException();
 	}
 }

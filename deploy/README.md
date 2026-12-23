@@ -48,8 +48,9 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
     (`sk_live_…`), or better a restricted key with write access to PaymentIntents and Refunds.
   - In Stripe's dashboard, **Developers → Webhooks → Add endpoint**:
     `https://api.marocsphere.com/api/webhooks/stripe`, events
-    `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed`,
-    `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created`. Put its signing
+    `payment_intent.amount_capturable_updated`, `payment_intent.succeeded` (orders, 3.13),
+    `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`,
+    `charge.dispute.created`. Put its signing
     secret (`whsec_…`) in `STRIPE_WEBHOOK_SECRET`.
   - Keep `STRIPE_API_VERSION=2024-06-20` (the version the code is written for) and leave
     `STRIPE_API_BASE` out. The frontends need the matching **publishable** key (`pk_live_…`)
@@ -62,6 +63,17 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
   A staging stack can use Stripe's test mode (`sk_test_…` with `APP_ENV` other than
   production); `stripe listen --forward-to <host>/api/webhooks/stripe` gives a laptop a signing
   secret.
+- **Shipping (Step 3.13, D-68): DHL, not built yet.** Production refuses `SHIPPING_CARRIER=fake`,
+  and the fake is the only carrier: **production cannot start until the DHL Express account
+  exists** and its client is written (D-27, D-49). Until then, deploy the `:test` image only.
+  The order rules keep their `.env.example` defaults (`CHECKOUT_QUOTE_MINUTES=15`,
+  `CHECKOUT_EXPIRY_MINUTES=30`, `ORDER_SHIP_DAYS=5`) unless the owner changes them.
+- **EUR / USD display prices (Step 3.13, D-68):** `FX_PROVIDER=url` with
+  `FX_RATES_URL=https://open.er-api.com/v6/latest/MAD` (ExchangeRate-API's open feed: no key,
+  updated daily, asked at most once a day). Its terms require the credit **"Rates By Exchange Rate
+  API"**, linked to `https://www.exchangerate-api.com`, wherever the converted prices show; the
+  endpoint returns it as `attribution` for the frontends. `FX_PROVIDER=none` shows MAD only. The
+  app refuses `FX_PROVIDER=fake` in production.
 - **AI (Step 3.9, D-62):** the assistant and the price predictions are n8n workflows. Set
   `AI_PROVIDER=n8n`, `AI_ASSISTANT_WEBHOOK_URL`, `AI_PRICING_WEBHOOK_URL` (each workflow's
   *Production URL*) and `AI_WEBHOOK_SECRET` (at least 32 characters, the same value the Webhook

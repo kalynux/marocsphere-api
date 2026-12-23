@@ -18,6 +18,10 @@ import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.bookings.services.ReservationService;
+import ma.marocsphere.modules.orders.events.OrderEvents;
+import ma.marocsphere.modules.orders.models.Order;
+import ma.marocsphere.modules.orders.models.OrderStatus;
+import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.payments.events.PaymentEvents;
 import ma.marocsphere.modules.payments.models.Payment;
 import ma.marocsphere.modules.payments.services.PaymentService;
@@ -52,8 +56,14 @@ import org.springframework.stereotype.Service;
  *       the next payout deducts it.</li>
  * </ul>
  *
- * Everything here is safe to run twice: one earning per booking, one adjustment per refund total.
- * A failure is logged and caught up by the hourly job (the booking itself has already moved).
+ * <p>Orders (3.13): a delivered order earns its artisan the items' price, less the commission
+ * (shipping pays the carrier, and is not the artisan's). A refund comes out of the items first:
+ * {@code gross} is the items' price less what was refunded on the order, never below 0. It is
+ * held until {@code EARNINGS_HOLD_DAYS} after delivery.
+ *
+ * Everything here is safe to run twice: one earning per booking or order, one adjustment per
+ * refund total. A failure is logged and caught up by the hourly job (the booking or order itself
+ * has already moved).
  */
 @Service
 public class EarningService {
@@ -71,15 +81,17 @@ public class EarningService {
 	private final MongoTemplate mongo;
 	private final PaymentService payments;
 	private final ReservationService reservations;
+	private final OrderService orders;
 	private final PaymentProperties properties;
 	private final Clock clock;
 
 	public EarningService(EarningRepository earnings, MongoTemplate mongo, PaymentService payments,
-			ReservationService reservations, PaymentProperties properties, Clock clock) {
+			ReservationService reservations, OrderService orders, PaymentProperties properties, Clock clock) {
 		this.earnings = earnings;
 		this.mongo = mongo;
 		this.payments = payments;
 		this.reservations = reservations;
+		this.orders = orders;
 		this.properties = properties;
 		this.clock = clock;
 	}
@@ -112,6 +124,114 @@ public class EarningService {
 			log.error("could not apply refund {} of payment {} to its earning: {}", event.refundId(), event.paymentId(),
 					ex.toString());
 		}
+	}
+
+	@EventListener
+	public void onOrderMoved(OrderEvents.Moved event) {
+		Order o = event.order();
+		if (o.getStatus() != OrderStatus.DELIVERED) {
+			return;
+		}
+		try {
+			recordOrder(o);
+		}
+		catch (RuntimeException ex) {
+			log.error("could not record the earning of {} (the hourly job retries): {}", o.getReference(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onOrderRefunded(OrderEvents.Refunded event) {
+		try {
+			orderRefunded(event.order().getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not apply a refund of order {} to its earning: {}", event.order().getReference(),
+					ex.toString());
+		}
+	}
+
+	/**
+	 * The earning of this order, made once: only once delivered, and only if something of the
+	 * items' price is left after refunds. True when this call made it.
+	 */
+	public boolean recordOrder(Order o) {
+		if (o.getStatus() != OrderStatus.DELIVERED || o.getPaymentId() == null || o.getPaidAt() == null
+				|| earnings.findBySourceTypeAndSourceId(Earning.SourceType.ORDER, o.getId()).isPresent()) {
+			return false;
+		}
+		long gross = o.getItemsSubtotal() - itemsRefunded(o.getItemsSubtotal(), o.getRefundedAmount());
+		if (gross <= 0) {
+			return false;
+		}
+		Earning e = new Earning();
+		e.setBeneficiaryType(ProviderType.ARTISAN);
+		e.setBeneficiaryId(o.getArtisanId());
+		e.setBeneficiaryUserId(o.getArtisanUserId());
+		e.setSource(new Earning.Source(Earning.SourceType.ORDER, o.getId()));
+		e.setOrderId(o.getId());
+		e.setReference(o.getReference());
+		e.setPaymentId(o.getPaymentId());
+		e.setCurrency(o.getCurrency());
+		e.setCommissionPercent(percent(o.getCommissionPercent(), o.getReference()));
+		e.setRefunded(o.getRefundedAmount());
+		amounts(e, gross);
+		Instant delivered = o.getDeliveredAt() == null ? clock.instant() : o.getDeliveredAt();
+		e.setHoldUntil(delivered.plus(Duration.ofDays(properties.earningsHoldDays())));
+		try {
+			earnings.insert(e);
+			return true;
+		}
+		catch (DuplicateKeyException ex) {
+			return false;
+		}
+	}
+
+	/** Follows the order's refunds, like {@link #refunded} for a booking (items first). */
+	void orderRefunded(String orderId) {
+		for (int attempt = 0; attempt < 3; attempt++) {
+			Earning base = earnings.findBySourceTypeAndSourceId(Earning.SourceType.ORDER, orderId).orElse(null);
+			if (base == null) {
+				return; // Not delivered yet: the earning will start from the refunded total.
+			}
+			Order o = orders.require(orderId);
+			long items = o.getItemsSubtotal();
+			long total = o.getRefundedAmount();
+			long delta = itemsRefunded(items, total) - itemsRefunded(items, base.getRefunded());
+			if (total <= base.getRefunded()) {
+				return;
+			}
+			try {
+				if (delta > 0) {
+					if (isOpen(base)) {
+						long gross = items - itemsRefunded(items, total);
+						amounts(base, gross);
+						if (gross == 0) {
+							base.setStatus(EarningStatus.REVERSED);
+						}
+					}
+					else {
+						adjust(base, delta, "refund:order:" + orderId + ":" + total);
+					}
+				}
+				base.setRefunded(total);
+				earnings.save(base);
+				return;
+			}
+			catch (OptimisticLockingFailureException ex) {
+				// A payout or the release job changed it meanwhile: read it again.
+			}
+		}
+		log.error("could not apply the refunds of order {} to its earning after 3 tries", orderId);
+	}
+
+	/** What of a refund total comes out of the items' price (all of it first, then shipping). */
+	static long itemsRefunded(long itemsSubtotal, long refunded) {
+		return Math.min(itemsSubtotal, Math.max(0, refunded));
+	}
+
+	private static boolean isOpen(Earning e) {
+		return e.getPayoutId() == null && (e.getStatus() == EarningStatus.HELD || e.getStatus() == EarningStatus.RELEASED);
 	}
 
 	/**
@@ -167,9 +287,7 @@ public class EarningService {
 				return;
 			}
 			try {
-				boolean open = base.getPayoutId() == null
-						&& (base.getStatus() == EarningStatus.HELD || base.getStatus() == EarningStatus.RELEASED);
-				if (open) {
+				if (isOpen(base)) {
 					long gross = Math.max(0, p.getAmountCaptured() - total);
 					amounts(base, gross);
 					if (gross == 0) {
@@ -177,7 +295,7 @@ public class EarningService {
 					}
 				}
 				else {
-					adjust(base, delta, total);
+					adjust(base, delta, "refund:" + base.getPaymentId() + ":" + total);
 				}
 				base.setRefunded(total);
 				earnings.save(base);
@@ -190,13 +308,14 @@ public class EarningService {
 		log.error("could not apply the refunds of booking {} to its earning after 3 tries", reservationId);
 	}
 
-	private void adjust(Earning base, long refund, long total) {
+	private void adjust(Earning base, long refund, String sourceId) {
 		Earning a = new Earning();
 		a.setBeneficiaryType(base.getBeneficiaryType());
 		a.setBeneficiaryId(base.getBeneficiaryId());
 		a.setBeneficiaryUserId(base.getBeneficiaryUserId());
-		a.setSource(new Earning.Source(Earning.SourceType.ADJUSTMENT, "refund:" + base.getPaymentId() + ":" + total));
+		a.setSource(new Earning.Source(Earning.SourceType.ADJUSTMENT, sourceId));
 		a.setReservationId(base.getReservationId());
+		a.setOrderId(base.getOrderId());
 		a.setReference(base.getReference());
 		a.setPaymentId(base.getPaymentId());
 		a.setAdjusts(base.getId());
@@ -227,7 +346,7 @@ public class EarningService {
 			.set("updatedAt", now).inc("version", 1), Earning.class).getModifiedCount();
 	}
 
-	/** Records the earnings an event missed (an error, a restart): bookings closed lately. */
+	/** Records the earnings an event missed (an error, a restart): bookings closed and orders delivered lately. */
 	public int catchUp(Instant now) {
 		int made = 0;
 		for (Reservation r : reservations.closedSince(now.minus(CATCH_UP), EARNING)) {
@@ -240,13 +359,23 @@ public class EarningService {
 				}
 			}
 		}
+		for (Order o : orders.deliveredSince(now.minus(CATCH_UP))) {
+			if (earnings.findBySourceTypeAndSourceId(Earning.SourceType.ORDER, o.getId()).isEmpty()) {
+				try {
+					made += recordOrder(o) ? 1 : 0;
+				}
+				catch (RuntimeException ex) {
+					log.error("could not record the earning of {}: {}", o.getReference(), ex.toString());
+				}
+			}
+		}
 		return made;
 	}
 
 	// ── Reading ──────────────────────────────────────────────────────────────
 
 	public record Filter(ProviderType beneficiaryType, String beneficiaryId, EarningStatus status, String reservationId,
-			String payoutId) {
+			String orderId, String payoutId) {
 	}
 
 	public Page<Earning> page(Filter f, Pageable pageable) {
@@ -262,6 +391,9 @@ public class EarningService {
 		}
 		if (f.reservationId() != null) {
 			c = c.and("reservationId").is(f.reservationId());
+		}
+		if (f.orderId() != null) {
+			c = c.and("orderId").is(f.orderId());
 		}
 		if (f.payoutId() != null) {
 			c = c.and("payoutId").is(f.payoutId());
@@ -326,7 +458,7 @@ public class EarningService {
 
 	private static BigDecimal percent(BigDecimal p, String reference) {
 		if (p == null) {
-			log.warn("booking {} has no commission percent: none taken", reference);
+			log.warn("{} has no commission percent: none taken", reference);
 			return BigDecimal.ZERO;
 		}
 		return p;

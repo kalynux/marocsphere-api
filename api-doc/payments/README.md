@@ -3,10 +3,10 @@
 Step 3.12 (ADR-002 D-7, D-49, D-67). Source: `modules/payments/`. Shared rules (envelope, errors,
 roles): [../README.md](../README.md).
 
-A payment belongs to what is paid for: today a **booking** ([bookings](../bookings/README.md)),
-with checkout (3.13) an **order**. A frontend never creates or changes a payment directly: it
-books, then confirms the payment with the `clientSecret` the booking returned. Everything else
-happens on the server.
+A payment belongs to what is paid for: a **booking** ([bookings](../bookings/README.md)) or a
+**checkout** and its orders ([orders](../orders/README.md), 3.13). A frontend never creates or
+changes a payment directly: it books or checks out, then confirms the payment with the
+`clientSecret` it got back. Everything else happens on the server.
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -15,8 +15,8 @@ happens on the server.
 | `GET /api/admin/payments?status=&purpose=&purposeId=&page=&limit=` | `PAYMENTS_VIEW` | Every payment, newest first |
 | `GET /api/admin/payments/{id}` | `PAYMENTS_VIEW` | One payment |
 
-Refunds are made on what was paid for (`POST /api/admin/reservations/{id}/refund`), so the booking
-and the provider's earning stay in step.
+Refunds are made on what was paid for (`POST /api/admin/reservations/{id}/refund`,
+`POST /api/admin/orders/{id}/refund`), so the booking or order and the earning stay in step.
 
 ## The two providers
 
@@ -45,22 +45,29 @@ flow tried with the fake behaves the same with Stripe.
 
 A booking is held by **manual capture**: Stripe keeps the card authorised for up to 7 days
 (`captureBefore` comes from Stripe), so a provider who never answers costs the client nothing.
+A checkout is charged at once (**automatic capture**, `captureMethod: "AUTOMATIC"`, D-43): it
+goes from `REQUIRES_PAYMENT` straight to `CAPTURED`.
+
+A declined card ends the booking or the checkout; the server then cancels the Stripe intent, so it
+cannot be paid on a second try. If it is paid anyway, the money is recorded and refunded.
 
 ## The webhook (for whoever sets up Stripe)
 
 In Stripe's dashboard, **Developers → Webhooks → Add endpoint**:
 
 - URL: `https://api.marocsphere.com/api/webhooks/stripe`
-- Events: `payment_intent.amount_capturable_updated`, `payment_intent.payment_failed`,
-  `payment_intent.canceled`, `charge.refunded`, `charge.dispute.created`
+- Events: `payment_intent.amount_capturable_updated`, `payment_intent.succeeded`,
+  `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`,
+  `charge.dispute.created`
 - Copy its **signing secret** (`whsec_…`) into `STRIPE_WEBHOOK_SECRET`.
 
 | Event | What the server does |
 |---|---|
 | `payment_intent.amount_capturable_updated` | The card is held: the booking waits for the provider (`AWAITING_CONFIRMATION`) |
-| `payment_intent.payment_failed` | Declined: the booking ends (`EXPIRED`) |
+| `payment_intent.succeeded` | A checkout was paid: its orders go to the artisans (`TO_SHIP`). For a booking it repeats the server's own capture and changes nothing |
+| `payment_intent.payment_failed` | Declined: the booking ends (`EXPIRED`), or the checkout's orders are `CANCELLED` |
 | `payment_intent.canceled` | Abandoned: the same; one the server cancelled itself changes nothing |
-| `charge.refunded` | A refund made **in Stripe's dashboard** is recorded (the server's own refunds are already counted), and the provider's earning follows |
+| `charge.refunded` | A refund made **in Stripe's dashboard** is recorded (the server's own refunds are already counted), and the provider's earning follows. On a checkout of several orders the team must record it on the right order: it is logged as an error |
 | `charge.dispute.created` | Logged as an error for the team: answer disputes in Stripe's dashboard for now |
 | anything else, or a payment the API does not know | ignored (`200`) |
 
@@ -71,13 +78,13 @@ In Stripe's dashboard, **Developers → Webhooks → Add endpoint**:
 - The answer is `{ "result": "PROCESSED" | "IGNORED" | "DUPLICATE" }`. A `5xx` makes Stripe try
   again later (for up to 3 days); handling an event twice is safe.
 
-Stripe's fee on each capture is recorded on the payment (`fee`: amount, currency and, for a
+Stripe's fee on each capture (for a checkout, read when it succeeds) is recorded on the payment (`fee`: amount, currency and, for a
 payment in another currency, Stripe's `exchangeRate`), for the accounts (D-45).
 
 ## Admin
 
-`GET /api/admin/payments` filters on `status`, `purpose` (`BOOKING`) and `purposeId` (the
-booking's id). Each entry:
+`GET /api/admin/payments` filters on `status`, `purpose` (`BOOKING` or `ORDER`) and
+`purposeId` (the booking's id, or the checkout's `checkoutId`). Each entry:
 
 ```json
 {

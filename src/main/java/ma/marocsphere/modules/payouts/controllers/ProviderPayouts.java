@@ -43,7 +43,7 @@ class ProviderPayouts {
 
 	ApiResponse<List<PayoutDtos.EarningView>> earnings(String userId, PageQuery paging, EarningStatus status) {
 		Beneficiaries.Ref me = beneficiaries.own(type, userId);
-		Page<Earning> page = earnings.page(new EarningService.Filter(type, me.id(), status, null, null),
+		Page<Earning> page = earnings.page(new EarningService.Filter(type, me.id(), status, null, null, null),
 				paging.pageable(NEWEST));
 		return ApiResponse.page(PayoutViewer.earnings(page.getContent()), PageMeta.from(page));
 	}

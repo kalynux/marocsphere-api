@@ -37,6 +37,12 @@ public interface PaymentProvider {
 	/** When the hold on an authorised payment ends: past it, it can no longer be captured. */
 	Instant captureBefore(String intentId);
 
+	/**
+	 * The fee the processor kept on a payment charged at once (automatic capture), when it says;
+	 * null otherwise. Never throws for a missing fee: only for a provider that cannot be reached.
+	 */
+	Payment.Fee fee(String intentId);
+
 	/** {@code MANUAL}: held, charged later (bookings, D-28). {@code AUTOMATIC}: charged at once (orders). */
 	enum CaptureMethod {
 		MANUAL, AUTOMATIC

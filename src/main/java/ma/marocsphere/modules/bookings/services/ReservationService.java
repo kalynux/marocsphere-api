@@ -379,7 +379,6 @@ public class ReservationService {
 
 	// ── Used by reviews (3.6, D-56) ──────────────────────────────────────────
 
-	/** An artisan or guide this client had a completed booking with, and when the last one ended. */
 	/**
 	 * Charged bookings that moved to one of {@code statuses} since then (the earnings catch-up,
 	 * 3.12), at most 500, oldest first.

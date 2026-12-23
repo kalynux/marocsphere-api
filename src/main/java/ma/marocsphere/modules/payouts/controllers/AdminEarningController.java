@@ -45,9 +45,10 @@ public class AdminEarningController {
 	public ApiResponse<List<PayoutDtos.EarningView>> list(@Valid PageQuery paging,
 			@RequestParam(required = false) ProviderType beneficiaryType,
 			@RequestParam(required = false) String beneficiaryId, @RequestParam(required = false) EarningStatus status,
-			@RequestParam(required = false) String reservationId, @RequestParam(required = false) String payoutId) {
+			@RequestParam(required = false) String reservationId, @RequestParam(required = false) String orderId,
+			@RequestParam(required = false) String payoutId) {
 		Page<Earning> page = earnings.page(
-				new EarningService.Filter(beneficiaryType, beneficiaryId, status, reservationId, payoutId),
+				new EarningService.Filter(beneficiaryType, beneficiaryId, status, reservationId, orderId, payoutId),
 				paging.pageable(Sort.by(Sort.Direction.DESC, "createdAt", "_id")));
 		return ApiResponse.page(PayoutViewer.earnings(page.getContent()), PageMeta.from(page));
 	}

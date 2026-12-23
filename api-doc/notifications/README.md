@@ -58,8 +58,9 @@ yet. Times in `data` are UTC instants: show them in `data.timezone`, as for book
 `PAYOUT` (a payout, `GET /api/{artisan,guide}/payouts/{id}`) or `PAYOUT_ACCOUNT` (the bank
 account page): [payouts](../payouts/README.md).
 
-`category` groups kinds for tabs or icons: `RESERVATION`, `REVIEW`, `MESSAGE` and `PAYMENT` today;
-`ORDER`, `FAVORITE`, `SYSTEM` come with their modules.
+`category` groups kinds for tabs or icons: `RESERVATION`, `ORDER`, `REVIEW`, `MESSAGE` and
+`PAYMENT` today; `FAVORITE`, `SYSTEM` come with their modules. `refType` `ORDER` opens the order
+(`GET /api/{client,artisan}/orders/{id}`, [orders](../orders/README.md)).
 
 ---
 
@@ -78,6 +79,15 @@ account page): [payouts](../payouts/README.md).
 | `CLIENT_BOOKING_REFUNDED` | client | MarocSphere gave money back after the booking closed (3.12); category `PAYMENT` | `reservationId`, `reference`, `amount`, `totalRefunded`, `currency` |
 | `PROVIDER_PAYOUT_PAID` | artisan or guide | A transfer was sent to them (3.12); category `PAYMENT` | `payoutId`, `reference`, `amount`, `currency` |
 | `PAYOUT_ACCOUNT_CHANGED` | artisan or guide | Their bank account for payouts was saved (3.12): if it was not them, they must tell support; category `PAYMENT` | `first` (no account before), `ribLast4` |
+| `PROVIDER_ORDER_TO_SHIP` | artisan | An order was paid (3.13): ship it before `shipBy` | `orderId`, `reference`, `status`, `shipBy` |
+| `CLIENT_ORDER_PAID` | client | Their payment for this order went through | `orderId`, `reference`, `status`, `shipBy` |
+| `CLIENT_ORDER_SHIPPED` | client | The artisan shipped it | `orderId`, `reference`, `status`, `trackingNumber`, `carrier` |
+| `CLIENT_ORDER_DELIVERED` | client | Delivered: invite them to review the artisan | `orderId`, `reference`, `status` |
+| `CLIENT_ORDER_DELIVERY_PROBLEM` | client | The carrier reports a problem (`status` `DELIVERY_FAILED`) or brought it back (`RETURNED`) | `orderId`, `reference`, `status` |
+| `CLIENT_ORDER_CANCELLED` | client | A paid order was cancelled by the artisan, MarocSphere or the ship-by deadline; refunded | `orderId`, `reference`, `status`, `cancelledBy`, `reason` |
+| `PROVIDER_ORDER_CANCELLED` | artisan | A paid order was cancelled by the client, MarocSphere or the deadline: do not ship it | same |
+| `PROVIDER_ORDER_RETURNED` | artisan | The carrier brought the parcel back | `orderId`, `reference`, `status` |
+| `CLIENT_ORDER_REFUNDED` | client | MarocSphere gave money back on an order without cancelling it (a damaged or lost parcel); category `PAYMENT` | `orderId`, `reference`, `amount`, `totalRefunded`, `currency` |
 | `PROVIDER_REVIEW_RECEIVED` | artisan or guide | A client reviewed them for the first time (an edit does not notify) | `reviewId`, `rating` |
 | `MESSAGE_RECEIVED` | anyone in a conversation | A message arrived and they had nothing unread in that conversation (the next ones, until they read, add none) | `conversationId`, `conversationType` (`DIRECT` or `SUPPORT`), `messageId`, `senderRole`, `senderName` (absent when support wrote), `preview` |
 | `SUPPORT_CONVERSATION_CLOSED` | client, artisan or guide | Support closed their request; write again with a new one | `conversationId` |

@@ -52,7 +52,7 @@ public final class Collections {
 	 */
 	public static final String PROVIDER_LOCKS = "provider_locks";
 
-	// ── Payments (ADR-002 D-7). Bookings in 3.5, orders in 3.12. ──
+	// ── Payments (ADR-002 D-7). Bookings in 3.5, orders in 3.13. ──
 
 	public static final String PAYMENTS = "payments";
 
@@ -61,7 +61,7 @@ public final class Collections {
 
 	/**
 	 * What MarocSphere owes each artisan and guide (ADR-002 D-8, 3.12): one line per charged
-	 * booking (orders with 3.13), plus adjustments for refunds made after a payout.
+	 * booking or delivered order (3.13), plus adjustments for refunds made after a payout.
 	 */
 	public static final String EARNINGS = "earnings";
 
@@ -112,6 +112,25 @@ public final class Collections {
 
 	/** One per client: products from several artisans, split per artisan at checkout (D-22). */
 	public static final String CARTS = "carts";
+
+	// ── Checkout, orders, shipping (3.13, ADR-002 D-4, D-5, D-6) ──
+
+	/** A priced cart for one delivery address, valid {@code CHECKOUT_QUOTE_MINUTES} (TTL). */
+	public static final String CHECKOUT_QUOTES = "checkout_quotes";
+
+	/** One artisan's part of a checkout: what was bought, shipped where, and where it stands (D-22). */
+	public static final String ORDERS = "orders";
+
+	/** The parcel of an order: carrier, tracking number and its tracking events. */
+	public static final String SHIPMENTS = "shipments";
+
+	/** The carrier's label of a shipment (a PDF), private: it carries the client's address. */
+	public static final String SHIPPING_LABELS = "shipping_labels";
+
+	// ── Display currencies (3.13, ADR-002 D-9) ──
+
+	/** One document: the latest MAD to EUR / USD rates, for showing prices only (D-39). */
+	public static final String FX_RATES = "fx_rates";
 
 	// ── Staff (3.10) ──
 

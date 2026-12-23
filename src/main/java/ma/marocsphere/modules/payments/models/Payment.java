@@ -26,9 +26,12 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 @Document(Collections.PAYMENTS)
 public class Payment {
 
-	/** What the payment is for. {@code ORDER} arrives with checkout (3.13). */
+	/**
+	 * What the payment is for: a booking (held, then captured) or a checkout (charged at once,
+	 * 3.13; {@code purposeId} is the checkout id, shared by its orders).
+	 */
 	public enum Purpose {
-		BOOKING
+		BOOKING, ORDER
 	}
 
 	/** One refund; {@code id} is the provider's. */
@@ -69,7 +72,10 @@ public class Payment {
 
 	private String currency;
 
-	/** Always {@code MANUAL} for bookings: the card is held until the provider accepts. */
+	/**
+	 * {@code MANUAL} for bookings (the card is held until the provider accepts), {@code AUTOMATIC}
+	 * for orders (charged when the client pays, D-43).
+	 */
 	private String captureMethod = "MANUAL";
 
 	private PaymentStatus status = PaymentStatus.REQUIRES_PAYMENT;
@@ -166,6 +172,10 @@ public class Payment {
 
 	public String getCaptureMethod() {
 		return captureMethod;
+	}
+
+	public void setCaptureMethod(String captureMethod) {
+		this.captureMethod = captureMethod;
 	}
 
 	public PaymentStatus getStatus() {

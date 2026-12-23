@@ -44,8 +44,13 @@ src/main/java/ma/marocsphere/
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
     │                   jobs/ (expire, complete) (3.5)
     │                   events/ReservationEvents.Moved (3.6)
-    ├── payments/       PaymentProvider (fake, Stripe), payments, events/ (Authorized, Failed, Refunded) (3.5);
+    ├── payments/       PaymentProvider (fake, Stripe), payments, events/ (Authorized, Captured, Failed, Refunded) (3.5);
     │                   webhooks/ (StripeSignature, StripeEventHandler, StripeWebhookService), admin list (3.12)
+    ├── orders/         checkout (quote, CheckoutService), orders and their status machine, OrderViewer,
+    │                   events/OrderEvents, jobs/ (expire unpaid, ship deadline) (3.13)
+    ├── shipping/       ShippingCarrier (fake until DHL), shipments, private labels, jobs/ (tracking),
+    │                   events/ShippingEvents, admin shipments (3.13)
+    ├── fx/             display rates MAD → EUR / USD: sources (fake, url), daily refresh, public endpoint (3.13)
     ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6)
@@ -56,7 +61,8 @@ src/main/java/ma/marocsphere/
     ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
     ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
     ├── cart/           a client's cart, grouped per artisan; visitor cart merge (3.11)
-    ├── payouts/        earnings ledger, payout accounts (RIB), payouts, jobs/ (release, 1st/15th) (3.12)
+    ├── payouts/        earnings ledger (bookings 3.12, delivered orders 3.13), payout accounts (RIB),
+    │                   payouts, jobs/ (release, 1st/15th) (3.12)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
@@ -151,12 +157,22 @@ Earnings are written only by `EarningService` (from `ReservationEvents.Moved` an
 A payout takes its earnings and is written in one transaction; never set `payoutId` any other
 way. The full RIB is shown only with `PAYOUTS_MANAGE`.
 
+**Checkout, orders, shipping** (3.13, D-68). Stock is taken only by `ProductService.takeStock`
+(conditional on what is left) inside checkout's transaction, and given back by `returnStock`.
+A checkout's orders share one payment (`purpose: ORDER`, `purposeId` = `checkoutId`): money
+back on an order goes through `OrderService` (cancel, `adminRefund`), which caps it at that
+order's `refundable()`, never through `PaymentService.release` directly. Orders move only in
+`OrderService`, which publishes `OrderEvents` (earnings, notifications); the carrier's tracking
+moves them through `ShippingEvents`, so shipping never calls orders. A carrier is reached only
+through `ShippingCarrier`; production refuses `SHIPPING_CARRIER=fake` and `FX_PROVIDER=fake`.
+Labels hold personal data: they stay in `shipping_labels`, never in the public image storage.
+
 **Reviews, favorites, notifications** (3.6, D-56, D-57). Only a client with a `COMPLETED`
-booking reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the
+booking (or, for an artisan, a `DELIVERED` order, 3.13) reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the
 provider's rating through `ArtisanService` / `GuideService.setRating` (an update that moves
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
-from events (`ReservationEvents.Moved`, `ReviewEvents.Received`, `PayoutEvents`): a module that needs a new one
+from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call).
 Favorites, notifications and the platform review are deleted when the account closes (listeners on

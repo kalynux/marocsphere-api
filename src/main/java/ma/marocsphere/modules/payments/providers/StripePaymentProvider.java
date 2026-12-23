@@ -84,14 +84,24 @@ public class StripePaymentProvider implements PaymentProvider {
 				List.of(pair("amount_to_capture", Long.toString(amount)),
 						pair("expand[]", "latest_charge.balance_transaction")),
 				"capture-" + intentId);
+		return new Captured(fee(pi));
+	}
+
+	@Override
+	public Payment.Fee fee(String intentId) {
+		return fee(send(HttpRequest.newBuilder(uri("/v1/payment_intents/" + path(intentId)
+				+ "?expand%5B%5D=latest_charge.balance_transaction")).GET()));
+	}
+
+	/** The fee on the intent's charge, read from its expanded balance transaction; null if absent. */
+	private static Payment.Fee fee(JsonNode pi) {
 		JsonNode bt = pi.path("latest_charge").path("balance_transaction");
 		if (!bt.isObject() || !bt.path("fee").isNumber()) {
-			return new Captured(null);
+			return null;
 		}
 		JsonNode rate = bt.path("exchange_rate");
-		return new Captured(new Payment.Fee(bt.path("fee").asLong(),
-				bt.path("currency").asString("").toUpperCase(Locale.ROOT),
-				rate.isNumber() ? rate.decimalValue() : null));
+		return new Payment.Fee(bt.path("fee").asLong(), bt.path("currency").asString("").toUpperCase(Locale.ROOT),
+				rate.isNumber() ? rate.decimalValue() : null);
 	}
 
 	@Override

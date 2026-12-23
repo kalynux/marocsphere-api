@@ -7,8 +7,8 @@ A client's cart holds products **for sale online** from **any number of artisans
 it is split into **one order per artisan**, each shipped as its own parcel. The cart already
 shows that split: its lines come **grouped per artisan**.
 
-Checkout itself (the shipping quote per artisan, then one payment) comes with shipping (3.13),
-on the payments of 3.12. Until then the cart is complete, but there is no checkout button to wire.
+Checkout (a shipping quote per artisan for one address, then one payment) is in
+[orders](../orders/README.md) (3.13). A paid checkout takes its products out of the cart.
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -54,7 +54,8 @@ Every call answers the **whole cart**, so the page can simply redraw it.
 - **Prices are today's.** The cart stores no price: a price change shows at once, never hidden.
 - **Groups** come in the order their first product was added; lines in the order they were added.
 - `itemCount` adds up the quantities; `lineCount` counts the products.
-- `shippingFee` is `null`: it is quoted per artisan at checkout (3.13).
+- `shippingFee` is `null`: it is quoted per artisan for an address at checkout
+  ([orders](../orders/README.md#1-quote)).
 - `updatedAt` is `null` before the first item.
 
 ### Line status

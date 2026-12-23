@@ -3,6 +3,7 @@ package ma.marocsphere.modules.catalog.services;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import ma.marocsphere.core.auth.Role;
@@ -203,6 +204,30 @@ public class ProductService {
 	public List<Product> findByIds(Collection<String> ids) {
 		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
 		return products.findAllById(valid);
+	}
+
+	/**
+	 * Takes {@code quantity} from the stock, only if that much is left (checkout, 3.13): two
+	 * checkouts cannot both take the last one. {@code version} moves, so an edit loaded before
+	 * cannot write the old stock back.
+	 */
+	public void takeStock(String productId, int quantity) {
+		long changed = mongo.updateFirst(Query.query(Criteria.where("_id").is(new ObjectId(productId))
+			.and("sale.stock").gte(quantity)), new Update().inc("sale.stock", -quantity).inc("version", 1)
+			.set("updatedAt", Instant.now()), Product.class).getModifiedCount();
+		if (changed == 0) {
+			int left = findById(productId).map(p -> p.getSale() == null || p.getSale().stock() == null ? 0
+					: Math.max(p.getSale().stock(), 0)).orElse(0);
+			throw new AppException(ErrorCode.CART_NOT_ENOUGH_STOCK,
+					left == 0 ? "A product is out of stock" : "Only " + left + " left in stock",
+					Map.of("productId", productId, "stock", left));
+		}
+	}
+
+	/** Puts back what an order took (cancelled, never paid). A deleted product gets nothing back. */
+	public void returnStock(String productId, int quantity) {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(new ObjectId(productId)).and("sale").ne(null)),
+				new Update().inc("sale.stock", quantity).inc("version", 1).set("updatedAt", Instant.now()), Product.class);
 	}
 
 	public Product publicProduct(String id) {
