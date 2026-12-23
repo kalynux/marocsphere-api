@@ -63,6 +63,8 @@ class SupportMessagingTests extends ApiTest {
 		User client = user(Role.CLIENT);
 		String id = open(client);
 		postAs(client, MINE, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id));
+		// Opening the chat alone asks nothing: the queue waits for a message.
+		getAs(agentA, INBOX + "?view=QUEUE").andExpect(jsonPath("$.data", hasSize(0)));
 		write(client, MINE + "/" + id + "/messages", "My booking is missing");
 		assertThat(kinds(agentA)).as("the queue is watched, nobody is notified").isEmpty();
 

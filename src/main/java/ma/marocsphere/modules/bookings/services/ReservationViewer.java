@@ -1,9 +1,12 @@
 package ma.marocsphere.modules.bookings.services;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import ma.marocsphere.config.BookingProperties;
 import ma.marocsphere.modules.bookings.dto.ReservationViews;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
@@ -24,9 +27,12 @@ public class ReservationViewer {
 	private final UserService users;
 	private final PaymentService payments;
 
-	public ReservationViewer(UserService users, PaymentService payments) {
+	private final BookingProperties properties;
+
+	public ReservationViewer(UserService users, PaymentService payments, BookingProperties properties) {
 		this.users = users;
 		this.payments = payments;
+		this.properties = properties;
 	}
 
 	// ── The client ───────────────────────────────────────────────────────────
@@ -54,8 +60,15 @@ public class ReservationViewer {
 				confirmed ? s.meetingAddress() : null,
 				new ReservationViews.ProviderRef(r.getProviderType(), r.getProviderId(), name(people.get(r.getProviderUserId()))),
 				r.getClientMessage(), r.getPaymentDueBy(), r.getConfirmBy(), r.getRejectionReason(),
-				r.getCancellationReason(), r.getCancelledBy(), r.getRefundAmount(), paymentRef(r, p), r.getCreatedAt(),
-				r.getUpdatedAt());
+				r.getCancellationReason(), r.getCancelledBy(), r.getRefundAmount(), freeCancelBy(r), paymentRef(r, p),
+				r.getCreatedAt(), r.getUpdatedAt());
+	}
+
+	private Instant freeCancelBy(Reservation r) {
+		if (!r.getStatus().isActive()) {
+			return null;
+		}
+		return r.getStartAt().minus(Duration.ofHours(properties.freeCancelHours()));
 	}
 
 	private static ReservationViews.PaymentRef paymentRef(Reservation r, Payment p) {

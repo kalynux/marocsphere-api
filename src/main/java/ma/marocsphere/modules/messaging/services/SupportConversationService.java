@@ -46,7 +46,7 @@ public class SupportConversationService {
 
 	/** The agent's lists. */
 	public enum View {
-		/** Open, nobody took it yet. */
+		/** Open, nobody took it yet, with at least one message (opening the chat alone asks nothing). */
 		QUEUE,
 		/** Open, taken by me. */
 		MINE,
@@ -121,7 +121,7 @@ public class SupportConversationService {
 		agents.requireOwn(agentUserId);
 		Criteria c = Criteria.where("type").is(ConversationType.SUPPORT);
 		c = switch (view) {
-			case QUEUE -> c.and("open").is(true).and("supportAgentUserId").is(null);
+			case QUEUE -> c.and("open").is(true).and("supportAgentUserId").is(null).and("lastMessageAt").ne(null);
 			case MINE -> c.and("open").is(true).and("supportAgentUserId").is(agentUserId);
 			case CLOSED -> c.and("open").is(false)
 				.orOperator(Criteria.where("supportAgentUserId").is(agentUserId),

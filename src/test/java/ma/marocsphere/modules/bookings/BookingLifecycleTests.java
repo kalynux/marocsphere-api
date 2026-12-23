@@ -32,6 +32,7 @@ class BookingLifecycleTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data.reservation.city").value("Safi"))
 			.andExpect(jsonPath("$.data.reservation.meetingAddress").value(nullValue()))
 			.andExpect(jsonPath("$.data.reservation.paymentDueBy").exists())
+			.andExpect(jsonPath("$.data.reservation.freeCancelBy").exists())
 			.andExpect(jsonPath("$.data.payment.provider").value("fake"))
 			.andExpect(jsonPath("$.data.payment.status").value("REQUIRES_PAYMENT"))
 			.andExpect(jsonPath("$.data.payment.clientSecret").exists());

@@ -92,8 +92,11 @@ public final class OrderDtos {
 
 	// ── Checkout ─────────────────────────────────────────────────────────────
 
-	/** What the client's browser pays with ({@code clientSecret} only while it waits to be paid). */
-	public record PaymentRef(String paymentId, PaymentStatus status, String clientSecret) {
+	/**
+	 * What the client's browser pays with ({@code clientSecret} only while it waits to be paid);
+	 * {@code provider} is {@code stripe} or {@code fake}, as on a booking's payment.
+	 */
+	public record PaymentRef(String paymentId, String provider, PaymentStatus status, String clientSecret) {
 	}
 
 	public record CheckoutView(String checkoutId, List<OrderView> orders, long total, String currency,

@@ -73,7 +73,7 @@ public class OrderViewer {
 		List<Order> orders = c.orders();
 		Payment p = c.payment();
 		OrderDtos.PaymentRef ref = p == null ? null
-				: new OrderDtos.PaymentRef(p.getId(), p.getStatus(),
+				: new OrderDtos.PaymentRef(p.getId(), p.getProvider(), p.getStatus(),
 						p.getStatus() == PaymentStatus.REQUIRES_PAYMENT ? p.getClientSecret() : null);
 		return new OrderDtos.CheckoutView(c.checkoutId(), views(orders, Audience.CLIENT),
 				orders.stream().mapToLong(Order::getTotal).sum(), CheckoutService.CURRENCY,

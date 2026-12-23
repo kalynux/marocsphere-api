@@ -31,12 +31,17 @@ public final class ReservationViews {
 	public record ProviderRef(ProviderType type, String id, String name) {
 	}
 
+	/**
+	 * {@code freeCancelBy}: while the booking is active, a cancel before it is refunded in full once
+	 * confirmed, and nothing after it ({@code BOOKING_FREE_CANCEL_HOURS} before the start, D-44).
+	 */
 	public record ClientReservation(String id, String reference, OfferingType offeringType, String offeringId,
 			ReservationStatus status, Instant startAt, Instant endAt, String timezone, int participants, Integer hours,
 			String title, Reservation.PriceUnit unit, long unitPrice, Integer durationMinutes, long amount,
 			String currency, String city, String meetingPoint, Address meetingAddress, ProviderRef provider,
 			String message, Instant paymentDueBy, Instant confirmBy, String rejectionReason, String cancellationReason,
-			String cancelledBy, Long refundAmount, PaymentRef payment, Instant createdAt, Instant updatedAt) {
+			String cancelledBy, Long refundAmount, Instant freeCancelBy, PaymentRef payment, Instant createdAt,
+			Instant updatedAt) {
 	}
 
 	/** {@code id}: the client's profile, to write to them (3.7); {@code phone} once confirmed. */

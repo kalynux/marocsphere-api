@@ -83,7 +83,7 @@ POST /api/client/checkout
 {
   "checkoutId": "…", "orders": [ { "…": "an order, below" } ], "total": 198000, "currency": "MAD",
   "paymentDueBy": "2026-12-23T10:30:00Z",
-  "payment": { "paymentId": "…", "status": "REQUIRES_PAYMENT", "clientSecret": "pi_…_secret_…" }
+  "payment": { "paymentId": "…", "provider": "stripe", "status": "REQUIRES_PAYMENT", "clientSecret": "pi_…_secret_…" }
 }
 ```
 

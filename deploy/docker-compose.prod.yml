@@ -134,7 +134,12 @@ services:
           memory: 768M
     # The JVM takes 75 % of this as heap (MaxRAMPercentage in the Dockerfile): ~576 MB.
     mem_limit: 768m
-    networks: [internal, dokploy-network]
+    networks:
+      internal:
+      dokploy-network:
+        # The name the landing server reads the API by (its API_INTERNAL_URL). `api` alone is
+        # too common a name on a network every project on the host shares.
+        aliases: [marocsphere-api]
     logging: *logging
     restart: unless-stopped
     # The image's own HEALTHCHECK (/api/health/live) drives restarts.

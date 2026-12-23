@@ -33,7 +33,8 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
 - `PLATFORM_COMMISSION_PERCENT` is `5` for now (D-31).
 - `AUTH_COOKIE_DOMAIN=.marocsphere.com` and `AUTH_COOKIE_SECURE=true`: the login cookie shared
   by the site and the dashboards (D-40). The app refuses to start in production without both.
-- `CORS_ALLOWED_ORIGINS` must list exact origins (`https://marocsphere.com,https://<dashboard>.marocsphere.com,…`),
+- `CORS_ALLOWED_ORIGINS` must list exact origins (`https://www.marocsphere.com,https://partner.marocsphere.com,https://admin.marocsphere.com`;
+  the bare domain only redirects to www, D-69),
   never `*`: the browsers send the login cookie with their calls.
 - Product images go to **Cloudflare R2** (Step 3.3). Set `STORAGE_PROVIDER=r2`,
   `STORAGE_PUBLIC_BASE_URL` (the bucket's public `https://` address, such as

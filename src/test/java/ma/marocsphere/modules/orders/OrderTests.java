@@ -263,6 +263,7 @@ class OrderTests extends ApiTest {
 			.andExpect(jsonPath("$.data.orders[0].status").value("AWAITING_PAYMENT"))
 			.andExpect(jsonPath("$.data.orders[0].reference").value(startsWith("MS-O-")))
 			.andExpect(jsonPath("$.data.total").value(198_000))
+			.andExpect(jsonPath("$.data.payment.provider").value("fake"))
 			.andExpect(jsonPath("$.data.payment.status").value("REQUIRES_PAYMENT"))
 			.andExpect(jsonPath("$.data.payment.clientSecret").isNotEmpty());
 		String checkoutId = read(created, "$.data.checkoutId");

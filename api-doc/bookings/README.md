@@ -220,6 +220,7 @@ booking and how to pay for it:
     "message": "We are two beginners",
     "paymentDueBy": "2026-12-22T10:30:00Z", "confirmBy": null,
     "rejectionReason": null, "cancellationReason": null, "cancelledBy": null, "refundAmount": null,
+    "freeCancelBy": "2027-01-13T09:00:00Z",
     "payment": { "id": "…", "provider": "fake", "status": "REQUIRES_PAYMENT", "clientSecret": "fake_pi_…_secret_…" },
     "createdAt": "…", "updatedAt": "…"
   },
@@ -326,6 +327,10 @@ changed meanwhile `409 CONFLICT` (reload). An action whose payment call fails an
 | `PENDING_PAYMENT` or `AWAITING_CONFIRMATION` | nothing was charged: the hold is released, `refundAmount: null` |
 | `CONFIRMED`, 48 h or more before the start | a full refund: `refundAmount` = `amount` |
 | `CONFIRMED`, less than 48 h before | no refund: `refundAmount: 0` |
+
+The client's booking carries `freeCancelBy` while it is active (`PENDING_PAYMENT`,
+`AWAITING_CONFIRMATION`, `CONFIRMED`): `BOOKING_FREE_CANCEL_HOURS` (48 by default) before the start.
+Pages say from it whether cancelling a confirmed booking is refunded; it is `null` otherwise.
 
 After the start: `409 BOOKING_INVALID_STATUS`. Show the rule before the client confirms (48 h is
 `BOOKING_FREE_CANCEL_HOURS` on the server).

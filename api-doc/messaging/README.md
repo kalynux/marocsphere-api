@@ -123,7 +123,7 @@ to answer takes it**, and only they write in it afterwards.
 
 | `view` | Lists |
 |---|---|
-| `QUEUE` | Open, nobody has taken it |
+| `QUEUE` | Open, nobody has taken it, with at least one message (opening the chat alone is not a question) |
 | `MINE` (default) | Open, taken by me |
 | `CLOSED` | Closed, and I had it or closed it |
 
