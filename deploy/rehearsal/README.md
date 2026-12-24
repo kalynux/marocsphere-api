@@ -1,5 +1,8 @@
 # Rehearsing the server on your own machine
 
+**To test the site by hand, follow [TESTING.md](TESTING.md)**: start, browser, accounts, the
+checklist for each app, reporting a problem. This page is the technical background.
+
 Until the VPS exists (plan, Step 5.1), this folder runs **the server's setup on your
 computer**: the four Dokploy stacks from their own `deploy/docker-compose.prod.yml`, the images
 GitHub published (nothing is built from source), Traefik in front on ports 80 and 443, and a

@@ -56,8 +56,8 @@ java -jar app.jar seed                      # insert it (in Docker: ... run --rm
 It creates one account per role (`admin@marocsphere.test`, `client1@…`, `artisan1@…`, `guide1@…`,
 see `core/seed/sets/AccountsSeed.java`), cooperatives and landmarks. Every account logs in with
 `SEED_PASSWORD` from your `.env`. Running it twice changes nothing, and it never overwrites what
-you edited. **It refuses to run when `APP_ENV=production`**: production starts empty except the
-main admin.
+you edited. **It refuses to run when `APP_ENV` is `production` or `preview`**: a hosted database starts
+empty except the main admin (D-33, D-73).
 
 To try the login from the command line (the session travels in the `ms_session` cookie):
 
