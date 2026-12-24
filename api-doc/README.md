@@ -107,6 +107,22 @@ Any `401` means the same thing to a frontend: the user is not signed in any more
 
 ---
 
+## What this deployment simulates (D-73)
+
+`GET /api/public/platform`, public. Read it once when the app starts.
+
+```json
+{ "success": true, "data": { "environment": "preview", "simulated": ["PAYMENTS", "SHIPPING", "ASSISTANT", "EXCHANGE_RATES"] } }
+```
+
+| Field | Meaning |
+|---|---|
+| `environment` | `development`, `test`, `preview` or `production` |
+| `simulated` | The stand-ins in use (D-49), in this order: `PAYMENTS` (the fake provider: nothing is charged), `SHIPPING` (the fake carrier: nothing is shipped), `ASSISTANT` (canned answers), `EXCHANGE_RATES` (made-up EUR / USD rates). Always empty in production, which refuses every stand-in |
+
+With `PAYMENTS` or `SHIPPING` in `simulated`, every app shows a banner on every page: this is
+a test site, nothing is charged, shipped or paid out. Unreachable: show nothing and do not retry.
+
 ## Routes are grouped by audience
 
 | Prefix | Who |

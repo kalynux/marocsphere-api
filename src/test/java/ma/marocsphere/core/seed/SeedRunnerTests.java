@@ -154,6 +154,16 @@ class SeedRunnerTests {
 		assertThat(mongo.getDb().listCollectionNames().into(new java.util.ArrayList<>())).isEmpty();
 	}
 
+	/** A preview is on the internet: the seed's invented content and known password stay off it (D-73). */
+	@Test
+	void refusesInPreviewAndWritesNothing() {
+		SeedRunner.Result result = new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, PASSWORD);
+
+		assertThat(result.ok()).isFalse();
+		assertThat(result.refusal()).contains("preview");
+		assertThat(mongo.getDb().listCollectionNames().into(new java.util.ArrayList<>())).isEmpty();
+	}
+
 	@Test
 	void refusesWithoutAStrongEnoughPassword() {
 		assertThat(runner.run(false, null).refusal()).contains("SEED_PASSWORD");

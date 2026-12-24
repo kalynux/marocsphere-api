@@ -1,10 +1,12 @@
 package ma.marocsphere.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 
 class ProductionSafetyCheckTests {
@@ -131,6 +133,38 @@ class ProductionSafetyCheckTests {
 		assertThatThrownBy(() -> check("production", ".marocsphere.com", true, R2, null, FAKE_AI).check())
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("AI_PROVIDER");
+	}
+
+	/** A preview is hosted like production but keeps every stand-in (D-73). */
+	@Test
+	void previewAllowsTheStandInsButNotLocalHosting() {
+		assertThatCode(() -> new ProductionSafetyCheck(new AppProperties("preview"),
+				new AuthCookieProperties(".marocsphere.com", true), R2, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE).check())
+			.doesNotThrowAnyException();
+		assertThatThrownBy(() -> new ProductionSafetyCheck(new AppProperties("preview"), new AuthCookieProperties("", false),
+				LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageStartingWith("Unsafe preview configuration: ")
+			.hasMessageContaining("AUTH_COOKIE_SECURE must be true in preview")
+			.hasMessageContaining("AUTH_COOKIE_DOMAIN")
+			.hasMessageContaining("STORAGE_PROVIDER")
+			.hasMessageContaining("STORAGE_PUBLIC_BASE_URL")
+			.hasMessageNotContaining("PAYMENT_PROVIDER")
+			.hasMessageNotContaining("SHIPPING_CARRIER");
+	}
+
+	/** A typo such as "prod" would otherwise skip every check above. */
+	@Test
+	void onlyTheFourKnownEnvironmentsAreAccepted() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			var validator = factory.getValidator();
+			for (String ok : new String[] { "development", "test", "preview", "production" }) {
+				assertThat(validator.validate(new AppProperties(ok))).as(ok).isEmpty();
+			}
+			for (String wrong : new String[] { "prod", "Production", "staging", "" }) {
+				assertThat(validator.validate(new AppProperties(wrong))).as(wrong).isNotEmpty();
+			}
+		}
 	}
 
 	@Test

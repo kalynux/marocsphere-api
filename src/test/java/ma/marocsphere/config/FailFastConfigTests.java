@@ -33,6 +33,13 @@ class FailFastConfigTests {
 			.rootCause().hasMessageContaining("at least 32 characters");
 	}
 
+	/** A typo such as `prod` would otherwise start without any of production's checks (D-73). */
+	@Test
+	void unknownEnvironmentStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.environment=prod"))
+			.rootCause().hasMessageContaining("APP_ENV must be development, test, preview or production");
+	}
+
 	@Test
 	void missingCorsOriginsStopsStartup() {
 		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins="))

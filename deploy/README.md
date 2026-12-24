@@ -1,8 +1,14 @@
 # Deploying marocsphere-api
 
 The operational doc for this repo's production stack. The VPS itself is chosen and set up at
-Step 5 of the restructure plan (D-10). Until then this file is written but has not been tested on
-a real host. The places to check on the first deploy are marked **⚠ Step 5**.
+Step 5 of the restructure plan (D-10). No real host has run this file yet, but the whole setup
+runs on a laptop with [`rehearsal/`](rehearsal/README.md): the four stacks, the published
+images, Traefik and a stand-in for R2, with the checks below. The places to check on the first
+real deploy are marked **⚠ Step 5**.
+
+**The first deploy is a preview** (D-73): hosted exactly like production, but with the
+stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in every app. See
+[A preview](#a-preview-d-73) and [From preview to production](#from-preview-to-production).
 
 | | |
 |---|---|
@@ -22,6 +28,7 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
 | `.github/workflows/release.yml` | Builds and pushes the image. Deploys nothing. |
 | `.github/workflows/ci.yml` | Tests and image build on every push. Publishes nothing. |
 | `.env.example` | Every variable the API reads. The production copy is a Dokploy File Mount. |
+| `deploy/rehearsal/` | The server's setup on a laptop: the four stacks, Traefik, an R2 stand-in, the checks ([README](rehearsal/README.md)). |
 
 ## Configuration: two places
 
@@ -44,7 +51,7 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
   storage or an `http://` image address: the container's disk is not kept between releases.
 - **Payments (Step 3.12, D-67): Stripe, with a live key.** Production refuses the fake provider
   and Stripe test keys, so it cannot start until the Hong Kong Stripe account (D-26) exists. Until
-  then, deploy the `:test` image only. Then set:
+  then, run [a preview](#a-preview-d-73). Then set:
   - `PAYMENT_PROVIDER=stripe` and `STRIPE_SECRET_KEY`: the account's **live** secret key
     (`sk_live_…`), or better a restricted key with write access to PaymentIntents and Refunds.
   - In Stripe's dashboard, **Developers → Webhooks → Add endpoint**:
@@ -61,12 +68,11 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
     `BOOKING_CONFIRM_HOURS=48`, `BOOKING_AUTO_COMPLETE_HOURS=48`, `BOOKING_FREE_CANCEL_HOURS=48`)
     unless the owner changes them.
 
-  A staging stack can use Stripe's test mode (`sk_test_…` with `APP_ENV` other than
-  production); `stripe listen --forward-to <host>/api/webhooks/stripe` gives a laptop a signing
+  A preview can use Stripe's test mode (`sk_test_…` with `APP_ENV=preview`); `stripe listen --forward-to <host>/api/webhooks/stripe` gives a laptop a signing
   secret.
 - **Shipping (Step 3.13, D-68): DHL, not built yet.** Production refuses `SHIPPING_CARRIER=fake`,
   and the fake is the only carrier: **production cannot start until the DHL Express account
-  exists** and its client is written (D-27, D-49). Until then, deploy the `:test` image only.
+  exists** and its client is written (D-27, D-49). Until then, run [a preview](#a-preview-d-73).
   The order rules keep their `.env.example` defaults (`CHECKOUT_QUOTE_MINUTES=15`,
   `CHECKOUT_EXPIRY_MINUTES=30`, `ORDER_SHIP_DAYS=5`) unless the owner changes them.
 - **EUR / USD display prices (Step 3.13, D-68):** `FX_PROVIDER=url` with
@@ -121,8 +127,59 @@ a real host. The places to check on the first deploy are marked **⚠ Step 5**.
    A **DEVELOPER** account (level 0: everything, SUPER_ADMINs included) is never created
    through the API. If one is really needed in production, the same way with
    `DEVELOPER_PASSWORD` and `admin create-developer --email <email> --allow-production`; without
-   the flag the command refuses when `APP_ENV=production`.
+   the flag the command refuses when `APP_ENV` is `production` or `preview`.
 5. Verify (below).
+
+## A preview (D-73)
+
+Until Stripe, DHL and the n8n workflows exist, the stack runs as a **preview** on the real
+addresses: the same compose file, the same images, the same checks, with three differences.
+
+1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
+   hosting (the Secure cookie on `.marocsphere.com`, images on R2 over https, no seed, no
+   developer account without `--allow-production`) and allows the stand-ins.
+2. **File Mount:** `PAYMENT_PROVIDER=fake`, `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, and
+   `FX_PROVIDER=url` (real rates; `fake` is allowed too). Nothing is charged, nothing is
+   shipped, the assistant gives canned answers.
+3. **R2:** a bucket of its own, `marocsphere-preview`, with its own public address and an API
+   token limited to it: everything uploaded during the preview goes when it ends.
+
+Every app reads `GET /api/public/platform` and shows a yellow banner on every page: *test site,
+nothing is charged, shipped or paid out*. The landing stack adds `SITE_INDEXING=off` so search
+engines list nothing (its deploy/README.md).
+
+**Everything entered in the preview is deleted before the launch** (owner, D-73): accounts,
+products, orders, photos. Tell anyone who tries it.
+
+Check it after each deploy:
+
+```bash
+curl -s https://api.marocsphere.com/api/public/platform
+# {"success":true,"data":{"environment":"preview","simulated":["PAYMENTS","SHIPPING","ASSISTANT",...]}}
+```
+
+## From preview to production
+
+When the Stripe account, the DHL account (and its client in this repo) and the n8n workflows
+exist. Nobody depends on the preview's data, so the switch starts from an empty database.
+
+1. **Release** the version with the DHL client (`production` branch, below), CI green.
+2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
+   the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
+   URLs and secret, `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
+   (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
+   session ends either way, since the accounts go.
+3. **Empty the data:** `docker compose -p <project> down -v` removes the containers **and the
+   Mongo volume** (the preview's data, on purpose). In Cloudflare, move the custom domain
+   `images.marocsphere.com` from the `marocsphere-preview` bucket to `marocsphere-images` (emptied
+   of the legacy uploads), then delete the preview bucket and its token.
+4. **Environment tab:** remove `APP_ENV` (production is the default). **Deploy.** The API
+   refuses to start and lists what is missing if any stand-in is left: fix and deploy again.
+5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
+6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
+   in `environment.prod.ts` needs the live publishable key and a new image.
+7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]`, the
+   banner is gone from the three apps, a real card payment and a real DHL label go through.
 
 ## Releasing a change
 
@@ -156,8 +213,8 @@ curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}\n' http://api.marocsphe
   container and its old values.
 - **`-p <project>` is not optional** in shell commands. Without it, compose invents a project
   name and operates on a second, empty stack.
-- **`manifest unknown` on pull**: the `production` branch was never pushed, the `sha-` tag is
-  mistyped, or Dokploy's GHCR credential expired (Settings → Registry).
+- **`manifest unknown` on pull**: the `production` branch was never pushed, or the `sha-` tag is
+  mistyped. The images are public: no registry login is involved (checked 2026-12-24).
 - **⚠ Step 5**: check which ACME challenge the new host's Traefik uses before relying on
   the HTTP → HTTPS redirect (see the compose file's labels). `api` stays **DNS only** (grey cloud)
   at Cloudflare (plan, 5.4).

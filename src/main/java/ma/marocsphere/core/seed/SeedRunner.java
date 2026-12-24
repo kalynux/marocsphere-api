@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component;
 /**
  * Runs every {@link SeedSet} in id order. Refuses, before writing anything, when:
  * <ul>
- *   <li>{@code APP_ENV} is {@code production}: production starts empty except the main admin
- *       (D-33);</li>
+ *   <li>{@code APP_ENV} is {@code production} or {@code preview}: a hosted database starts empty
+ *       except the main admin (D-33, D-73);</li>
  *   <li>{@code SEED_PASSWORD} is missing or shorter than {@value #MIN_PASSWORD_LENGTH}
  *       characters. The repository is public, so a password written in the code would open every
  *       seeded account on any server that ran the seed, including the {@code :test} one.</li>
@@ -50,8 +50,9 @@ public class SeedRunner {
 	}
 
 	public Result run(boolean dryRun, String password) {
-		if ("production".equalsIgnoreCase(app.environment())) {
-			return new Result("refusing to seed: APP_ENV is production (D-33: production starts empty)", List.of());
+		if (app.isHosted()) {
+			return new Result("refusing to seed: APP_ENV is " + app.environment()
+					+ " (D-33, D-73: a hosted database starts empty)", List.of());
 		}
 		if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
 			return new Result("SEED_PASSWORD must be set, at least " + MIN_PASSWORD_LENGTH

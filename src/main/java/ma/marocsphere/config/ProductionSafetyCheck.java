@@ -7,13 +7,17 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 
 /**
- * Settings that are fine on a laptop and dangerous in production. When {@code APP_ENV=production}
- * the app refuses to start and lists every one that is wrong, like jovi-mall's boot guards
- * (its mock upload scanner refuses to boot in production).
+ * Settings that are fine on a laptop and dangerous on the internet. The app refuses to start and
+ * lists every one that is wrong, like jovi-mall's boot guards (its mock upload scanner refuses to
+ * boot in production).
  *
- * <p>Image storage must be R2 (3.3). The fake payment provider (D-49, 3.5) and Stripe test keys are
- * refused (3.12, D-67). The fake AI (3.9) is refused too, and the shipping fake and the fake
- * display rates (3.13, D-68): production cannot start until the DHL account exists (D-49).
+ * <p>Hosted ({@code APP_ENV} preview or production): the session cookie must be Secure and on the
+ * parent domain (D-40), images on R2 over https (3.3).
+ *
+ * <p>Production only: no stand-in. The fake payment provider (D-49, 3.5) and Stripe test keys
+ * (3.12, D-67), the fake AI (3.9), the shipping fake and the fake display rates (3.13, D-68) are
+ * refused, so production cannot start until the DHL account exists (D-49). A preview keeps them,
+ * and the frontends say so in a banner (D-73, {@code GET /api/public/platform}).
  */
 @Component
 public class ProductionSafetyCheck {
@@ -39,39 +43,43 @@ public class ProductionSafetyCheck {
 
 	@PostConstruct
 	void check() {
-		if (!"production".equalsIgnoreCase(app.environment())) {
+		if (!app.isHosted()) {
 			return;
 		}
+		String env = app.environment();
 		List<String> problems = new ArrayList<>();
 		if (!cookie.secure()) {
-			problems.add("AUTH_COOKIE_SECURE must be true in production (the session cookie would travel over plain HTTP)");
+			problems.add("AUTH_COOKIE_SECURE must be true in " + env + " (the session cookie would travel over plain HTTP)");
 		}
 		if (!cookie.hasDomain()) {
-			problems.add("AUTH_COOKIE_DOMAIN must be set in production (e.g. .marocsphere.com), or the dashboards cannot share the login (D-40)");
+			problems.add("AUTH_COOKIE_DOMAIN must be set in " + env
+					+ " (e.g. .marocsphere.com), or the dashboards cannot share the login (D-40)");
 		}
 		if (storage.provider() != StorageProperties.Provider.R2) {
-			problems.add("STORAGE_PROVIDER must be r2 in production (local files are lost when the container is replaced)");
+			problems.add("STORAGE_PROVIDER must be r2 in " + env + " (local files are lost when the container is replaced)");
 		}
 		if (!storage.publicBaseUrl().startsWith("https://")) {
-			problems.add("STORAGE_PUBLIC_BASE_URL must be https in production (browsers block http images on an https page)");
+			problems.add("STORAGE_PUBLIC_BASE_URL must be https in " + env + " (browsers block http images on an https page)");
 		}
-		if (payments.provider() == PaymentProperties.Provider.FAKE) {
-			problems.add("PAYMENT_PROVIDER must be stripe in production (the fake takes no money)");
-		}
-		if (payments.usesStripeTestKey()) {
-			problems.add("STRIPE_SECRET_KEY must be a live key (sk_live_…) in production: a test key takes no money");
-		}
-		if (ai.provider() == AiProperties.Provider.FAKE) {
-			problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
-		}
-		if (shipping.carrier() == ShippingProperties.Carrier.FAKE) {
-			problems.add("SHIPPING_CARRIER must be dhl in production (the fake books no parcel); DHL comes with its account");
-		}
-		if (fx.provider() == FxProperties.Provider.FAKE) {
-			problems.add("FX_PROVIDER must be url or none in production (the fake shows made-up EUR / USD prices)");
+		if (app.isProduction()) {
+			if (payments.provider() == PaymentProperties.Provider.FAKE) {
+				problems.add("PAYMENT_PROVIDER must be stripe in production (the fake takes no money)");
+			}
+			if (payments.usesStripeTestKey()) {
+				problems.add("STRIPE_SECRET_KEY must be a live key (sk_live_…) in production: a test key takes no money");
+			}
+			if (ai.provider() == AiProperties.Provider.FAKE) {
+				problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
+			}
+			if (shipping.carrier() == ShippingProperties.Carrier.FAKE) {
+				problems.add("SHIPPING_CARRIER must be dhl in production (the fake books no parcel); DHL comes with its account");
+			}
+			if (fx.provider() == FxProperties.Provider.FAKE) {
+				problems.add("FX_PROVIDER must be url or none in production (the fake shows made-up EUR / USD prices)");
+			}
 		}
 		if (!problems.isEmpty()) {
-			throw new IllegalStateException("Unsafe production configuration: " + String.join("; ", problems));
+			throw new IllegalStateException("Unsafe " + env + " configuration: " + String.join("; ", problems));
 		}
 	}
 }

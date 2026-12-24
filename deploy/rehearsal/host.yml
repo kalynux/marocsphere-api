@@ -1,0 +1,54 @@
+# What the VPS gives every stack, played on this machine for the rehearsal (deploy/rehearsal):
+#
+# - traefik: Dokploy's router. Same entry points (`web` :80, `websecure` :443) and the same
+#   network (`dokploy-network`), so the four stacks' labels are read exactly as on the host.
+#   There is no `letsencrypt` resolver here: each router that names it logs one error and is
+#   served with Traefik's own self-signed certificate instead. Curl with -k, browse with the
+#   Chrome flags in README.md.
+# - r2: a stand-in for Cloudflare R2 (S3Mock speaks the S3 API, as R2 does), reachable by the
+#   API as http://r2:9090 and by browsers as https://images.marocsphere.com/<bucket>/<key>,
+#   where the R2 bucket's custom domain will be.
+#
+# Never deploy this file: on the server Dokploy runs Traefik, and R2 is Cloudflare's.
+
+name: ms-rehearsal-host
+
+networks:
+  dokploy-network:
+    external: true
+    name: dokploy-network
+
+services:
+  traefik:
+    image: traefik:v3.5
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=dokploy-network
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --log.level=WARN
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [dokploy-network]
+    restart: unless-stopped
+
+  r2:
+    image: adobe/s3mock:4.7.0
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: marocsphere-preview
+    mem_limit: 512m
+    networks:
+      dokploy-network:
+        aliases: [r2]
+    restart: unless-stopped
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.ms-rehearsal-images.rule: Host(`images.marocsphere.com`)
+      traefik.http.routers.ms-rehearsal-images.entrypoints: websecure
+      traefik.http.routers.ms-rehearsal-images.tls: "true"
+      traefik.http.services.ms-rehearsal-images.loadbalancer.server.port: "9090"

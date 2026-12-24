@@ -20,7 +20,7 @@ import org.springframework.context.ConfigurableApplicationContext;
  * <li>{@code create-main}: the main SUPER_ADMIN, the only account production starts with (D-33,
  * D-64). Safe to re-run: when a SUPER_ADMIN already exists it does nothing.</li>
  * <li>{@code create-developer}: a DEVELOPER (level 0, D-64), who can do everything, the
- * SUPER_ADMINs and their permissions included. Refused in production unless
+ * SUPER_ADMINs and their permissions included. Refused in production and preview unless
  * {@code --allow-production} is added, so that one is never made there by mistake.</li>
  * </ul>
  *
@@ -91,8 +91,10 @@ public final class AdminCli {
 			if (command.kind() == Kind.MAIN) {
 				return report(command, users.createMainAdmin(command.email(), password));
 			}
-			if (refusedInProduction(command, ctx.getBean(AppProperties.class).environment())) {
-				System.err.println("refused: APP_ENV is production; add --allow-production if a developer account is really wanted there");
+			String environment = ctx.getBean(AppProperties.class).environment();
+			if (refusedInProduction(command, environment)) {
+				System.err.println("refused: APP_ENV is " + environment
+						+ "; add --allow-production if a developer account is really wanted there");
 				return 1;
 			}
 			return report(command, users.createDeveloper(command.email(), password));
@@ -100,7 +102,7 @@ public final class AdminCli {
 	}
 
 	static boolean refusedInProduction(Command command, String environment) {
-		return command.kind() == Kind.DEVELOPER && !command.allowProduction() && "production".equalsIgnoreCase(environment);
+		return command.kind() == Kind.DEVELOPER && !command.allowProduction() && new AppProperties(environment).isHosted();
 	}
 
 	static int report(UserService.MainAdminResult result) {

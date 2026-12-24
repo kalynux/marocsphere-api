@@ -116,9 +116,13 @@ services:
       - path: ../files/api/.env
         required: true
     # Only the wiring is overridden here; everything else comes from the env file.
-    # LITERAL values, never ${...}: compose would interpolate them from its own environment.
+    # Literal values, APP_ENV aside: a ${...} here is filled from the stack's Environment tab,
+    # never from the env file, so a setting meant for the API must go in the env file instead.
     environment:
-      APP_ENV: production
+      # production, or preview while Stripe, DHL and the n8n workflows do not exist yet (D-73):
+      # hosted the same way, with the stand-ins and a "test site" banner in every app. Set
+      # APP_ENV=preview in the Environment tab for that; left out, it is production.
+      APP_ENV: ${APP_ENV:-production}
       PORT: "8080"
       MONGO_URI: mongodb://mongo:27017/marocsphere?replicaSet=rs0
     depends_on:

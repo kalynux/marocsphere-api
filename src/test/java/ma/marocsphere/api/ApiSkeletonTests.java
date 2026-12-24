@@ -253,4 +253,17 @@ class ApiSkeletonTests {
 			.header("Access-Control-Request-Method", "GET"))
 			.andExpect(status().isForbidden());
 	}
+
+	/** The test profile runs every stand-in, as a laptop and a preview do (D-73). */
+	@Test
+	void platformSaysWhatIsSimulated() throws Exception {
+		mvc.perform(get("/api/public/platform"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.environment").value("test"))
+			.andExpect(jsonPath("$.data.simulated.length()").value(4))
+			.andExpect(jsonPath("$.data.simulated[0]").value("PAYMENTS"))
+			.andExpect(jsonPath("$.data.simulated[1]").value("SHIPPING"))
+			.andExpect(jsonPath("$.data.simulated[2]").value("ASSISTANT"))
+			.andExpect(jsonPath("$.data.simulated[3]").value("EXCHANGE_RATES"));
+	}
 }

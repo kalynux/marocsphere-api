@@ -44,3 +44,6 @@ build/
 
 ### Local image storage (STORAGE_PROVIDER=local) ###
 /storage/
+
+### Deploy rehearsal (deploy/rehearsal): generated env files and the stacks' copies ###
+/deploy/rehearsal/.work/

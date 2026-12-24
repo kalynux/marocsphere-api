@@ -121,6 +121,7 @@ class MainAdminTests {
 
 		AdminCli.Command dev = new AdminCli.Command(AdminCli.Kind.DEVELOPER, "x@y.co", false);
 		assertThat(AdminCli.refusedInProduction(dev, "production")).isTrue();
+		assertThat(AdminCli.refusedInProduction(dev, "preview")).isTrue();
 		assertThat(AdminCli.refusedInProduction(dev, "development")).isFalse();
 		assertThat(AdminCli.refusedInProduction(new AdminCli.Command(AdminCli.Kind.DEVELOPER, "x@y.co", true), "production"))
 			.isFalse();
