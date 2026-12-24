@@ -10,7 +10,7 @@
 #   deploy/rehearsal/rehearse.sh wipe    # stop everything and delete the data
 #
 # Settings, all optional:
-#   TAG=test               the image tag of all four (test = main; production once that branch exists)
+#   TAG=test               the image tag of all four (test = main, production = the production branch)
 #   APP_ENV=preview        the API's mode (preview keeps the stand-ins; production refuses them)
 #   MAIN_ADMIN_EMAIL       the main admin to create (default owner@rehearsal.test)
 #   MAIN_ADMIN_PASSWORD    its password, at least 12 characters; left out, no admin is created
