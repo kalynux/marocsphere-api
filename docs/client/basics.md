@@ -1,0 +1,162 @@
+# Basics: the landing site
+
+> For: the developer of the landing site (visitors and clients). Read this first: every other
+> document of this folder relies on it. Added 2026-12-25.
+
+This folder describes the API calls the landing site makes. The site's server pages and the
+browser both call the same API. Visitors browse without signing in; clients sign in for their
+own area.
+
+| Route prefix | Who may call it |
+|---|---|
+| `/api/public/…` | anyone, signed in or not (a session sent there is ignored) |
+| `/api/auth/…` | anyone: sign-up, sign-in, sign-out |
+| `/api/account/…` | any signed-in person |
+| `/api/client/…` | a signed-in `CLIENT` only (`403 AUTH_FORBIDDEN` for any other role) |
+
+## Addresses
+
+| | API base address |
+|---|---|
+| Development (the local stack) | `http://localhost:8080/api` |
+| Production and the public preview | `https://api.marocsphere.com/api` |
+
+Every path in these documents starts with `/api`, so `GET /api/account/me` is
+`https://api.marocsphere.com/api/account/me`.
+
+## Signing in: the session cookie
+
+The app never handles a token. Sign-in and sign-up set an **httpOnly cookie**, `ms_session`,
+that the browser stores and sends back by itself. Page scripts cannot read it, by design. In
+production it lives on `.marocsphere.com`, so the site and the two dashboards share one sign-in.
+
+What the app must do:
+
+- Send **every** request with credentials: `withCredentials: true` in Angular's `HttpClient`, or
+  `fetch(url, { credentials: 'include' })`. Without it the cookie is neither stored nor sent.
+- When the app starts, call `GET /api/account/me` to learn who is signed in. A `401` means
+  "nobody is signed in": show the sign-in.
+- **Any `401`, on any call, means the same: the person is no longer signed in.** The session
+  lasts 24 hours and is not refreshed; it also ends at once when the person signs out, changes
+  their password, or when staff suspend or close the account.
+- After sign-in, each role goes to its own app:
+
+  | `role` | App |
+  |---|---|
+  | `CLIENT` | the landing site's client area |
+  | `ARTISAN`, `GUIDE` | partner-dash |
+  | `DEVELOPER`, `SUPER_ADMIN`, `ADMIN`, `ADMIN_DATA`, `SUPPORT` | admin-dash |
+  | `DMC` | none yet: sign-in answers `403 AUTH_ROLE_NO_DASHBOARD` |
+
+Routes that read or change "my own" data never take my id: it comes from the session
+(`GET /api/client/cart`, never `/api/clients/{id}/cart`).
+
+## The response format
+
+Every answer is one of two shapes.
+
+**Success**
+
+```json
+{
+  "success": true,
+  "data": { "…": "an object, an array, or null" },
+  "meta": { "total": 120, "page": 1, "limit": 20, "pages": 6 },
+  "message": "Optional note"
+}
+```
+
+`data` is always present. `meta` appears only on paged lists. `message` is optional and in
+English: never show it to users.
+
+**Error**
+
+```json
+{
+  "success": false,
+  "requestId": "e80ddd18-c10f-4d96-853e-489c3f137a19",
+  "error": {
+    "code": "AUTH_INVALID_CREDENTIALS",
+    "message": "Email or password is incorrect",
+    "statusCode": 401,
+    "details": { "…": "optional" }
+  }
+}
+```
+
+- **Decide on `error.code`, never on `message`.** Messages are English and may be reworded;
+  codes never change. Map each code to a translation key of the app.
+- `requestId` is also in the `X-Request-Id` response header. Show it on an error screen: it finds
+  the request in the server logs.
+- A field problem is `400 VALIDATION_ERROR`, with one message per wrong field in
+  `details.fields`, keyed by the field's path:
+
+  ```json
+  "details": { "fields": { "email": "must be a well-formed email address", "address.city": "must not be blank" } }
+  ```
+
+  Show each one under its field.
+
+### Error codes every endpoint can answer
+
+| Status | `error.code` | Meaning | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | A field is missing or wrong: see `details.fields` | Messages under the fields |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 401 | `AUTH_MISSING_TOKEN` | Not signed in | Go to the sign-in |
+| 401 | `AUTH_TOKEN_INVALID` | The session is damaged | Go to the sign-in |
+| 401 | `AUTH_TOKEN_EXPIRED` | The session expired | Go to the sign-in |
+| 401 | `AUTH_TOKEN_REVOKED` | The session was ended (sign-out, password change, suspension, closure) | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in, but not allowed | "You cannot do this" |
+| 404 | `NOT_FOUND` | No such item or route | A not-found state |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method | A bug in the app |
+| 409 | `CONFLICT` | The item changed meanwhile (someone else saved first) | Reload it, then let the person try again |
+| 413 | `UPLOAD_TOO_LARGE` | An uploaded file is over 10 MB | Say the limit |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Wrong body type (not JSON, or not `multipart/form-data` for an upload) | A bug in the app |
+| 500 | `INTERNAL_SERVER_ERROR` | A server bug | A generic error with the `requestId` |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer | "Try again" |
+| 503 | `SYSTEM_NOT_READY` | The server is starting or its database is unreachable | "Try again in a moment" |
+
+Each feature document lists the codes of its own endpoints.
+
+## Lists and paging
+
+A list that can grow takes `page` (from 1, default 1) and `limit` (1 to 100, default 20) and
+answers with `meta`:
+
+```http
+GET /api/public/guides?page=2&limit=12
+```
+
+```json
+"meta": { "total": 40, "page": 2, "limit": 12, "pages": 4 }
+```
+
+A `page` past the end gives an empty `data`. A `limit` above 100 or a `page` below 1 is a
+`400 VALIDATION_ERROR`. Short lists that cannot grow much are plain arrays without `meta`; each
+document says which.
+
+## Values
+
+- **Ids** are strings of 24 hexadecimal characters (`"5eed00090000000000000001"`).
+- **Money** is an integer number of **centimes of MAD**: `12000` is 120.00 MAD. Every charge is in
+  MAD. Show amounts with the app's money formatting, never by dividing by hand in a template.
+- **Times** are ISO-8601 in UTC (`"2026-12-22T14:12:18.565Z"`): show them in Morocco's time zone
+  (`Africa/Casablanca`). A plain date (`"2026-12-22"`) is a calendar day: never shift it.
+
+## The "test site" banner
+
+`GET /api/public/platform` (anyone, no sign-in). Call it once when the app starts:
+
+```json
+{ "success": true, "data": { "environment": "preview", "simulated": ["PAYMENTS", "SHIPPING", "ASSISTANT", "EXCHANGE_RATES"] } }
+```
+
+| Field | Meaning |
+|---|---|
+| `environment` | `development`, `test`, `preview` or `production` |
+| `simulated` | The stand-ins in use: `PAYMENTS` (nothing is charged), `SHIPPING` (nothing is shipped), `ASSISTANT` (canned answers), `EXCHANGE_RATES` (made-up EUR and USD rates). Always empty in production |
+
+While `simulated` holds `PAYMENTS` or `SHIPPING`, show on every page a banner saying that this is
+a test site where nothing is charged, shipped or paid out. If the call fails, show nothing and do
+not retry.
