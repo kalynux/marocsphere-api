@@ -1,0 +1,1256 @@
+# My products
+
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> Sign-in, the response format, errors and paging: [basics.md](basics.md).
+
+## What it does
+
+A product is a craft piece. It can be **sold** online, be the subject of a **workshop** that people book,
+or both. It starts as a draft; the artisan publishes it when it is ready, and can take it out again.
+
+**Screens that need it:** product list, product form, image manager.
+
+## The flow
+
+1. The list → [`GET /api/artisan/products`](#get-apiartisanproducts), with a filter on `status`.
+2. A new product → [`POST /api/artisan/products`](#post-apiartisanproducts) → a draft.
+3. They add images → [`POST /api/artisan/products/{id}/images`](#post-apiartisanproductsidimages), order them and choose the cover.
+4. `publishProblems` is empty → [`POST /api/artisan/products/{id}/publish`](#post-apiartisanproductsidpublish) → visitors see it. Otherwise show the problems beside the button.
+5. They edit → [`PUT /api/artisan/products/{id}`](#put-apiartisanproductsid) with the **whole** product. Take it out → [`POST /api/artisan/products/{id}/unpublish`](#post-apiartisanproductsidunpublish).
+6. A workshop also needs its opening hours: [availability.md](availability.md). The sustainability form: [sustainability.md](sustainability.md).
+
+## Rules
+
+- An option that is `enabled` must be complete; a disabled one may stay half filled in.
+- Publishing needs at least one enabled option. An image is not required.
+- A published product must stay publishable: take it out before switching off both options.
+- Prices are in centimes of MAD.
+- While the account is suspended, its products are hidden from visitors.
+
+## A product
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `id` | string | no | Its id |
+| `name` | string | no | Name |
+| `description` | string | yes | Description |
+| `category` | string | no | Category. One of `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` |
+| `materials` | string array | no | Materials |
+| `manufacturingProcess` | string | yes | How it is made |
+| `status` | string | no | `DRAFT` (never published), `PUBLISHED` (on the marketplace) or `UNPUBLISHED` (taken out) |
+| `publishedAt` | string (UTC time) | yes | When it last went on the marketplace |
+| `sale` | object | yes | The sale option; `null` when it was never sent |
+| `sale.enabled` | boolean | no | Whether it is sold online |
+| `sale.price` | integer | yes | Price in centimes |
+| `sale.currency` | string | yes | Always `MAD` |
+| `sale.stock` | integer | yes | Pieces left |
+| `sale.weightGrams` | integer | yes | Weight of the parcel |
+| `sale.lengthCm` | integer | yes | Parcel length |
+| `sale.widthCm` | integer | yes | Parcel width |
+| `sale.heightCm` | integer | yes | Parcel height |
+| `workshop` | object | yes | The workshop option; `null` when it was never sent |
+| `workshop.enabled` | boolean | no | Whether it can be booked |
+| `workshop.pricePerPerson` | integer | yes | Price per person in centimes |
+| `workshop.currency` | string | yes | Always `MAD` |
+| `workshop.durationMinutes` | integer | yes | Length of one session |
+| `workshop.maxParticipants` | integer | yes | Seats per session |
+| `workshop.minNoticeHours` | integer | yes | How long before a session it can still be booked, in hours |
+| `workshop.description` | string | yes | What happens during the session |
+| `workshop.meetingAddress` | object | yes | Where it takes place |
+| `workshop.meetingAddress.id` | string | yes | The address's id; `null` on a pick-up or meeting address |
+| `workshop.meetingAddress.fullName` | string | yes | Who receives the parcel, or whom to ask for |
+| `workshop.meetingAddress.phone` | string | yes | Their phone number |
+| `workshop.meetingAddress.line1` | string | yes | Street and number |
+| `workshop.meetingAddress.line2` | string | yes | Second line |
+| `workshop.meetingAddress.city` | string | no | City |
+| `workshop.meetingAddress.postalCode` | string | yes | Postal code |
+| `workshop.meetingAddress.countryCode` | string | no | Country, ISO 3166 code (`MA`, `FR`) |
+| `workshop.meetingAddress.isDefault` | boolean | yes | Whether it is the default; `null` on a pick-up or meeting address |
+| `images[]` | array of objects | no | The images, in display order |
+| `images[].id` | string | no | The image's id |
+| `images[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `coverUrl` | string | yes | The cover image; `null` without an image |
+| `sustainability` | object | yes | The sustainability form and score; `null` until it is filled in |
+| `sustainability.materials` | object | no | The materials |
+| `sustainability.materials.mainMaterial` | string | yes | Main material |
+| `sustainability.materials.rawMaterialSource` | string | no | Where the raw material comes from. One of `LOCAL`, `REGIONAL`, `NATIONAL`, `INTERNATIONAL`, `UNKNOWN` |
+| `sustainability.materials.materialSource` | string | no | Where the other materials come from. One of `LOCAL`, `REGIONAL`, `NATIONAL`, `INTERNATIONAL`, `UNKNOWN` |
+| `sustainability.materials.usesNaturalDyes` | boolean | no | Natural dyes |
+| `sustainability.materials.usesRecycledMaterials` | boolean | no | Recycled materials |
+| `sustainability.materials.usesOrganicMaterials` | boolean | no | Organic materials |
+| `sustainability.materials.recycledMaterialPercent` | integer | yes | Share of recycled material, in percent |
+| `sustainability.materials.localSourcingPercent` | integer | yes | Share sourced locally, in percent |
+| `sustainability.materials.productWeightKg` | number | yes | Weight of the piece in kg |
+| `sustainability.production` | object | no | The production |
+| `sustainability.production.productionType` | string | no | How it is made. One of `HANDMADE`, `MIXED`, `MACHINE_ASSISTED` |
+| `sustainability.production.productionHours` | number | yes | Hours of work |
+| `sustainability.production.energySource` | string | no | Energy used. One of `SOLAR`, `WIND`, `HYDRO`, `MIXED`, `FOSSIL` |
+| `sustainability.production.usesRenewableEnergy` | boolean | no | Renewable energy |
+| `sustainability.production.waterRecycling` | boolean | no | Water is recycled |
+| `sustainability.production.waterUsageLiters` | number | yes | Water used, the artisan's own figure |
+| `sustainability.production.wasteRecycledPercent` | integer | yes | Share of the waste recycled, in percent |
+| `sustainability.production.recyclesWaste` | boolean | no | Waste is recycled |
+| `sustainability.logistics` | object | no | The packing and transport |
+| `sustainability.logistics.packagingType` | string | no | Packaging. One of `ECO_FRIENDLY`, `RECYCLED`, `STANDARD`, `PLASTIC_HEAVY` |
+| `sustainability.logistics.transportDistanceKm` | number | yes | Distance the materials travel, in km |
+| `sustainability.logistics.usesLocalSuppliers` | boolean | no | Local suppliers |
+| `sustainability.logistics.usesRecycledMaterialsPractice` | boolean | no | Recycled materials in packing and transport |
+| `sustainability.computed` | object | no | What the server worked out from the form |
+| `sustainability.computed.score` | number | no | 0 to 100 |
+| `sustainability.computed.badge` | string | no | From the score: `NONE` below 15, `BRONZE` from 15, `SILVER` from 30, `GOLD` from 50, `PLATINUM` from 70, `MASTER_ARTISAN` from 85 |
+| `sustainability.computed.carbonFootprintKg` | number | no | Estimated CO₂, in kg |
+| `sustainability.computed.waterUsageLiters` | number | no | Water used, in litres: the artisan's figure or an estimate |
+| `sustainability.computed.materialCo2` | number | no | Part of the CO₂ due to materials |
+| `sustainability.computed.productionCo2` | number | no | Part due to production |
+| `sustainability.computed.transportCo2` | number | no | Part due to transport |
+| `sustainability.computed.packagingCo2` | number | no | Part due to packaging |
+| `sustainability.computed.assessedAt` | string (UTC time) | no | When the score was worked out |
+| `publishProblems` | string array | no | Why it cannot be published yet, in English sentences; empty when it can |
+| `ratingAverage` | number | no | Always `0`: products have no rating of their own |
+| `ratingCount` | integer | no | Always `0` |
+| `createdAt` | string (UTC time) | no | When it was created |
+| `updatedAt` | string (UTC time) | no | When it last changed |
+
+```json
+{
+  "id": "6b2e446030a1b2a0d4b9fddc",
+  "name": "Tajine en terre cuite",
+  "description": "Émaillé à la main à Safi.",
+  "category": "POTTERY_CERAMICS",
+  "materials": ["argile", "émail naturel"],
+  "manufacturingProcess": "Tourné, séché une semaine, cuit deux fois.",
+  "status": "PUBLISHED",
+  "publishedAt": "2026-12-25T10:24:33.328Z",
+  "sale": {
+    "enabled": true,
+    "price": 45000,
+    "currency": "MAD",
+    "stock": 12,
+    "weightGrams": 2500,
+    "lengthCm": 35,
+    "widthCm": 35,
+    "heightCm": 30
+  },
+  "workshop": {
+    "enabled": true,
+    "pricePerPerson": 30000,
+    "currency": "MAD",
+    "durationMinutes": 180,
+    "maxParticipants": 6,
+    "minNoticeHours": 48,
+    "description": "Tournez votre propre tajine.",
+    "meetingAddress": {
+      "id": null,
+      "fullName": "Atelier Safi",
+      "phone": "+212 600 000 002",
+      "line1": "Colline des potiers",
+      "line2": null,
+      "city": "Safi",
+      "postalCode": "46000",
+      "countryCode": "MA",
+      "isDefault": null
+    }
+  },
+  "images": [
+    {
+      "id": "6b2e446130a1b2a0d4b9fddf",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+      "cover": true
+    }
+  ],
+  "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+  "sustainability": {
+    "materials": {
+      "mainMaterial": "argile",
+      "rawMaterialSource": "LOCAL",
+      "materialSource": "LOCAL",
+      "usesNaturalDyes": true,
+      "usesRecycledMaterials": false,
+      "usesOrganicMaterials": true,
+      "recycledMaterialPercent": 0,
+      "localSourcingPercent": 90,
+      "productWeightKg": 2.5
+    },
+    "production": {
+      "productionType": "HANDMADE",
+      "productionHours": 6,
+      "energySource": "SOLAR",
+      "usesRenewableEnergy": true,
+      "waterRecycling": true,
+      "waterUsageLiters": null,
+      "wasteRecycledPercent": 80,
+      "recyclesWaste": true
+    },
+    "logistics": {
+      "packagingType": "ECO_FRIENDLY",
+      "transportDistanceKm": 40,
+      "usesLocalSuppliers": true,
+      "usesRecycledMaterialsPractice": true
+    },
+    "computed": {
+      "score": 91.5,
+      "badge": "MASTER_ARTISAN",
+      "carbonFootprintKg": 5.8,
+      "waterUsageLiters": 255,
+      "materialCo2": 3.6,
+      "productionCo2": 1.8,
+      "transportCo2": 0,
+      "packagingCo2": 0.4,
+      "assessedAt": "2026-12-25T10:24:33.294Z"
+    }
+  },
+  "publishProblems": [],
+  "ratingAverage": 0,
+  "ratingCount": 0,
+  "createdAt": "2026-12-25T10:24:32.843Z",
+  "updatedAt": "2026-12-25T10:24:33.361Z"
+}
+```
+
+## Endpoints
+
+| Endpoint | What it does |
+|---|---|
+| [`GET /api/artisan/products`](#get-apiartisanproducts) | My products, newest first, drafts included. |
+| [`POST /api/artisan/products`](#post-apiartisanproducts) | Creates a draft. |
+| [`GET /api/artisan/products/{id}`](#get-apiartisanproductsid) | One of my products. |
+| [`PUT /api/artisan/products/{id}`](#put-apiartisanproductsid) | Saves the whole product: a field left out is cleared. |
+| [`DELETE /api/artisan/products/{id}`](#delete-apiartisanproductsid) | Deletes a product. |
+| [`POST /api/artisan/products/{id}/publish`](#post-apiartisanproductsidpublish) | Puts it on the marketplace. |
+| [`POST /api/artisan/products/{id}/unpublish`](#post-apiartisanproductsidunpublish) | Takes it out of the marketplace. |
+| [`GET /api/artisan/products/{id}/images`](#get-apiartisanproductsidimages) | The images of one product, in display order. |
+| [`POST /api/artisan/products/{id}/images`](#post-apiartisanproductsidimages) | Uploads an image. |
+| [`PUT /api/artisan/products/{id}/images/order`](#put-apiartisanproductsidimagesorder) | Puts the images in a new order. |
+| [`PUT /api/artisan/products/{id}/images/{imageId}`](#put-apiartisanproductsidimagesimageid) | Replaces an image's file; it keeps its id, its place and its cover flag. |
+| [`PUT /api/artisan/products/{id}/images/{imageId}/cover`](#put-apiartisanproductsidimagesimageidcover) | Makes an image the cover, the one shown on cards. |
+| [`DELETE /api/artisan/products/{id}/images/{imageId}`](#delete-apiartisanproductsidimagesimageid) | Removes an image. |
+
+### `GET /api/artisan/products`
+
+My products, newest first, drafts included.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Query parameters**
+
+| Name | Type | Required | Default | Allowed values / limits | Meaning |
+|---|---|---|---|---|---|
+| `status` | string (one of) | no | none | `DRAFT`, `PUBLISHED`, `UNPUBLISHED` | One status |
+| `page` | integer | no | 1 | ≥ 1 | Page number |
+| `limit` | integer | no | 20 | 1 to 100 | Entries per page |
+
+**Example request**
+
+```http
+GET /api/artisan/products?status=PUBLISHED&limit=1 HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data[]` | object | no | One entry of the list: [a product](#a-product) |
+| `meta` | object | no | Paging: `total`, `page`, `limit`, `pages` ([basics.md](basics.md)) |
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "5eed00090000000000000001",
+      "name": "Tajine émaillé de Safi",
+      "category": "POTTERY_CERAMICS",
+      "status": "PUBLISHED",
+      "publishedAt": "2026-12-01T11:00:00Z",
+      "coverUrl": null,
+      "publishProblems": [],
+      "…": "the other fields, as above"
+    }
+  ],
+  "meta": { "total": 2, "page": 1, "limit": 1, "pages": 2 }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | `page` is below 1, or `limit` is not 1 to 100 | A bug in the app: show a generic error |
+| 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+
+**Paging and sorting:** paged with `page` and `limit`; newest first.
+
+### `POST /api/artisan/products`
+
+Creates a draft.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None: visitors do not see it |
+
+**Body** (`application/json`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `name` | string | yes | not blank, ≤ 120 characters | — | Name |
+| `description` | string | no | ≤ 5 000 characters | none | Description |
+| `category` | string | yes | `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` | — | Category |
+| `materials` | string array | no | ≤ 10 entries; each ≤ 60 characters | none | Materials |
+| `manufacturingProcess` | string | no | ≤ 2 000 characters | none | How it is made |
+| `sale` | object | no | — | none | Selling the piece online |
+| `sale.enabled` | boolean | yes | — | — | Whether it is sold online. Off, the other fields may stay incomplete |
+| `sale.price` | integer | yes when `enabled` | 100 to 100 000 000 | none | Price in centimes |
+| `sale.stock` | integer | yes when `enabled` | 0 to 100 000 | none | Pieces left; at `0` the product stays listed as out of stock |
+| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel, for the carrier |
+| `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
+| `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
+| `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
+| `workshop` | object | no | — | none | Making it with the artisan |
+| `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
+| `workshop.pricePerPerson` | integer | yes when `enabled` | 100 to 10 000 000 | none | Price per person in centimes |
+| `workshop.durationMinutes` | integer | yes when `enabled` | 15 to 720 | none | Length of one session |
+| `workshop.maxParticipants` | integer | yes when `enabled` | 1 to 50 | none | Seats per session |
+| `workshop.minNoticeHours` | integer | no | 0 to 168 | `24` | How long before a session it can still be booked, in hours |
+| `workshop.description` | string | no | ≤ 2 000 characters | none | What happens during the session |
+| `workshop.meetingAddress` | object | yes when `enabled` | `countryCode` must be `MA` | none | Where it takes place |
+| `workshop.meetingAddress.fullName` | string | yes | not blank, ≤ 100 characters | — | Who receives the parcel, or whom to ask for |
+| `workshop.meetingAddress.phone` | string | yes | not blank, ≤ 30 characters | — | The carrier calls it |
+| `workshop.meetingAddress.line1` | string | yes | not blank, ≤ 200 characters | — | Street and number |
+| `workshop.meetingAddress.line2` | string | no | ≤ 200 characters | none | Second line |
+| `workshop.meetingAddress.city` | string | yes | not blank, ≤ 100 characters | — | City |
+| `workshop.meetingAddress.postalCode` | string | no | ≤ 20 characters | none | Postal code |
+| `workshop.meetingAddress.countryCode` | string | yes | not blank, 2 capital letters (ISO 3166) | — | Country |
+| `workshop.meetingAddress.isDefault` | boolean | no | — | none | Make it the default address |
+
+**Example request**
+
+```http
+POST /api/artisan/products HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{
+  "name": "Tajine en terre cuite",
+  "description": "Émaillé à la main à Safi.",
+  "category": "POTTERY_CERAMICS",
+  "materials": ["argile", "émail naturel"],
+  "manufacturingProcess": "Tourné, séché une semaine, cuit deux fois.",
+  "sale": {
+    "enabled": true,
+    "price": 45000,
+    "stock": 12,
+    "weightGrams": 2500,
+    "lengthCm": 35,
+    "widthCm": 35,
+    "heightCm": 30
+  },
+  "workshop": {
+    "enabled": true,
+    "pricePerPerson": 30000,
+    "durationMinutes": 180,
+    "maxParticipants": 6,
+    "minNoticeHours": 48,
+    "description": "Tournez votre propre tajine.",
+    "meetingAddress": {
+      "fullName": "Atelier Safi",
+      "phone": "+212 600 000 002",
+      "line1": "Colline des potiers",
+      "city": "Safi",
+      "postalCode": "46000",
+      "countryCode": "MA"
+    }
+  }
+}
+```
+
+**Success: `201 Created`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [a product](#a-product) |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446030a1b2a0d4b9fddc",
+    "name": "Tajine en terre cuite",
+    "description": "Émaillé à la main à Safi.",
+    "category": "POTTERY_CERAMICS",
+    "materials": ["argile", "émail naturel"],
+    "manufacturingProcess": "Tourné, séché une semaine, cuit deux fois.",
+    "status": "DRAFT",
+    "publishedAt": null,
+    "sale": {
+      "enabled": true,
+      "price": 45000,
+      "currency": "MAD",
+      "stock": 12,
+      "weightGrams": 2500,
+      "lengthCm": 35,
+      "widthCm": 35,
+      "heightCm": 30
+    },
+    "workshop": {
+      "enabled": true,
+      "pricePerPerson": 30000,
+      "currency": "MAD",
+      "durationMinutes": 180,
+      "maxParticipants": 6,
+      "minNoticeHours": 48,
+      "description": "Tournez votre propre tajine.",
+      "meetingAddress": {
+        "id": null,
+        "fullName": "Atelier Safi",
+        "phone": "+212 600 000 002",
+        "line1": "Colline des potiers",
+        "line2": null,
+        "city": "Safi",
+        "postalCode": "46000",
+        "countryCode": "MA",
+        "isDefault": null
+      }
+    },
+    "images": [],
+    "coverUrl": null,
+    "sustainability": null,
+    "publishProblems": [],
+    "ratingAverage": 0,
+    "ratingCount": 0,
+    "createdAt": "2026-12-25T10:24:32.843Z",
+    "updatedAt": "2026-12-25T10:24:32.843Z"
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | A field is missing or wrong, for example `sale.weightGrams` when `sale.enabled`: `details.fields` names each one | Show each message under its field |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
+
+Example, `400 VALIDATION_ERROR`:
+
+```json
+{
+  "success": false,
+  "requestId": "6ab8d659-f595-4ccf-8201-0612c7d76cd7",
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Validation failed",
+    "statusCode": 400,
+    "details": {
+      "fields": {
+        "sale.stock": "Stock is required to sell the product",
+        "sale.weightGrams": "Weight is required to ship the product",
+        "sale.lengthCm": "The box size is required to ship the product",
+        "sale.widthCm": "The box size is required to ship the product",
+        "sale.heightCm": "The box size is required to ship the product"
+      }
+    }
+  }
+}
+```
+
+**Paging and sorting:** not a list.
+
+### `GET /api/artisan/products/{id}`
+
+One of my products.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Example request**
+
+```http
+GET /api/artisan/products/6b2e446030a1b2a0d4b9fddc HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [a product](#a-product) |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446030a1b2a0d4b9fddc",
+    "name": "Tajine en terre cuite",
+    "status": "PUBLISHED",
+    "publishProblems": [],
+    "…": "the other fields, as above"
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+
+**Paging and sorting:** not a list.
+
+### `PUT /api/artisan/products/{id}`
+
+Saves the whole product: a field left out is cleared. Images and sustainability are not touched.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | Visitors see the change at once; orders and bookings already made keep their price. A new `category` works out the sustainability score again |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Body** (`application/json`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `name` | string | yes | not blank, ≤ 120 characters | — | Name |
+| `description` | string | no | ≤ 5 000 characters | none | Description |
+| `category` | string | yes | `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` | — | Category |
+| `materials` | string array | no | ≤ 10 entries; each ≤ 60 characters | none | Materials |
+| `manufacturingProcess` | string | no | ≤ 2 000 characters | none | How it is made |
+| `sale` | object | no | — | none | Selling the piece online |
+| `sale.enabled` | boolean | yes | — | — | Whether it is sold online. Off, the other fields may stay incomplete |
+| `sale.price` | integer | yes when `enabled` | 100 to 100 000 000 | none | Price in centimes |
+| `sale.stock` | integer | yes when `enabled` | 0 to 100 000 | none | Pieces left; at `0` the product stays listed as out of stock |
+| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel, for the carrier |
+| `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
+| `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
+| `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
+| `workshop` | object | no | — | none | Making it with the artisan |
+| `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
+| `workshop.pricePerPerson` | integer | yes when `enabled` | 100 to 10 000 000 | none | Price per person in centimes |
+| `workshop.durationMinutes` | integer | yes when `enabled` | 15 to 720 | none | Length of one session |
+| `workshop.maxParticipants` | integer | yes when `enabled` | 1 to 50 | none | Seats per session |
+| `workshop.minNoticeHours` | integer | no | 0 to 168 | `24` | How long before a session it can still be booked, in hours |
+| `workshop.description` | string | no | ≤ 2 000 characters | none | What happens during the session |
+| `workshop.meetingAddress` | object | yes when `enabled` | `countryCode` must be `MA` | none | Where it takes place |
+| `workshop.meetingAddress.fullName` | string | yes | not blank, ≤ 100 characters | — | Who receives the parcel, or whom to ask for |
+| `workshop.meetingAddress.phone` | string | yes | not blank, ≤ 30 characters | — | The carrier calls it |
+| `workshop.meetingAddress.line1` | string | yes | not blank, ≤ 200 characters | — | Street and number |
+| `workshop.meetingAddress.line2` | string | no | ≤ 200 characters | none | Second line |
+| `workshop.meetingAddress.city` | string | yes | not blank, ≤ 100 characters | — | City |
+| `workshop.meetingAddress.postalCode` | string | no | ≤ 20 characters | none | Postal code |
+| `workshop.meetingAddress.countryCode` | string | yes | not blank, 2 capital letters (ISO 3166) | — | Country |
+| `workshop.meetingAddress.isDefault` | boolean | no | — | none | Make it the default address |
+
+**Example request**
+
+```http
+PUT /api/artisan/products/6b2e446030a1b2a0d4b9fddc HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{
+  "name": "Tajine en terre cuite",
+  "description": "Émaillé à la main à Safi.",
+  "category": "POTTERY_CERAMICS",
+  "materials": ["argile", "émail naturel"],
+  "manufacturingProcess": "Tourné, séché une semaine, cuit deux fois.",
+  "sale": {
+    "enabled": true,
+    "price": 45000,
+    "stock": 12,
+    "weightGrams": 2500,
+    "lengthCm": 35,
+    "widthCm": 35,
+    "heightCm": 30
+  },
+  "workshop": {
+    "enabled": true,
+    "pricePerPerson": 30000,
+    "durationMinutes": 180,
+    "maxParticipants": 6,
+    "minNoticeHours": 48,
+    "description": "Tournez votre propre tajine.",
+    "meetingAddress": {
+      "fullName": "Atelier Safi",
+      "phone": "+212 600 000 002",
+      "line1": "Colline des potiers",
+      "city": "Safi",
+      "postalCode": "46000",
+      "countryCode": "MA"
+    }
+  }
+}
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [a product](#a-product) |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446030a1b2a0d4b9fddc",
+    "name": "Tajine en terre cuite",
+    "status": "PUBLISHED",
+    "publishProblems": [],
+    "updatedAt": "2026-12-25T10:24:33.361Z",
+    "…": "the other fields, as above"
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one | Show each message under its field |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `PRODUCT_NOT_PUBLISHABLE` | It is published and this change would leave no option enabled | "Take it out of the marketplace first" |
+| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** not a list.
+
+### `DELETE /api/artisan/products/{id}`
+
+Deletes a product. It cannot be undone.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | It leaves the marketplace; its image files are deleted; past orders keep their copy of the name and price |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Example request**
+
+```http
+DELETE /api/artisan/products/6b2e446030a1b2a0d4b9fddd HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | null | yes | Always `null` |
+| `message` | string | no | `"Product deleted"`: a note for developers, not for the screen |
+
+```json
+{ "success": true, "data": null, "message": "Product deleted" }
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** not a list.
+
+### `POST /api/artisan/products/{id}/publish`
+
+Puts it on the marketplace. Publishing twice changes nothing.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | Visitors see it at once |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Body:** none.
+
+**Example request**
+
+```http
+POST /api/artisan/products/6b2e446030a1b2a0d4b9fddc/publish HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [a product](#a-product) |
+| `message` | string | no | `"Product published"`: a note for developers, not for the screen |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446030a1b2a0d4b9fddc",
+    "name": "Tajine en terre cuite",
+    "status": "PUBLISHED",
+    "publishedAt": "2026-12-25T10:24:33.328Z",
+    "publishProblems": [],
+    "…": "the other fields, as above"
+  },
+  "message": "Product published"
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `PRODUCT_NOT_PUBLISHABLE` | Something is missing: `details.problems` lists it, as `publishProblems` does | List what is missing |
+| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+Example, `409 PRODUCT_NOT_PUBLISHABLE`:
+
+```json
+{
+  "success": false,
+  "requestId": "29790a3b-baf8-4979-bfab-aa55a55b9a93",
+  "error": {
+    "code": "PRODUCT_NOT_PUBLISHABLE",
+    "message": "The product is missing what a published product needs",
+    "statusCode": 409,
+    "details": { "problems": ["Enable the sale, the workshop, or both"] }
+  }
+}
+```
+
+**Paging and sorting:** not a list.
+
+### `POST /api/artisan/products/{id}/unpublish`
+
+Takes it out of the marketplace. It can be published again.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | Visitors no longer see it; bookings and orders already made stay |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Body:** none.
+
+**Example request**
+
+```http
+POST /api/artisan/products/6b2e446030a1b2a0d4b9fddc/unpublish HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [a product](#a-product) |
+| `message` | string | no | `"Product unpublished"`: a note for developers, not for the screen |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446030a1b2a0d4b9fddc",
+    "name": "Tajine en terre cuite",
+    "status": "UNPUBLISHED",
+    "publishedAt": "2026-12-25T10:24:33.328Z",
+    "publishProblems": [],
+    "…": "the other fields, as above"
+  },
+  "message": "Product unpublished"
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** not a list.
+
+### `GET /api/artisan/products/{id}/images`
+
+The images of one product, in display order.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Example request**
+
+```http
+GET /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data[].id` | string | no | The image's id |
+| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6b2e446130a1b2a0d4b9fdde",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
+      "cover": true
+    },
+    {
+      "id": "6b2e446130a1b2a0d4b9fddf",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+      "cover": false
+    }
+  ]
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+
+**Paging and sorting:** a short list, not paged.
+
+### `POST /api/artisan/products/{id}/images`
+
+Uploads an image. It goes to the end of the list.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | The first image becomes the cover |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Query parameters**
+
+| Name | Type | Required | Default | Allowed values / limits | Meaning |
+|---|---|---|---|---|---|
+| `cover` | boolean | no | `false` | `true`, `false` | Make the new image the cover |
+
+**Body** (`multipart/form-data`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+
+Do not set the `Content-Type` header yourself: the browser adds the boundary.
+
+```js
+const form = new FormData();
+form.append('file', input.files[0]);
+```
+
+**Example request**
+
+```http
+POST /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images?cover=true HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: multipart/form-data; boundary=…
+
+(the file, in the field `file`)
+```
+
+**Success: `201 Created`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The new image |
+| `data.id` | string | no | The image's id |
+| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446130a1b2a0d4b9fdde",
+    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
+    "cover": true
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
+| 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
+| 409 | `PRODUCT_IMAGE_LIMIT_REACHED` | The product already has 10 images | Say the limit; hide the upload button at 10 |
+| 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
+
+Example, `400 UPLOAD_NOT_AN_IMAGE`:
+
+```json
+{
+  "success": false,
+  "requestId": "d2713f8f-3dae-426d-a520-c4fdbeb1e00e",
+  "error": {
+    "code": "UPLOAD_NOT_AN_IMAGE",
+    "message": "The file must be a JPEG, PNG or WebP image",
+    "statusCode": 400
+  }
+}
+```
+
+**Paging and sorting:** not a list.
+
+### `PUT /api/artisan/products/{id}/images/order`
+
+Puts the images in a new order.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+
+**Body** (`application/json`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `imageIds` | string array | yes | — | — | Every image id of the item, each exactly once, in the new order |
+
+**Example request**
+
+```http
+PUT /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images/order HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{ "imageIds": ["6b2e446130a1b2a0d4b9fddf", "6b2e446130a1b2a0d4b9fdde"] }
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | array of objects | no | The images in their new order |
+| `data[].id` | string | no | The image's id |
+| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6b2e446130a1b2a0d4b9fddf",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+      "cover": false
+    },
+    {
+      "id": "6b2e446130a1b2a0d4b9fdde",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
+      "cover": true
+    }
+  ]
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | The list is not every image id exactly once: `details.fields.imageIds` | Reload the images |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** a short list, not paged.
+
+### `PUT /api/artisan/products/{id}/images/{imageId}`
+
+Replaces an image's file; it keeps its id, its place and its cover flag.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | The old file is deleted; the `url` changes |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+| `imageId` | string (24 hex characters) | The image |
+
+**Body** (`multipart/form-data`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+
+**Example request**
+
+```http
+PUT /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images/6b2e446130a1b2a0d4b9fdde HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: multipart/form-data; boundary=…
+
+(the file, in the field `file`)
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The image, with its new `url` |
+| `data.id` | string | no | The image's id |
+| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e446130a1b2a0d4b9fdde",
+    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bd708748-b925-4093-8f74-50e6b0dd4534.png",
+    "cover": true
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
+| 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine, or no such image in it | Reload the images |
+| 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
+| 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
+
+**Paging and sorting:** not a list.
+
+### `PUT /api/artisan/products/{id}/images/{imageId}/cover`
+
+Makes an image the cover, the one shown on cards.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | The previous cover loses the flag |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+| `imageId` | string (24 hex characters) | The image |
+
+**Body:** none.
+
+**Example request**
+
+```http
+PUT /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images/6b2e446130a1b2a0d4b9fddf/cover HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | array of objects | no | All the images |
+| `data[].id` | string | no | The image's id |
+| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "6b2e446130a1b2a0d4b9fddf",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+      "cover": true
+    },
+    {
+      "id": "6b2e446130a1b2a0d4b9fdde",
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bd708748-b925-4093-8f74-50e6b0dd4534.png",
+      "cover": false
+    }
+  ]
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine, or no such image in it | Reload the images |
+| 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** a short list, not paged.
+
+### `DELETE /api/artisan/products/{id}/images/{imageId}`
+
+Removes an image.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | Its file is deleted; when it was the cover, the first image left becomes the cover |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The product |
+| `imageId` | string (24 hex characters) | The image |
+
+**Example request**
+
+```http
+DELETE /api/artisan/products/6b2e446030a1b2a0d4b9fddc/images/6b2e446130a1b2a0d4b9fdde HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | null | yes | Always `null` |
+| `message` | string | no | `"Image deleted"`: a note for developers, not for the screen |
+
+```json
+{ "success": true, "data": null, "message": "Image deleted" }
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such product of mine, or no such image in it | Reload the images |
+| 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** not a list.
+
+## What the frontend must build
+
+- **Screens:** the list, the form with its two options, the image manager (upload, order, cover, replace, remove).
+- **States:** loading, empty, error (with a retry), success; no product yet, draft with what is missing, published, taken out, 10 images reached.
+- **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
+  admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
+  screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `PRODUCT.ERROR.<CODE>` and `PRODUCT.<KEY>`.
+- **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save; ask before deleting.
+
+## What changed for existing screens
+
+Nothing: this document describes the API as it already is.

@@ -7,3 +7,22 @@ with its fields, answers and errors, and what the app must build. Start with
 | Document | What it is for |
 |---|---|
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values, staff permissions, uploads |
+| [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
+| [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
+| [client-accounts.md](client-accounts.md) | Clients: list, create, change, suspend, close |
+| [artisan-accounts.md](artisan-accounts.md) | Artisans: list, create, change, suspend, close |
+| [guide-accounts.md](guide-accounts.md) | Guides: list, create, change, certify, suspend, close |
+| [dmc-accounts.md](dmc-accounts.md) | DMCs (local agencies): list, create, change, close |
+| [support-agents.md](support-agents.md) | Support agents: list, create, change, suspend, close |
+| [support-inbox.md](support-inbox.md) | The support team's shared inbox: answer, close |
+| [staff-and-permissions.md](staff-and-permissions.md) | Staff accounts, levels, permissions; what the signed-in person may do |
+| [audit-log.md](audit-log.md) | Who changed what, and when |
+| [cooperatives.md](cooperatives.md) | Cooperatives: list, create, rename, merge, delete |
+| [landmark-management.md](landmark-management.md) | Landmarks: list, create, change, delete, import from a CSV file |
+| [bookings-management.md](bookings-management.md) | Every booking: find, open, cancel, refund |
+| [orders-management.md](orders-management.md) | Every order and parcel: find, open, cancel, refund, refresh the tracking |
+| [payments.md](payments.md) | Every payment: list and detail |
+| [payout-management.md](payout-management.md) | Earnings, who is owed what, bank transfers |
+| [review-moderation.md](review-moderation.md) | Reviews of artisans, guides and MarocSphere: hide, approve, refuse |
+| [price-predictions.md](price-predictions.md) | Predicted prices month by month, for the charts |
+| [statistics.md](statistics.md) | The figures and charts of the dashboard |

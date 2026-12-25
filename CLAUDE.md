@@ -67,9 +67,10 @@ src/main/java/ma/marocsphere/
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
-api-doc/  for the frontends: README.md (envelope, errors, cookie) + one page per module
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
-docs/     restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
+docs/     client/ (landing) · partner/ (partner-dash) · admin/ (admin-dash): one folder per frontend developer ·
+          no-role/ (Stripe webhook, health checks) · n8n/ (the workflows' contract) ·
+          restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
 ```
 
 ## Rules
@@ -199,7 +200,7 @@ availability, landmark coordinates). A closed client's itineraries are deleted.
 
 **AI: assistant and pricing** (3.9, D-62, D-63). Both are n8n workflows behind `core/ai/AiClient`
 (`AI_PROVIDER=fake` or `n8n`; the fake is refused in production). The wire format is
-`api-doc/assistant/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
+`docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the
 database. A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
@@ -216,8 +217,12 @@ Replacing a file means a new key, then deleting the old one (`deleteQuietly`, af
 so a cached URL never changes. Read the type from the bytes
 (`ImageFile.sniff`), never from the name. Production must use R2 (`ProductionSafetyCheck`).
 
-**api-doc.** Porting a module includes its page in `api-doc/<module>/README.md`, written for
-the frontend developers: every endpoint, its body, its answers and error codes.
+**Frontend documentation** (D-74). Each app's developer receives one folder and nothing else:
+`docs/client` (landing), `docs/partner` (partner-dash), `docs/admin` (admin-dash). A change to an
+endpoint includes its document in the folder of every app that calls it, read from the code:
+every field, limit, answer and error code. One document per feature; a feature in several folders
+is the same file, byte for byte. Links stay inside the folder. Every change gets a line in each
+folder's `CHANGELOG.md`.
 
 **Migrations.**
 - Each one is a `@Component` implementing `Migration` in `core/database/migrations/`, named

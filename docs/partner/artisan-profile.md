@@ -1,0 +1,380 @@
+# The artisan's profile
+
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> Sign-in, the response format, errors and paging: [basics.md](basics.md).
+
+## What it does
+
+An artisan describes their craft, says which cooperative they belong to, whether they ship abroad, and
+where the carrier collects their parcels. Visitors see everything except the pick-up address. Their
+name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md).
+
+**Screens that need it:** profile page.
+
+## The flow
+
+1. The page opens → [`GET /api/artisan/me`](#get-apiartisanme) → the form is filled in.
+2. They change cooperative → [`GET /api/public/cooperatives/search`](#get-apipubliccooperativessearch) while they type → they pick one, or keep the name they typed (it is created, or joined when it exists), or none (independent).
+3. They save → [`PUT /api/artisan/me`](#put-apiartisanme) with the **whole** profile → the page shows the answer.
+
+## The profile
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `id` | string | no | The artisan's profile id |
+| `account` | object | no | The person behind the profile |
+| `account.userId` | string | no | The account's id (not the profile's) |
+| `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.firstName` | string | yes | First name; `null` once the account is closed |
+| `account.lastName` | string | yes | Last name; `null` once the account is closed |
+| `account.phone` | string | yes | Phone number |
+| `account.nationality` | string | yes | Nationality |
+| `account.preferredLanguage` | string | yes | Language tag |
+| `account.status` | string | no | `ENABLED`, `SUSPENDED` or `CLOSED` |
+| `account.suspendedAt` | string (UTC time) | yes | When it was suspended; `null` when it is not |
+| `account.suspendedReason` | string | yes | The reason staff gave |
+| `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
+| `account.createdAt` | string (UTC time) | no | When the account was created |
+| `craftCategory` | string | no | The craft |
+| `bio` | string | yes | Presentation |
+| `city` | string | yes | City |
+| `cooperative` | object | yes | The cooperative; `null` when independent |
+| `cooperative.id` | string | no | Its id |
+| `cooperative.name` | string | no | Name |
+| `cooperative.city` | string | yes | City |
+| `independent` | boolean | no | `true` without a cooperative |
+| `exportEligible` | boolean | no | Whether they ship abroad |
+| `pickupAddress` | object | yes | Where the carrier collects parcels; `null` until it is set |
+| `pickupAddress.id` | string | yes | The address's id; `null` on a pick-up or meeting address |
+| `pickupAddress.fullName` | string | yes | Who receives the parcel, or whom to ask for |
+| `pickupAddress.phone` | string | yes | Their phone number |
+| `pickupAddress.line1` | string | yes | Street and number |
+| `pickupAddress.line2` | string | yes | Second line |
+| `pickupAddress.city` | string | no | City |
+| `pickupAddress.postalCode` | string | yes | Postal code |
+| `pickupAddress.countryCode` | string | no | Country, ISO 3166 code (`MA`, `FR`) |
+| `pickupAddress.isDefault` | boolean | yes | Whether it is the default; `null` on a pick-up or meeting address |
+| `dmcId` | string | yes | The DMC (local agency) they work with |
+| `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
+| `ratingCount` | integer | no | Number of visible reviews |
+| `createdAt` | string (UTC time) | no | When the profile was created |
+
+```json
+{
+  "id": "6b2e445f30a1b2a0d4b9fdd7",
+  "account": {
+    "userId": "6b2e445f30a1b2a0d4b9fdd5",
+    "email": "nadia.berrada@example.com",
+    "firstName": "Nadia",
+    "lastName": "Berrada",
+    "phone": "+212 600 000 021",
+    "nationality": "MA",
+    "preferredLanguage": "fr",
+    "status": "ENABLED",
+    "suspendedAt": null,
+    "suspendedReason": null,
+    "lastLoginAt": null,
+    "createdAt": "2026-12-25T10:24:31.788Z"
+  },
+  "craftCategory": "Tissage",
+  "bio": "Tapis tissés à la main dans le Moyen Atlas.",
+  "city": "Fès",
+  "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
+  "independent": false,
+  "exportEligible": true,
+  "pickupAddress": {
+    "id": null,
+    "fullName": "Atelier Nadia",
+    "phone": "+212 600 000 021",
+    "line1": "Derb 4, Talaa Kebira",
+    "line2": null,
+    "city": "Fès",
+    "postalCode": "30110",
+    "countryCode": "MA",
+    "isDefault": null
+  },
+  "dmcId": null,
+  "ratingAverage": 0,
+  "ratingCount": 0,
+  "createdAt": "2026-12-25T10:24:31.901Z"
+}
+```
+
+## Endpoints
+
+| Endpoint | What it does |
+|---|---|
+| [`GET /api/artisan/me`](#get-apiartisanme) | My profile. |
+| [`PUT /api/artisan/me`](#put-apiartisanme) | Saves my whole profile: a field left out is cleared. |
+| [`GET /api/public/cooperatives/search`](#get-apipubliccooperativessearch) | Finds cooperatives by name, the names starting with `q` first. |
+
+### `GET /api/artisan/me`
+
+My profile.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Example request**
+
+```http
+GET /api/artisan/me HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [the profile](#the-profile) |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "5eed00030000000000000001",
+    "account": {
+      "userId": "5eed00010000000000000006",
+      "email": "artisan1@example.com",
+      "firstName": "Fatima",
+      "lastName": "Zahra",
+      "phone": null,
+      "nationality": null,
+      "preferredLanguage": "fr",
+      "status": "ENABLED",
+      "suspendedAt": null,
+      "suspendedReason": null,
+      "lastLoginAt": "2026-12-25T10:24:30.208Z",
+      "createdAt": "2026-12-25T10:24:28.053Z"
+    },
+    "craftCategory": "Poterie",
+    "bio": "Potière depuis vingt ans, émaux traditionnels de Safi.",
+    "city": "Safi",
+    "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
+    "independent": false,
+    "exportEligible": true,
+    "pickupAddress": {
+      "id": null,
+      "fullName": "Fatima Zahra",
+      "phone": "+212 600 000 006",
+      "line1": "Quartier des Potiers, Colline de Safi",
+      "line2": null,
+      "city": "Safi",
+      "postalCode": "46000",
+      "countryCode": "MA",
+      "isDefault": null
+    },
+    "dmcId": null,
+    "ratingAverage": 0,
+    "ratingCount": 0,
+    "createdAt": "2026-12-25T10:24:28.053Z"
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
+
+**Paging and sorting:** not a list.
+
+### `PUT /api/artisan/me`
+
+Saves my whole profile: a field left out is cleared.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | May create the cooperative named in `cooperativeName` |
+
+**Body** (`application/json`)
+
+| Field | Type | Required | Limits / allowed values | Default | Meaning |
+|---|---|---|---|---|---|
+| `craftCategory` | string | yes | not blank, ≤ 80 characters | — | The craft, as the artisan names it |
+| `bio` | string | no | ≤ 2 000 characters | none | Presentation |
+| `city` | string | no | ≤ 80 characters | none | City |
+| `cooperativeId` | string | no | — | none | The cooperative picked from the search |
+| `cooperativeName` | string | no | ≤ 120 characters; not with `cooperativeId` | none | A cooperative typed by hand: created, or joined when it exists. Neither field: independent |
+| `exportEligible` | boolean | no | — | `false` | Whether they ship abroad |
+| `pickupAddress` | object | no | `countryCode` must be `MA` | none | Where the carrier collects parcels. Needed to ship an order |
+| `pickupAddress.fullName` | string | yes | not blank, ≤ 100 characters | — | Who receives the parcel, or whom to ask for |
+| `pickupAddress.phone` | string | yes | not blank, ≤ 30 characters | — | The carrier calls it |
+| `pickupAddress.line1` | string | yes | not blank, ≤ 200 characters | — | Street and number |
+| `pickupAddress.line2` | string | no | ≤ 200 characters | none | Second line |
+| `pickupAddress.city` | string | yes | not blank, ≤ 100 characters | — | City |
+| `pickupAddress.postalCode` | string | no | ≤ 20 characters | none | Postal code |
+| `pickupAddress.countryCode` | string | yes | not blank, 2 capital letters (ISO 3166) | — | Country |
+| `pickupAddress.isDefault` | boolean | no | — | none | Make it the default address |
+
+**Example request**
+
+```http
+PUT /api/artisan/me HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{
+  "craftCategory": "Tissage",
+  "bio": "Tapis tissés à la main dans le Moyen Atlas.",
+  "city": "Fès",
+  "cooperativeId": "5eed00070000000000000001",
+  "exportEligible": true,
+  "pickupAddress": {
+    "fullName": "Atelier Nadia",
+    "phone": "+212 600 000 021",
+    "line1": "Derb 4, Talaa Kebira",
+    "city": "Fès",
+    "postalCode": "30110",
+    "countryCode": "MA"
+  }
+}
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data` | object | no | The result: [the profile](#the-profile) |
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "6b2e445f30a1b2a0d4b9fdd7",
+    "account": {
+      "userId": "6b2e445f30a1b2a0d4b9fdd5",
+      "email": "nadia.berrada@example.com",
+      "firstName": "Nadia",
+      "lastName": "Berrada",
+      "phone": "+212 600 000 021",
+      "nationality": "MA",
+      "preferredLanguage": "fr",
+      "status": "ENABLED",
+      "suspendedAt": null,
+      "suspendedReason": null,
+      "lastLoginAt": null,
+      "createdAt": "2026-12-25T10:24:31.788Z"
+    },
+    "craftCategory": "Tissage",
+    "bio": "Tapis tissés à la main dans le Moyen Atlas.",
+    "city": "Fès",
+    "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
+    "independent": false,
+    "exportEligible": true,
+    "pickupAddress": {
+      "id": null,
+      "fullName": "Atelier Nadia",
+      "phone": "+212 600 000 021",
+      "line1": "Derb 4, Talaa Kebira",
+      "line2": null,
+      "city": "Fès",
+      "postalCode": "30110",
+      "countryCode": "MA",
+      "isDefault": null
+    },
+    "dmcId": null,
+    "ratingAverage": 0,
+    "ratingCount": 0,
+    "createdAt": "2026-12-25T10:24:31.901Z"
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | A field is wrong: `details.fields` names each one (`pickupAddress.countryCode` outside Morocco, `cooperativeId` unknown, `cooperativeName` sent with an id or without a letter) | Show each message under its field |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
+| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+**Paging and sorting:** not a list.
+
+### `GET /api/public/cooperatives/search`
+
+Finds cooperatives by name, the names starting with `q` first.
+
+| | |
+|---|---|
+| Who may call it | Anyone, signed in or not |
+| Authentication | None |
+| Rate limit | None |
+| Side effects | None |
+
+**Query parameters**
+
+| Name | Type | Required | Default | Allowed values / limits | Meaning |
+|---|---|---|---|---|---|
+| `q` | string | yes | — | at least 2 letters or digits | Compared without case, accents, spaces or punctuation |
+
+**Example request**
+
+```http
+GET /api/public/cooperatives/search?q=poterie HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data[].id` | string | no | Its id |
+| `data[].name` | string | no | Name |
+| `data[].city` | string | yes | City |
+
+```json
+{
+  "success": true,
+  "data": [{ "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" }]
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | `q` is missing or has fewer than 2 letters or digits | Do not search before 2 letters |
+
+Example, `400 VALIDATION_ERROR`:
+
+```json
+{
+  "success": false,
+  "requestId": "4b76048b-5109-4e42-b542-99514c9c3c43",
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Validation failed",
+    "statusCode": 400,
+    "details": { "fields": { "q": "Type at least 2 letters" } }
+  }
+}
+```
+
+**Paging and sorting:** at most 20 entries, not paged.
+
+## What the frontend must build
+
+- **Screens:** the profile form with the cooperative search and the pick-up address.
+- **States:** loading, empty, error (with a retry), success; no pick-up address yet: orders cannot be shipped, so say it clearly.
+- **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
+  admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
+  screens. Suggested names: `ARTISAN.ERROR.<CODE>` and `ARTISAN.<KEY>`.
+- **Rules to respect:** send back `cooperativeId` when the cooperative did not change, or the artisan becomes independent; send `cooperativeId` or `cooperativeName`, never both.
+
+## What changed for existing screens
+
+Nothing: this document describes the API as it already is.

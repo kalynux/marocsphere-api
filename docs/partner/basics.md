@@ -1,7 +1,8 @@
 # Basics: partner-dash
 
 > For: the developer of partner-dash (artisans and guides). Read this first: every other
-> document of this folder relies on it. Added 2026-12-25.
+> document of this folder relies on it. Added 2026-12-25, last
+> changed 2026-12-25 (P1.0).
 
 This folder describes the API calls partner-dash makes. Only artisans and guides use the app:
 a client is sent to the site, staff to admin-dash. Sign-up happens on the landing site; a partner
@@ -47,7 +48,7 @@ What the app must do:
   | `CLIENT` | the landing site's client area |
   | `ARTISAN`, `GUIDE` | partner-dash |
   | `DEVELOPER`, `SUPER_ADMIN`, `ADMIN`, `ADMIN_DATA`, `SUPPORT` | admin-dash |
-  | `DMC` | none yet: sign-in answers `403 AUTH_ROLE_NO_DASHBOARD` |
+  | `DMC` | none yet: sign-in answers `401 AUTH_INVALID_CREDENTIALS` (staff create these accounts without a password), or `403 AUTH_ROLE_NO_DASHBOARD` if it has one |
 
 Routes that read or change "my own" data never take my id: it comes from the session
 (`GET /api/client/cart`, never `/api/clients/{id}/cart`).
@@ -96,7 +97,12 @@ English: never show it to users.
   "details": { "fields": { "email": "must be a well-formed email address", "address.city": "must not be blank" } }
   ```
 
-  Show each one under its field.
+  Show each one under its field. A wrong filter, `page` or `limit` in the address is reported the
+  same way, under the name of the parameter.
+- A parameter that is missing, or that has the wrong type or an unknown value (`status=NOPE`), is
+  `400 REQUEST_MALFORMED`, without `details`. So is an unknown value in a JSON body.
+- `details` can hold other things for some codes (`details.stock`, `details.seatsLeft`, …): the
+  document of the endpoint says which.
 
 ### Error codes every endpoint can answer
 
@@ -143,7 +149,8 @@ document says which.
 - **Money** is an integer number of **centimes of MAD**: `12000` is 120.00 MAD. Every charge is in
   MAD. Show amounts with the app's money formatting, never by dividing by hand in a template.
 - **Times** are ISO-8601 in UTC (`"2026-12-22T14:12:18.565Z"`): show them in Morocco's time zone
-  (`Africa/Casablanca`). A plain date (`"2026-12-22"`) is a calendar day: never shift it.
+  (`Africa/Casablanca`). The part after the seconds may be absent or have up to nine digits: read
+  a time with the language's own parser, never by cutting the text. A plain date (`"2026-12-22"`) is a calendar day: never shift it.
 
 ## The "test site" banner
 

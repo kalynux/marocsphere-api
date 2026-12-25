@@ -368,7 +368,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Marketplace **search and filters**: words in the name or description, category, sale or workshop, price range, sorts by date, price and rating | D-52 | 3.3 ✅ |
 | Itinerary **creation and editing** by clients: days of stops at landmarks, experiences, artisans, guides, or notes; stops outlive their target | D-16, D-60 | 3.8 ✅ |
 | Landmarks: public **map** markers (`/api/public/landmarks/map`), **zones** (`/zones`), one landmark (`/{id}`), `near` filter; fixed category codes; CSV import that **updates** and reports every wrong line | D-60, D-61 | 3.8 ✅ |
-| AI assistant: every exchange **saved**, history from the database; replies may carry a **trip draft** the client saves as an itinerary (`generatedByAi`); the n8n webhook contract (`api-doc/assistant/N8N-CONTRACT.md`) | D-62, D-63 | 3.9 ✅ |
+| AI assistant: every exchange **saved**, history from the database; replies may carry a **trip draft** the client saves as an itinerary (`generatedByAi`); the n8n webhook contract (`docs/n8n/N8N-CONTRACT.md`) | D-62, D-63 | 3.9 ✅ |
 | Price predictions: `GET /api/admin/pricing/tiers`; the evolution as a `GET` for both admin roles, through an n8n workflow | D-62, D-63 | 3.9 ✅ |
 | Experience editing + image management | D-19 | 3.4 ✅ (rows above) |
 | An experience's **public page** (`GET /api/public/experiences/{id}`), marketplace **filters** (words, category, city ignoring accents, language, price) and sorts; experiences hidden while their guide is not listed | D-53 | 3.4 ✅ |

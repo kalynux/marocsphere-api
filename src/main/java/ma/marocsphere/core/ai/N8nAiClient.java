@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
  * {@code AI_PROVIDER=n8n} (3.9, D-62): one POST per call to the workflow's webhook, JSON both
  * ways, the shared secret in {@code X-Webhook-Secret}. The body is sent with its length (never
  * chunked) and a workflow answering a one-item array is read as that item, so either n8n
- * "Respond to Webhook" setting works. Contract: {@code api-doc/assistant/N8N-CONTRACT.md}.
+ * "Respond to Webhook" setting works. Contract: {@code docs/n8n/N8N-CONTRACT.md}.
  */
 public class N8nAiClient implements AiClient {
 

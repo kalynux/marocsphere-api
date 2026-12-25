@@ -96,8 +96,11 @@ release and roll back are in [`deploy/`](deploy/README.md).
 
 ## Docs
 
-- [`api-doc/`](api-doc/README.md): **for the frontends** — the response envelope, error codes,
-  the login cookie, and one page per module.
+- **For the frontends**, one folder per developer: [`docs/client/`](docs/client/README.md) (landing),
+  [`docs/partner/`](docs/partner/README.md) (partner-dash), [`docs/admin/`](docs/admin/README.md)
+  (admin-dash) — the response envelope, error codes, the login cookie, and one page per feature.
+- [`docs/no-role/`](docs/no-role/README.md): the endpoints no app calls (Stripe webhook, health checks).
+- [`docs/n8n/`](docs/n8n/N8N-CONTRACT.md): the contract of the n8n workflows (assistant, pricing).
 - [`docs/restructure/RESTRUCTURE-PLAN.md`](docs/restructure/RESTRUCTURE-PLAN.md): the rebuild plan (decisions, tasks, progress).
 - [`docs/restructure/ENDPOINT-INVENTORY.md`](docs/restructure/ENDPOINT-INVENTORY.md): every legacy endpoint and its new path.
 

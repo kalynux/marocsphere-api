@@ -5,4 +5,20 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-25 | P1.0 | sign-in-and-account.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | notifications.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | support-chat.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | platform-review.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | artisan-profile.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | guide-profile.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | my-products.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | sustainability.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | my-experiences.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | availability.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | my-bookings.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | my-orders.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | reviews-received.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | client-messages.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | earnings-and-payouts.md | New document: the API as it already is | no |
+| 2026-12-25 | P1.0 | basics.md | Corrected: a `DMC`'s sign-in, wrong parameters in the address, times with more or fewer decimals | no |
 | 2026-12-25 | — | basics.md | Folder created with the basics | no |

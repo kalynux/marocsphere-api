@@ -86,7 +86,7 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
   *Production URL*) and `AI_WEBHOOK_SECRET` (at least 32 characters, the same value the Webhook
   nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
   `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
-  in production. Contract: `api-doc/assistant/N8N-CONTRACT.md`.
+  in production. Contract: `docs/n8n/N8N-CONTRACT.md`.
 - `JOBS_ENABLED=true` (the default): the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a
   lock in the `shedlock` collection).
