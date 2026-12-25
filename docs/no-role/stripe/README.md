@@ -37,6 +37,9 @@ events and prints a secret to use.
 | `charge.dispute.created` | Logged as an error: disputes are answered in Stripe's dashboard |
 | any other, or a payment the server does not know | Nothing |
 
+Paid too late: a card held after the booking's payment time ran out is released at once (the booking is
+`EXPIRED`), and a payment for a checkout whose orders are already cancelled is refunded in full.
+
 ## The answer
 
 ```json
@@ -50,6 +53,7 @@ events and prints a secret to use.
 | 200 | `DUPLICATE` | This event `id` was already handled: nothing was done again. Ids are kept 45 days |
 | 400 | `WEBHOOK_SIGNATURE_INVALID` | The signature is missing, wrong or older than 5 minutes. Check `STRIPE_WEBHOOK_SECRET` |
 | 400 | `REQUEST_MALFORMED` | The signed body is not JSON, or has no `id` |
+| 409 | `CONFLICT` | The payment, the booking or the order changed at the same moment |
 | 500, 503 | any | It could not be handled now |
 
 After anything but a `200`, Stripe sends the event again, for up to 3 days. Handling one twice is safe.

@@ -44,17 +44,17 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | `data.generatedAt` | string (UTC time) | no | When it was counted: now |
 | `data.accounts[]` | array of objects | no | One entry per role, zeros included (no `DEVELOPER`) |
-| `data.accounts[].role` | string | no | Role. One of `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA`, `SUPER_ADMIN`, `DEVELOPER` |
+| `data.accounts[].role` | string | no | `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA` or `SUPER_ADMIN` |
 | `data.accounts[].total` | integer | no | Accounts not closed |
 | `data.accounts[].enabled` | integer | no | Of them, enabled |
 | `data.accounts[].suspended` | integer | no | Of them, suspended |
 | `data.accounts[].newLast30Days` | integer | no | Of them, created in the last 30 days |
-| `data.marketplace` | object | no | What visitors can see now |
+| `data.marketplace` | object | no | The size of the marketplace now |
 | `data.marketplace.artisansListed` | integer | no | Artisans |
 | `data.marketplace.guidesCertified` | integer | no | Certified guides |
 | `data.marketplace.guidesListed` | integer | no | Guides shown to visitors |
-| `data.marketplace.productsPublished` | integer | no | Published products |
-| `data.marketplace.experiencesPublished` | integer | no | Published experiences |
+| `data.marketplace.productsPublished` | integer | no | Published products. Today it also counts deleted ones and those of suspended artisans, so it can be higher than what visitors see |
+| `data.marketplace.experiencesPublished` | integer | no | Published experiences. Today it also counts deleted ones and those of guides not shown to visitors |
 | `data.marketplace.landmarks` | integer | no | Landmarks |
 | `data.marketplace.cooperatives` | integer | no | Cooperatives |
 | `data.bookings` | object | no | The bookings |

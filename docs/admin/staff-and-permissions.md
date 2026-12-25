@@ -988,7 +988,6 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission`), it is your own account, or the person is not below your level | "You cannot do this"; read your permissions again |
 | 404 | `NOT_FOUND` | No staff account with this id, or it is closed | "Not found", back to the list |
-| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 
 **Paging and sorting:** not a list.
 
@@ -1386,7 +1385,6 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | `PERMISSIONS_MANAGE` is missing, the person is not below you, or you give a permission you do not hold (`details.permission`) | "You can only give what you hold" |
 | 404 | `NOT_FOUND` | No staff account with this id, or it is closed | "Not found", back to the list |
-| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 
 **Paging and sorting:** not a list.
 

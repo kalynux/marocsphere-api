@@ -90,7 +90,7 @@ The landmarks, a page at a time.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `q` | string | no | none | — | Words in the name or description, without case or accents |
-| `category` | string (one of) | no | none | see `category` below | One category |
+| `category` | string (one of) | no | none | see [Categories](#categories) | One category |
 | `zone` | string | no | none | — | One zone, without case or accents: `fes` finds "Fès" |
 | `unesco` | boolean | no | none | `true`, `false` | On the UNESCO list or not |
 | `near` | string | no | none | `latitude,longitude`, for example `31.6258,-7.9891` | Only landmarks around this point |
@@ -165,7 +165,7 @@ Every match as a map marker, with only what the map needs.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `q` | string | no | none | — | Words in the name or description, without case or accents |
-| `category` | string (one of) | no | none | see `category` below | One category |
+| `category` | string (one of) | no | none | see [Categories](#categories) | One category |
 | `zone` | string | no | none | — | One zone, without case or accents: `fes` finds "Fès" |
 | `unesco` | boolean | no | none | `true`, `false` | On the UNESCO list or not |
 | `near` | string | no | none | `latitude,longitude`, for example `31.6258,-7.9891` | Only landmarks around this point |

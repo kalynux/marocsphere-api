@@ -91,7 +91,7 @@ A payout keeps the bank account it was sent to.
 | `reference` | string | no | The number to put on the transfer (`MS-P-…`) |
 | `beneficiaryType` | string | no | `ARTISAN` or `GUIDE` |
 | `beneficiaryId` | string | no | Their profile id |
-| `beneficiaryName` | string | yes | Name; `null` once the account is closed |
+| `beneficiaryName` | string | yes | Always `null` here: it is the person signed in |
 | `amount` | integer | no | Amount, in centimes |
 | `currency` | string | no | Always `MAD` |
 | `earningIds` | string array | no | The entries it pays |

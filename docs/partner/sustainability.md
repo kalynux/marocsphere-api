@@ -344,7 +344,7 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
   screens, including one text per badge and per answer of the form. Suggested names: `SUSTAINABILITY.ERROR.<CODE>` and `SUSTAINABILITY.<KEY>`.
-- **Rules to respect:** undefined
+- **Rules to respect:** send the whole form each time: it replaces the saved one; show the score and the badge the server answers, never work them out in the app; an artisan with no assessed product gets zeros and `NONE`, not an error
 
 ## What changed for existing screens
 

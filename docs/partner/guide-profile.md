@@ -58,7 +58,7 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
 | `available` | boolean | no | The guide's own switch |
 | `listed` | boolean | no | Whether visitors see the guide now: certified, available and account enabled |
 | `dmcId` | string | yes | The DMC (local agency) they work with |
-| `privateTour` | object | yes | The private-tour offer; `null` until it is first saved ([the private tour](#the-private-tour)) |
+| `privateTour` | object | no | The private-tour offer; until it is set, `enabled` is `false` and `pricePerHour` is `null` ([the private tour](#the-private-tour)) |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
 | `createdAt` | string (UTC time) | no | When the profile was created |
@@ -133,7 +133,7 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
 |---|---|
 | [`GET /api/guide/me`](#get-apiguideme) | My profile. |
 | [`PUT /api/guide/me`](#put-apiguideme) | Saves my whole profile: a field left out is cleared, and `available` left out turns off. |
-| [`GET /api/guide/private-tour`](#get-apiguideprivate-tour) | My private-tour offer; `data` is `null` until it is first saved. |
+| [`GET /api/guide/private-tour`](#get-apiguideprivate-tour) | My private-tour offer. |
 | [`PUT /api/guide/private-tour`](#put-apiguideprivate-tour) | Saves my private-tour offer. |
 
 ### `GET /api/guide/me`
@@ -337,7 +337,7 @@ Example, `409 GUIDE_NOT_CERTIFIED`:
 
 ### `GET /api/guide/private-tour`
 
-My private-tour offer; `data` is `null` until it is first saved.
+My private-tour offer. Until it is set, `enabled` is `false` and `pricePerHour` is `null`.
 
 | | |
 |---|---|
@@ -357,7 +357,7 @@ Host: api.marocsphere.com
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
-| `data` | object | yes | The result: [the private tour](#the-private-tour) |
+| `data` | object | no | The result: [the private tour](#the-private-tour) |
 
 ```json
 {

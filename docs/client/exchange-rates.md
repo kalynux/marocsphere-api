@@ -44,7 +44,7 @@ Host: api.marocsphere.com
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
-| `data` | object | yes |  |
+| `data` | object | yes | The rates; `null` when there are none, or none less than 72 hours old |
 | `data.base` | string | no | Always `MAD` |
 | `data.rates` | object | no | How much of each currency one MAD buys: keys `EUR` and `USD` |
 | `data.updatedAt` | string (UTC time) | yes | When the source last changed them |
@@ -54,7 +54,16 @@ Host: api.marocsphere.com
 | `data.attribution.url` | string | no | Its address |
 
 ```json
-{ "success": true, "data": null }
+{
+  "success": true,
+  "data": {
+    "base": "MAD",
+    "rates": { "USD": 0.0968, "EUR": 0.0905 },
+    "updatedAt": "2026-12-25T10:54:25.914Z",
+    "fetchedAt": "2026-12-25T10:54:25.914Z",
+    "attribution": null
+  }
+}
 ```
 
 **Errors:** only the ones every endpoint can answer ([basics.md](basics.md)).

@@ -220,6 +220,7 @@ Host: api.marocsphere.com
 | 400 | `VALIDATION_ERROR` | A filter or the paging is wrong: `details.fields` names it | A bug in the app: show a generic error |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
+| 500 | `INTERNAL_SERVER_ERROR` | Today: an id filter is not a valid id | A bug in the app: send only ids the API gave |
 
 **Paging and sorting:** paged with `page` and `limit`; newest first.
 
@@ -355,6 +356,7 @@ Host: api.marocsphere.com
 | 400 | `VALIDATION_ERROR` | A filter or the paging is wrong: `details.fields` names it | A bug in the app: show a generic error |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
+| 500 | `INTERNAL_SERVER_ERROR` | Today: an id filter is not a valid id | A bug in the app: send only ids the API gave |
 
 **Paging and sorting:** paged with `page` and `limit`; newest first.
 

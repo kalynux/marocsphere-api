@@ -296,7 +296,6 @@ Content-Type: application/json
 | 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one | Show each message under its field |
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
-| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 
 **Paging and sorting:** not a list.
 

@@ -6,7 +6,7 @@
 ## What it does
 
 Charts of predicted prices (meals, hotels, taxis…) per city, month by month. Nothing is stored: each call asks
-the prediction service. Until it is connected the figures are made up: `simulated` holds `PRICING`
+the prediction service. Until it is connected the figures are made up: `simulated` holds `ASSISTANT`
 ([basics.md](basics.md)).
 
 **Screens that need it:** price prediction page.
@@ -170,7 +170,7 @@ The predicted price of one item in one city, month by month.
 | `tier` | string | no | `Standard` | `Standard`, `Luxury` | The level of comfort |
 | `from` | string (`yyyy-MM`) | yes | — | — | First month |
 | `to` | string (`yyyy-MM`) | yes | — | not before `from`; at most 36 months in all | Last month, included |
-| `referencePrice` | integer | no | `12000` | centimes, more than 0 | The national reference price |
+| `referencePrice` | integer | no | `12000` | 1 to 100 000 000 (centimes) | The national reference price |
 
 **Example request**
 
@@ -247,7 +247,7 @@ Example, `400 VALIDATION_ERROR`:
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`PRICING_UNAVAILABLE`), and the texts of the
   screens. Suggested names: `PRICING.ERROR.<CODE>` and `PRICING.<KEY>`.
-- **Rules to respect:** translate the names on the screen, but send them back unchanged; when `simulated` holds `PRICING`, say that the figures are examples.
+- **Rules to respect:** translate the names on the screen, but send them back unchanged; when `simulated` holds `ASSISTANT`, say that the figures are examples.
 
 ## What changed for existing screens
 

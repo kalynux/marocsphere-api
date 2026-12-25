@@ -313,7 +313,7 @@ Creates a draft.
 | `sale.enabled` | boolean | yes | — | — | Whether it is sold online. Off, the other fields may stay incomplete |
 | `sale.price` | integer | yes when `enabled` | 100 to 100 000 000 | none | Price in centimes |
 | `sale.stock` | integer | yes when `enabled` | 0 to 100 000 | none | Pieces left; at `0` the product stays listed as out of stock |
-| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel, for the carrier |
+| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel. The carrier charges the larger of it and the volume weight, length × width × height (cm) ÷ 5: 40 × 30 × 20 cm counts as 4 800 g |
 | `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
@@ -553,7 +553,7 @@ Saves the whole product: a field left out is cleared. Images and sustainability 
 | `sale.enabled` | boolean | yes | — | — | Whether it is sold online. Off, the other fields may stay incomplete |
 | `sale.price` | integer | yes when `enabled` | 100 to 100 000 000 | none | Price in centimes |
 | `sale.stock` | integer | yes when `enabled` | 0 to 100 000 | none | Pieces left; at `0` the product stays listed as out of stock |
-| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel, for the carrier |
+| `sale.weightGrams` | integer | yes when `enabled` | 1 to 70 000 | none | Weight of the parcel. The carrier charges the larger of it and the volume weight, length × width × height (cm) ÷ 5: 40 × 30 × 20 cm counts as 4 800 g |
 | `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |

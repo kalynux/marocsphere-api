@@ -55,7 +55,7 @@ without losing the certification.
 | `available` | boolean | no | The guide's own switch |
 | `listed` | boolean | no | Whether visitors see the guide now: certified, available and account enabled |
 | `dmcId` | string | yes | The DMC (local agency) they work with |
-| `privateTour` | object | yes | The private-tour offer; `null` until it is first saved |
+| `privateTour` | object | no | The private-tour offer; until it is set, `enabled` is `false` and `pricePerHour` is `null` |
 | `privateTour.enabled` | boolean | no | Whether it is offered |
 | `privateTour.pricePerHour` | integer | yes | Price of one hour, in centimes, for the whole group; `null` until it is set |
 | `privateTour.currency` | string | no | Always `MAD` |
@@ -674,7 +674,7 @@ DELETE /api/admin/guides/6b2e449530a1b2a0d4b9fe70 HTTP/1.1
 Host: api.marocsphere.com
 ```
 
-**Success: `200 OK`**
+**Success: `200 OK`** Closing an account that is already closed changes nothing and answers the same.
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
@@ -692,7 +692,6 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No guide with this id | "Not found", back to the list |
-| 409 | `ACCOUNT_CLOSED` | The account is closed: nothing can be changed any more | Reload it; hide the actions |
 
 **Paging and sorting:** not a list.
 

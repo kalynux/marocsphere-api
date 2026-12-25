@@ -478,7 +478,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such itinerary of mine | Back to my trips |
-| 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+| 500 | `INTERNAL_SERVER_ERROR` | It was saved from two places at the same moment: only one is kept | Reload it, then let them save again |
 
 **Paging and sorting:** not a list.
 
