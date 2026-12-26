@@ -532,7 +532,7 @@ Host: api.marocsphere.com
 - **Screens:** the list, the editor, the day on a map (`latitude` / `longitude` of the landmarks).
 - **States:** loading, empty, error (with a retry), success; no trip yet, unsaved changes, a stop that is gone (`available` is `false`).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`ITINERARY_LIMIT_REACHED`, `CONFLICT`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`ITINERARY_LIMIT_REACHED`), and the texts of the
   screens. Suggested names: `ITINERARY.ERROR.<CODE>` and `ITINERARY.<KEY>`.
 - **Rules to respect:** at most 30 days and 20 stops a day: say so before the server refuses.
 

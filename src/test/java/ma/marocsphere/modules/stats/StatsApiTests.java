@@ -43,9 +43,10 @@ class StatsApiTests extends ApiTest {
 			.andExpect(jsonPath("$.data.accounts[?(@.role=='ARTISAN')].total").value(3))
 			.andExpect(jsonPath("$.data.accounts[?(@.role=='SUPER_ADMIN')].total").value(1));
 
-		Document published = new Document("status", "PUBLISHED");
-		r.andExpect(jsonPath("$.data.marketplace.productsPublished").value((int) count(Collections.PRODUCTS, published)))
-			.andExpect(jsonPath("$.data.marketplace.experiencesPublished").value((int) count(Collections.EXPERIENCES, published)))
+		Document products = new Document("status", "PUBLISHED").append("artisanEnabled", true).append("deletedAt", null);
+		Document experiences = new Document("status", "PUBLISHED").append("guideListed", true).append("deletedAt", null);
+		r.andExpect(jsonPath("$.data.marketplace.productsPublished").value((int) count(Collections.PRODUCTS, products)))
+			.andExpect(jsonPath("$.data.marketplace.experiencesPublished").value((int) count(Collections.EXPERIENCES, experiences)))
 			.andExpect(jsonPath("$.data.marketplace.artisansListed")
 				.value((int) count(Collections.ARTISANS, new Document("accountEnabled", true))))
 			.andExpect(jsonPath("$.data.marketplace.guidesCertified")
