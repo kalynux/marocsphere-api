@@ -16,6 +16,7 @@ import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.users.dto.AccountFields;
 import ma.marocsphere.modules.users.dto.NewAccountFields;
+import ma.marocsphere.modules.users.models.UndeliverableReason;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.repositories.UserRepository;
@@ -30,6 +31,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -289,6 +291,31 @@ public class UserService {
 		user.setPermissionGrants(grants);
 		user.setPermissionRevocations(revocations);
 		return users.save(user);
+	}
+
+	// ── Undeliverable addresses (launch plan P1.1, D-79) ─────────────────────
+
+	/** Whether an account with this address is marked: no mail may be sent to it. */
+	public boolean isEmailUndeliverable(String email) {
+		return mongo.exists(Query.query(byEmail(email).and("emailUndeliverableAt").ne(null)), User.class);
+	}
+
+	/** Marks the account that has this address now, if any. The first mark is kept. */
+	public void markEmailUndeliverable(String email, UndeliverableReason reason, Instant at) {
+		mongo.updateFirst(Query.query(byEmail(email).and("emailUndeliverableAt").is(null)),
+				Update.update("emailUndeliverableAt", at).set("emailUndeliverableReason", reason), User.class);
+	}
+
+	/** Mail is sent to the account again. Clearing an account without a mark changes nothing. */
+	public User clearEmailUndeliverable(String userId) {
+		requireOpen(userId);
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(userId)),
+				new Update().unset("emailUndeliverableAt").unset("emailUndeliverableReason"), User.class);
+		return requireOpen(userId);
+	}
+
+	private static Criteria byEmail(String email) {
+		return Criteria.where("email").is(User.normaliseEmail(email));
 	}
 
 	// ── Main admin (D-33) ────────────────────────────────────────────────────

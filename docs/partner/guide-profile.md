@@ -1,6 +1,6 @@
 # The guide's profile and private tour
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -45,6 +45,8 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
 | `account.status` | string | no | `ENABLED`, `SUSPENDED` or `CLOSED` |
 | `account.suspendedAt` | string (UTC time) | yes | When it was suspended; `null` when it is not |
 | `account.suspendedReason` | string | yes | The reason staff gave |
+| `account.emailUndeliverableAt` | string (UTC time) | yes | Since when no mail is sent to this address, because the mail server said it does not exist; `null` when mails are sent |
+| `account.emailUndeliverableReason` | string | yes | `ADDRESS_REFUSED` when the line above has a time, otherwise `null` |
 | `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
 | `account.createdAt` | string (UTC time) | no | When the account was created |
 | `bio` | string | yes | Presentation |
@@ -77,6 +79,8 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
     "status": "ENABLED",
     "suspendedAt": null,
     "suspendedReason": null,
+    "emailUndeliverableAt": null,
+    "emailUndeliverableReason": null,
     "lastLoginAt": null,
     "createdAt": "2026-12-25T10:24:31.934Z"
   },
@@ -176,6 +180,8 @@ Host: api.marocsphere.com
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": "2026-12-25T10:24:30.603Z",
       "createdAt": "2026-12-25T10:24:28.053Z"
     },
@@ -278,6 +284,8 @@ Content-Type: application/json
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:24:31.934Z"
     },
@@ -464,4 +472,4 @@ Content-Type: application/json
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

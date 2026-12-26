@@ -83,7 +83,8 @@ git push`, then the CI and Release runs both green).
      `PLATFORM_COMMISSION_PERCENT=5`, R2 from step 3 with
      `STORAGE_PUBLIC_BASE_URL=https://images.marocsphere.com`, `PAYMENT_PROVIDER=fake`,
      `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, `FX_PROVIDER=url` with
-     `FX_RATES_URL=https://open.er-api.com/v6/latest/MAD`. No `SEED_PASSWORD`.
+     `FX_RATES_URL=https://open.er-api.com/v6/latest/MAD`, the emails (`EMAIL_*`, `SMTP_*`, with your own
+     address in `EMAIL_ALLOW_LIST`), `SITE_URL`, `PARTNER_URL` and `ADMIN_URL`. No `SEED_PASSWORD`.
    - **Deploy** (without `--build`), then over SSH `migrate up` and `admin create-main` with
      **your** email (deploy/README.md, "First deploy", steps 3 and 4).
 2. Project **MarocSphere-Frontend** → three Compose services, source **Raw**, each pasting its

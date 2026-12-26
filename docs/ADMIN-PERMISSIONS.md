@@ -61,7 +61,7 @@ A change applies on the person's **next request**, without signing in again.
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `ACCOUNTS_VIEW` | List and open clients, artisans, guides, DMCs | SUPPORT + DATA | SUPPORT |
-| `ACCOUNTS_EDIT` | Create them, edit their identity and profile | SUPPORT | SUPPORT |
+| `ACCOUNTS_EDIT` | Create them, edit their identity and profile, send mails to their address again (P1.1) | SUPPORT | SUPPORT |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | SUPPORT | SUPPORT |
 | `ACCOUNTS_CLOSE` | Close and anonymise them (cannot be undone) | **ADMIN** | SUPPORT |
 | `GUIDES_CERTIFY` | Change a guide's certification (what lets them be listed) | **ADMIN** | SUPPORT |
@@ -75,21 +75,23 @@ Either can be granted to a senior support agent.
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `SUPPORT_STAFF_VIEW` | List and open support agents | SUPPORT + DATA | SUPPORT |
-| `SUPPORT_STAFF_EDIT` | Create support agents, edit them | ADMIN | ADMIN |
+| `SUPPORT_STAFF_EDIT` | Create support agents, edit them, send mails to their address again (P1.1) | ADMIN | ADMIN |
 | `SUPPORT_STAFF_SUSPEND` | Suspend and reactivate support agents | ADMIN | ADMIN |
 | `SUPPORT_STAFF_CLOSE` | Close support agents' accounts | ADMIN | ADMIN |
 | `DATA_STAFF_VIEW` | List and open ADMIN_DATA accounts | SUPER_ADMIN | ADMIN |
-| `DATA_STAFF_EDIT` | Create ADMIN_DATA accounts, edit them | SUPER_ADMIN | ADMIN |
+| `DATA_STAFF_EDIT` | Create ADMIN_DATA accounts, edit them, send mails to their address again (P1.1) | SUPER_ADMIN | ADMIN |
 | `DATA_STAFF_SUSPEND` | Suspend and reactivate them | SUPER_ADMIN | ADMIN |
 | `DATA_STAFF_CLOSE` | Close them | SUPER_ADMIN | ADMIN |
 | `ADMIN_STAFF_VIEW` | List and open ADMIN accounts | ADMIN | ADMIN |
-| `ADMIN_STAFF_EDIT` | Create ADMINs, edit them | SUPER_ADMIN | SUPER_ADMIN |
+| `ADMIN_STAFF_EDIT` | Create ADMINs, edit them, send mails to their address again (P1.1) | SUPER_ADMIN | SUPER_ADMIN |
 | `ADMIN_STAFF_SUSPEND` | Suspend and reactivate ADMINs | SUPER_ADMIN | SUPER_ADMIN |
 | `ADMIN_STAFF_CLOSE` | Close ADMINs' accounts | SUPER_ADMIN | SUPER_ADMIN |
 | `SUPER_ADMIN_STAFF_VIEW` | List and open SUPER_ADMIN accounts | SUPER_ADMIN | SUPER_ADMIN |
 | `SUPER_ADMIN_STAFF_CREATE` | Create another SUPER_ADMIN (rule 3) | SUPER_ADMIN | SUPER_ADMIN |
-| `SUPER_ADMIN_STAFF_MANAGE` | Edit, suspend, reactivate, close a SUPER_ADMIN | DEVELOPER | DEVELOPER |
+| `SUPER_ADMIN_STAFF_MANAGE` | Edit, suspend, reactivate, close a SUPER_ADMIN, send mails to their address again (P1.1) | DEVELOPER | DEVELOPER |
 | `DEVELOPER_STAFF_VIEW` | List and open DEVELOPER accounts | DEVELOPER | DEVELOPER |
+
+Whoever may edit a staff account may also send mails to its address again (launch plan P1.1).
 
 Support agents are created at `/api/admin/support-agents` (they have a support profile);
 SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.

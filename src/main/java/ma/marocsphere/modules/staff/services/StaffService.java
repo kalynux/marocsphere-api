@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 /**
  * Staff accounts and their permission matrices (3.10, D-64, D-65, {@code docs/ADMIN-PERMISSIONS.md}).
  * Which permission an action needs depends on the target's role, so it is checked here.
+ * The one action on an account of any role, clearing its "undeliverable" mark, is here too.
  * Besides the permission, two rules hold whatever the matrix says: nobody acts on their own
  * account, and nobody acts on their own level or above (the one exception: a SUPER_ADMIN creates
  * another SUPER_ADMIN).
@@ -143,6 +144,27 @@ public class StaffService {
 	public void close(String id) {
 		User target = changeable(id, Action.CLOSE);
 		users.closeAndAnonymise(target.getId());
+	}
+
+	/**
+	 * Mail is sent to an account again (launch plan P1.1, D-79), for whoever may edit that account: a
+	 * marketplace account by {@code ACCOUNTS_EDIT}, a staff account by its level's rule.
+	 */
+	public User clearEmailUndeliverable(String userId) {
+		Optional<User> target = users.findById(userId);
+		if (target.isPresent() && target.get().getRole().isStaff()) {
+			changeable(userId, Action.EDIT);
+		}
+		else {
+			access.require(Permission.ACCOUNTS_EDIT);
+			if (target.isEmpty()) {
+				throw new AppException(ErrorCode.NOT_FOUND, "Account not found");
+			}
+		}
+		if (target.get().getEmailUndeliverableAt() != null) {
+			access.note("emailUndeliverableAt", target.get().getEmailUndeliverableAt().toString());
+		}
+		return users.clearEmailUndeliverable(userId);
 	}
 
 	/** The target, once the caller may do {@code action} to it. */

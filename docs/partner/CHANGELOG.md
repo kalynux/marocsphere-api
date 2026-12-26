@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.1 | artisan-profile.md, guide-profile.md | `account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-25 | P1.0 | sign-in-and-account.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | notifications.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | support-chat.md | New document: the API as it already is | no |

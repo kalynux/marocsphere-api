@@ -51,6 +51,21 @@ marocsphere:
     connect-timeout: 2s
     assistant-timeout: 5s
     pricing-timeout: 5s
+  email:
+    provider: fake
+    from-address: hello@example.test
+    from-name: MarocSphere
+    company-name: Example Company Ltd
+    company-address: 1 Example Street, Example City
+    smtp:
+      port: 587
+      security: starttls
+      connect-timeout: 2s
+      timeout: 5s
+  links:
+    site: https://www.example.test
+    partner: https://partner.example.test
+    admin: https://admin.example.test
   # The tests call the jobs themselves, with the time they need.
   jobs:
     enabled: false

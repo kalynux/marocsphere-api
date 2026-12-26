@@ -140,6 +140,16 @@ collection **`audit_log`** records every successful staff change: `at`, `actorUs
 `details?`. Indexes (migration `0011-staff-audit`): `{at: -1, _id: -1}`,
 `{actorUserId: 1, at: -1, _id: -1}`, `{targetId: 1, at: -1, _id: -1}`. Never deleted.
 
+*As built (P1.1, D-79):* `emailUndeliverableAt?` and `emailUndeliverableReason?`
+(`ADDRESS_REFUSED`), set together when the mail server says the address does not exist, removed
+by staff or by a new address. A new collection **`mail_outbox`** holds the mails to send, one per
+event and recipient: `eventKey`, `recipient`, `recipientUserId?` (→ `users`), `template`,
+`language`, `subject?`, `html?`, `text?` (all three erased once the mail is finished), `status`
+(`PENDING · SENT · FAILED · EXPIRED · SUPPRESSED · HELD`), `attempts`, `nextAttemptAt`,
+`expiresAt?`, `lastError?`, `createdAt`, `finishedAt?`. Indexes (migration `0015-mail-outbox`):
+`{eventKey: 1, recipient: 1}` unique, `{status: 1, nextAttemptAt: 1}`, `{recipientUserId: 1}`,
+`{finishedAt: 1}` TTL 90 days. A closed account's mails are deleted.
+
 ### 2 · `clients` (3.2)
 
 | Field | Type | Notes |

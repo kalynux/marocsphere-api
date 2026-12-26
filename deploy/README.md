@@ -87,7 +87,28 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
   nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
   `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
   in production. Contract: `docs/n8n/N8N-CONTRACT.md`.
-- `JOBS_ENABLED=true` (the default): the booking and earnings jobs run (payouts are prepared on the
+- **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
+  any hosted API refuses a mail server without encryption and sign-in. Set:
+  - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.
+  - `SMTP_USERNAME`: the Google account that signs in. `SMTP_PASSWORD`: an **app password** of that
+    account (Google Account → Security: turn on 2-Step Verification, then App passwords), without its
+    spaces. It opens the whole mailbox: use an account kept for the platform, and delete the app password
+    if it leaks. The API never reads the mailbox.
+  - `EMAIL_FROM_ADDRESS` and `EMAIL_FROM_NAME`: the sender people see. When it is not the Google
+    account itself, add it first in Gmail (Settings → Accounts → **Send mail as**); otherwise Gmail
+    puts the account's own address in its place. `EMAIL_REPLY_TO` is optional.
+  - `EMAIL_COMPANY_NAME` and `EMAIL_COMPANY_ADDRESS`: the legal footer, required in production.
+  - `SITE_URL=https://www.marocsphere.com`, `PARTNER_URL=https://partner.marocsphere.com`,
+    `ADMIN_URL=https://admin.marocsphere.com`: the links in the mails, required when hosted.
+  - Check it: `docker compose -p <project> run --rm api mail test --to <your address>` sends the
+    test mail in French, English and Arabic and prints `SENT` for each. Open one, *Show original*: SPF and
+    DKIM say `PASS`.
+
+  What a personal Gmail account cannot do: sign with our domain (DKIM is `gmail.com`'s, so mails go
+  to spam more easily, and a strict DMARC policy on `marocsphere.com` would block them), and send more than
+  its daily limit (past it the mails wait and leave once Google lifts it; one older than two days is given up). Another mail server only changes these
+  settings.
+- `JOBS_ENABLED=true` (the default): the mails are sent, the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a
   lock in the `shedlock` collection).
 - Leave out `SEED_PASSWORD` (the seed refuses to run in production) and `MAIN_ADMIN_PASSWORD`
@@ -141,6 +162,10 @@ addresses: the same compose file, the same images, the same checks, with three d
 2. **File Mount:** `PAYMENT_PROVIDER=fake`, `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, and
    `FX_PROVIDER=url` (real rates; `fake` is allowed too). Nothing is charged, nothing is
    shipped, the assistant gives canned answers.
+   **Emails:** `EMAIL_PROVIDER=smtp` with the settings above, and `EMAIL_ALLOW_LIST`: the addresses
+   (`a@example.com`) or domains (`@example.com`) that may get mail. A preview is public, so every
+   other mail is kept in the outbox and never sent; with an empty list, all of them.
+   `EMAIL_PROVIDER=fake` is allowed too. The three `*_URL` settings are required.
 3. **R2:** a bucket of its own, `marocsphere-preview`, with its own public address and an API
    token limited to it: everything uploaded during the preview goes when it ends.
 
@@ -166,7 +191,8 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
 1. **Release** the version with the DHL client (`production` branch, below), CI green.
 2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
    the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
-   URLs and secret, `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
+   URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
+   ignored in production), `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
    session ends either way, since the accounts go.
 3. **Empty the data:** `docker compose -p <project> down -v` removes the containers **and the

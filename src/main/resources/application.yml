@@ -92,6 +92,27 @@ marocsphere:
     connect-timeout: ${AI_CONNECT_TIMEOUT:5s}
     assistant-timeout: ${AI_ASSISTANT_TIMEOUT:60s}
     pricing-timeout: ${AI_PRICING_TIMEOUT:30s}
+  # Emails and the addresses they link to (launch plan P1.1, D-79)
+  email:
+    provider: ${EMAIL_PROVIDER:fake}
+    from-address: ${EMAIL_FROM_ADDRESS:no-reply@example.com}
+    from-name: ${EMAIL_FROM_NAME:MarocSphere}
+    reply-to: ${EMAIL_REPLY_TO:}
+    allow-list: ${EMAIL_ALLOW_LIST:}
+    company-name: ${EMAIL_COMPANY_NAME:}
+    company-address: ${EMAIL_COMPANY_ADDRESS:}
+    smtp:
+      host: ${SMTP_HOST:}
+      port: ${SMTP_PORT:587}
+      security: ${SMTP_SECURITY:starttls}
+      username: ${SMTP_USERNAME:}
+      password: ${SMTP_PASSWORD:}
+      connect-timeout: ${SMTP_CONNECT_TIMEOUT:10s}
+      timeout: ${SMTP_TIMEOUT:60s}
+  links:
+    site: ${SITE_URL:http://localhost:4200}
+    partner: ${PARTNER_URL:http://localhost:4300}
+    admin: ${ADMIN_URL:http://localhost:4400}
   jobs:
     enabled: ${JOBS_ENABLED:true}
 

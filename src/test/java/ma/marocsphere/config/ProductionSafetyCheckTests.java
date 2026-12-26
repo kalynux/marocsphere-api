@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.List;
 
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,83 @@ class ProductionSafetyCheckTests {
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments, AiProperties ai, FxProperties fx) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
-				payments == null ? STRIPE_LIVE : payments, ai, FAKE_SHIPPING, fx);
+				payments == null ? STRIPE_LIVE : payments, ai, FAKE_SHIPPING, fx, GMAIL, HTTPS_LINKS);
+	}
+
+	static final EmailProperties GMAIL = email(EmailProperties.Provider.SMTP, EmailProperties.Security.STARTTLS, "user",
+			"Example Company Ltd");
+
+	static final EmailProperties FAKE_EMAIL = email(EmailProperties.Provider.FAKE, EmailProperties.Security.STARTTLS, "",
+			"");
+
+	static final AppLinksProperties HTTPS_LINKS = new AppLinksProperties("https://www.marocsphere.com",
+			"https://partner.marocsphere.com", "https://admin.marocsphere.com");
+
+	static final AppLinksProperties LOCAL_LINKS = new AppLinksProperties("http://localhost:4200",
+			"http://localhost:4300", "http://localhost:4400");
+
+	static EmailProperties email(EmailProperties.Provider provider, EmailProperties.Security security, String username,
+			String company) {
+		return email(provider, security, username, company, "hello@company.test");
+	}
+
+	static EmailProperties email(EmailProperties.Provider provider, EmailProperties.Security security, String username,
+			String company, String from) {
+		return new EmailProperties(provider, from, "MarocSphere", null, List.of(), company, company,
+				new EmailProperties.Smtp("smtp.example.com", 587, security, username, username, Duration.ofSeconds(10),
+						Duration.ofSeconds(30)));
+	}
+
+	static ProductionSafetyCheck checkMail(String env, EmailProperties email, AppLinksProperties links) {
+		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(".marocsphere.com", true), R2,
+				STRIPE_LIVE, N8N, FAKE_SHIPPING, FX_URL, email, links);
+	}
+
+	@Test
+	void productionRefusesTheFakeMailerAndAMissingFooter() {
+		assertThatThrownBy(() -> checkMail("production", FAKE_EMAIL, HTTPS_LINKS).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("EMAIL_PROVIDER must be smtp in production")
+			.hasMessageContaining("EMAIL_COMPANY_NAME and EMAIL_COMPANY_ADDRESS");
+	}
+
+	@Test
+	void aHostedApiNeverSendsMailInClearNorLinksToALaptop() {
+		for (String env : List.of("preview", "production")) {
+			assertThatThrownBy(() -> checkMail(env,
+					email(EmailProperties.Provider.SMTP, EmailProperties.Security.NONE, "user", "Company"), LOCAL_LINKS)
+				.check()).hasMessageContaining("SMTP_SECURITY").hasMessageContaining("SITE_URL");
+			assertThatThrownBy(() -> checkMail(env,
+					email(EmailProperties.Provider.SMTP, EmailProperties.Security.TLS, "", "Company"), HTTPS_LINKS)
+				.check()).hasMessageContaining("SMTP_USERNAME").hasMessageNotContaining("SITE_URL");
+		}
+	}
+
+	@Test
+	void aHostedApiNeverSendsAsTheExampleAddress() {
+		assertThatThrownBy(() -> checkMail("preview", email(EmailProperties.Provider.SMTP,
+				EmailProperties.Security.STARTTLS, "user", "Company", "hello@example.com"), HTTPS_LINKS)
+			.check()).hasMessage("Unsafe preview configuration: EMAIL_FROM_ADDRESS must be set in preview (it is still "
+					+ "the example)");
+		assertThatCode(() -> checkMail("preview", GMAIL, HTTPS_LINKS).check()).doesNotThrowAnyException();
+	}
+
+	@Test
+	void theEmailSettingsAreChecked() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			var validator = factory.getValidator();
+			assertThat(validator.validate(GMAIL)).isEmpty();
+			assertThat(validator.validate(FAKE_EMAIL)).isEmpty();
+			var smtp = new EmailProperties.Smtp("", 0, null, "user", "", Duration.ofSeconds(1), Duration.ofSeconds(1));
+			assertThat(validator.validate(new EmailProperties(EmailProperties.Provider.SMTP, "nobody", "x", "nobody",
+					List.of("nobody"), null, null, smtp)))
+				.extracting(v -> v.getMessage())
+				.contains("EMAIL_PROVIDER=smtp needs SMTP_HOST", "SMTP_USERNAME and SMTP_PASSWORD go together",
+						"EMAIL_FROM_ADDRESS must be an email address", "EMAIL_REPLY_TO must be an email address, or left out",
+						"EMAIL_ALLOW_LIST holds addresses (a@example.com) or domains (@example.com)",
+						"SMTP_PORT must be a port number", "SMTP_SECURITY must be starttls, tls or none");
+			assertThat(validator.validate(new AppLinksProperties("https://www.example.com/", "partner", null))).hasSize(3);
+		}
 	}
 
 	@Test
@@ -139,16 +216,19 @@ class ProductionSafetyCheckTests {
 	@Test
 	void previewAllowsTheStandInsButNotLocalHosting() {
 		assertThatCode(() -> new ProductionSafetyCheck(new AppProperties("preview"),
-				new AuthCookieProperties(".marocsphere.com", true), R2, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE).check())
+				new AuthCookieProperties(".marocsphere.com", true), R2, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL,
+				HTTPS_LINKS).check())
 			.doesNotThrowAnyException();
 		assertThatThrownBy(() -> new ProductionSafetyCheck(new AppProperties("preview"), new AuthCookieProperties("", false),
-				LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE).check())
+				LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS).check())
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageStartingWith("Unsafe preview configuration: ")
 			.hasMessageContaining("AUTH_COOKIE_SECURE must be true in preview")
 			.hasMessageContaining("AUTH_COOKIE_DOMAIN")
 			.hasMessageContaining("STORAGE_PROVIDER")
 			.hasMessageContaining("STORAGE_PUBLIC_BASE_URL")
+			.hasMessageContaining("SITE_URL")
+			.hasMessageNotContaining("EMAIL_PROVIDER")
 			.hasMessageNotContaining("PAYMENT_PROVIDER")
 			.hasMessageNotContaining("SHIPPING_CARRIER");
 	}
@@ -169,7 +249,9 @@ class ProductionSafetyCheckTests {
 
 	@Test
 	void otherEnvironmentsMayUseALocalCookie() {
-		assertThatCode(() -> check("development", null, false, LOCAL, FAKE, FAKE_AI, FX_FAKE).check())
+		assertThatCode(() -> new ProductionSafetyCheck(new AppProperties("development"),
+				new AuthCookieProperties(null, false), LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS)
+			.check())
 			.doesNotThrowAnyException();
 	}
 }

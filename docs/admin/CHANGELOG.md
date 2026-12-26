@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.1 | email-delivery.md | New document: an address that receives no mail, and how staff remove the mark | no |
+| 2026-12-26 | P1.1 | client-accounts.md, artisan-accounts.md, guide-accounts.md, dmc-accounts.md, support-agents.md, staff-and-permissions.md | `account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-26 | P1.15 | payments.md | An id filter that is not a valid id answers `400 VALIDATION_ERROR` (was `500`) | no |
 | 2026-12-26 | P1.15 | payout-management.md | Earnings and payouts lists: an id filter that is not a valid id answers `400 VALIDATION_ERROR` (was `500`) | no |
 | 2026-12-26 | P1.15 | statistics.md | Published products and experiences, and their categories, count only what visitors see on the marketplace: no deleted items, none of suspended artisans or of guides not shown | no |

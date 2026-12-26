@@ -1,6 +1,6 @@
 # Staff and permissions
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -54,25 +54,25 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | Permission | What it allows | From level | `ADMIN_DATA` | Can be given to |
 |---|---|---|---|---|
 | `ACCOUNTS_VIEW` | See clients, artisans, guides, DMCs | `SUPPORT` | yes | `SUPPORT` |
-| `ACCOUNTS_EDIT` | Create and change them | `SUPPORT` | no | `SUPPORT` |
+| `ACCOUNTS_EDIT` | Create and change them, send mails to their address again | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_CLOSE` | Close them for good | `ADMIN` | no | `SUPPORT` |
 | `GUIDES_CERTIFY` | Change a guide's certification | `ADMIN` | no | `SUPPORT` |
 | `SUPPORT_STAFF_VIEW` | See support agents | `SUPPORT` | yes | `SUPPORT` |
-| `SUPPORT_STAFF_EDIT` | Create and change them | `ADMIN` | no | `ADMIN` |
+| `SUPPORT_STAFF_EDIT` | Create and change them, send mails to their address again | `ADMIN` | no | `ADMIN` |
 | `SUPPORT_STAFF_SUSPEND` | Suspend and reactivate them | `ADMIN` | no | `ADMIN` |
 | `SUPPORT_STAFF_CLOSE` | Close them | `ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_VIEW` | See `ADMIN_DATA` accounts | `SUPER_ADMIN` | no | `ADMIN` |
-| `DATA_STAFF_EDIT` | Create and change them | `SUPER_ADMIN` | no | `ADMIN` |
+| `DATA_STAFF_EDIT` | Create and change them, send mails to their address again | `SUPER_ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_SUSPEND` | Suspend and reactivate them | `SUPER_ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_CLOSE` | Close them | `SUPER_ADMIN` | no | `ADMIN` |
 | `ADMIN_STAFF_VIEW` | See `ADMIN` accounts | `ADMIN` | no | `ADMIN` |
-| `ADMIN_STAFF_EDIT` | Create and change them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
+| `ADMIN_STAFF_EDIT` | Create and change them, send mails to their address again | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `ADMIN_STAFF_SUSPEND` | Suspend and reactivate them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `ADMIN_STAFF_CLOSE` | Close them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `SUPER_ADMIN_STAFF_VIEW` | See `SUPER_ADMIN` accounts | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `SUPER_ADMIN_STAFF_CREATE` | Create one | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
-| `SUPER_ADMIN_STAFF_MANAGE` | Change, suspend, reactivate, close one | `DEVELOPER` | no | `DEVELOPER` |
+| `SUPER_ADMIN_STAFF_MANAGE` | Change, suspend, reactivate, close one, send mails to their address again | `DEVELOPER` | no | `DEVELOPER` |
 | `DEVELOPER_STAFF_VIEW` | See `DEVELOPER` accounts | `DEVELOPER` | no | `DEVELOPER` |
 | `PERMISSIONS_VIEW` | See someone else's permissions | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `PERMISSIONS_MANAGE` | Change them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
@@ -117,6 +117,8 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `account.status` | string | no | `ENABLED`, `SUSPENDED` or `CLOSED` |
 | `account.suspendedAt` | string (UTC time) | yes | When it was suspended; `null` when it is not |
 | `account.suspendedReason` | string | yes | The reason staff gave |
+| `account.emailUndeliverableAt` | string (UTC time) | yes | Since when no mail is sent to this address, because the mail server said it does not exist; `null` when mails are sent ([email-delivery.md](email-delivery.md)) |
+| `account.emailUndeliverableReason` | string | yes | `ADDRESS_REFUSED` when the line above has a time, otherwise `null` |
 | `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
 | `account.createdAt` | string (UTC time) | no | When the account was created |
 
@@ -136,6 +138,8 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
     "status": "ENABLED",
     "suspendedAt": null,
     "suspendedReason": null,
+    "emailUndeliverableAt": null,
+    "emailUndeliverableReason": null,
     "lastLoginAt": null,
     "createdAt": "2026-12-25T10:25:27.343Z"
   }
@@ -177,6 +181,8 @@ The example is cut to 3 permissions; the answer always holds all of them.
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:27.343Z"
     }
@@ -757,6 +763,8 @@ Host: api.marocsphere.com
         "status": "ENABLED",
         "suspendedAt": null,
         "suspendedReason": null,
+        "emailUndeliverableAt": null,
+        "emailUndeliverableReason": null,
         "lastLoginAt": null,
         "createdAt": "2026-12-25T10:25:27.343Z"
       }
@@ -972,6 +980,8 @@ Content-Type: application/json
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:27.343Z"
     }
@@ -1048,6 +1058,8 @@ Content-Type: application/json
       "status": "SUSPENDED",
       "suspendedAt": "2026-12-25T10:25:27.669Z",
       "suspendedReason": "Congé.",
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:27.343Z"
     }
@@ -1131,6 +1143,8 @@ Host: api.marocsphere.com
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:27.343Z"
     }
@@ -1242,6 +1256,8 @@ Host: api.marocsphere.com
         "status": "ENABLED",
         "suspendedAt": null,
         "suspendedReason": null,
+        "emailUndeliverableAt": null,
+        "emailUndeliverableReason": null,
         "lastLoginAt": null,
         "createdAt": "2026-12-25T10:25:27.343Z"
       }
@@ -1345,6 +1361,8 @@ Content-Type: application/json
         "status": "ENABLED",
         "suspendedAt": null,
         "suspendedReason": null,
+        "emailUndeliverableAt": null,
+        "emailUndeliverableReason": null,
         "lastLoginAt": null,
         "createdAt": "2026-12-25T10:25:27.343Z"
       }
@@ -1399,4 +1417,4 @@ Content-Type: application/json
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

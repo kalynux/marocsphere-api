@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.1 | my-addresses.md | `data.account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-26 | P1.15 | itineraries.md | Two saves of an itinerary at the same moment: one answers `409 CONFLICT` (was `500`) | no |
 | 2026-12-25 | P1.0 | sign-in-and-account.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | notifications.md | New document: the API as it already is | no |
