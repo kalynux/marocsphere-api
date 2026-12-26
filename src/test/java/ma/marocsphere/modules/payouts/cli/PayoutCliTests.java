@@ -9,6 +9,7 @@ import ma.marocsphere.config.EncryptionProperties;
 import ma.marocsphere.core.crypto.FieldCipher;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.models.ProviderType;
+import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
 import ma.marocsphere.modules.payouts.services.PayoutRibs;
 import ma.marocsphere.support.ApiTest;
@@ -43,11 +44,18 @@ class PayoutCliTests extends ApiTest {
 	void afterTheCommandTheOldKeyIsNoLongerNeeded() {
 		account("ARTISAN", artisanId, "ribEncrypted", with(OLD).encrypt(RIB, ProviderType.ARTISAN, artisanId));
 
+		mongo.getCollection(Collections.PAYOUTS)
+			.insertOne(new Document("beneficiaryType", "ARTISAN").append("beneficiaryId", new ObjectId(artisanId))
+				.append("version", 0L).append("account", new Document("holderName", "F Z").append("ribLast4", "0170")
+					.append("ribEncrypted", with(OLD).encrypt(RIB, ProviderType.ARTISAN, artisanId))));
+
 		assertThat(PayoutCli.encryptRibs(with(NEW, OLD), true)).isZero();
 		assertThat(with(NEW).read(saved().snapshot(), ProviderType.ARTISAN, artisanId, "test")).as("dry run").isEmpty();
 
 		assertThat(PayoutCli.encryptRibs(with(NEW, OLD), false)).isZero();
 		assertThat(with(NEW).read(saved().snapshot(), ProviderType.ARTISAN, artisanId, "test")).contains(RIB);
+		assertThat(with(NEW).read(mongo.findAll(Payout.class).getFirst().getAccount(), ProviderType.ARTISAN, artisanId,
+				"test")).as("the copy a payout keeps").contains(RIB);
 		String stored = saved().getRibEncrypted();
 		assertThat(PayoutCli.encryptRibs(with(NEW), false)).isZero();
 		assertThat(saved().getRibEncrypted()).as("nothing left to do").isEqualTo(stored);

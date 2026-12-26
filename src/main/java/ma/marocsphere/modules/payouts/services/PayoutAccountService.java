@@ -33,8 +33,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class PayoutAccountService {
 
-	private static final int RIB_LENGTH = 24;
-
 	private final PayoutAccountRepository accounts;
 	private final PayoutRibs ribs;
 	private final UserService users;
@@ -112,8 +110,7 @@ public class PayoutAccountService {
 		if (a == null) {
 			return null;
 		}
-		String last4 = a.ribLast4();
-		String rib = last4 == null ? null : "*".repeat(RIB_LENGTH - last4.length()) + last4;
-		return new PayoutDtos.AccountView(a.holderName(), a.bankName(), rib, last4, true, updatedAt);
+		return new PayoutDtos.AccountView(a.holderName(), a.bankName(), Rib.masked(a.ribLast4()), a.ribLast4(), true,
+				updatedAt);
 	}
 }

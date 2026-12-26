@@ -49,6 +49,7 @@ public class PayoutRibs {
 	/** The whole RIB; empty when it cannot be read, which is logged with {@code where}, never the RIB. */
 	public Optional<String> read(Payout.Account account, ProviderType type, String beneficiaryId, String where) {
 		if (account.ribEncrypted() == null) {
+			log.error("the RIB of {} cannot be read: none is stored", where);
 			return Optional.empty();
 		}
 		try {

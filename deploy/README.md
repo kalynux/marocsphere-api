@@ -226,10 +226,11 @@ git checkout production && git merge main && git push
 2. If the release has new migrations, run `migrate up --dry-run`, then `migrate up`.
 3. Press **Deploy**.
 
-**The release of P1.11** needs `DATA_ENCRYPTION_KEY` in the File Mount before step 2, and its migration
-`0017-encrypt-ribs` encrypts the RIBs already stored. After step 3, run
-`docker compose -p <project> run --rm api payouts encrypt-ribs` once: it encrypts a RIB the previous
-version saved in between.
+**The release of P1.11, on a server that already runs an earlier version**, is the one exception to "the
+previous image keeps working after a migration": its migration `0017-encrypt-ribs` removes the readable RIBs,
+and the earlier version would prepare payouts without any, and lose the encrypted one of each payout it marks
+paid or failed. Put `DATA_ENCRYPTION_KEY` in the File Mount, stop the
+API (`docker compose -p <project> stop api`), then do steps 2 and 3. A first deploy has nothing special to do.
 
 ## Changing the encryption key
 
@@ -245,22 +246,24 @@ When `DATA_ENCRYPTION_KEY` may have leaked, or when someone who had it leaves:
    docker compose -p <project> run --rm api payouts encrypt-ribs
    ```
 
-   It can run while the API runs, and twice. When it says that some RIBs cannot be read, one of their
+   It can run while the API runs. Run it until it says `encrypted 0 RIB(s)`: a payout prepared at the same
+   moment may have been missed. When it says that some RIBs cannot be read, one of their
    keys is missing from `DATA_ENCRYPTION_OLD_KEYS`: add it and run it again.
 4. Remove `DATA_ENCRYPTION_OLD_KEYS` and **Deploy**. Keep the old key in the password manager as long as a
    database backup made with it exists.
 
 **The key is lost:** the payouts still work, but staff see every RIB masked, and the log says
-`the RIB of … cannot be read`. Set a new key; each partner saves their bank account again. The RIBs of
-past payouts cannot be recovered (their last 4 digits stay).
+`the RIB of … cannot be read`. Set a new key, then ask each partner to save their bank account
+again. A payout keeps the copy it was made with: once its partner has saved, mark a pending one failed and make
+it again. The RIBs of past payouts cannot be recovered (their last 4 digits stay).
 
 ## Rolling back
 
 `production` is a moving tag. Every release prints an immutable tag in its Actions summary
 (`API_TAG=sha-1a2b3c4`). Put the previous one in the Environment tab and press **Deploy**.
-Migrations are forward-only, so a rollback never undoes one. An image from before P1.11 shows no RIB at all (it
-does not know the encrypted ones): make no payout with it. Each migration must keep working
-with the previous image.
+Migrations are forward-only, so a rollback never undoes one. Each migration must keep working
+with the previous image. One exception: **never roll back to an image from before P1.11** once `0017-encrypt-ribs`
+has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves.
 
 ## Verifying
 

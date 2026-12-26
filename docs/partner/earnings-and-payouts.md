@@ -150,7 +150,7 @@ The RIB is stored encrypted and never shown in full again.
   "rib": "********************0170",
   "ribLast4": "0170",
   "masked": true,
-  "updatedAt": "2026-12-25T10:25:22.011Z"
+  "updatedAt": "2026-12-26T11:32:20.115Z"
 }
 ```
 
@@ -467,7 +467,7 @@ Host: api.marocsphere.com
     "rib": "********************0170",
     "ribLast4": "0170",
     "masked": true,
-    "updatedAt": "2026-12-25T10:24:28.053Z"
+    "updatedAt": "2026-12-26T11:32:20.115Z"
   }
 }
 ```
@@ -532,7 +532,7 @@ Content-Type: application/json
     "rib": "********************0170",
     "ribLast4": "0170",
     "masked": true,
-    "updatedAt": "2026-12-25T10:25:22.011Z"
+    "updatedAt": "2026-12-26T11:32:20.115Z"
   }
 }
 ```
@@ -566,7 +566,17 @@ Example, `400 AUTH_WRONG_PASSWORD`:
 
 Example, `400 PAYOUT_ACCOUNT_RIB_INVALID`:
 
-@@RIBERR@@
+```json
+{
+  "success": false,
+  "requestId": "88fb93d3-8c3d-44ee-986d-6934de96611b",
+  "error": {
+    "code": "PAYOUT_ACCOUNT_RIB_INVALID",
+    "message": "The RIB is not valid: check its digits",
+    "statusCode": 400
+  }
+}
+```
 
 A RIB that passes is well typed; it is not proof that the account exists. To try the form,
 `999000000000000000000170` is a made-up RIB that passes.
