@@ -5,11 +5,14 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import ma.marocsphere.core.errors.ApiError;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.ratelimit.RateLimitedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -48,6 +51,14 @@ public class GlobalExceptionHandler {
 
 	public GlobalExceptionHandler(ErrorResponses errors) {
 		this.errors = errors;
+	}
+
+	/** The apps read when to try again in the body; the header says it to everything else. */
+	@ExceptionHandler(RateLimitedException.class)
+	ResponseEntity<ApiError> rateLimited(RateLimitedException ex, HttpServletRequest request,
+			HttpServletResponse response) {
+		response.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfterSeconds()));
+		return errors.entity(request, ex.code(), ex.getMessage(), ex.details());
 	}
 
 	@ExceptionHandler(AppException.class)

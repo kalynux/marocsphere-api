@@ -1,6 +1,6 @@
 # Landmarks and the map
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -82,7 +82,7 @@ The landmarks, a page at a time.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Query parameters**
@@ -146,6 +146,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | `near`, `radiusKm`, `sort` or the paging is wrong: `details.fields` names it | A bug in the app: show a generic error |
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** paged; by name.
 
@@ -157,7 +158,7 @@ Every match as a map marker, with only what the map needs.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Query parameters**
@@ -215,6 +216,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | `near` or `radiusKm` is wrong: `details.fields` names it | A bug in the app: show a generic error |
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** not paged: at most 2 000 markers, by name.
 
@@ -226,7 +228,7 @@ The zones, for the filter.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Example request**
@@ -254,7 +256,7 @@ Host: api.marocsphere.com
 }
 ```
 
-**Errors:** only the ones every endpoint can answer ([basics.md](basics.md)).
+**Errors:** `429 RATE_LIMITED` past the limit, and the ones every endpoint can answer ([basics.md](basics.md)).
 
 **Paging and sorting:** a short list by name, not paged (the example is cut).
 

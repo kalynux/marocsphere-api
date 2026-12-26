@@ -1,6 +1,6 @@
 # Contacting support
 
-> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -94,7 +94,7 @@ My open support conversation, or a new one: `201` when it was started, `200` whe
 |---|---|
 | Who may call it | A signed-in `CLIENT`, `ARTISAN` or `GUIDE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 5 new support conversations an hour per account; finding the open one is free ([basics.md](basics.md#limits)) |
 | Side effects | None: support sees the conversation once it holds a message |
 
 **Body:** none.
@@ -137,6 +137,7 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Another role (staff do not contact support here) | "You cannot do this" |
 | 409 | `CONFLICT` | Two requests started one at the same moment | Send it again |
+| 429 | `RATE_LIMITED` | Too many new support conversations | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** not a list.
 
@@ -280,7 +281,7 @@ Writes to support.
 |---|---|
 | Who may call it | A signed-in `CLIENT`, `ARTISAN` or `GUIDE`, for their own |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 20 messages a minute per account, support chat included ([basics.md](basics.md#limits)) |
 | Side effects | The conversation enters the support team's queue, or goes to the agent who has it |
 
 **Path parameters**
@@ -335,6 +336,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 404 | `NOT_FOUND` | No such conversation of mine | Start again with a new one |
 | 409 | `SUPPORT_CONVERSATION_CLOSED` | Support closed it | Offer to start a new one; keep the text |
+| 429 | `RATE_LIMITED` | Too many messages | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text in the box |
 
 Example, `409 SUPPORT_CONVERSATION_CLOSED`:
 

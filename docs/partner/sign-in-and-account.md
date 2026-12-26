@@ -1,6 +1,6 @@
 # Sign-in and my account
 
-> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -14,7 +14,7 @@ the password ends their sessions on every other device. The email cannot be chan
 ## The flow
 
 1. The app starts → it calls [`GET /api/account/me`](#get-apiaccountme) → the person is signed in (`200`) or not (`401`: show the sign-in).
-2. The person fills in the sign-in form → [`POST /api/auth/login`](#post-apiauthlogin) → the app of their `role` opens ([basics.md](basics.md)). A wrong email and a wrong password give the same answer, on purpose.
+2. The person fills in the sign-in form → [`POST /api/auth/login`](#post-apiauthlogin) → the app of their `role` opens ([basics.md](basics.md)). A wrong email and a wrong password give the same answer, on purpose. After several wrong passwords there is [a wait](#after-wrong-passwords).
 3. On the account page they change their details → [`PUT /api/account/me`](#put-apiaccountme) → the page shows the saved values.
 4. They change their password → [`PUT /api/account/password`](#put-apiaccountpassword) → this browser stays signed in; every other device must sign in again.
 5. They sign out → [`POST /api/auth/logout`](#post-apiauthlogout) → the public home page or the sign-in.
@@ -51,6 +51,26 @@ Sign-in, [`GET /api/account/me`](#get-apiaccountme) and [`PUT /api/account/me`](
 }
 ```
 
+## After wrong passwords
+
+Three wrong passwords in a row on one email are free. From the fourth on, each one starts a wait, during
+which **every** sign-in on that email is refused with `429 RATE_LIMITED`, on every device and **with the
+right password too**:
+
+| Wrong password in a row | 1st to 3rd | 4th | 5th | 6th | 7th | 8th | 9th | 10th and more |
+|---|---|---|---|---|---|---|---|---|
+| Wait that follows | none | 1 min | 2 min | 4 min | 8 min | 15 min | 30 min | 60 min |
+
+- The wrong password that starts a wait still answers `401 AUTH_INVALID_CREDENTIALS`; the next try gets the `429`.
+- Tries refused during the wait never make it longer. They do count towards the 30 tries in 10 minutes of the internet address.
+- A successful sign-in, or 24 hours without a wrong password, sets the count back to zero.
+- An email without account waits the same way: a `429` does not mean that the account exists, so never say so.
+- At the 10th wrong password in a row, the account's owner gets an email, once a day at most.
+- People already signed in are not affected.
+
+On the `429`, show "Too many tries. Try again in 4 minutes", from `details.retryAfterSeconds`, and disable
+the button until then. Disable it too while a sign-in is being answered: a double click counts as two tries.
+
 ## Endpoints
 
 | Endpoint | What it does |
@@ -69,8 +89,8 @@ Signs the person in and sets the session cookie.
 |---|---|
 | Who may call it | Anyone (an old or expired cookie does not get in the way) |
 | Authentication | None |
-| Rate limit | None |
-| Side effects | Sets the `ms_session` cookie; updates the last sign-in date |
+| Rate limit | 30 tries in 10 minutes per internet address, and [a growing wait after wrong passwords](#after-wrong-passwords) |
+| Side effects | Sets the `ms_session` cookie; updates the last sign-in date; at the 10th wrong password in a row, an email to the account's owner |
 
 **Body** (`application/json`)
 
@@ -126,6 +146,7 @@ Content-Type: application/json
 | 401 | `AUTH_INVALID_CREDENTIALS` | Unknown email or wrong password: one answer for both, so nobody can find out who has an account | "Email or password is incorrect", keep the email in the form |
 | 403 | `AUTH_ACCOUNT_SUSPENDED` | Right password, but staff suspended the account | "This account is suspended", with a way to contact MarocSphere |
 | 403 | `AUTH_ROLE_NO_DASHBOARD` | Right password, but the account is a `DMC`: there is no app for it yet | "This type of account cannot sign in yet" |
+| 429 | `RATE_LIMITED` | Too many wrong passwords on this email, or too many tries from this internet address. The password was not read: a right one is refused too | "Too many tries. Try again in 4 minutes", from `details.retryAfterSeconds` ([after wrong passwords](#after-wrong-passwords)) |
 
 Example, `401 AUTH_INVALID_CREDENTIALS`:
 
@@ -137,6 +158,21 @@ Example, `401 AUTH_INVALID_CREDENTIALS`:
     "code": "AUTH_INVALID_CREDENTIALS",
     "message": "Email or password is incorrect",
     "statusCode": 401
+  }
+}
+```
+
+Example, `429 RATE_LIMITED`:
+
+```json
+{
+  "success": false,
+  "requestId": "6e067c8d-e0c9-4b09-a804-b702d028683b",
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many attempts, try again later",
+    "statusCode": 429,
+    "details": { "retryAfterSeconds": 60 }
   }
 }
 ```
@@ -307,7 +343,7 @@ Changes my password.
 |---|---|
 | Who may call it | Anyone signed in |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 10 tries an hour per account, whatever the answer ([basics.md](basics.md#limits)) |
 | Side effects | Ends every other session of the account and sets a new cookie for this browser |
 
 **Body** (`application/json`)
@@ -368,6 +404,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 400 | `AUTH_WRONG_PASSWORD` | `currentPassword` is wrong: nothing changed, the session stays | Show it under the current password |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 429 | `RATE_LIMITED` | Too many tries: nothing changed, the session stays | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 Example, `400 AUTH_WRONG_PASSWORD`:
 

@@ -115,6 +115,22 @@ settings mean, and what production needs:
   to spam more easily, and a strict DMARC policy on `marocsphere.com` would block them), and send more than
   its daily limit (past it the mails wait and leave once Google lifts it; one older than two days is given up). Another mail server only changes these
   settings.
+- **Limits against abuse (launch plan P1.10, D-82).** The `RATE_LIMIT_*` and `LOGIN_*` lines keep their
+  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up and the public lists
+  are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:
+  - The names stay **DNS only** at Cloudflare. If one is ever proxied, every visitor arrives with one of
+    Cloudflare's addresses and they share one limit: change how the API reads the address first.
+  - A request with no public address is not counted: the landing site's own server over
+    `dokploy-network`, a laptop, the rehearsal.
+  - **⚠ Step 5**, check it from your own computer. The first 30 answers are `400`, the 31st is `429` (your
+    connection cannot sign in for the next 10 minutes). Only `400` means that Traefik does not pass on the
+    visitor's address, so these limits do nothing; the API's log then says so once (`The proxy does not
+    pass on…`). If the names ever get `AAAA` records, check with `curl -4` and with `curl -6`:
+
+    ```bash
+    for i in $(seq 31); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+      -H 'Content-Type: application/json' -d '{}' https://api.marocsphere.com/api/auth/login; done
+    ```
 - `JOBS_ENABLED=true` (the default): the mails are sent, the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a
   lock in the `shedlock` collection).

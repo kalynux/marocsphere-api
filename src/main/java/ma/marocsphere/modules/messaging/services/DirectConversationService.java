@@ -7,6 +7,8 @@ import java.util.Optional;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.ratelimit.LimitedAction;
+import ma.marocsphere.core.ratelimit.RateLimiter;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.services.ReservationService;
@@ -46,11 +48,12 @@ public class DirectConversationService {
 	private final GuideService guides;
 	private final ReservationService reservations;
 	private final OrderService orders;
+	private final RateLimiter limiter;
 	private final Clock clock;
 
 	public DirectConversationService(ConversationRepository conversations, MongoTemplate mongo,
 			MessageService messages, ClientService clients, ArtisanService artisans, GuideService guides,
-			ReservationService reservations, OrderService orders, Clock clock) {
+			ReservationService reservations, OrderService orders, RateLimiter limiter, Clock clock) {
 		this.conversations = conversations;
 		this.mongo = mongo;
 		this.messages = messages;
@@ -59,6 +62,7 @@ public class DirectConversationService {
 		this.guides = guides;
 		this.reservations = reservations;
 		this.orders = orders;
+		this.limiter = limiter;
 		this.clock = clock;
 	}
 
@@ -83,6 +87,7 @@ public class DirectConversationService {
 			}
 			case GUIDE -> guides.requireListed(id).getUserId();
 		};
+		limiter.count(LimitedAction.NEW_CONVERSATION, userId);
 		return create(client.getId(), userId, type, id, providerUserId);
 	}
 
@@ -113,6 +118,7 @@ public class DirectConversationService {
 			throw new AppException(ErrorCode.MESSAGING_NOT_ALLOWED,
 					"You can write first only to a client who booked you or ordered from you; they can write to you");
 		}
+		limiter.count(LimitedAction.NEW_CONVERSATION, userId);
 		return create(client.getId(), client.getUserId(), type, providerId, userId);
 	}
 

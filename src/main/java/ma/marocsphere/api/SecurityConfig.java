@@ -11,6 +11,7 @@ import ma.marocsphere.core.auth.JwtService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -141,7 +142,7 @@ public class SecurityConfig {
 		config.setAllowedOrigins(props.allowedOrigins());
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept-Language", RequestIdFilter.HEADER));
-		config.setExposedHeaders(List.of(RequestIdFilter.HEADER));
+		config.setExposedHeaders(List.of(RequestIdFilter.HEADER, HttpHeaders.RETRY_AFTER));
 		// The browsers send the session cookie (fetch `credentials: 'include'`). Only with an
 		// exact origin list: the allowed origins never contain "*".
 		config.setAllowCredentials(true);

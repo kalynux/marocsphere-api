@@ -1,6 +1,6 @@
 # My products
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -922,7 +922,7 @@ Uploads an image. It goes to the end of the list.
 |---|---|
 | Who may call it | A signed-in `ARTISAN`, for their own data only |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 60 photo uploads in 10 minutes per account ([basics.md](basics.md#limits)) |
 | Side effects | The first image becomes the cover |
 
 **Path parameters**
@@ -994,6 +994,7 @@ Content-Type: multipart/form-data; boundary=…
 | 409 | `PRODUCT_IMAGE_LIMIT_REACHED` | The product already has 10 images | Say the limit; hide the upload button at 10 |
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
+| 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 | 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 Example, `400 UPLOAD_NOT_AN_IMAGE`:
@@ -1093,7 +1094,7 @@ Replaces an image's file; it keeps its id, its place and its cover flag.
 |---|---|
 | Who may call it | A signed-in `ARTISAN`, for their own data only |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 60 photo uploads in 10 minutes per account ([basics.md](basics.md#limits)) |
 | Side effects | The old file is deleted; the `url` changes |
 
 **Path parameters**
@@ -1151,6 +1152,7 @@ Content-Type: multipart/form-data; boundary=…
 | 409 | `CONFLICT` | The product was changed at the same moment elsewhere | Reload it, then let the person try again |
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
+| 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 | 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.

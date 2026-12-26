@@ -108,10 +108,11 @@ class AccountControllerTests extends ApiTest {
 	@Test
 	void theBearerHeaderStillWinsOverTheCookieAfterAChange() throws Exception {
 		User user = user(Role.CLIENT);
+		String oldBearer = TestUsers.bearer(jwt, user);
 		putAs(user, "/api/account/password", passwordChange(TestUsers.PASSWORD, "a-new-password"))
 			.andExpect(status().isOk());
 		// A header token from before the change is refused even with no cookie at all.
-		mvc.perform(get("/api/account/me").header(HttpHeaders.AUTHORIZATION, TestUsers.bearer(jwt, user)))
+		mvc.perform(get("/api/account/me").header(HttpHeaders.AUTHORIZATION, oldBearer))
 			.andExpect(status().isUnauthorized());
 	}
 }

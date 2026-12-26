@@ -56,3 +56,15 @@ _Avoid_: hidden RIB, partial RIB
 **Encryption key**:
 The secret that makes the stored **RIB**s readable, kept outside the database. Not the **Check key**.
 _Avoid_: password, token
+
+## Protection against abuse
+
+**Rate limit**:
+How many times one account, or one internet address, may do something in a given time. Past it, everything of
+that kind is refused until the time is over.
+_Avoid_: quota, throttling, ban
+
+**Login delay**:
+The time during which nobody can sign in to an account, its owner included, after several wrong passwords in
+a row. It grows with each wrong password and ends by itself.
+_Avoid_: lockout, blocked account, suspended (a staff decision)

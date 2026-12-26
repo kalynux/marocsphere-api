@@ -1,6 +1,6 @@
 # Managing landmarks
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -541,7 +541,7 @@ The zones, for the filter and the form.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Example request**
@@ -569,7 +569,7 @@ Host: api.marocsphere.com
 }
 ```
 
-**Errors:** only the ones every endpoint can answer ([basics.md](basics.md)).
+**Errors:** `429 RATE_LIMITED` past the limit, and the ones every endpoint can answer ([basics.md](basics.md)).
 
 **Paging and sorting:** a short list by name, not paged (the example is cut).
 

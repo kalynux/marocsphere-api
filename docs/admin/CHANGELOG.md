@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.10 | basics.md | New section "Limits": a few routes answer `429 RATE_LIMITED` past a limit, with the seconds to wait in `details.retryAfterSeconds` and `Retry-After` | no |
+| 2026-12-26 | P1.10 | sign-in-and-account.md | Sign-in: a growing wait after three wrong passwords, `429 RATE_LIMITED`; password change: 10 tries an hour | no |
+| 2026-12-26 | P1.10 | cooperatives.md, landmark-management.md | The limit of each limited route, and its `429 RATE_LIMITED` | no |
 | 2026-12-26 | P1.11 | payout-management.md | Someone with `PAYOUTS_MANAGE` may exceptionally read a masked RIB (`masked: true`): the server cannot read it | no |
 | 2026-12-26 | P1.9 | listing-moderation.md | New document: every product and experience, hide one with a reason, show it again | no |
 | 2026-12-26 | P1.9 | staff-and-permissions.md | Two more permissions: `CATALOG_VIEW`, `CATALOG_MODERATE` | no |

@@ -2,7 +2,7 @@
 
 > For: the developer of partner-dash (artisans and guides). Read this first: every other
 > document of this folder relies on it. Added 2026-12-25, last
-> changed 2026-12-25 (P1.0).
+> changed 2026-12-26 (P1.10).
 
 This folder describes the API calls partner-dash makes. Only artisans and guides use the app:
 a client is sent to the site, staff to admin-dash. Sign-up happens on the landing site; a partner
@@ -120,11 +120,50 @@ English: never show it to users.
 | 409 | `CONFLICT` | The item changed meanwhile (someone else saved first) | Reload it, then let the person try again |
 | 413 | `UPLOAD_TOO_LARGE` | An uploaded file is over 10 MB | Say the limit |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Wrong body type (not JSON, or not `multipart/form-data` for an upload) | A bug in the app |
+| 429 | `RATE_LIMITED` | Too many calls: only on the limited routes ([limits](#limits)) | Say how long to wait, from `details.retryAfterSeconds` |
 | 500 | `INTERNAL_SERVER_ERROR` | A server bug | A generic error with the `requestId` |
 | 503 | `STORAGE_UNAVAILABLE` | The file store did not answer | "Try again" |
 | 503 | `SYSTEM_NOT_READY` | The server is starting or its database is unreachable | "Try again in a moment" |
 
 Each feature document lists the codes of its own endpoints.
+
+## Limits
+
+A few routes refuse too many calls, to stop robots. A person using the app normally never meets one.
+
+| What | Limit | Counted per |
+|---|---|---|
+| Login | 30 in 10 minutes | internet address |
+| The cooperative search | 300 a minute, together with every public list of the site | internet address |
+| Sending messages, support chat included | 20 a minute | account |
+| Starting a conversation with someone new | 30 an hour | account |
+| Opening a new support conversation | 5 an hour | account |
+| Uploading or replacing photos | 60 in 10 minutes | account |
+| Writing a review of MarocSphere | 10 an hour | account |
+| Changing the password | 10 an hour | account |
+
+Past the limit the answer is `429 RATE_LIMITED`, with the seconds to wait in
+`details.retryAfterSeconds` and in the `Retry-After` header:
+
+```json
+{
+  "success": false,
+  "requestId": "6e067c8d-e0c9-4b09-a804-b702d028683b",
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many attempts, try again later",
+    "statusCode": 429,
+    "details": { "retryAfterSeconds": 60 }
+  }
+}
+```
+
+- Show the wait in words ("Try again in 4 minutes") and keep what the person typed.
+- **Never repeat the call by itself** before that time. Calls refused meanwhile do not make the wait longer.
+- People behind one connection (a hotel, an office) share its internet address, so somebody can meet such
+  a limit without having done anything: do not accuse them.
+- Wrong passwords have a wait of their own, for one email:
+  [after wrong passwords](sign-in-and-account.md#after-wrong-passwords).
 
 ## Lists and paging
 

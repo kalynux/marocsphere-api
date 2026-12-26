@@ -1,6 +1,6 @@
 # Messages with clients
 
-> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -157,7 +157,7 @@ Opens my conversation with a client: `201` when it was started, `200` when it al
 |---|---|
 | Who may call it | A signed-in `ARTISAN` (`/api/artisan/…`) or `GUIDE` (`/api/guide/…`), for their own data only |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 30 new conversations an hour per account; finding one that already exists is free ([basics.md](basics.md#limits)) |
 | Side effects | None: nothing is sent until the first message |
 
 **Body** (`application/json`)
@@ -210,6 +210,7 @@ Content-Type: application/json
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such client | A not-found state, with a way back |
 | 409 | `MESSAGING_NOT_ALLOWED` | This client never booked me nor ordered from me | "They must write to you first" |
+| 429 | `RATE_LIMITED` | Too many new conversations | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 Example, `409 MESSAGING_NOT_ALLOWED`:
 
@@ -360,7 +361,7 @@ Writes a message.
 |---|---|
 | Who may call it | A signed-in `ARTISAN` (`/api/artisan/…`) or `GUIDE` (`/api/guide/…`), for their own data only |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 20 messages a minute per account, support chat included ([basics.md](basics.md#limits)) |
 | Side effects | The client is notified, unless they already have an unread message in it |
 
 **Path parameters**
@@ -416,6 +417,7 @@ Content-Type: application/json
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the inbox |
 | 409 | `ACCOUNT_CLOSED` | The client closed their account | Say so, and hide the box |
+| 429 | `RATE_LIMITED` | Too many messages | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text in the box |
 
 **Paging and sorting:** not a list.
 

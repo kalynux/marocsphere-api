@@ -528,6 +528,11 @@ D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
 |---|---|---|
 | `token_blacklist` | revoked JWT ids (Step 1) | TTL on `expiresAt` (M0001, exists) |
 | `schema_migrations` | the migration ledger (Step 1) | — |
+| `rate_limits` | one count per limited action and visitor or account (P1.10, D-82): `count`, `expiresAt` (the end of the period) | TTL on `expiresAt` (`0018-rate-limits`) |
+| `login_attempts` | the wrong passwords in a row on one email, with or without an account (P1.10, D-82): `wrong`, `lastWrongAt`, `waitUntil?`, `alertedAt?` (the last mail to the owner), `expiresAt`, `version` | TTL on `expiresAt` (`0018-rate-limits`) |
+
+The `_id` of these last two is a fingerprint (HMAC, its key derived from `JWT_SECRET`): neither holds an
+email, an internet address or an account id.
 
 ---
 

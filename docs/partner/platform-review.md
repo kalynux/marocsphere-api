@@ -1,6 +1,6 @@
 # Reviewing MarocSphere
 
-> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -106,7 +106,7 @@ Writes my review, or replaces it: `201` the first time, `200` after.
 |---|---|
 | Who may call it | A signed-in `CLIENT`, `ARTISAN` or `GUIDE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 10 tries an hour per account, all reviews together ([basics.md](basics.md#limits)) |
 | Side effects | The review goes (back) to `PENDING` and leaves the site until staff approve it |
 
 **Body** (`application/json`)
@@ -158,6 +158,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Staff do not review the platform | "You cannot do this" |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+| 429 | `RATE_LIMITED` | Too many reviews | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text |
 
 **Paging and sorting:** not a list.
 

@@ -58,6 +58,7 @@ public class AuthService {
 	private final JwtDecoder jwtDecoder;
 	private final TokenBlacklistService blacklist;
 	private final MongoTemplate mongo;
+	private final LoginGuard guard;
 
 	/**
 	 * Compared against when the email is unknown, so an unknown email takes as long as a wrong
@@ -67,7 +68,8 @@ public class AuthService {
 
 	public AuthService(UserRepository users, UserService userService, ClientService clients, ArtisanService artisans,
 			GuideService guides, CooperativeService cooperatives, PasswordEncoder passwords, JwtService jwt,
-			JwtDecoder jwtDecoder, TokenBlacklistService blacklist, MongoTemplate mongo) {
+			JwtDecoder jwtDecoder, TokenBlacklistService blacklist, MongoTemplate mongo,
+			LoginGuard guard) {
 		this.users = users;
 		this.userService = userService;
 		this.clients = clients;
@@ -79,6 +81,7 @@ public class AuthService {
 		this.jwtDecoder = jwtDecoder;
 		this.blacklist = blacklist;
 		this.mongo = mongo;
+		this.guard = guard;
 		this.dummyHash = passwords.encode("not-a-real-password-" + new ObjectId());
 	}
 
@@ -124,15 +127,19 @@ public class AuthService {
 
 	// ── Login / logout ───────────────────────────────────────────────────────
 
+	/** @throws ma.marocsphere.core.ratelimit.RateLimitedException too many wrong passwords on this address (D-82) */
 	public Session login(String rawEmail, String password) {
+		int wrong = guard.countTry(rawEmail);
 		User user = users.findByEmail(User.normaliseEmail(rawEmail)).orElse(null);
 		if (user == null || user.getPasswordHash() == null) {
 			passwords.matches(password, dummyHash);
 			throw new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS);
 		}
 		if (!passwords.matches(password, user.getPasswordHash())) {
+			guard.tellOwner(user, wrong);
 			throw new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS);
 		}
+		guard.forget(rawEmail);
 		// Only after the password is right, so these answers do not reveal that an email exists.
 		if (user.getStatus() == UserStatus.SUSPENDED) {
 			throw new AppException(ErrorCode.AUTH_ACCOUNT_SUSPENDED);

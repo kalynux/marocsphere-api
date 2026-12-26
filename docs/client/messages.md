@@ -1,6 +1,6 @@
 # Messages with artisans and guides
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -156,7 +156,7 @@ Opens my conversation with an artisan or a guide: `201` when it was started, `20
 |---|---|
 | Who may call it | A signed-in `CLIENT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 30 new conversations an hour per account; finding one that already exists is free ([basics.md](basics.md#limits)) |
 | Side effects | None: nothing is sent until the first message |
 
 **Body** (`application/json`)
@@ -209,6 +209,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | They are not on the marketplace, and there is no earlier conversation | "You can no longer write to them" |
+| 429 | `RATE_LIMITED` | Too many new conversations | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** not a list.
 
@@ -369,7 +370,7 @@ Writes a message.
 |---|---|
 | Who may call it | A signed-in `CLIENT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 20 messages a minute per account, support chat included ([basics.md](basics.md#limits)) |
 | Side effects | The other person is notified, unless they already have an unread message in it |
 
 **Path parameters**
@@ -425,6 +426,7 @@ Content-Type: application/json
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the inbox |
 | 409 | `ACCOUNT_CLOSED` | The other person closed their account | Say so, and hide the box |
+| 429 | `RATE_LIMITED` | Too many messages | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text in the box |
 
 **Paging and sorting:** not a list.
 
