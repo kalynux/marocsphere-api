@@ -1,4 +1,4 @@
-# Local development stack: MongoDB (replica set rs0, like production) + the API.
+# Local development stack: MongoDB (replica set rs0, like production) + the API + a mail catcher.
 #
 #   Everything in Docker:
 #     docker compose -f docker-compose.dev.yml up --build
@@ -6,6 +6,9 @@
 #
 #   Only Mongo in Docker, the API from your IDE or `./mvnw spring-boot:run`:
 #     docker compose -f docker-compose.dev.yml up -d mongo mongo-init
+#
+#   Read the mails the API sends: http://localhost:8025 (nothing leaves your machine).
+#   Send a test mail: docker compose -f docker-compose.dev.yml run --rm api mail test --to a@example.com
 #
 # Needs a `.env` next to this file (cp .env.example .env, then set JWT_SECRET).
 # Ports are bound to 127.0.0.1 only: nothing here is reachable from your network.
@@ -42,6 +45,13 @@ services:
         print("rs0 primary ready");
       '
 
+  # The mail catcher (launch plan P1.1): takes every mail, delivers none, shows them in a browser.
+  mailpit:
+    image: axllent/mailpit:v1.31
+    ports:
+      - "127.0.0.1:8025:8025"
+    mem_limit: 128m
+
   api:
     build:
       context: .
@@ -54,6 +64,11 @@ services:
       PORT: "8080"
       # Uploaded images (STORAGE_PROVIDER=local) survive a container rebuild.
       STORAGE_LOCAL_DIR: /app/storage
+      # The mail catcher above, unless your `.env` names a real server (then set EMAIL_ALLOW_LIST too).
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
     volumes:
       - api-storage:/app/storage
     ports:
@@ -61,6 +76,8 @@ services:
     depends_on:
       mongo-init:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
 volumes:
   mongo-data:

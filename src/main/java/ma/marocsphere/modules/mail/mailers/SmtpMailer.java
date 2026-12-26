@@ -16,6 +16,8 @@ import jakarta.mail.internet.MimeMessage;
 import ma.marocsphere.config.EmailProperties;
 import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -44,6 +46,8 @@ public class SmtpMailer implements Mailer {
 	private static final Pattern ENHANCED_CODE = Pattern.compile("^\\d{3}[ -](\\d\\.\\d{1,3}\\.\\d{1,3})\\b");
 
 	private static final Pattern ADDRESS = Pattern.compile("[^\\s<>@]+@[^\\s<>@]+");
+
+	private static final Logger log = LoggerFactory.getLogger(SmtpMailer.class);
 
 	private final EmailProperties props;
 	private final Session session;
@@ -81,32 +85,47 @@ public class SmtpMailer implements Mailer {
 		catch (MessagingException | UnsupportedEncodingException ex) {
 			throw new MailFailure(MailFailure.Kind.TRY_LATER, "could not build the mail: " + safe(ex.getMessage()));
 		}
-		EmailProperties.Smtp smtp = props.smtp();
-		try (Transport transport = session.getTransport("smtp")) {
-			try {
-				if (smtp.signsIn()) {
-					transport.connect(smtp.username(), smtp.password());
-				}
-				else {
-					transport.connect();
-				}
-			}
-			catch (AuthenticationFailedException ex) {
-				throw new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE,
-						"sign-in refused (SMTP_USERNAME, SMTP_PASSWORD): " + safe(ex.getMessage()));
-			}
-			catch (MessagingException ex) {
-				throw new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE, "no connection: " + safe(ex.getMessage()));
-			}
-			try {
-				transport.sendMessage(message, message.getAllRecipients());
-			}
-			catch (MessagingException ex) {
-				throw failure(ex);
-			}
+		Transport transport = connect();
+		try {
+			transport.sendMessage(message, message.getAllRecipients());
 		}
 		catch (MessagingException ex) {
-			// Closing after the server accepted the mail: it has left.
+			throw failure(ex);
+		}
+		finally {
+			close(transport);
+		}
+	}
+
+	private Transport connect() throws MailFailure {
+		EmailProperties.Smtp smtp = props.smtp();
+		Transport transport = null;
+		try {
+			transport = session.getTransport("smtp");
+			if (smtp.signsIn()) {
+				transport.connect(smtp.username(), smtp.password());
+			}
+			else {
+				transport.connect();
+			}
+			return transport;
+		}
+		catch (MessagingException ex) {
+			close(transport);
+			throw new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE, (ex instanceof AuthenticationFailedException
+					? "sign-in refused (SMTP_USERNAME, SMTP_PASSWORD): " : "no connection: ") + safe(ex.getMessage()));
+		}
+	}
+
+	/** By then the server has taken or refused the mail: failing to say goodbye changes nothing. */
+	private static void close(Transport transport) {
+		if (transport != null) {
+			try {
+				transport.close();
+			}
+			catch (MessagingException ex) {
+				log.debug("closing the connection to the mail server: {}", safe(ex.getMessage()));
+			}
 		}
 	}
 

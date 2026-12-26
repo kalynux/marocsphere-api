@@ -1,6 +1,6 @@
 # DMC accounts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -36,6 +36,8 @@ artisan or a guide can be linked to it (`dmcId`).
 | `account.status` | string | no | `ENABLED`, `SUSPENDED` or `CLOSED` |
 | `account.suspendedAt` | string (UTC time) | yes | When it was suspended; `null` when it is not |
 | `account.suspendedReason` | string | yes | The reason staff gave |
+| `account.emailUndeliverableAt` | string (UTC time) | yes | Since when no mail is sent to this address, because the mail server said it does not exist; `null` when mails are sent ([email-delivery.md](email-delivery.md)) |
+| `account.emailUndeliverableReason` | string | yes | `ADDRESS_REFUSED` when the line above has a time, otherwise `null` |
 | `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
 | `account.createdAt` | string (UTC time) | no | When the account was created |
 | `companyName` | string | no | Name of the agency |
@@ -56,6 +58,8 @@ artisan or a guide can be linked to it (`dmcId`).
     "status": "ENABLED",
     "suspendedAt": null,
     "suspendedReason": null,
+    "emailUndeliverableAt": null,
+    "emailUndeliverableReason": null,
     "lastLoginAt": null,
     "createdAt": "2026-12-25T10:25:25.810Z"
   },
@@ -126,6 +130,8 @@ Host: api.marocsphere.com
         "status": "ENABLED",
         "suspendedAt": null,
         "suspendedReason": null,
+        "emailUndeliverableAt": null,
+        "emailUndeliverableReason": null,
         "lastLoginAt": null,
         "createdAt": "2026-12-25T10:25:25.810Z"
       },
@@ -197,6 +203,8 @@ Host: api.marocsphere.com
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:25.810Z"
     },
@@ -285,6 +293,8 @@ Content-Type: application/json
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:25.810Z"
     },
@@ -379,6 +389,8 @@ Content-Type: application/json
       "status": "ENABLED",
       "suspendedAt": null,
       "suspendedReason": null,
+      "emailUndeliverableAt": null,
+      "emailUndeliverableReason": null,
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:25:25.810Z"
     },
@@ -466,4 +478,4 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

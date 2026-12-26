@@ -64,6 +64,8 @@ src/main/java/ma/marocsphere/
     ├── payouts/        earnings ledger (bookings 3.12, delivered orders 3.13), payout accounts (RIB),
     │                   payouts, jobs/ (release, 1st/15th) (3.12)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
+    ├── mail/           emails (launch plan P1.1): MailService (outbox), MailSender (job, retries), mailers/ (fake, SMTP),
+    │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
@@ -208,6 +210,15 @@ if wrong; saving it goes through `ItineraryService.createGenerated`, which appli
 rules. Assistant conversations live in their own collections (`assistant_conversations`,
 `assistant_messages`), not in `conversations`. A closed client's are deleted. `/api/health/ready`
 shows `checks.ai` but never fails on it.
+
+**Emails** (launch plan P1.1, D-79). A module sends a mail only with `MailService.write(user, NewMail)`,
+**inside the transaction** of the change that causes it; never through a `Mailer`. The event key is made of
+ids (`order-shipped:<id>`) and sends one mail per recipient, however often the event is told. A mail with a
+link that stops working gets `expiringAt(...)`. A new mail is a `MailTemplate` constant plus its words in the
+three `messages_*.properties` (write ’, never a plain '); links come from `AppLinksProperties`. The text is
+erased once the mail is sent or given up. An address the server says does not exist is marked on `users`
+(`emailUndeliverableAt`) and gets nothing more until staff clear it. Outside production, `EMAIL_ALLOW_LIST`
+decides who may get mail. Never log an address or a mail's text. Production refuses `EMAIL_PROVIDER=fake`.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

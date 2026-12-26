@@ -61,7 +61,7 @@ A change applies on the person's **next request**, without signing in again.
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `ACCOUNTS_VIEW` | List and open clients, artisans, guides, DMCs | SUPPORT + DATA | SUPPORT |
-| `ACCOUNTS_EDIT` | Create them, edit their identity and profile | SUPPORT | SUPPORT |
+| `ACCOUNTS_EDIT` | Create them, edit their identity and profile, send mails to their address again (P1.1) | SUPPORT | SUPPORT |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | SUPPORT | SUPPORT |
 | `ACCOUNTS_CLOSE` | Close and anonymise them (cannot be undone) | **ADMIN** | SUPPORT |
 | `GUIDES_CERTIFY` | Change a guide's certification (what lets them be listed) | **ADMIN** | SUPPORT |
@@ -90,6 +90,8 @@ Either can be granted to a senior support agent.
 | `SUPER_ADMIN_STAFF_CREATE` | Create another SUPER_ADMIN (rule 3) | SUPER_ADMIN | SUPER_ADMIN |
 | `SUPER_ADMIN_STAFF_MANAGE` | Edit, suspend, reactivate, close a SUPER_ADMIN | DEVELOPER | DEVELOPER |
 | `DEVELOPER_STAFF_VIEW` | List and open DEVELOPER accounts | DEVELOPER | DEVELOPER |
+
+Whoever may edit a staff account may also send mails to its address again (launch plan P1.1).
 
 Support agents are created at `/api/admin/support-agents` (they have a support profile);
 SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.

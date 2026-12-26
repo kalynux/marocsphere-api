@@ -13,6 +13,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [artisan-accounts.md](artisan-accounts.md) | Artisans: list, create, change, suspend, close |
 | [guide-accounts.md](guide-accounts.md) | Guides: list, create, change, certify, suspend, close |
 | [dmc-accounts.md](dmc-accounts.md) | DMCs (local agencies): list, create, change, close |
+| [email-delivery.md](email-delivery.md) | Addresses that receive no mail: see the mark, remove it |
 | [support-agents.md](support-agents.md) | Support agents: list, create, change, suspend, close |
 | [support-inbox.md](support-inbox.md) | The support team's shared inbox: answer, close |
 | [staff-and-permissions.md](staff-and-permissions.md) | Staff accounts, levels, permissions; what the signed-in person may do |

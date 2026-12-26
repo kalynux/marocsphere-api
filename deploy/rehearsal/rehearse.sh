@@ -83,6 +83,11 @@ FAKE_SHIPPING_RESULT=delivered
 FAKE_SHIPPING_STEP_MINUTES=30
 FX_PROVIDER=fake
 AI_PROVIDER=fake
+EMAIL_PROVIDER=fake
+EMAIL_FROM_ADDRESS=hello@example.com
+SITE_URL=https://www.marocsphere.com
+PARTNER_URL=https://partner.marocsphere.com
+ADMIN_URL=https://admin.marocsphere.com
 JOBS_ENABLED=true
 ENV
   fi

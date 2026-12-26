@@ -75,6 +75,9 @@ public class ProductionSafetyCheck {
 			problems.add("SMTP_SECURITY must be starttls or tls, with SMTP_USERNAME and SMTP_PASSWORD, in " + env
 					+ " (none is for the local mail catcher)");
 		}
+		if (email.provider() == EmailProperties.Provider.SMTP && email.fromAddress().endsWith("@example.com")) {
+			problems.add("EMAIL_FROM_ADDRESS must be set in " + env + " (it is still the example)");
+		}
 		if (app.isProduction()) {
 			if (payments.provider() == PaymentProperties.Provider.FAKE) {
 				problems.add("PAYMENT_PROVIDER must be stripe in production (the fake takes no money)");

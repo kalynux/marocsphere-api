@@ -91,7 +91,12 @@ class ProductionSafetyCheckTests {
 
 	static EmailProperties email(EmailProperties.Provider provider, EmailProperties.Security security, String username,
 			String company) {
-		return new EmailProperties(provider, "hello@example.com", "MarocSphere", null, List.of(), company, company,
+		return email(provider, security, username, company, "hello@company.test");
+	}
+
+	static EmailProperties email(EmailProperties.Provider provider, EmailProperties.Security security, String username,
+			String company, String from) {
+		return new EmailProperties(provider, from, "MarocSphere", null, List.of(), company, company,
 				new EmailProperties.Smtp("smtp.example.com", 587, security, username, username, Duration.ofSeconds(10),
 						Duration.ofSeconds(30)));
 	}
@@ -119,6 +124,15 @@ class ProductionSafetyCheckTests {
 					email(EmailProperties.Provider.SMTP, EmailProperties.Security.TLS, "", "Company"), HTTPS_LINKS)
 				.check()).hasMessageContaining("SMTP_USERNAME").hasMessageNotContaining("SITE_URL");
 		}
+	}
+
+	@Test
+	void aHostedApiNeverSendsAsTheExampleAddress() {
+		assertThatThrownBy(() -> checkMail("preview", email(EmailProperties.Provider.SMTP,
+				EmailProperties.Security.STARTTLS, "user", "Company", "hello@example.com"), HTTPS_LINKS)
+			.check()).hasMessage("Unsafe preview configuration: EMAIL_FROM_ADDRESS must be set in preview (it is still "
+					+ "the example)");
+		assertThatCode(() -> checkMail("preview", GMAIL, HTTPS_LINKS).check()).doesNotThrowAnyException();
 	}
 
 	@Test
