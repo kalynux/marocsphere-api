@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.11 | earnings-and-payouts.md | Saving the bank account refuses a mistyped RIB: `400 PAYOUT_ACCOUNT_RIB_INVALID` (it was accepted) | no: translate the new code |
 | 2026-12-26 | P1.9 | my-products.md | MarocSphere can hide a product: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 PRODUCT_HIDDEN` | no |
 | 2026-12-26 | P1.9 | my-experiences.md | MarocSphere can hide an experience: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 EXPERIENCE_HIDDEN` | no |
 | 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |

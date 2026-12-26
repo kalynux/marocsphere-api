@@ -78,7 +78,8 @@ git push`, then the CI and Release runs both green).
      `BIND_ADDR=<Tailscale IP>`, `APP_ENV=preview`.
    - **File Mount** `api/.env`: copy the whole `.env.example` and replace every value that contains
      `change-me`; the rest is already the preview's (deploy/README.md, "Configuration" and
-     "A preview"). In short: a **new** `JWT_SECRET`,
+     "A preview"). In short: a **new** `JWT_SECRET`, a **new**
+     `DATA_ENCRYPTION_KEY` (with a copy in your password manager),
      `CORS_ALLOWED_ORIGINS=https://www.marocsphere.com,https://partner.marocsphere.com,https://admin.marocsphere.com`,
      `AUTH_COOKIE_DOMAIN=.marocsphere.com`, `AUTH_COOKIE_SECURE=true`,
      `PLATFORM_COMMISSION_PERCENT=5`, R2 from step 3 with

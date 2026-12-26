@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.11 | payout-management.md | Someone with `PAYOUTS_MANAGE` may exceptionally read a masked RIB (`masked: true`): the server cannot read it | no |
 | 2026-12-26 | P1.9 | listing-moderation.md | New document: every product and experience, hide one with a reason, show it again | no |
 | 2026-12-26 | P1.9 | staff-and-permissions.md | Two more permissions: `CATALOG_VIEW`, `CATALOG_MODERATE` | no |
 | 2026-12-26 | P1.9 | statistics.md | A product or an experience hidden by staff is not counted as published | no |

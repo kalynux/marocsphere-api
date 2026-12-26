@@ -403,7 +403,8 @@ admin payout screen. Any change notifies the beneficiary by email, which catches
 > the profiles stay free of them; saving them needs the account's **password**, and the change is
 > announced by an **in-app notification** (no email service yet). Payouts take every released
 > earning of one beneficiary in one currency when the total is above zero; `MS-P-` reference;
-> the full RIB only with `PAYOUTS_MANAGE` (SUPER_ADMIN by default). A job prepares them on the 1st
+> the full RIB only with `PAYOUTS_MANAGE` (SUPER_ADMIN by default); stored encrypted, its check key
+> verified, since launch plan P1.11 (D-81). A job prepares them on the 1st
 > and the 15th (D-46); `POST /api/admin/payouts/run` does the same on demand.
 >
 > **As built (3.13, D-68).** A **delivered** order earns its artisan (`source.type: ORDER`,

@@ -1,6 +1,6 @@
 # Earnings, payouts and bank account
 
-> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.11).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -116,8 +116,8 @@ A payout keeps the bank account it was sent to.
   "account": {
     "holderName": "Hassan Idrissi",
     "bankName": "Banque Exemple",
-    "rib": "********************0109",
-    "ribLast4": "0109",
+    "rib": "********************0267",
+    "ribLast4": "0267",
     "masked": true,
     "updatedAt": null
   },
@@ -132,7 +132,7 @@ A payout keeps the bank account it was sent to.
 
 ## The bank account
 
-The RIB is never shown in full again.
+The RIB is stored encrypted and never shown in full again.
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
@@ -147,8 +147,8 @@ The RIB is never shown in full again.
 {
   "holderName": "Fatima Zahra",
   "bankName": "Banque Exemple",
-  "rib": "********************0106",
-  "ribLast4": "0106",
+  "rib": "********************0170",
+  "ribLast4": "0170",
   "masked": true,
   "updatedAt": "2026-12-25T10:25:22.011Z"
 }
@@ -335,8 +335,8 @@ Host: api.marocsphere.com
       "account": {
         "holderName": "Hassan Idrissi",
         "bankName": "Banque Exemple",
-        "rib": "********************0109",
-        "ribLast4": "0109",
+        "rib": "********************0267",
+        "ribLast4": "0267",
         "masked": true,
         "updatedAt": null
       },
@@ -409,8 +409,8 @@ Host: api.marocsphere.com
     "account": {
       "holderName": "Hassan Idrissi",
       "bankName": "Banque Exemple",
-      "rib": "********************0109",
-      "ribLast4": "0109",
+      "rib": "********************0267",
+      "ribLast4": "0267",
       "masked": true,
       "updatedAt": null
     },
@@ -464,8 +464,8 @@ Host: api.marocsphere.com
   "data": {
     "holderName": "Fatima Zahra",
     "bankName": "Banque fictive (démo)",
-    "rib": "********************0106",
-    "ribLast4": "0106",
+    "rib": "********************0170",
+    "ribLast4": "0170",
     "masked": true,
     "updatedAt": "2026-12-25T10:24:28.053Z"
   }
@@ -499,7 +499,7 @@ Saves my bank account.
 |---|---|---|---|---|---|
 | `holderName` | string | yes | not blank, 2 to 100 characters | — | Name on the account |
 | `bankName` | string | yes | not blank, 2 to 100 characters | — | Name of the bank |
-| `rib` | string | yes | not blank, 24 digits, spaces allowed | — | The Moroccan RIB |
+| `rib` | string | yes | not blank, 24 digits, spaces allowed; the last two must match the others | — | The Moroccan RIB |
 | `currentPassword` | string | yes | not blank | — | The person's password: a stolen session must not redirect the money |
 
 **Example request**
@@ -512,7 +512,7 @@ Content-Type: application/json
 {
   "holderName": "Fatima Zahra",
   "bankName": "Banque Exemple",
-  "rib": "999 000 0000000000000001 06",
+  "rib": "999 000 0000000000000001 70",
   "currentPassword": "the current password"
 }
 ```
@@ -529,8 +529,8 @@ Content-Type: application/json
   "data": {
     "holderName": "Fatima Zahra",
     "bankName": "Banque Exemple",
-    "rib": "********************0106",
-    "ribLast4": "0106",
+    "rib": "********************0170",
+    "ribLast4": "0170",
     "masked": true,
     "updatedAt": "2026-12-25T10:25:22.011Z"
   }
@@ -544,6 +544,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | A field is wrong; `rib` is not 24 digits (spaces are ignored) | Show each message under its field |
 | 400 | `AUTH_WRONG_PASSWORD` | `currentPassword` is wrong: nothing changed | Show it under the password |
+| 400 | `PAYOUT_ACCOUNT_RIB_INVALID` | `rib` has 24 digits but is mistyped: its last two digits (the check key) do not match the others. Nothing changed | Show it under the RIB: "Check the RIB: a digit is wrong" |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
@@ -563,6 +564,13 @@ Example, `400 AUTH_WRONG_PASSWORD`:
 }
 ```
 
+Example, `400 PAYOUT_ACCOUNT_RIB_INVALID`:
+
+@@RIBERR@@
+
+A RIB that passes is well typed; it is not proof that the account exists. To try the form,
+`999000000000000000000170` is a made-up RIB that passes.
+
 **Paging and sorting:** not a list.
 
 ## What the frontend must build
@@ -570,10 +578,11 @@ Example, `400 AUTH_WRONG_PASSWORD`:
 - **Screens:** the totals, the two lists, the bank account form with the password.
 - **States:** loading, empty, error (with a retry), success; no earning yet, no bank account yet (no transfer can be made).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`AUTH_WRONG_PASSWORD`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`AUTH_WRONG_PASSWORD`, `PAYOUT_ACCOUNT_RIB_INVALID`), and the texts of the
   screens, including one text per earning and payout status. Suggested names: `PAYOUT.ERROR.<CODE>` and `PAYOUT.<KEY>`.
 - **Rules to respect:** explain the 7 days and the commission; never keep the RIB or the password in the app.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- **2026-12-26 (P1.11):** saving the bank account can answer `400 PAYOUT_ACCOUNT_RIB_INVALID`: translate it (fr, en, ar) and
+  show it under the RIB. Without it, the page shows its generic error. Nothing else changes.

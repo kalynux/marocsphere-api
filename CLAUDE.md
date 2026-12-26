@@ -19,13 +19,14 @@ src/main/java/ma/marocsphere/
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties, AiProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties, EncryptionProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
+│   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
@@ -63,7 +64,7 @@ src/main/java/ma/marocsphere/
     ├── itineraries/    a client's itineraries: days of stops at landmarks and marketplace items (3.8)
     ├── assistant/      the client's AI assistant: conversations, messages, trip drafts saved as itineraries (3.9)
     ├── cart/           a client's cart, grouped per artisan; visitor cart merge (3.11)
-    ├── payouts/        earnings ledger (bookings 3.12, delivered orders 3.13), payout accounts (RIB),
+    ├── payouts/        earnings ledger (bookings 3.12, delivered orders 3.13), payout accounts (encrypted RIB, `payouts encrypt-ribs`),
     │                   payouts, jobs/ (release, 1st/15th) (3.12)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
     ├── mail/           emails (launch plan P1.1): MailService (outbox), MailSender (job, retries), mailers/ (fake, SMTP),
@@ -168,7 +169,10 @@ booking, the payment and the earning stay in step; `PaymentService` publishes `R
 Earnings are written only by `EarningService` (from `ReservationEvents.Moved` and
 `PaymentEvents.Refunded`, plus the hourly catch-up): one per source, so a replay is harmless.
 A payout takes its earnings and is written in one transaction; never set `payoutId` any other
-way. The full RIB is shown only with `PAYOUTS_MANAGE`.
+way. The full RIB is shown only with `PAYOUTS_MANAGE`. It is stored encrypted (P1.11, D-81): write and
+read it only through `PayoutRibs`, show `ribLast4` everywhere else, and never put a RIB in a log, an event or a
+notification. Another short personal value to protect goes through `core/crypto/FieldCipher`, tied to its owner,
+and into the command that encrypts again when `DATA_ENCRYPTION_KEY` changes.
 
 **Checkout, orders, shipping** (3.13, D-68). Stock is taken only by `ProductService.takeStock`
 (conditional on what is left) inside checkout's transaction, and given back by `returnStock`.
@@ -280,6 +284,7 @@ folder's `CHANGELOG.md`.
 docker compose -f docker-compose.dev.yml up --build  # local stack: mongo rs0 + api on :8080
 docker compose -f docker-compose.dev.yml run --rm api migrate status|up [--dry-run]
 docker compose -f docker-compose.dev.yml run --rm api seed [--dry-run]
+docker compose -f docker-compose.dev.yml run --rm api payouts encrypt-ribs [--dry-run]  # after a key change (deploy/README.md)
 MAIN_ADMIN_PASSWORD=… java -jar target/app.jar admin create-main --email <email>       # the main SUPER_ADMIN
 DEVELOPER_PASSWORD=… java -jar target/app.jar admin create-developer --email <email>  # level 0; production needs --allow-production
 ```
