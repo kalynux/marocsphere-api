@@ -38,6 +38,25 @@ _Avoid_: active, live, online
 A **Listing** that staff took off the marketplace, with a reason its owner reads. Only staff can show it again.
 _Avoid_: unpublished (its owner's own choice), suspended (an account), deleted, banned
 
+## Payouts
+
+**RIB**:
+The 24 digits that identify a Moroccan bank account. An artisan or guide gives theirs to be paid.
+_Avoid_: account number, IBAN
+
+**Check key**:
+The last two digits of a **RIB**, worked out from the others. A wrong one means the RIB was mistyped; a right one
+does not prove that the account exists.
+_Avoid_: checksum, control code
+
+**Masked RIB**:
+A **RIB** shown with its last 4 digits only: what everyone sees, except staff who make payouts.
+_Avoid_: hidden RIB, partial RIB
+
+**Encryption key**:
+The secret that makes the stored **RIB**s readable, kept outside the database. Not the **Check key**.
+_Avoid_: password, token
+
 ## Protection against abuse
 
 **Rate limit**:

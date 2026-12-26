@@ -90,6 +90,8 @@ public enum ErrorCode {
 	// ── Earnings and payouts ───────────────────────────────────────────────────
 	/** The artisan or guide has not given the bank account to pay them on. */
 	PAYOUT_ACCOUNT_MISSING(HttpStatus.CONFLICT, "No payout account: the artisan or guide must add one first"),
+	/** 24 digits, but the last two (the check key) do not match the others: mistyped (P1.11). */
+	PAYOUT_ACCOUNT_RIB_INVALID(HttpStatus.BAD_REQUEST, "The RIB is not valid: check its digits"),
 	PAYOUT_NOTHING_DUE(HttpStatus.CONFLICT, "Nothing is due to this artisan or guide yet"),
 	/** e.g. marking paid a payout already marked failed. */
 	PAYOUT_INVALID_STATUS(HttpStatus.CONFLICT, "The payout cannot do this in its current status"),

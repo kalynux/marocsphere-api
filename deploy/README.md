@@ -38,6 +38,11 @@ every value that contains `change-me`: it is already set for [a preview](#a-prev
 settings mean, and what production needs:
 
 - `JWT_SECRET` is a **new** random value, never the one from your laptop.
+- `DATA_ENCRYPTION_KEY` is a **new** random value (`openssl rand -base64 32`). It encrypts the bank
+  accounts (RIB) of the artisans and guides (launch plan P1.11, D-81), and the app refuses to start without
+  it. **Keep a copy in a password manager**, away from the server and from the database backups: with a
+  backup but no key, no RIB can be read, and every partner types theirs again. See
+  [Changing the encryption key](#changing-the-encryption-key).
 - `CORS_ALLOWED_ORIGINS` lists the production frontends.
 - `PLATFORM_COMMISSION_PERCENT` is `5` for now (D-31).
 - `AUTH_COOKIE_DOMAIN=.marocsphere.com` and `AUTH_COOKIE_SECURE=true`: the login cookie shared
@@ -212,7 +217,8 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
    URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
    ignored in production), `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
-   session ends either way, since the accounts go.
+   session ends either way, since the accounts go. Make a new `DATA_ENCRYPTION_KEY`: nothing is left to read
+   with the old one.
 3. **Empty the data:** `docker compose -p <project> down -v` removes the containers **and the
    Mongo volume** (the preview's data, on purpose). In Cloudflare, move the custom domain
    `images.marocsphere.com` from the `marocsphere-preview` bucket to `marocsphere-images` (emptied
@@ -236,12 +242,44 @@ git checkout production && git merge main && git push
 2. If the release has new migrations, run `migrate up --dry-run`, then `migrate up`.
 3. Press **Deploy**.
 
+**The release of P1.11, on a server that already runs an earlier version**, is the one exception to "the
+previous image keeps working after a migration": its migration `0017-encrypt-ribs` removes the readable RIBs,
+and the earlier version would prepare payouts without any, and lose the encrypted one of each payout it marks
+paid or failed. Put `DATA_ENCRYPTION_KEY` in the File Mount, stop the
+API (`docker compose -p <project> stop api`), then do steps 2 and 3. A first deploy has nothing special to do.
+
+## Changing the encryption key
+
+When `DATA_ENCRYPTION_KEY` may have leaked, or when someone who had it leaves:
+
+1. **File Mount:** put the current key in `DATA_ENCRYPTION_OLD_KEYS` and a new one
+   (`openssl rand -base64 32`) in `DATA_ENCRYPTION_KEY`. Save the new one in the password manager too.
+2. Press **Deploy**. The API reads both keys and writes with the new one.
+3. Encrypt every RIB again:
+
+   ```bash
+   docker compose -p <project> run --rm api payouts encrypt-ribs --dry-run   # how many
+   docker compose -p <project> run --rm api payouts encrypt-ribs
+   ```
+
+   It can run while the API runs. Run it until it says `encrypted 0 RIB(s)`: a payout prepared at the same
+   moment may have been missed. When it says that some RIBs cannot be read, one of their
+   keys is missing from `DATA_ENCRYPTION_OLD_KEYS`: add it and run it again.
+4. Remove `DATA_ENCRYPTION_OLD_KEYS` and **Deploy**. Keep the old key in the password manager as long as a
+   database backup made with it exists.
+
+**The key is lost:** the payouts still work, but staff see every RIB masked, and the log says
+`the RIB of … cannot be read`. Set a new key, then ask each partner to save their bank account
+again. A payout keeps the copy it was made with: once its partner has saved, mark a pending one failed and make
+it again. The RIBs of past payouts cannot be recovered (their last 4 digits stay).
+
 ## Rolling back
 
 `production` is a moving tag. Every release prints an immutable tag in its Actions summary
 (`API_TAG=sha-1a2b3c4`). Put the previous one in the Environment tab and press **Deploy**.
 Migrations are forward-only, so a rollback never undoes one. Each migration must keep working
-with the previous image.
+with the previous image. One exception: **never roll back to an image from before P1.11** once `0017-encrypt-ribs`
+has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves.
 
 ## Verifying
 

@@ -39,6 +39,10 @@ marocsphere:
     secret: ${JWT_SECRET:}
     ttl: ${JWT_TTL:24h}
     issuer: ${JWT_ISSUER:marocsphere-api}
+  # Personal values encrypted before they reach the database (launch plan P1.11, D-81)
+  encryption:
+    key: ${DATA_ENCRYPTION_KEY:}
+    old-keys: ${DATA_ENCRYPTION_OLD_KEYS:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   commerce:

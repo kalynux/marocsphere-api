@@ -74,10 +74,10 @@ class ProviderPayouts {
 	/** {@code data} null: no account yet. */
 	ApiResponse<PayoutDtos.AccountView> account(String userId) {
 		Beneficiaries.Ref me = beneficiaries.own(type, userId);
-		return ApiResponse.ok(PayoutAccountService.view(accounts.find(type, me.id()).orElse(null), false));
+		return ApiResponse.ok(PayoutAccountService.masked(accounts.find(type, me.id()).orElse(null)));
 	}
 
 	ApiResponse<PayoutDtos.AccountView> saveAccount(String userId, PayoutDtos.AccountRequest body) {
-		return ApiResponse.ok(PayoutAccountService.view(accounts.save(beneficiaries.own(type, userId), body), false));
+		return ApiResponse.ok(PayoutAccountService.masked(accounts.save(beneficiaries.own(type, userId), body)));
 	}
 }

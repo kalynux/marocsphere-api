@@ -1,6 +1,6 @@
 # Earnings and payouts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.11).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -24,6 +24,10 @@ payouts by itself.
 
 The full `rib` is shown only with the permission `PAYOUTS_MANAGE`; with `PAYOUTS_VIEW` alone it is masked
 (`masked` is `true`).
+
+Always read `masked`, not the permission. In rare cases someone with `PAYOUTS_MANAGE` gets a masked `rib` too:
+the server cannot read that bank account any more. The transfer cannot be made from the page: the person must
+tell the technical team. The other fields are right.
 
 ## An earning
 
@@ -116,8 +120,8 @@ The example is what someone without `PAYOUTS_MANAGE` sees.
   "account": {
     "holderName": "Hassan Idrissi",
     "bankName": "Banque Exemple",
-    "rib": "********************0109",
-    "ribLast4": "0109",
+    "rib": "********************0267",
+    "ribLast4": "0267",
     "masked": true,
     "updatedAt": null
   },
@@ -330,8 +334,8 @@ Host: api.marocsphere.com
       "account": {
         "holderName": "Hassan Idrissi",
         "bankName": "Banque Exemple",
-        "rib": "********************0109",
-        "ribLast4": "0109",
+        "rib": "********************0267",
+        "ribLast4": "0267",
         "masked": true,
         "updatedAt": null
       },
@@ -399,8 +403,8 @@ Host: api.marocsphere.com
     "account": {
       "holderName": "Hassan Idrissi",
       "bankName": "Banque Exemple",
-      "rib": "********************0109",
-      "ribLast4": "0109",
+      "rib": "********************0267",
+      "ribLast4": "0267",
       "masked": true,
       "updatedAt": null
     },
@@ -468,8 +472,8 @@ Content-Type: application/json
     "account": {
       "holderName": "Hassan Idrissi",
       "bankName": "Banque Exemple",
-      "rib": "999000000000000000000109",
-      "ribLast4": "0109",
+      "rib": "999000000000000000000267",
+      "ribLast4": "0267",
       "masked": false,
       "updatedAt": null
     },
@@ -561,8 +565,8 @@ Host: api.marocsphere.com
         "account": {
           "holderName": "Hassan Idrissi",
           "bankName": "Banque Exemple",
-          "rib": "999000000000000000000109",
-          "ribLast4": "0109",
+          "rib": "999000000000000000000267",
+          "ribLast4": "0267",
           "masked": false,
           "updatedAt": null
         },
@@ -642,8 +646,8 @@ Content-Type: application/json
     "account": {
       "holderName": "Hassan Idrissi",
       "bankName": "Banque Exemple",
-      "rib": "999000000000000000000109",
-      "ribLast4": "0109",
+      "rib": "999000000000000000000267",
+      "ribLast4": "0267",
       "masked": false,
       "updatedAt": null
     },
@@ -740,8 +744,8 @@ Content-Type: application/json
     "account": {
       "holderName": "Hassan Idrissi",
       "bankName": "Banque Exemple",
-      "rib": "999000000000000000000109",
-      "ribLast4": "0109",
+      "rib": "999000000000000000000267",
+      "ribLast4": "0267",
       "masked": false,
       "updatedAt": null
     },
@@ -776,9 +780,12 @@ Content-Type: application/json
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`PAYOUT_ACCOUNT_MISSING`, `PAYOUT_INVALID_STATUS`, `PAYOUT_NOTHING_DUE`), and the texts of the
   screens, including one text per earning and payout status, and per `reason` of a person left out. Suggested names: `PAYOUT.ERROR.<CODE>` and `PAYOUT.<KEY>`.
-- **Rules to respect:** let people copy the `rib`, the amount and the `reference`; never store the `rib`; ask before marking paid: it cannot be undone.
+- **Rules to respect:** let people copy the `rib`, the amount and the `reference`; never store the `rib`; ask before marking paid: it cannot be undone. When `masked` is `true` for someone who can make payouts, hide the "copy" button and say that the bank account cannot be read.
 
 ## What changed for existing screens
+
+2026-12-26 (P1.11): the bank accounts are stored encrypted. The answers keep their shape; `masked` can now, rarely,
+be `true` for someone with `PAYOUTS_MANAGE` (see [Bank details](#bank-details)).
 
 2026-12-26 (P1.15): an id filter of the earnings or the payouts list that is not a valid id answers
 `400 VALIDATION_ERROR` (`details.fields` names it), no longer `500`. Nothing to change in the app.

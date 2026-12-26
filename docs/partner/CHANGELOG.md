@@ -8,6 +8,7 @@ change.
 | 2026-12-26 | P1.10 | basics.md | New section "Limits": a few routes answer `429 RATE_LIMITED` past a limit, with the seconds to wait in `details.retryAfterSeconds` and `Retry-After` | no |
 | 2026-12-26 | P1.10 | sign-in-and-account.md | Sign-in: a growing wait after three wrong passwords, `429 RATE_LIMITED`; password change: 10 tries an hour | no |
 | 2026-12-26 | P1.10 | artisan-profile.md, client-messages.md, my-experiences.md, my-products.md, platform-review.md, support-chat.md | The limit of each limited route, and its `429 RATE_LIMITED` | no |
+| 2026-12-26 | P1.11 | earnings-and-payouts.md | Saving the bank account refuses a mistyped RIB: `400 PAYOUT_ACCOUNT_RIB_INVALID` (it was accepted). One new code to translate | no |
 | 2026-12-26 | P1.9 | my-products.md | MarocSphere can hide a product: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 PRODUCT_HIDDEN` | no |
 | 2026-12-26 | P1.9 | my-experiences.md | MarocSphere can hide an experience: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 EXPERIENCE_HIDDEN` | no |
 | 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |

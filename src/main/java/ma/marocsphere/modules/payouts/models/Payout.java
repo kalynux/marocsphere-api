@@ -20,12 +20,12 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  * payout provider yet), then marked paid with the bank's reference.
  *
  * <p>{@code account}: the bank account as it was when the payout was made, so a later change does
- * not rewrite where the money went.
+ * not rewrite where the money went. Its RIB is encrypted (P1.11, D-81): read it with {@code PayoutRibs}.
  */
 @Document(Collections.PAYOUTS)
 public class Payout {
 
-	public record Account(String holderName, String bankName, String rib) {
+	public record Account(String holderName, String bankName, String ribEncrypted, String ribLast4) {
 	}
 
 	@Id
