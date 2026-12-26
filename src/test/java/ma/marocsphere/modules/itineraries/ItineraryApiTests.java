@@ -6,15 +6,25 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.BookingApiTest;
+import ma.marocsphere.modules.itineraries.models.Itinerary;
 import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.support.SimultaneousSaves;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** A client's itineraries: building, editing, stops that outlive their target (3.8, D-16, D-60). */
 class ItineraryApiTests extends BookingApiTest {
+
+	@Autowired
+	ConfigurableApplicationContext context;
 
 	User admin;
 
@@ -152,6 +162,22 @@ class ItineraryApiTests extends BookingApiTest {
 		putAs(client, "/api/client/itineraries/" + id, trip(stop("LANDMARK", jemaa) + "," + stop("LANDMARK", gone), ""))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields['days[0].stops[1].refId']").exists());
+	}
+
+	@Test
+	void ofTwoSavesAtTheSameMomentOneWinsAndTheOtherIsAConflict() throws Exception {
+		String path = "/api/client/itineraries/" + read(
+				postAs(client, "/api/client/itineraries", "{\"title\":\"Avant\"}").andExpect(status().isCreated()),
+				"$.data.id");
+		List<ResultActions> answers = SimultaneousSaves.run(context, Itinerary.class,
+				List.of(() -> putAs(client, path, "{\"title\":\"Un\"}"),
+						() -> putAs(client, path, "{\"title\":\"Deux\"}")));
+
+		List<Integer> statuses = answers.stream().map(a -> a.andReturn().getResponse().getStatus()).toList();
+		assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+		answers.get(statuses.indexOf(409)).andExpect(jsonPath("$.error.code").value("CONFLICT"));
+		getAs(client, path)
+			.andExpect(jsonPath("$.data.title").value(statuses.indexOf(200) == 0 ? "Un" : "Deux"));
 	}
 
 	@Test

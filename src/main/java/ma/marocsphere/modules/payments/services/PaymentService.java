@@ -17,6 +17,7 @@ import ma.marocsphere.modules.payments.models.Payment;
 import ma.marocsphere.modules.payments.models.PaymentStatus;
 import ma.marocsphere.modules.payments.providers.PaymentProvider;
 import ma.marocsphere.modules.payments.repositories.PaymentRepository;
+import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -302,7 +303,7 @@ public class PaymentService {
 			c = c.and("purpose").is(purpose);
 		}
 		if (purposeId != null && !purposeId.isBlank()) {
-			c = c.and("purposeId").is(ObjectId.isValid(purposeId) ? new ObjectId(purposeId) : purposeId);
+			c = c.and("purposeId").is(new ObjectId(UserService.validId(purposeId, "purposeId")));
 		}
 		Query q = Query.query(c);
 		long total = mongo.count(Query.of(q).limit(0).skip(0), Payment.class);

@@ -21,6 +21,7 @@ import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
 import ma.marocsphere.modules.payouts.models.PayoutStatus;
 import ma.marocsphere.modules.payouts.repositories.PayoutRepository;
+import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
@@ -234,7 +235,7 @@ public class PayoutService {
 			c = c.and("beneficiaryType").is(type);
 		}
 		if (beneficiaryId != null) {
-			c = c.and("beneficiaryId").is(beneficiaryId);
+			c = c.and("beneficiaryId").is(UserService.validId(beneficiaryId, "beneficiaryId"));
 		}
 		if (status != null) {
 			c = c.and("status").is(status);

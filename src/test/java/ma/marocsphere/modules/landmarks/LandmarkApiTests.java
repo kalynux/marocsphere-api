@@ -9,13 +9,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.modules.landmarks.models.Landmark;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
+import ma.marocsphere.support.SimultaneousSaves;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -23,6 +28,9 @@ import org.springframework.test.web.servlet.ResultActions;
 class LandmarkApiTests extends ApiTest {
 
 	static final String HEADER = "name,category,zone,latitude,longitude,price_category,entry_price_mad,description,unesco\n";
+
+	@Autowired
+	ConfigurableApplicationContext context;
 
 	User admin;
 
@@ -142,6 +150,23 @@ class LandmarkApiTests extends ApiTest {
 
 		deleteAs(admin, "/api/admin/landmarks/" + id).andExpect(status().isOk());
 		mvc.perform(get("/api/public/landmarks/" + id)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void ofTwoSavesAtTheSameMomentOneWinsAndTheOtherIsAConflict() throws Exception {
+		String id = create(landmark("Jemaa el-Fna", "SQUARE", "Marrakech", 31.6258, -7.9891, 0, true, null));
+		String path = "/api/admin/landmarks/" + id;
+		String one = landmark("Jemaa el-Fna", "SQUARE", "Marrakech", 31.6258, -7.9891, 0, true, "Un");
+		String two = landmark("Jemaa el-Fna", "SQUARE", "Marrakech", 31.6258, -7.9891, 0, true, "Deux");
+		List<ResultActions> answers = SimultaneousSaves.run(context, Landmark.class,
+				List.of(() -> putAs(admin, path, one),
+						() -> putAs(admin, path, two)));
+
+		List<Integer> statuses = answers.stream().map(a -> a.andReturn().getResponse().getStatus()).toList();
+		assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+		answers.get(statuses.indexOf(409)).andExpect(jsonPath("$.error.code").value("CONFLICT"));
+		getAs(admin, path)
+			.andExpect(jsonPath("$.data.description").value(statuses.indexOf(200) == 0 ? "Un" : "Deux"));
 	}
 
 	@Test

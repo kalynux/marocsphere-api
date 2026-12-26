@@ -1,6 +1,6 @@
 # Itineraries
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -478,7 +478,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such itinerary of mine | Back to my trips |
-| 500 | `INTERNAL_SERVER_ERROR` | It was saved from two places at the same moment: only one is kept | Reload it, then let them save again |
+| 409 | `CONFLICT` | It was saved from two places at the same moment: only one is kept | Reload it, then let them save again |
 
 **Paging and sorting:** not a list.
 
@@ -538,4 +538,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+2026-12-26 (P1.15): `PUT /api/client/itineraries/{id}` answers `409 CONFLICT` when the itinerary is saved from two
+places at the same moment (it was a `500`): offer to reload it.

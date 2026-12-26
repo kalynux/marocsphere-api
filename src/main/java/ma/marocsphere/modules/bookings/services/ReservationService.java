@@ -148,10 +148,10 @@ public class ReservationService {
 			c = c.and("providerType").is(f.providerType());
 		}
 		if (f.providerId() != null) {
-			c = c.and("providerId").is(validId(f.providerId(), "providerId"));
+			c = c.and("providerId").is(UserService.validId(f.providerId(), "providerId"));
 		}
 		if (f.clientId() != null) {
-			c = c.and("clientId").is(validId(f.clientId(), "clientId"));
+			c = c.and("clientId").is(UserService.validId(f.clientId(), "clientId"));
 		}
 		if (f.reference() != null && !f.reference().isBlank()) {
 			c = c.and("reference").is(f.reference().trim().toUpperCase());
@@ -548,7 +548,7 @@ public class ReservationService {
 			c = c.and("offeringType").is(f.offeringType());
 		}
 		if (f.offeringId() != null) {
-			c = c.and("offeringId").is(validId(f.offeringId(), "offeringId"));
+			c = c.and("offeringId").is(UserService.validId(f.offeringId(), "offeringId"));
 		}
 		if (f.from() != null || f.to() != null) {
 			Criteria start = c.and("startAt");
@@ -571,13 +571,6 @@ public class ReservationService {
 
 	private Optional<Reservation> find(String id) {
 		return id == null || !ObjectId.isValid(id) ? Optional.empty() : repository.findById(id);
-	}
-
-	private static String validId(String id, String field) {
-		if (!ObjectId.isValid(id)) {
-			throw UserService.invalidField(field, "Not a valid id");
-		}
-		return id;
 	}
 
 	private static void requireStatus(Reservation r, ReservationStatus expected) {

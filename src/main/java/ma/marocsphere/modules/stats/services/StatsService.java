@@ -12,21 +12,24 @@ import java.util.List;
 import java.util.Map;
 
 import ma.marocsphere.core.auth.Role;
-import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
+import ma.marocsphere.modules.catalog.services.ProductService;
+import ma.marocsphere.modules.experiences.services.ExperienceService;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.stats.dto.StatsDtos;
 import ma.marocsphere.modules.users.models.UserStatus;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Service;
 
 /**
  * The platform statistics (3.10, D-65): one call for the admin and data dashboards, counted in the
  * database (the legacy dashboards downloaded every account to draw their charts). Nothing is
- * stored or cached: each call counts again. Revenue comes with real payments (3.12).
+ * stored or cached: each call counts again. A published product or experience is one visitors see:
+ * the marketplace's own rule, not the status alone. Revenue comes with real payments (3.12).
  */
 @Service
 public class StatsService {
@@ -87,8 +90,8 @@ public class StatsService {
 				count(Collections.GUIDES, new Document("certificationStatus", CertificationStatus.CERTIFIED.name())),
 				count(Collections.GUIDES, new Document("accountEnabled", true).append("available", true)
 					.append("certificationStatus", CertificationStatus.CERTIFIED.name())),
-				count(Collections.PRODUCTS, new Document("status", PublicationStatus.PUBLISHED.name())),
-				count(Collections.EXPERIENCES, new Document("status", PublicationStatus.PUBLISHED.name())),
+				count(Collections.PRODUCTS, filter(ProductService.publicCriteria())),
+				count(Collections.EXPERIENCES, filter(ExperienceService.publicCriteria())),
 				count(Collections.LANDMARKS, new Document()),
 				count(Collections.COOPERATIVES, new Document()));
 	}
@@ -109,14 +112,13 @@ public class StatsService {
 	}
 
 	private StatsDtos.Breakdowns breakdowns() {
-		Document published = new Document("status", PublicationStatus.PUBLISHED.name());
 		return new StatsDtos.Breakdowns(
 				top(Collections.GUIDES, new Document("accountEnabled", true), "languages", true),
 				top(Collections.ARTISANS, new Document("accountEnabled", true), "craftCategory", false),
 				top(Collections.USERS, new Document("role", Role.CLIENT.name())
 					.append("status", new Document("$ne", UserStatus.CLOSED.name())), "nationality", false),
-				top(Collections.PRODUCTS, published, "category", false),
-				top(Collections.EXPERIENCES, published, "category", false));
+				top(Collections.PRODUCTS, filter(ProductService.publicCriteria()), "category", false),
+				top(Collections.EXPERIENCES, filter(ExperienceService.publicCriteria()), "category", false));
 	}
 
 	/** The {@value #TOP} most frequent values of {@code field}, empty and missing ones left out. */
@@ -141,6 +143,11 @@ public class StatsService {
 
 	private long count(String collection, Document filter) {
 		return mongo.getCollection(collection).countDocuments(filter);
+	}
+
+	/** A module's own rule, as the driver takes it (enums by name). */
+	private Document filter(Criteria criteria) {
+		return (Document) mongo.getConverter().convertToMongoType(criteria.getCriteriaObject());
 	}
 
 	private static long number(Object n) {

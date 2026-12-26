@@ -86,7 +86,7 @@ public class ReviewService {
 	public Written write(String userId, ReviewDtos.WriteRequest req) {
 		String clientId = clients.requireOwn(userId).getId();
 		ProviderType type = req.targetType();
-		String targetId = validId(req.targetId(), "targetId");
+		String targetId = UserService.validId(req.targetId(), "targetId");
 		String targetUserId = targetUserId(type, targetId);
 		if (!reservations.hasCompleted(clientId, type, targetId)
 				&& !(type == ProviderType.ARTISAN && orders.hasDelivered(clientId, targetId))) {
@@ -177,10 +177,10 @@ public class ReviewService {
 			c = c.and("targetType").is(f.targetType());
 		}
 		if (f.targetId() != null) {
-			c = c.and("targetId").is(validId(f.targetId(), "targetId"));
+			c = c.and("targetId").is(UserService.validId(f.targetId(), "targetId"));
 		}
 		if (f.clientId() != null) {
-			c = c.and("clientId").is(validId(f.clientId(), "clientId"));
+			c = c.and("clientId").is(UserService.validId(f.clientId(), "clientId"));
 		}
 		if (f.hidden() != null) {
 			c = f.hidden() ? c.and("hiddenAt").ne(null) : c.and("hiddenAt").is(null);
@@ -292,13 +292,6 @@ public class ReviewService {
 
 	private static String key(ProviderType type, String id) {
 		return type + ":" + id;
-	}
-
-	private static String validId(String id, String field) {
-		if (id == null || !ObjectId.isValid(id)) {
-			throw UserService.invalidField(field, "Not a valid id");
-		}
-		return id;
 	}
 
 	private static String blankToNull(String s) {

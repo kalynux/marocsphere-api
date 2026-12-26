@@ -1,6 +1,6 @@
 # Earnings and payouts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -159,11 +159,11 @@ Every earning, newest first.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `beneficiaryType` | string (one of) | no | none | `ARTISAN`, `GUIDE` | Artisans or guides |
-| `beneficiaryId` | string | no | none | a valid id (24 hexadecimal characters): anything else answers `500` today | One artisan or guide |
+| `beneficiaryId` | string | no | none | a valid id (24 hexadecimal characters) | One artisan or guide |
 | `status` | string (one of) | no | none | `HELD`, `RELEASED`, `PAID`, `REVERSED` | One status |
-| `reservationId` | string | no | none | a valid id (24 hexadecimal characters): anything else answers `500` today | One booking |
-| `orderId` | string | no | none | a valid id (24 hexadecimal characters): anything else answers `500` today | One order |
-| `payoutId` | string | no | none | a valid id (24 hexadecimal characters): anything else answers `500` today | What one payout pays |
+| `reservationId` | string | no | none | a valid id (24 hexadecimal characters) | One booking |
+| `orderId` | string | no | none | a valid id (24 hexadecimal characters) | One order |
+| `payoutId` | string | no | none | a valid id (24 hexadecimal characters) | What one payout pays |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
 
@@ -217,10 +217,9 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
-| 400 | `VALIDATION_ERROR` | A filter or the paging is wrong: `details.fields` names it | A bug in the app: show a generic error |
+| 400 | `VALIDATION_ERROR` | A filter (an id that is not a valid id included) or the paging is wrong: `details.fields` names it | A bug in the app: send only ids the API gave; show a generic error |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
-| 500 | `INTERNAL_SERVER_ERROR` | Today: an id filter is not a valid id | A bug in the app: send only ids the API gave |
 
 **Paging and sorting:** paged with `page` and `limit`; newest first.
 
@@ -296,7 +295,7 @@ The payouts, newest first.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `beneficiaryType` | string (one of) | no | none | `ARTISAN`, `GUIDE` | Artisans or guides |
-| `beneficiaryId` | string | no | none | a valid id (24 hexadecimal characters): anything else answers `500` today | One artisan or guide |
+| `beneficiaryId` | string | no | none | a valid id (24 hexadecimal characters) | One artisan or guide |
 | `status` | string (one of) | no | none | `PENDING`, `PAID`, `FAILED` | One status |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -353,10 +352,9 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
-| 400 | `VALIDATION_ERROR` | A filter or the paging is wrong: `details.fields` names it | A bug in the app: show a generic error |
+| 400 | `VALIDATION_ERROR` | A filter (an id that is not a valid id included) or the paging is wrong: `details.fields` names it | A bug in the app: send only ids the API gave; show a generic error |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
-| 500 | `INTERNAL_SERVER_ERROR` | Today: an id filter is not a valid id | A bug in the app: send only ids the API gave |
 
 **Paging and sorting:** paged with `page` and `limit`; newest first.
 
@@ -782,4 +780,5 @@ Content-Type: application/json
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+2026-12-26 (P1.15): an id filter of the earnings or the payouts list that is not a valid id answers
+`400 VALIDATION_ERROR` (`details.fields` names it), no longer `500`. Nothing to change in the app.

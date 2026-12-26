@@ -270,7 +270,8 @@ public class ProductService {
 		}
 	}
 
-	static Criteria publicCriteria() {
+	/** On the marketplace: published, not deleted, its artisan's account enabled (lists, statistics). */
+	public static Criteria publicCriteria() {
 		return Criteria.where("status").is(PublicationStatus.PUBLISHED).and("artisanEnabled").is(true)
 			.and("deletedAt").is(null);
 	}

@@ -28,6 +28,7 @@ import ma.marocsphere.modules.payments.services.PaymentService;
 import ma.marocsphere.modules.payouts.models.Earning;
 import ma.marocsphere.modules.payouts.models.EarningStatus;
 import ma.marocsphere.modules.payouts.repositories.EarningRepository;
+import ma.marocsphere.modules.users.services.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
@@ -384,19 +385,19 @@ public class EarningService {
 			c = c.and("beneficiaryType").is(f.beneficiaryType());
 		}
 		if (f.beneficiaryId() != null) {
-			c = c.and("beneficiaryId").is(f.beneficiaryId());
+			c = c.and("beneficiaryId").is(UserService.validId(f.beneficiaryId(), "beneficiaryId"));
 		}
 		if (f.status() != null) {
 			c = c.and("status").is(f.status());
 		}
 		if (f.reservationId() != null) {
-			c = c.and("reservationId").is(f.reservationId());
+			c = c.and("reservationId").is(UserService.validId(f.reservationId(), "reservationId"));
 		}
 		if (f.orderId() != null) {
-			c = c.and("orderId").is(f.orderId());
+			c = c.and("orderId").is(UserService.validId(f.orderId(), "orderId"));
 		}
 		if (f.payoutId() != null) {
-			c = c.and("payoutId").is(f.payoutId());
+			c = c.and("payoutId").is(UserService.validId(f.payoutId(), "payoutId"));
 		}
 		Query q = Query.query(c);
 		long total = mongo.count(Query.of(q).limit(0).skip(0), Earning.class);
