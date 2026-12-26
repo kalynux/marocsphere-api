@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.users.dto.AccountFields;
 import ma.marocsphere.modules.users.dto.NewAccountFields;
+import ma.marocsphere.modules.users.models.EmailTopic;
 import ma.marocsphere.modules.users.models.UndeliverableReason;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
@@ -255,6 +257,7 @@ public class UserService {
 			user.setNationality(null);
 			// The R2 object itself is deleted once uploads exist (3.3).
 			user.setAvatarKey(null);
+			user.setEmailTopicsOff(null);
 			user.setSuspendedReason(null);
 			users.save(user);
 			profileOf(user.getRole()).ifPresent(p -> p.anonymise(user.getId()));
@@ -312,6 +315,23 @@ public class UserService {
 		mongo.updateFirst(Query.query(Criteria.where("_id").is(userId)),
 				new Update().unset("emailUndeliverableAt").unset("emailUndeliverableReason"), User.class);
 		return requireOpen(userId);
+	}
+
+	// ── Mails switched off (launch plan P1.2, D-78) ──────────────────────────
+
+	/** Replaces the topics this person switched off. */
+	public User setEmailTopicsOff(String userId, Set<EmailTopic> off) {
+		requireOpen(userId);
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(userId)), off.isEmpty()
+				? new Update().unset("emailTopicsOff") : Update.update("emailTopicsOff", off), User.class);
+		return requireOpen(userId);
+	}
+
+	/** Switches one more topic off. @return false when there is no such open account */
+	public boolean addEmailTopicOff(String userId, EmailTopic topic) {
+		return mongo.updateFirst(
+				Query.query(Criteria.where("_id").is(userId).and("status").ne(UserStatus.CLOSED)),
+				new Update().addToSet("emailTopicsOff", topic), User.class).getMatchedCount() > 0;
 	}
 
 	private static Criteria byEmail(String email) {

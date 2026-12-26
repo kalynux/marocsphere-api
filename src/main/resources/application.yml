@@ -122,6 +122,7 @@ marocsphere:
     login: ${RATE_LIMIT_LOGIN:30/10m}
     sign-up: ${RATE_LIMIT_SIGN_UP:10/1h}
     public-search: ${RATE_LIMIT_PUBLIC_SEARCH:300/1m}
+    email-stop: ${RATE_LIMIT_EMAIL_STOP:30/10m}
     messages: ${RATE_LIMIT_MESSAGES:20/1m}
     new-conversations: ${RATE_LIMIT_NEW_CONVERSATIONS:30/1h}
     support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5/1h}

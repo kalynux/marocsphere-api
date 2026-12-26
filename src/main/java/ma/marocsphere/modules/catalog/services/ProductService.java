@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.images.GalleryImage;
@@ -49,15 +50,18 @@ public class ProductService {
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public ProductService(ProductRepository products, ArtisanService artisans, ImageGallery gallery, MongoTemplate mongo,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Transactions transactions,
+			Clock clock) {
 		this.products = products;
 		this.artisans = artisans;
 		this.gallery = gallery;
 		this.mongo = mongo;
 		this.events = events;
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
@@ -331,9 +335,16 @@ public class ProductService {
 	}
 
 	private Product moderated(Product product) {
-		Product saved = save(product);
-		events.publishEvent(new ProductEvents.Moderated(saved));
-		return saved;
+		try {
+			return transactions.write(() -> {
+				Product saved = products.save(product);
+				events.publishEvent(new ProductEvents.Moderated(saved));
+				return saved;
+			});
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw changedMeanwhile();
+		}
 	}
 
 	private Product requireNotDeleted(String id) {
@@ -351,8 +362,12 @@ public class ProductService {
 			return products.save(product);
 		}
 		catch (OptimisticLockingFailureException ex) {
-			throw new AppException(ErrorCode.CONFLICT, "The product changed meanwhile: reload it and try again");
+			throw changedMeanwhile();
 		}
+	}
+
+	private static AppException changedMeanwhile() {
+		return new AppException(ErrorCode.CONFLICT, "The product changed meanwhile: reload it and try again");
 	}
 
 	/** On the marketplace: published, not deleted, not hidden by staff, its artisan's account enabled (lists, statistics). */

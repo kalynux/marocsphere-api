@@ -1,13 +1,14 @@
 # Notifications
 
-> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: they receive none yet). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
+> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: only support agents receive some). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 The server tells people what happened to them: a booking to answer, an order shipped, a message, a
 review. They read, mark and delete their notifications. There is no push: the app asks for the unread
-count from time to time. No notification is sent to staff yet: for them the list is empty.
+count from time to time. Among staff, only the support agent who holds a support conversation receives some:
+`MESSAGE_RECEIVED`, when the person writes to them again. For other staff the list is empty.
 
 **Screens that need it:** the bell in the header, the notifications page.
 
@@ -56,6 +57,12 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 `startAt`, `timezone` and `participants`. Amounts are in centimes; a `refundAmount` of `0` is a late
 cancellation without a refund. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE` or `ADMIN` (MarocSphere), and
 `SYSTEM` for an order past its shipping deadline.
+
+**Which ones are also emails.** Every kind of this table also sends an email in the person's language, except
+`CLIENT_BOOKING_COMPLETED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
+email with all of them. A message gives its email only if it is still unread 10 minutes later. The emails of
+`PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED` and `SUPPORT_CONVERSATION_CLOSED` can be switched off:
+[email-preferences.md](email-preferences.md). The notification comes in every case.
 
 ## What it opens
 
@@ -386,6 +393,13 @@ Host: api.marocsphere.com
 - **Rules to respect:** show times of `data` in `data.timezone`; stop asking for the count after a `401`; an unknown `kind` shows `title` and `message` instead of failing.
 
 ## What changed for existing screens
+
+Since P1.2 (2026-12-26), the same events also send emails: no answer changes. Their buttons open pages of the apps:
+on the landing site `/account/bookings/{id}`, `/account/orders`, `/account/orders/{id}`,
+`/account/messages?conversation={id}` and `/account/support`; in partner-dash `/reservations/{id}`, `/orders/{id}`,
+`/payouts/{id}`, `/payout-account`, `/reviews`, `/messages?conversation={id}`, `/support`, `/products/{id}` and
+`/experiences/{id}`; in admin-dash `/inbox?conversation={id}`. Keep these addresses working, and send a person who
+is not signed in to the sign-in and then back to the page.
 
 Since P1.9 (2026-12-26), there are two more kinds, `PROVIDER_LISTING_HIDDEN` and `PROVIDER_LISTING_SHOWN`, sent to
 artisans and guides, and `refType` can also be `PRODUCT` or `EXPERIENCE`. partner-dash needs their text and where they

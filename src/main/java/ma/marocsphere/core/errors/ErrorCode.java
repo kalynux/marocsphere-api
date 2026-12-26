@@ -25,6 +25,8 @@ public enum ErrorCode {
 	CONFLICT(HttpStatus.CONFLICT, "The request conflicts with the current state"),
 	/** Too many calls, or too many wrong passwords: {@code details.retryAfterSeconds} says when to try again (P1.10). */
 	RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts, try again later"),
+	/** The link of a mail that stops a kind of mail was changed or is no longer valid (P1.2). */
+	EMAIL_STOP_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: use the switches of your profile"),
 	INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong"),
 
 	// ── Auth ───────────────────────────────────────────────────────────────────

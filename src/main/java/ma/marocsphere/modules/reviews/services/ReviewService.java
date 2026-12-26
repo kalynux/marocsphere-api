@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
@@ -61,11 +62,12 @@ public class ReviewService {
 	private final ReservationService reservations;
 	private final OrderService orders;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public ReviewService(ReviewRepository repository, MongoTemplate mongo, ClientService clients,
 			ArtisanService artisans, GuideService guides, ReservationService reservations, OrderService orders,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Transactions transactions, Clock clock) {
 		this.repository = repository;
 		this.mongo = mongo;
 		this.clients = clients;
@@ -74,6 +76,7 @@ public class ReviewService {
 		this.reservations = reservations;
 		this.orders = orders;
 		this.events = events;
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
@@ -97,11 +100,8 @@ public class ReviewService {
 		Review review = existing.orElseGet(() -> new Review(clientId, userId, type, targetId, targetUserId));
 		review.setRating(req.rating());
 		review.setComment(blankToNull(req.comment()));
-		Review saved = save(review);
+		Review saved = existing.isPresent() ? save(review) : insert(review);
 		refreshRating(type, targetId);
-		if (existing.isEmpty()) {
-			events.publishEvent(new ReviewEvents.Received(saved));
-		}
 		return new Written(saved, existing.isEmpty());
 	}
 
@@ -277,13 +277,31 @@ public class ReviewService {
 		return PageableExecutionUtils.getPage(content, pageable, () -> mongo.count(count, Review.class));
 	}
 
+	/** The client's first review of them: saved and told in one transaction. */
+	private Review insert(Review review) {
+		try {
+			return transactions.write(() -> {
+				Review saved = repository.save(review);
+				events.publishEvent(new ReviewEvents.Received(saved));
+				return saved;
+			});
+		}
+		catch (OptimisticLockingFailureException | DuplicateKeyException ex) {
+			throw changedMeanwhile();
+		}
+	}
+
 	private Review save(Review review) {
 		try {
 			return repository.save(review);
 		}
 		catch (OptimisticLockingFailureException | DuplicateKeyException ex) {
-			throw new AppException(ErrorCode.CONFLICT, "The review changed meanwhile: reload it and try again");
+			throw changedMeanwhile();
 		}
+	}
+
+	private static AppException changedMeanwhile() {
+		return new AppException(ErrorCode.CONFLICT, "The review changed meanwhile: reload it and try again");
 	}
 
 	private Optional<Review> find(String id) {

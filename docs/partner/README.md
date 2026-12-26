@@ -9,6 +9,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values, uploads |
 | [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
+| [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
 | [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
 | [platform-review.md](platform-review.md) | My review of MarocSphere itself |
 | [artisan-profile.md](artisan-profile.md) | The artisan's profile, cooperative and pick-up address |

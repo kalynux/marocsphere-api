@@ -150,6 +150,11 @@ event and recipient: `eventKey`, `recipient`, `recipientUserId?` (→ `users`), 
 `{eventKey: 1, recipient: 1}` unique, `{status: 1, nextAttemptAt: 1}`, `{recipientUserId: 1}`,
 `{finishedAt: 1}` TTL 90 days. A closed account's mails are deleted.
 
+*As built (P1.2, D-78):* `emailTopicsOff?` on `users`: the mails the person switched off (`REVIEWS`,
+`MESSAGES`), absent when none is; removed when the account closes. A mail that must wait (a message still to
+be read, a payment provider still to agree) is `PENDING` with a later `nextAttemptAt`, and is deleted when
+its event no longer holds.
+
 ### 2 · `clients` (3.2)
 
 | Field | Type | Notes |
