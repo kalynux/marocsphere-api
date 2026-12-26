@@ -38,8 +38,27 @@ public class ProductViewer {
 	public ProductViews.OwnProduct own(Product p) {
 		return new ProductViews.OwnProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.getSale(), p.getWorkshop(), images(p),
-				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p), p.getRatingAverage(),
-				p.getRatingCount(), p.getCreatedAt(), p.getUpdatedAt());
+				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p), p.getHiddenAt(),
+				p.getHiddenReason(), p.getRatingAverage(), p.getRatingCount(), p.getCreatedAt(), p.getUpdatedAt());
+	}
+
+	public ProductViews.StaffProduct staff(Product p) {
+		ArtisanRef artisan = artisanRefs(List.of(p.getArtisanId())).get(p.getArtisanId());
+		return new ProductViews.StaffProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
+				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(),
+				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p),
+				p.getSustainability(), ProductRules.publishProblems(p), artisan, p.getRatingAverage(), p.getRatingCount(),
+				p.getCreatedAt(), p.getUpdatedAt(), p.getDeletedAt());
+	}
+
+	public List<ProductViews.StaffProductRow> staffRows(List<Product> list) {
+		Map<String, ArtisanRef> refs = artisanRefs(list.stream().map(Product::getArtisanId).toList());
+		return list.stream()
+			.map(p -> new ProductViews.StaffProductRow(p.getId(), p.getName(), p.getCategory(), p.getStatus(),
+					p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(), p.getHiddenAt(), p.getHiddenReason(),
+					p.getHiddenBy(), p.getSale(), p.getWorkshop(), coverUrl(p), refs.get(p.getArtisanId()), p.getCreatedAt(),
+					p.getUpdatedAt()))
+			.toList();
 	}
 
 	private List<ImageView> images(Product p) {

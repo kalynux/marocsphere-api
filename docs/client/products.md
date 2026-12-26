@@ -1,13 +1,13 @@
 # Products on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 Visitors browse the artisans' pieces. A product may be **sold** (shipped to the buyer), be the subject
 of a **workshop** (people book a session to make it with the artisan), or both. Only published products
-of enabled artisans are there.
+of enabled artisans are there, and MarocSphere can hide one: it is then gone for everyone, at once.
 
 **Screens that need it:** product list, product page, artisan page.
 
@@ -231,7 +231,7 @@ of enabled artisans are there.
 | [`GET /api/public/products`](#get-apipublicproducts) | The published products, as cards. |
 | [`GET /api/public/products/{id}`](#get-apipublicproductsid) | One published product. |
 | [`GET /api/public/artisans/{id}/products`](#get-apipublicartisansidproducts) | One artisan's published products, as cards. |
-| [`GET /api/public/artisans/{id}/sustainability`](#get-apipublicartisansidsustainability) | One artisan's sustainability totals, over their published and assessed products. |
+| [`GET /api/public/artisans/{id}/sustainability`](#get-apipublicartisansidsustainability) | One artisan's sustainability totals, over their assessed products that visitors can see. |
 
 ### `GET /api/public/products`
 
@@ -439,7 +439,7 @@ Host: api.marocsphere.com
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 404 | `NOT_FOUND` | Unknown, not published, deleted, or its artisan is suspended | A real "not found" page (HTTP 404 from the server page) |
+| 404 | `NOT_FOUND` | Unknown, not published, deleted, hidden by MarocSphere, or its artisan is suspended | A real "not found" page (HTTP 404 from the server page) |
 
 **Paging and sorting:** not a list.
 
@@ -530,7 +530,7 @@ Host: api.marocsphere.com
 
 ### `GET /api/public/artisans/{id}/sustainability`
 
-One artisan's sustainability totals, over their published and assessed products.
+One artisan's sustainability totals, over their assessed products that visitors can see.
 
 | | |
 |---|---|
@@ -608,4 +608,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.9 (2026-12-26), MarocSphere can hide a product: its page answers the same `404` as a product that is not
+published, and the lists leave it out. Nothing to change in the app.

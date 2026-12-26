@@ -20,7 +20,10 @@ public final class ProductViews {
 	private ProductViews() {
 	}
 
-	/** The artisan's own product, drafts included. {@code publishProblems} is empty when it can be published. */
+	/**
+	 * The artisan's own product, drafts included. {@code publishProblems} is empty when it can be
+	 * published; {@code hiddenAt} and {@code hiddenReason} are set while MarocSphere hides it (D-80).
+	 */
 	public record OwnProduct(
 			String id,
 			String name,
@@ -36,10 +39,61 @@ public final class ProductViews {
 			String coverUrl,
 			Sustainability sustainability,
 			List<String> publishProblems,
+			Instant hiddenAt,
+			String hiddenReason,
 			double ratingAverage,
 			int ratingCount,
 			Instant createdAt,
 			Instant updatedAt) {
+	}
+
+	/** A row of the staff list (P1.9). {@code hiddenBy}: the staff member's account. */
+	public record StaffProductRow(
+			String id,
+			String name,
+			ProductCategory category,
+			PublicationStatus status,
+			Instant publishedAt,
+			boolean onMarketplace,
+			boolean artisanEnabled,
+			Instant hiddenAt,
+			String hiddenReason,
+			String hiddenBy,
+			SaleOption sale,
+			WorkshopOption workshop,
+			String coverUrl,
+			ArtisanRef artisan,
+			Instant createdAt,
+			Instant updatedAt) {
+	}
+
+	/** Everything staff see of a product, deleted ones too (P1.9). */
+	public record StaffProduct(
+			String id,
+			String name,
+			String description,
+			ProductCategory category,
+			List<String> materials,
+			String manufacturingProcess,
+			PublicationStatus status,
+			Instant publishedAt,
+			boolean onMarketplace,
+			boolean artisanEnabled,
+			Instant hiddenAt,
+			String hiddenReason,
+			String hiddenBy,
+			SaleOption sale,
+			WorkshopOption workshop,
+			List<ImageView> images,
+			String coverUrl,
+			Sustainability sustainability,
+			List<String> publishProblems,
+			ArtisanRef artisan,
+			double ratingAverage,
+			int ratingCount,
+			Instant createdAt,
+			Instant updatedAt,
+			Instant deletedAt) {
 	}
 
 	public record ArtisanRef(String id, String firstName, String lastName, String city, String cooperativeName) {

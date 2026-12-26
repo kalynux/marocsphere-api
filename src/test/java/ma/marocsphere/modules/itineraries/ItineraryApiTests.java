@@ -165,6 +165,21 @@ class ItineraryApiTests extends BookingApiTest {
 	}
 
 	@Test
+	void aHiddenExperienceCannotBeAddedButAStopAlreadySavedStays() throws Exception {
+		String saved = trip(stop("EXPERIENCE", experienceId), "");
+		String id = read(postAs(client, "/api/client/itineraries", saved).andExpect(status().isCreated()), "$.data.id");
+		postAs(admin, "/api/admin/experiences/" + experienceId + "/hide", "{\"reason\":\"Copie\"}")
+			.andExpect(status().isOk());
+
+		getAs(client, "/api/client/itineraries/" + id).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.days[0].stops[0].available").value(false));
+		putAs(client, "/api/client/itineraries/" + id, saved).andExpect(status().isOk());
+		postAs(client, "/api/client/itineraries", saved).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields['days[0].stops[0].refId']")
+				.value("Nothing on the marketplace has this id"));
+	}
+
+	@Test
 	void ofTwoSavesAtTheSameMomentOneWinsAndTheOtherIsAConflict() throws Exception {
 		String path = "/api/client/itineraries/" + read(
 				postAs(client, "/api/client/itineraries", "{\"title\":\"Avant\"}").andExpect(status().isCreated()),

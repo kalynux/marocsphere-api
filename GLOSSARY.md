@@ -22,3 +22,18 @@ _Avoid_: bounced account, blocked account, invalid user
 A **Mail** that a test environment keeps instead of sending, because its recipient is not on the list of
 people who may receive one.
 _Avoid_: blocked mail, failed mail
+
+## Marketplace
+
+**Listing**:
+A product or an experience, drafts included.
+_Avoid_: item, offer, ad
+
+**On the marketplace**:
+Said of a **Listing** that visitors can see now: published, not deleted, not hidden, and its artisan's account
+enabled or its guide shown to visitors.
+_Avoid_: active, live, online
+
+**Hidden listing**:
+A **Listing** that staff took off the marketplace, with a reason its owner reads. Only staff can show it again.
+_Avoid_: unpublished (its owner's own choice), suspended (an account), deleted, banned

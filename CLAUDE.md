@@ -39,8 +39,10 @@ src/main/java/ma/marocsphere/
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
-    ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3)
-    ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4)
+    ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3);
+    │                   staff list, hide and show again, events/ProductEvents.Moderated (P1.9)
+    ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4);
+    │                   staff list, hide and show again, events/ExperienceEvents.Moderated (P1.9)
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
     │                   jobs/ (expire, complete) (3.5)
     │                   events/ReservationEvents.Moved (3.6)
@@ -141,6 +143,14 @@ Experiences copy "is this guide listed" (certified + available + enabled) as `gu
 Admin lists go through `UserService.page`
 (role, status, `q`), then load the profiles of that page.
 
+**Hidden listings** (P1.9, D-80). Staff hide a product or an experience through `ProductService` /
+`ExperienceService.hide` and `unhide` only: a mark of its own (`hiddenAt`), never a `status`.
+"On the marketplace" is one rule per module, written twice, `isPublic()` for a loaded document and
+`publicCriteria()` for a query: change both together, and build every public query on
+`publicCriteria()`, never on `status`. A hidden listing is refused by `publish`
+(`PRODUCT_HIDDEN`, `EXPERIENCE_HIDDEN`); its owner's views carry the reason, never `hiddenBy`.
+Each decision publishes `ProductEvents.Moderated` / `ExperienceEvents.Moderated`.
+
 **Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,
 never from another module's collection. A provider gives one session at a time: a booking
 transaction writes `provider_locks` first, so do not insert a reservation any other way.
@@ -175,7 +185,8 @@ booking (or, for an artisan, a `DELIVERED` order, 3.13) reviews an artisan or gu
 provider's rating through `ArtisanService` / `GuideService.setRating` (an update that moves
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
-from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`): a module that needs a new one
+from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`,
+`ProductEvents.Moderated`, `ExperienceEvents.Moderated`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call).
 Favorites, notifications and the platform review are deleted when the account closes (listeners on

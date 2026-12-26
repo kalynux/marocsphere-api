@@ -15,8 +15,9 @@ public final class ExperienceViews {
 
 	/**
 	 * The guide's own experience, drafts included. {@code publishProblems} is empty when it can
-	 * be published; {@code onMarketplace} says whether visitors see it now (published and the
-	 * guide listed: certified, available, account enabled).
+	 * be published; {@code onMarketplace} says whether visitors see it now (published, not hidden
+	 * and the guide listed: certified, available, account enabled); {@code hiddenAt} and
+	 * {@code hiddenReason} are set while MarocSphere hides it (D-80).
 	 */
 	public record OwnExperience(
 			String id,
@@ -38,6 +39,8 @@ public final class ExperienceViews {
 			Instant publishedAt,
 			boolean onMarketplace,
 			List<String> publishProblems,
+			Instant hiddenAt,
+			String hiddenReason,
 			List<ImageView> images,
 			String coverUrl,
 			double ratingAverage,
@@ -45,6 +48,63 @@ public final class ExperienceViews {
 			int bookingsCount,
 			Instant createdAt,
 			Instant updatedAt) {
+	}
+
+	/** A row of the staff list (P1.9). {@code hiddenBy}: the staff member's account. */
+	public record StaffExperienceRow(
+			String id,
+			String title,
+			ExperienceCategory category,
+			String city,
+			PublicationStatus status,
+			Instant publishedAt,
+			boolean onMarketplace,
+			boolean guideListed,
+			Instant hiddenAt,
+			String hiddenReason,
+			String hiddenBy,
+			Long pricePerPerson,
+			String currency,
+			String coverUrl,
+			GuideRef guide,
+			Instant createdAt,
+			Instant updatedAt) {
+	}
+
+	/** Everything staff see of an experience, deleted ones too (P1.9). */
+	public record StaffExperience(
+			String id,
+			String title,
+			String description,
+			ExperienceCategory category,
+			String city,
+			String meetingPoint,
+			Integer durationMinutes,
+			List<String> languages,
+			List<String> included,
+			List<String> notIncluded,
+			String program,
+			Integer maxParticipants,
+			Long pricePerPerson,
+			String currency,
+			int minNoticeHours,
+			PublicationStatus status,
+			Instant publishedAt,
+			boolean onMarketplace,
+			boolean guideListed,
+			Instant hiddenAt,
+			String hiddenReason,
+			String hiddenBy,
+			List<String> publishProblems,
+			List<ImageView> images,
+			String coverUrl,
+			GuideRef guide,
+			double ratingAverage,
+			int ratingCount,
+			int bookingsCount,
+			Instant createdAt,
+			Instant updatedAt,
+			Instant deletedAt) {
 	}
 
 	public record GuideRef(String id, String firstName, String lastName, String city, double ratingAverage,

@@ -59,7 +59,14 @@ public enum NotificationKind {
 	 */
 	MESSAGE_RECEIVED(NotificationCategory.MESSAGE),
 	/** Support closed the user's conversation; writing again opens a new one. */
-	SUPPORT_CONVERSATION_CLOSED(NotificationCategory.MESSAGE);
+	SUPPORT_CONVERSATION_CLOSED(NotificationCategory.MESSAGE),
+	/**
+	 * MarocSphere hid a product or an experience (P1.9), or changed the reason: {@code data.reason}.
+	 * {@code data.listingType} is PRODUCT or EXPERIENCE.
+	 */
+	PROVIDER_LISTING_HIDDEN(NotificationCategory.SYSTEM),
+	/** MarocSphere shows it again: back on the marketplace if it is published. */
+	PROVIDER_LISTING_SHOWN(NotificationCategory.SYSTEM);
 
 	private final NotificationCategory category;
 

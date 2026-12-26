@@ -1,13 +1,13 @@
 # Experiences on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 An experience is something a guide offers to a small group: a walk, a cooking class, a hike. Each person
 pays a fixed price for a session of a fixed length. Visitors see the published experiences of the guides
-who are listed.
+who are listed, except one that MarocSphere hid: it is gone for everyone, at once.
 
 **Screens that need it:** experience list, experience page, guide page.
 
@@ -310,7 +310,7 @@ Host: api.marocsphere.com
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 404 | `NOT_FOUND` | Unknown, not published, deleted, or its guide is not listed | A real "not found" page (HTTP 404 from the server page) |
+| 404 | `NOT_FOUND` | Unknown, not published, deleted, hidden by MarocSphere, or its guide is not listed | A real "not found" page (HTTP 404 from the server page) |
 
 **Paging and sorting:** not a list.
 
@@ -406,4 +406,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.9 (2026-12-26), MarocSphere can hide an experience: its page answers the same `404` as an experience that is
+not published, and the lists leave it out. Nothing to change in the app.

@@ -117,6 +117,15 @@ SUPER_ADMIN, ADMIN and ADMIN_DATA accounts at `/api/admin/staff`.
 Cancelling moves money, so it starts at ADMIN. Hiding an abusive review is everyday support work.
 Reviews of MarocSphere are shown on the public site, so choosing them belongs to ADMIN.
 
+### Products and experiences (launch plan P1.9)
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `CATALOG_VIEW` | List and open every product and experience (`/api/admin/products`, `/api/admin/experiences`), drafts included | SUPPORT + DATA | SUPPORT |
+| `CATALOG_MODERATE` | Hide one with a reason, show it again | **ADMIN** | SUPPORT |
+
+Hiding a listing stops its owner's sales, so it starts at ADMIN; a senior support agent can receive it.
+
 ### Orders and shipping (3.13)
 
 | Permission | What it allows | Default | Grantable to |
@@ -186,5 +195,6 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | Payments, earnings, payouts | all | all | view, refund | view | |
 | Making payouts | ✓ | ✓ | | | |
 | Reviews | all | all | all | view | view, hide |
+| Products, experiences | all | all | all | view | view |
 | Landmarks, cooperatives | all | all | all | view | view |
 | Stats, pricing | ✓ | ✓ | ✓ | ✓ | |

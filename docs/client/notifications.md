@@ -1,6 +1,6 @@
 # Notifications
 
-> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: they receive none yet). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: they receive none yet). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -49,6 +49,8 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `PAYOUT_ACCOUNT_CHANGED` | artisan, guide | Their bank account was saved: if it was not them, they must tell support | `first` (no account before), `ribLast4` |
 | `MESSAGE_RECEIVED` | anyone in a conversation | A message arrived and they had nothing unread in that conversation | `conversationId`, `conversationType` (`DIRECT` or `SUPPORT`), `messageId`, `senderRole`, `senderName` (absent when support wrote), `preview` |
 | `SUPPORT_CONVERSATION_CLOSED` | client, artisan, guide | Support closed their request | `conversationId` |
+| `PROVIDER_LISTING_HIDDEN` | artisan, guide | MarocSphere hid one of their products or experiences, or changed the reason | `listingType` (`PRODUCT` or `EXPERIENCE`), `listingId`, `title`, `reason` (as staff wrote it) |
+| `PROVIDER_LISTING_SHOWN` | artisan, guide | MarocSphere shows it again: visitors see it if it is published | `listingType`, `listingId`, `title` |
 
 **Booking data** is `reference`, `offeringType`, `offeringId`, `title`, `providerType`, `providerId`,
 `startAt`, `timezone` and `participants`. Amounts are in centimes; a `refundAmount` of `0` is a late
@@ -65,13 +67,15 @@ cancellation without a refund. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE` or 
 | `CONVERSATION` | the conversation | the conversation; `data.conversationType` says whether it is a direct one or the support chat |
 | `PAYOUT` | the payout | the payout |
 | `PAYOUT_ACCOUNT` | the bank account | the bank account page |
+| `PRODUCT` | the product | the product; it may have been deleted since |
+| `EXPERIENCE` | the experience | the experience; it may have been deleted since |
 
 ## A notification
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `id` | string | no | Its id |
-| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED` |
+| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN` |
 | `category` | string | no | The group it belongs to, for tabs or icons. One of `RESERVATION`, `REVIEW`, `ORDER`, `PAYMENT`, `MESSAGE`, `FAVORITE`, `SYSTEM` |
 | `title` | string | no | A French text, only for a `kind` the app does not know |
 | `message` | string | no | A French text, only for a `kind` the app does not know |
@@ -383,4 +387,6 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.9 (2026-12-26), there are two more kinds, `PROVIDER_LISTING_HIDDEN` and `PROVIDER_LISTING_SHOWN`, sent to
+artisans and guides, and `refType` can also be `PRODUCT` or `EXPERIENCE`. partner-dash needs their text and where they
+open; the other apps have nothing to change.

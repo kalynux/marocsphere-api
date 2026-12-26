@@ -1,6 +1,6 @@
 # My experiences
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -26,6 +26,10 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
   image is not required.
 - A published experience must stay publishable: take it out before clearing one of those fields.
 - Prices are in centimes of MAD.
+- **Hidden by MarocSphere:** staff can hide an experience, whatever its `status`; `hiddenAt` is then set and
+  `hiddenReason` says why. Visitors no longer see it. The guide can still edit it, take it out or delete it, but
+  not publish it, and editing does not bring it back: only MarocSphere can show it again. It then has the `status`
+  the guide left. Bookings already made or being paid go on. To discuss it: [support-chat.md](support-chat.md).
 
 ## An experience
 
@@ -48,8 +52,10 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
 | `minNoticeHours` | integer | no | How long before a session it can still be booked, in hours |
 | `status` | string | no | `DRAFT` (never published), `PUBLISHED` or `UNPUBLISHED` (taken out) |
 | `publishedAt` | string (UTC time) | yes | When it last went on the marketplace |
-| `onMarketplace` | boolean | no | Whether visitors see it now: published, and the guide listed |
-| `publishProblems` | string array | no | Why it cannot be published yet, in English sentences; empty when it can |
+| `onMarketplace` | boolean | no | Whether visitors see it now: published, not hidden by MarocSphere, and the guide listed |
+| `publishProblems` | string array | no | What is missing to publish it, in English sentences; empty when nothing is. It does not say that MarocSphere hides it: see `hiddenAt` |
+| `hiddenAt` | string (UTC time) | yes | Since when MarocSphere hides it; `null` when it does not |
+| `hiddenReason` | string | yes | Why, as staff wrote it: show it as it is, there is no translation |
 | `images[]` | array of objects | no | The images, in display order |
 | `images[].id` | string | no | The image's id |
 | `images[].url` | string | no | Its permanent address: use it as it is, never build one |
@@ -82,6 +88,8 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
   "publishedAt": "2026-12-25T10:24:34.039Z",
   "onMarketplace": true,
   "publishProblems": [],
+  "hiddenAt": null,
+  "hiddenReason": null,
   "images": [
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
@@ -261,6 +269,8 @@ Content-Type: application/json
     "publishedAt": null,
     "onMarketplace": false,
     "publishProblems": [],
+    "hiddenAt": null,
+    "hiddenReason": null,
     "images": [],
     "coverUrl": null,
     "ratingAverage": 0,
@@ -532,8 +542,23 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such experience of mine | "This experience no longer exists", back to the list |
+| 409 | `EXPERIENCE_HIDDEN` | MarocSphere hides it, even if its `status` is already `PUBLISHED` | Show `hiddenReason` and a link to the support chat |
 | 409 | `EXPERIENCE_NOT_PUBLISHABLE` | Something is missing: `details.problems` lists it, as `publishProblems` does | List what is missing |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+Example, `409 EXPERIENCE_HIDDEN`:
+
+```json
+{
+  "success": false,
+  "requestId": "627f08d2-f2c3-45df-9d94-fd0ee7c205bc",
+  "error": {
+    "code": "EXPERIENCE_HIDDEN",
+    "message": "MarocSphere hid this experience: it cannot be published until it is shown again",
+    "statusCode": 409
+  }
+}
+```
 
 Example, `409 EXPERIENCE_NOT_PUBLISHABLE`:
 
@@ -1017,12 +1042,15 @@ Host: api.marocsphere.com
 ## What the frontend must build
 
 - **Screens:** the list, the form, the image manager (upload, order, cover, replace, remove).
-- **States:** loading, empty, error (with a retry), success; no experience yet, draft with what is missing, published but the guide is not on the marketplace, 10 images reached.
+- **States:** loading, empty, error (with a retry), success; no experience yet, draft with what is missing, published but the guide is not on the marketplace, hidden by MarocSphere, 10 images reached.
+- **Hidden by MarocSphere** (`hiddenAt` is set): on the list, a mark on the line; on its page, "Hidden by MarocSphere since …" with
+  `hiddenReason`, and the publish button disabled. The two notifications: [notifications.md](notifications.md).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `EXPERIENCE_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `EXPERIENCE.ERROR.<CODE>` and `EXPERIENCE.<KEY>`.
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole experience on save; ask before deleting.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Two new fields, `hiddenAt` and `hiddenReason`, and one new error when publishing, `EXPERIENCE_HIDDEN` (P1.9). Today's
+code keeps working; until the screens show them, a hidden experience looks published with `onMarketplace` at `false`, and no reason.

@@ -1,6 +1,6 @@
 # Statistics
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -53,8 +53,8 @@ Host: api.marocsphere.com
 | `data.marketplace.artisansListed` | integer | no | Artisans |
 | `data.marketplace.guidesCertified` | integer | no | Certified guides |
 | `data.marketplace.guidesListed` | integer | no | Guides shown to visitors |
-| `data.marketplace.productsPublished` | integer | no | Products visitors see on the marketplace: published, not deleted, of an artisan whose account is enabled |
-| `data.marketplace.experiencesPublished` | integer | no | Experiences visitors see on the marketplace: published, not deleted, of a guide shown to visitors |
+| `data.marketplace.productsPublished` | integer | no | Products visitors see on the marketplace: published, not deleted, not hidden by staff, of an artisan whose account is enabled |
+| `data.marketplace.experiencesPublished` | integer | no | Experiences visitors see on the marketplace: published, not deleted, not hidden by staff, of a guide shown to visitors |
 | `data.marketplace.landmarks` | integer | no | Landmarks |
 | `data.marketplace.cooperatives` | integer | no | Cooperatives |
 | `data.bookings` | object | no | The bookings |
@@ -161,6 +161,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** ask once when the page opens, not in a loop: everything is counted each time.
 
 ## What changed for existing screens
+
+2026-12-26 (P1.9): the same four figures no longer count what staff hid. Nothing to change in the app.
 
 2026-12-26 (P1.15): `productsPublished`, `experiencesPublished`, `productCategories` and `experienceCategories`
 no longer count the deleted items, nor those of suspended artisans or of guides not shown to visitors. The

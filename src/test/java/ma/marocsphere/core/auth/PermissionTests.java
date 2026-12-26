@@ -49,6 +49,17 @@ class PermissionTests {
 	}
 
 	@Test
+	void everyoneSeesTheCatalogAndAdminsModerateIt() {
+		for (Role role : List.of(Role.SUPPORT, Role.ADMIN_DATA)) {
+			assertThat(Permission.defaultsFor(role)).contains(Permission.CATALOG_VIEW)
+				.doesNotContain(Permission.CATALOG_MODERATE);
+		}
+		assertThat(Permission.defaultsFor(Role.ADMIN)).contains(Permission.CATALOG_VIEW, Permission.CATALOG_MODERATE);
+		assertThat(Permission.CATALOG_MODERATE.isGrantableTo(Role.SUPPORT)).isTrue();
+		assertThat(Permission.CATALOG_MODERATE.isGrantableTo(Role.ADMIN_DATA)).isFalse();
+	}
+
+	@Test
 	void supportFollowsOrdersAndAdminsCancelAndRefundThem() {
 		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.ORDERS_VIEW, Permission.SHIPMENTS_MANAGE)
 			.doesNotContain(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND);

@@ -1,6 +1,6 @@
 # Staff and permissions
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -81,6 +81,8 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `BOOKINGS_CANCEL` | Cancel a booking | `ADMIN` | no | `SUPPORT` |
 | `REVIEWS_VIEW` | See reviews | `SUPPORT` | yes | `SUPPORT` |
 | `REVIEWS_MODERATE` | Hide and show a review | `SUPPORT` | no | `SUPPORT` |
+| `CATALOG_VIEW` | See products and experiences | `SUPPORT` | yes | `SUPPORT` |
+| `CATALOG_MODERATE` | Hide a product or an experience, show it again | `ADMIN` | no | `SUPPORT` |
 | `ORDERS_VIEW` | See orders and parcels | `SUPPORT` | yes | `SUPPORT` |
 | `ORDERS_CANCEL` | Cancel an order | `ADMIN` | no | `SUPPORT` |
 | `SHIPMENTS_MANAGE` | Ask the carrier for news of a parcel | `SUPPORT` | no | `SUPPORT` |
@@ -470,6 +472,26 @@ The example is cut to 3 permissions; the answer always holds all of them.
       "grantable": true
     },
     {
+      "code": "CATALOG_VIEW",
+      "group": "OPERATIONS",
+      "write": false,
+      "byDefault": true,
+      "granted": false,
+      "revoked": false,
+      "effective": true,
+      "grantable": true
+    },
+    {
+      "code": "CATALOG_MODERATE",
+      "group": "OPERATIONS",
+      "write": true,
+      "byDefault": true,
+      "granted": false,
+      "revoked": false,
+      "effective": true,
+      "grantable": true
+    },
+    {
       "code": "ORDERS_VIEW",
       "group": "OPERATIONS",
       "write": false,
@@ -683,7 +705,7 @@ Host: api.marocsphere.com
 | `data.role` | string | no | Your role. One of `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA`, `SUPER_ADMIN`, `DEVELOPER` |
 | `data.level` | integer | yes | `0` to `3`; `null` for `ADMIN_DATA` and people who are not staff |
 | `data.staff` | boolean | no | Whether the account is staff |
-| `data.permissions` | string array | no | Every permission you hold now. One of `ACCOUNTS_VIEW`, `ACCOUNTS_EDIT`, `ACCOUNTS_SUSPEND`, `ACCOUNTS_CLOSE`, `GUIDES_CERTIFY`, `SUPPORT_STAFF_VIEW`, `SUPPORT_STAFF_EDIT`, `SUPPORT_STAFF_SUSPEND`, `SUPPORT_STAFF_CLOSE`, `DATA_STAFF_VIEW`, `DATA_STAFF_EDIT`, `DATA_STAFF_SUSPEND`, `DATA_STAFF_CLOSE`, `ADMIN_STAFF_VIEW`, `ADMIN_STAFF_EDIT`, `ADMIN_STAFF_SUSPEND`, `ADMIN_STAFF_CLOSE`, `SUPER_ADMIN_STAFF_VIEW`, `SUPER_ADMIN_STAFF_CREATE`, `SUPER_ADMIN_STAFF_MANAGE`, `DEVELOPER_STAFF_VIEW`, `PERMISSIONS_VIEW`, `PERMISSIONS_MANAGE`, `AUDIT_VIEW`, `BOOKINGS_VIEW`, `BOOKINGS_CANCEL`, `REVIEWS_VIEW`, `REVIEWS_MODERATE`, `ORDERS_VIEW`, `ORDERS_CANCEL`, `SHIPMENTS_MANAGE`, `PLATFORM_REVIEWS_MODERATE`, `PAYMENTS_VIEW`, `BOOKINGS_REFUND`, `ORDERS_REFUND`, `EARNINGS_VIEW`, `PAYOUTS_VIEW`, `PAYOUTS_MANAGE`, `LANDMARKS_VIEW`, `LANDMARKS_EDIT`, `LANDMARKS_IMPORT`, `COOPERATIVES_VIEW`, `COOPERATIVES_EDIT`, `STATS_VIEW`, `PRICING_VIEW` |
+| `data.permissions` | string array | no | Every permission you hold now. One of `ACCOUNTS_VIEW`, `ACCOUNTS_EDIT`, `ACCOUNTS_SUSPEND`, `ACCOUNTS_CLOSE`, `GUIDES_CERTIFY`, `SUPPORT_STAFF_VIEW`, `SUPPORT_STAFF_EDIT`, `SUPPORT_STAFF_SUSPEND`, `SUPPORT_STAFF_CLOSE`, `DATA_STAFF_VIEW`, `DATA_STAFF_EDIT`, `DATA_STAFF_SUSPEND`, `DATA_STAFF_CLOSE`, `ADMIN_STAFF_VIEW`, `ADMIN_STAFF_EDIT`, `ADMIN_STAFF_SUSPEND`, `ADMIN_STAFF_CLOSE`, `SUPER_ADMIN_STAFF_VIEW`, `SUPER_ADMIN_STAFF_CREATE`, `SUPER_ADMIN_STAFF_MANAGE`, `DEVELOPER_STAFF_VIEW`, `PERMISSIONS_VIEW`, `PERMISSIONS_MANAGE`, `AUDIT_VIEW`, `BOOKINGS_VIEW`, `BOOKINGS_CANCEL`, `REVIEWS_VIEW`, `REVIEWS_MODERATE`, `CATALOG_VIEW`, `CATALOG_MODERATE`, `ORDERS_VIEW`, `ORDERS_CANCEL`, `SHIPMENTS_MANAGE`, `PLATFORM_REVIEWS_MODERATE`, `PAYMENTS_VIEW`, `BOOKINGS_REFUND`, `ORDERS_REFUND`, `EARNINGS_VIEW`, `PAYOUTS_VIEW`, `PAYOUTS_MANAGE`, `LANDMARKS_VIEW`, `LANDMARKS_EDIT`, `LANDMARKS_IMPORT`, `COOPERATIVES_VIEW`, `COOPERATIVES_EDIT`, `STATS_VIEW`, `PRICING_VIEW` |
 
 ```json
 {
@@ -694,8 +716,8 @@ Host: api.marocsphere.com
     "staff": true,
     "permissions": [
       "ACCOUNTS_VIEW", "ACCOUNTS_EDIT", "ACCOUNTS_SUSPEND", "SUPPORT_STAFF_VIEW", "BOOKINGS_VIEW",
-      "REVIEWS_VIEW", "REVIEWS_MODERATE", "ORDERS_VIEW", "SHIPMENTS_MANAGE", "LANDMARKS_VIEW",
-      "COOPERATIVES_VIEW"
+      "REVIEWS_VIEW", "REVIEWS_MODERATE", "CATALOG_VIEW", "ORDERS_VIEW", "SHIPMENTS_MANAGE",
+      "LANDMARKS_VIEW", "COOPERATIVES_VIEW"
     ]
   }
 }
@@ -1418,3 +1440,6 @@ Content-Type: application/json
 ## What changed for existing screens
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.
+
+Since P1.9 (2026-12-26), there are two more permissions, `CATALOG_VIEW` and `CATALOG_MODERATE`: the matrix needs their
+names in each language. What they open: [listing-moderation.md](listing-moderation.md).
