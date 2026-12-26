@@ -62,14 +62,14 @@ right password too**:
 | Wait that follows | none | 1 min | 2 min | 4 min | 8 min | 15 min | 30 min | 60 min |
 
 - The wrong password that starts a wait still answers `401 AUTH_INVALID_CREDENTIALS`; the next try gets the `429`.
-- Tries refused during the wait are not counted: they never make it longer.
+- Tries refused during the wait never make it longer. They do count towards the 30 tries in 10 minutes of the internet address.
 - A successful sign-in, or 24 hours without a wrong password, sets the count back to zero.
 - An email without account waits the same way: a `429` does not mean that the account exists, so never say so.
 - At the 10th wrong password in a row, the account's owner gets an email, once a day at most.
 - People already signed in are not affected.
 
 On the `429`, show "Too many tries. Try again in 4 minutes", from `details.retryAfterSeconds`, and disable
-the button until then.
+the button until then. Disable it too while a sign-in is being answered: a double click counts as two tries.
 
 ## Endpoints
 
@@ -90,7 +90,7 @@ Signs the person in and sets the session cookie.
 | Who may call it | Anyone (an old or expired cookie does not get in the way) |
 | Authentication | None |
 | Rate limit | 30 tries in 10 minutes per internet address, and [a growing wait after wrong passwords](#after-wrong-passwords) |
-| Side effects | Sets the `ms_session` cookie; updates the last sign-in date |
+| Side effects | Sets the `ms_session` cookie; updates the last sign-in date; at the 10th wrong password in a row, an email to the account's owner |
 
 **Body** (`application/json`)
 
@@ -167,12 +167,12 @@ Example, `429 RATE_LIMITED`:
 ```json
 {
   "success": false,
-  "requestId": "3f1b0c52-7a5e-4f0a-9f64-2b1f0f7c9d18",
+  "requestId": "6e067c8d-e0c9-4b09-a804-b702d028683b",
   "error": {
     "code": "RATE_LIMITED",
     "message": "Too many attempts, try again later",
     "statusCode": 429,
-    "details": { "retryAfterSeconds": 240 }
+    "details": { "retryAfterSeconds": 60 }
   }
 }
 ```

@@ -148,12 +148,12 @@ Past the limit the answer is `429 RATE_LIMITED`, with the seconds to wait in
 ```json
 {
   "success": false,
-  "requestId": "3f1b0c52-7a5e-4f0a-9f64-2b1f0f7c9d18",
+  "requestId": "6e067c8d-e0c9-4b09-a804-b702d028683b",
   "error": {
     "code": "RATE_LIMITED",
     "message": "Too many attempts, try again later",
     "statusCode": 429,
-    "details": { "retryAfterSeconds": 240 }
+    "details": { "retryAfterSeconds": 60 }
   }
 }
 ```

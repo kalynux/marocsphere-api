@@ -7,9 +7,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The internet address of the visitor behind a request (D-82). The API is only reached through the
@@ -18,6 +21,9 @@ import jakarta.servlet.http.HttpServletRequest;
  * before are whatever the visitor sent.
  */
 public final class ClientAddress {
+
+	private static final Logger log = LoggerFactory.getLogger(ClientAddress.class);
+	private static final AtomicBoolean warned = new AtomicBoolean();
 
 	/** Digits and separators only, so parsing one never asks a name server. */
 	private static final Pattern IPV4 = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
@@ -44,7 +50,12 @@ public final class ClientAddress {
 		if (forwarded.isEmpty()) {
 			return Optional.empty();
 		}
-		return parse(forwarded.getLast()).filter(a -> !isPrivate(a)).map(ClientAddress::network);
+		Optional<InetAddress> visitor = parse(forwarded.getLast()).filter(a -> !isPrivate(a));
+		if (visitor.isEmpty() && !warned.getAndSet(true)) {
+			log.warn("The proxy does not pass on the visitors' public addresses: the limits by internet address do "
+					+ "not apply to them (deploy/README.md, \"Limits against abuse\"). Said once per start.");
+		}
+		return visitor.map(ClientAddress::network);
 	}
 
 	/** An IPv6 visitor has a whole /64 network to choose addresses from: it counts as one. */

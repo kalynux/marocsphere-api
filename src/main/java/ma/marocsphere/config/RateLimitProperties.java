@@ -33,15 +33,15 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("marocsphere.limits")
 public record RateLimitProperties(
-		@NotNull(message = "RATE_LIMIT_LOGIN must be set") Limit login,
-		@NotNull(message = "RATE_LIMIT_SIGN_UP must be set") Limit signUp,
-		@NotNull(message = "RATE_LIMIT_PUBLIC_SEARCH must be set") Limit publicSearch,
-		@NotNull(message = "RATE_LIMIT_MESSAGES must be set") Limit messages,
-		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS must be set") Limit newConversations,
-		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS must be set") Limit supportRequests,
-		@NotNull(message = "RATE_LIMIT_REVIEWS must be set") Limit reviews,
-		@NotNull(message = "RATE_LIMIT_UPLOADS must be set") Limit uploads,
-		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE must be set") Limit passwordChange,
+		@NotNull(message = "RATE_LIMIT_LOGIN " + Limit.EXPECTED) Limit login,
+		@NotNull(message = "RATE_LIMIT_SIGN_UP " + Limit.EXPECTED) Limit signUp,
+		@NotNull(message = "RATE_LIMIT_PUBLIC_SEARCH " + Limit.EXPECTED) Limit publicSearch,
+		@NotNull(message = "RATE_LIMIT_MESSAGES " + Limit.EXPECTED) Limit messages,
+		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS " + Limit.EXPECTED) Limit newConversations,
+		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS " + Limit.EXPECTED) Limit supportRequests,
+		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,
+		@NotNull(message = "RATE_LIMIT_UPLOADS " + Limit.EXPECTED) Limit uploads,
+		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE " + Limit.EXPECTED) Limit passwordChange,
 		@NotNull(message = "LOGIN_FREE_TRIES, LOGIN_WAITS and LOGIN_ALERT_AFTER must be set") @Valid LoginDelay loginDelay) {
 
 	/**

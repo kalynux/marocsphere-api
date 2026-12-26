@@ -19,7 +19,7 @@ src/main/java/ma/marocsphere/
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties, AiProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties, RateLimitProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
 │   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
@@ -138,10 +138,10 @@ password change since the token): suspending or closing an account ends its sess
 **Limits against abuse** (P1.10, D-82). Past a limit the API answers `429 RATE_LIMITED` with
 `details.retryAfterSeconds` and `Retry-After`. A route is limited by one line in `RouteLimits.ROUTES`; a new
 kind of limit is a `LimitedAction` plus its `RATE_LIMIT_*` setting. An open route that writes, sends a mail
-or searches gets one. Only new conversations are counted in the messaging services (`RateLimiter.count`,
+or searches gets one (not the fake payment, which production refuses). Only new conversations are counted in the messaging services (`RateLimiter.count`,
 outside any transaction), because their route also finds an existing one. The visitor's address comes from
 `ClientAddress` only. Every password sign-in passes through `LoginGuard`: `countTry` before the password
-is read, `forget(email)` once it is right or was replaced. Counts hold fingerprints, never an email or an
+is read, `forget(email)` once it is right (a password reset calls it too). Counts hold fingerprints, never an email or an
 address. A test about a period moves `support/MovingClock` instead of waiting.
 
 **Account profiles.** Each role with a profile collection has a service implementing

@@ -15,7 +15,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * The limited routes (launch plan P1.10, D-82), all in one place: a new one is a line here. A call is
- * counted before its body is read, so a refused one counts too. {@code NEW_CONVERSATION} and
+ * counted before the controller checks it, so one refused for its content counts too. {@code NEW_CONVERSATION} and
  * {@code SUPPORT_REQUEST} are not here: their routes also find an existing conversation, which is free,
  * so the messaging services count them.
  */

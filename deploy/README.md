@@ -119,7 +119,8 @@ settings mean, and what production needs:
     `dokploy-network`, a laptop, the rehearsal.
   - **⚠ Step 5**, check it from your own computer. The first 30 answers are `400`, the 31st is `429` (your
     connection cannot sign in for the next 10 minutes). Only `400` means that Traefik does not pass on the
-    visitor's address, so these limits do nothing:
+    visitor's address, so these limits do nothing; the API's log then says so once (`The proxy does not
+    pass on…`). If the names ever get `AAAA` records, check with `curl -4` and with `curl -6`:
 
     ```bash
     for i in $(seq 31); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \

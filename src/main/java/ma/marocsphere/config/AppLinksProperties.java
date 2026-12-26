@@ -31,6 +31,12 @@ public record AppLinksProperties(
 		return role == Role.ARTISAN || role == Role.GUIDE ? partner : site;
 	}
 
+	/** The page of that app where a person changes their password. */
+	public String profileOf(Role role) {
+		String app = appOf(role);
+		return app.equals(site) ? app + "/account/profile" : app + "/profile";
+	}
+
 	public boolean isHttps() {
 		return site.startsWith("https://") && partner.startsWith("https://") && admin.startsWith("https://");
 	}

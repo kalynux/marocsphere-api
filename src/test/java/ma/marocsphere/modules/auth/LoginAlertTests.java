@@ -66,6 +66,31 @@ class LoginAlertTests extends ApiTest {
 	}
 
 	@Test
+	void inTheLanguageOfTheAccountAndWithTheAppOfItsRole() throws Exception {
+		User french = user(Role.CLIENT);
+		french.setPreferredLanguage("fr");
+		users.save(french);
+		User arabic = user(Role.ADMIN);
+		arabic.setPreferredLanguage("ar");
+		users.save(arabic);
+
+		wrongEveryHour(french.getEmail(), 10);
+		wrongEveryHour(arabic.getEmail(), 10);
+
+		assertThat(mails()).filteredOn(m -> m.getRecipientUserId().equals(french.getId())).singleElement()
+			.satisfies(m -> {
+				assertThat(m.getSubject()).isEqualTo("Quelqu’un essaie de se connecter à votre compte MarocSphere");
+				assertThat(m.getText()).contains("Nous avons refusé 10 mots de passe")
+					.contains("https://www.example.test/account/profile");
+			});
+		assertThat(mails()).filteredOn(m -> m.getRecipientUserId().equals(arabic.getId())).singleElement()
+			.satisfies(m -> {
+				assertThat(m.getSubject()).isEqualTo("شخص ما يحاول الدخول إلى حسابك في MarocSphere");
+				assertThat(m.getText()).contains("وعددها \u206810\u2069").contains("https://admin.example.test/profile");
+			});
+	}
+
+	@Test
 	void nobodyElseGetsAMail() throws Exception {
 		User suspended = user(Role.CLIENT);
 		suspended.setStatus(UserStatus.SUSPENDED);

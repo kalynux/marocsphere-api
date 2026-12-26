@@ -6,7 +6,6 @@ import java.time.Instant;
 
 import ma.marocsphere.config.AppLinksProperties;
 import ma.marocsphere.config.RateLimitProperties;
-import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.ratelimit.Fingerprints;
 import ma.marocsphere.core.ratelimit.RateLimitedException;
 import ma.marocsphere.modules.auth.models.LoginAttempts;
@@ -34,9 +33,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class LoginGuard {
-
-	/** Without a wrong password for this long, the count starts again from zero. */
-	static final Duration MEMORY = Duration.ofHours(24);
 
 	static final Duration ALERT_EVERY = Duration.ofHours(24);
 
@@ -71,17 +67,14 @@ public class LoginGuard {
 		String id = id(email);
 		for (int i = 0; i < RACES; i++) {
 			Instant now = clock.instant();
-			LoginAttempts before = mongo.findById(id, LoginAttempts.class);
-			if (before != null && before.blockedUntil() != null && before.blockedUntil().isAfter(now)) {
-				throw new RateLimitedException(Duration.between(now, before.blockedUntil()));
+			LoginAttempts found = mongo.findById(id, LoginAttempts.class);
+			LoginAttempts before = found == null ? LoginAttempts.none(id) : found;
+			if (before.waitingAt(now)) {
+				throw new RateLimitedException(Duration.between(now, before.waitUntil()));
 			}
-			boolean fresh = before == null || !before.lastWrongAt().plus(MEMORY).isAfter(now);
-			int wrong = fresh ? 1 : before.wrong() + 1;
-			Duration wait = limits.loginDelay().after(wrong);
+			int wrong = before.withOneMoreAt(now);
 			try {
-				mongo.save(new LoginAttempts(id, before == null ? null : before.version(), wrong, now,
-						wait.isZero() ? null : now.plus(wait), before == null ? null : before.alertedAt(),
-						now.plus(MEMORY)));
+				mongo.save(before.oneMoreAt(now, limits.loginDelay().after(wrong)));
 				return wrong;
 			}
 			catch (OptimisticLockingFailureException | DuplicateKeyException another) {
@@ -94,12 +87,12 @@ public class LoginGuard {
 	/** The password was right (or was replaced, by a reset): the next wrong one is the first again. */
 	public void forget(String email) {
 		mongo.updateFirst(Query.query(Criteria.where("_id").is(id(email))),
-				new Update().set("wrong", 0).unset("blockedUntil").inc("version", 1), LoginAttempts.class);
+				new Update().set("wrong", 0).unset("waitUntil").inc("version", 1), LoginAttempts.class);
 	}
 
 	/**
 	 * Tells the account's owner by mail that somebody keeps trying: from {@code LOGIN_ALERT_AFTER} wrong
-	 * passwords in a row on, at most once a day (D-82). Nobody can switch this mail off (D-78).
+	 * passwords in a row on, at most once a day. Nobody can switch this mail off (D-82).
 	 *
 	 * @param wrong what {@link #countTry} answered for this try
 	 */
@@ -115,9 +108,9 @@ public class LoginGuard {
 								Criteria.where("alertedAt").lte(now.minus(ALERT_EVERY)))),
 					Update.update("alertedAt", now).inc("version", 1), LoginAttempts.class).getModifiedCount() > 0;
 			if (first) {
-				String profile = links.appOf(user.getRole()) + (user.getRole() == Role.CLIENT ? "/account/profile" : "/profile");
+				// The mail comes back while the attack goes on, so its key holds the time; alertedAt stops doubles.
 				mails.write(user, NewMail.of("login-alert:" + user.getId() + ":" + now.getEpochSecond(),
-						MailTemplate.LOGIN_ALERT, profile, Integer.toString(wrong)));
+						MailTemplate.LOGIN_ALERT, links.profileOf(user.getRole()), Integer.toString(wrong)));
 			}
 		});
 	}

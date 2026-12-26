@@ -141,6 +141,32 @@ class AccountLimitsTests extends ApiTest {
 		writeTo(client, sellers.getLast()).andExpect(status().isCreated());
 	}
 
+	@Test
+	void anArtisanTooStartsThirtyConversationsAnHour() throws Exception {
+		User artisan = user(Role.ARTISAN);
+		ObjectId artisanId = new ObjectId(
+				artisans.save(new Artisan(artisan.getId(), "POTTERY", "Safi", null, false)).getId());
+		List<String> buyers = new ArrayList<>();
+		for (int i = 0; i < 31; i++) {
+			String buyer = clients.save(new Client(user(Role.CLIENT).getId())).getId();
+			mongo.getCollection(Collections.RESERVATIONS)
+				.insertOne(new Document("clientId", new ObjectId(buyer)).append("providerType", "ARTISAN")
+					.append("providerId", artisanId).append("reference", "TEST-" + i));
+			buyers.add(buyer);
+		}
+		for (int i = 0; i < 30; i++) {
+			writeFirstTo(artisan, buyers.get(i)).andExpect(status().isCreated());
+		}
+		writeFirstTo(artisan, buyers.getLast()).andExpect(status().isTooManyRequests());
+		writeFirstTo(artisan, buyers.getFirst()).andExpect(status().isOk());
+		clock.forward(Duration.ofHours(1));
+		writeFirstTo(artisan, buyers.getLast()).andExpect(status().isCreated());
+	}
+
+	ResultActions writeFirstTo(User artisan, String clientId) throws Exception {
+		return postAs(artisan, "/api/artisan/conversations", "{\"clientId\":\"%s\"}".formatted(clientId));
+	}
+
 	ResultActions writeTo(User client, String artisanId) throws Exception {
 		return postAs(client, "/api/client/conversations",
 				"{\"providerType\":\"ARTISAN\",\"providerId\":\"%s\"}".formatted(artisanId));
