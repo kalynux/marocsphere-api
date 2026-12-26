@@ -142,6 +142,11 @@ public final class Collections {
 	/** Every mail, written with the change that causes it, sent by a job, its text erased afterwards. */
 	public static final String MAIL_OUTBOX = "mail_outbox";
 
+	// ── Limits against abuse (launch plan P1.10, D-82) ──
+
+	/** The wrong passwords in a row on one email address, under its fingerprint. TTL index. */
+	public static final String LOGIN_ATTEMPTS = "login_attempts";
+
 	private Collections() {
 	}
 }

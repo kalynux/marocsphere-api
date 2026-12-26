@@ -23,6 +23,8 @@ public enum ErrorCode {
 	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "This HTTP method is not allowed here"),
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported content type"),
 	CONFLICT(HttpStatus.CONFLICT, "The request conflicts with the current state"),
+	/** Too many calls, or too many wrong passwords: {@code details.retryAfterSeconds} says when to try again (P1.10). */
+	RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts, try again later"),
 	INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong"),
 
 	// ── Auth ───────────────────────────────────────────────────────────────────

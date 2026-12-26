@@ -113,6 +113,12 @@ marocsphere:
     site: ${SITE_URL:http://localhost:4200}
     partner: ${PARTNER_URL:http://localhost:4300}
     admin: ${ADMIN_URL:http://localhost:4400}
+  # The limits against abuse (launch plan P1.10, D-82)
+  limits:
+    login-delay:
+      free-tries: ${LOGIN_FREE_TRIES:3}
+      waits: ${LOGIN_WAITS:1m,2m,4m,8m,15m,30m,60m}
+      alert-after: ${LOGIN_ALERT_AFTER:10}
   jobs:
     enabled: ${JOBS_ENABLED:true}
 
