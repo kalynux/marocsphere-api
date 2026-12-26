@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
@@ -15,13 +16,16 @@ import ma.marocsphere.core.images.ImageGallery;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.dto.ProductRequest;
+import ma.marocsphere.modules.catalog.events.ProductEvents;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.catalog.sustainability.Sustainability;
 import ma.marocsphere.modules.catalog.sustainability.SustainabilityEngine;
 import ma.marocsphere.modules.users.events.AccountEnabledChanged;
+import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -43,12 +47,15 @@ public class ProductService {
 	private final ArtisanService artisans;
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
+	private final ApplicationEventPublisher events;
 
-	public ProductService(ProductRepository products, ArtisanService artisans, ImageGallery gallery, MongoTemplate mongo) {
+	public ProductService(ProductRepository products, ArtisanService artisans, ImageGallery gallery, MongoTemplate mongo,
+			ApplicationEventPublisher events) {
 		this.products = products;
 		this.artisans = artisans;
 		this.gallery = gallery;
 		this.mongo = mongo;
+		this.events = events;
 	}
 
 	// ── The artisan's own ────────────────────────────────────────────────────
@@ -97,6 +104,9 @@ public class ProductService {
 
 	public Product publish(String userId, String productId) {
 		Product product = requireOwn(userId, productId);
+		if (product.isHidden()) {
+			throw new AppException(ErrorCode.PRODUCT_HIDDEN);
+		}
 		if (product.isPublished()) {
 			return product;
 		}
@@ -259,6 +269,78 @@ public class ProductService {
 				new Update().set("artisanEnabled", event.enabled()).inc("version", 1), Product.class));
 	}
 
+	// ── Staff (P1.9, D-80) ───────────────────────────────────────────────────
+
+	/** {@code hidden} null: both. Deleted ones are never listed. */
+	public record StaffFilter(PublicationStatus status, String artisanId, ProductCategory category, String q,
+			Boolean hidden) {
+	}
+
+	/** Every product that is not deleted, drafts included; {@code q} is a part of the name or the description. */
+	public Page<Product> staffPage(StaffFilter f, Pageable pageable) {
+		Criteria criteria = Criteria.where("deletedAt").is(null);
+		if (f.status() != null) {
+			criteria = criteria.and("status").is(f.status());
+		}
+		if (f.artisanId() != null) {
+			criteria = criteria.and("artisanId").is(UserService.validId(f.artisanId(), "artisanId"));
+		}
+		if (f.category() != null) {
+			criteria = criteria.and("category").is(f.category());
+		}
+		if (f.hidden() != null) {
+			criteria = f.hidden() ? criteria.and("hiddenAt").ne(null) : criteria.and("hiddenAt").is(null);
+		}
+		if (f.q() != null && !f.q().isBlank()) {
+			Pattern part = Pattern.compile(Pattern.quote(f.q().trim()), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+			criteria = criteria.orOperator(Criteria.where("name").regex(part), Criteria.where("description").regex(part));
+		}
+		return page(Query.query(criteria), pageable);
+	}
+
+	/** Any product, deleted ones too: an order or a booking may point at it. */
+	public Product require(String id) {
+		return findById(id).orElseThrow(ProductService::notFound);
+	}
+
+	/**
+	 * Takes it off the marketplace at once, published or not, until {@link #unhide}. Again with
+	 * another reason replaces the reason. Bookings, orders and payments already started go on.
+	 */
+	public Product hide(String staffUserId, String id, String reason) {
+		Product product = requireLive(id);
+		String why = reason.trim();
+		if (why.equals(product.getHiddenReason())) {
+			return product;
+		}
+		product.hide(Instant.now(), why, staffUserId);
+		return moderated(product);
+	}
+
+	/** Back to what its artisan left: on the marketplace if it is published. */
+	public Product unhide(String id) {
+		Product product = requireLive(id);
+		if (!product.isHidden()) {
+			return product;
+		}
+		product.unhide();
+		return moderated(product);
+	}
+
+	private Product moderated(Product product) {
+		Product saved = save(product);
+		events.publishEvent(new ProductEvents.Moderated(saved));
+		return saved;
+	}
+
+	private Product requireLive(String id) {
+		Product product = require(id);
+		if (product.getDeletedAt() != null) {
+			throw new AppException(ErrorCode.CONFLICT, "Its artisan deleted this product");
+		}
+		return product;
+	}
+
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
 	Product save(Product product) {
@@ -270,10 +352,11 @@ public class ProductService {
 		}
 	}
 
-	/** On the marketplace: published, not deleted, its artisan's account enabled (lists, statistics). */
+	/** On the marketplace: published, not deleted, not hidden by staff, its artisan's account enabled (lists, statistics). */
 	public static Criteria publicCriteria() {
 		return Criteria.where("status").is(PublicationStatus.PUBLISHED).and("artisanEnabled").is(true)
-			.and("deletedAt").is(null);
+			.and("deletedAt").is(null)
+			.and("hiddenAt").is(null);
 	}
 
 	private Page<Product> page(Query query, Pageable pageable) {

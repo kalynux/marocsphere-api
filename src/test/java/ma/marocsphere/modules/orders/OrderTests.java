@@ -197,6 +197,31 @@ class OrderTests extends ApiTest {
 		return orders.require(o.getId());
 	}
 
+	// ── A product staff hide (P1.9) ──────────────────────────────────────────
+
+	@Test
+	void hidingAProductStopsNewCheckoutsNotAPaymentAlreadyStarted() throws Exception {
+		User other = user(Role.CLIENT);
+		Client c = new Client(other.getId());
+		String address = new ObjectId().toHexString();
+		c.setAddresses(List.of(new Address(address, "Other", "+212600000001", "3 rue Test", null, "Rabat", "10000", "MA", true)));
+		clients.save(c);
+		add(client, tajine, 1);
+		add(other, tajine, 1);
+		Checkout started = checkout(client, quote(client, home));
+		String quoted = quote(other, address);
+
+		postAs(user(Role.ADMIN), "/api/admin/products/" + tajine + "/hide", "{\"reason\":\"Contrefaçon\"}")
+			.andExpect(status().isOk());
+
+		postAs(other, CHECKOUT, "{\"quoteId\":\"" + quoted + "\"}").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("CHECKOUT_QUOTE_STALE"));
+		pay(started.secret(), "SUCCEEDED");
+		Order order = potterOrder(orders.byCheckout(started.id()));
+		assertThat(order.getStatus()).isEqualTo(OrderStatus.TO_SHIP);
+		assertThat(ship(order).getStatus()).isEqualTo(OrderStatus.SHIPPED);
+	}
+
 	// ── Quote ────────────────────────────────────────────────────────────────
 
 	@Test

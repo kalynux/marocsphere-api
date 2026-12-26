@@ -3,7 +3,6 @@ package ma.marocsphere.modules.catalog.services;
 import java.time.Instant;
 import java.util.List;
 
-import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.dto.ProductViews;
@@ -20,7 +19,7 @@ import org.springframework.stereotype.Service;
 /**
  * Products' sustainability assessments, and the artisan totals computed from them when read
  * (D-52). The artisan's dashboard counts every product that is not deleted, drafts included, as
- * legacy did; the public totals count the published ones only, the products a visitor can see.
+ * legacy did; the public totals count the products a visitor can see only.
  */
 @Service
 public class SustainabilityService {
@@ -48,8 +47,8 @@ public class SustainabilityService {
 	}
 
 	public SustainabilitySummary publicSummary(String artisanId) {
-		return SustainabilitySummary.of(assessments(liveOf(products.requirePublicArtisan(artisanId).getId())
-			.and("status").is(PublicationStatus.PUBLISHED)));
+		return SustainabilitySummary.of(assessments(ProductService.publicCriteria()
+			.and("artisanId").is(products.requirePublicArtisan(artisanId).getId())));
 	}
 
 	public ProductViews.SustainabilityDashboard dashboard(String userId) {

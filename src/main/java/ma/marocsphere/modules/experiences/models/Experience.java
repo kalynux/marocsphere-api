@@ -20,7 +20,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  * An experience a guide offers (ADR-001 § 9): a tour, a class, a walk. Booked per person for a
  * fixed duration, with seats shared in a slot (ADR-002 D-1, booking in 3.5).
  *
- * <p>On the marketplace when published, not deleted, and its guide listed ({@code guideListed},
+ * <p>On the marketplace when published, not deleted, not hidden by staff (D-80), and its guide listed ({@code guideListed},
  * a copy of the guide's "certified, available, account enabled", kept in step by the
  * {@code GuideListingChanged} event). Money in MAD minor units (ADR-001 D-1).
  */
@@ -88,6 +88,15 @@ public class Experience implements HasGallery {
 
 	private Instant deletedAt;
 
+	/** Since when MarocSphere hides it (D-80); null when it does not. */
+	private Instant hiddenAt;
+
+	private String hiddenReason;
+
+	/** The staff member who hid it, or changed the reason last. */
+	@Field(targetType = FieldType.OBJECT_ID)
+	private String hiddenBy;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -106,9 +115,40 @@ public class Experience implements HasGallery {
 		return status == PublicationStatus.PUBLISHED;
 	}
 
-	/** On the marketplace: published, not deleted, the guide listed. */
+	/** On the marketplace: published, not deleted, not hidden by staff, the guide listed. */
 	public boolean isPublic() {
-		return isPublished() && deletedAt == null && guideListed;
+		return isPublished() && deletedAt == null && hiddenAt == null && guideListed;
+	}
+
+	public boolean isHidden() {
+		return hiddenAt != null;
+	}
+
+	/** Hides it, or replaces the reason; {@code hiddenAt} stays the moment it left the marketplace. */
+	public void hide(Instant at, String reason, String staffUserId) {
+		if (hiddenAt == null) {
+			hiddenAt = at;
+		}
+		hiddenReason = reason;
+		hiddenBy = staffUserId;
+	}
+
+	public void unhide() {
+		hiddenAt = null;
+		hiddenReason = null;
+		hiddenBy = null;
+	}
+
+	public Instant getHiddenAt() {
+		return hiddenAt;
+	}
+
+	public String getHiddenReason() {
+		return hiddenReason;
+	}
+
+	public String getHiddenBy() {
+		return hiddenBy;
 	}
 
 	@Override

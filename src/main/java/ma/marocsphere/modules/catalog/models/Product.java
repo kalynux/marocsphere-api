@@ -23,6 +23,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  *
  * <p>{@code artisanEnabled} copies "the artisan's account is ENABLED", kept in step when an
  * admin suspends, reactivates or closes it, so the marketplace filters on this collection alone.
+ * {@code hiddenAt}: staff took it off the marketplace (D-80), whatever its status.
  * {@code version} makes two concurrent edits fail instead of one silently undoing the other.
  */
 @Document(Collections.PRODUCTS)
@@ -67,6 +68,15 @@ public class Product implements HasGallery {
 
 	private Instant deletedAt;
 
+	/** Since when MarocSphere hides it (D-80); null when it does not. */
+	private Instant hiddenAt;
+
+	private String hiddenReason;
+
+	/** The staff member who hid it, or changed the reason last. */
+	@Field(targetType = FieldType.OBJECT_ID)
+	private String hiddenBy;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -92,9 +102,40 @@ public class Product implements HasGallery {
 		return status == PublicationStatus.PUBLISHED;
 	}
 
-	/** On the marketplace: published, not deleted, the artisan's account enabled. */
+	/** On the marketplace: published, not deleted, not hidden by staff, the artisan's account enabled. */
 	public boolean isPublic() {
-		return isPublished() && deletedAt == null && artisanEnabled;
+		return isPublished() && deletedAt == null && hiddenAt == null && artisanEnabled;
+	}
+
+	public boolean isHidden() {
+		return hiddenAt != null;
+	}
+
+	/** Hides it, or replaces the reason; {@code hiddenAt} stays the moment it left the marketplace. */
+	public void hide(Instant at, String reason, String staffUserId) {
+		if (hiddenAt == null) {
+			hiddenAt = at;
+		}
+		hiddenReason = reason;
+		hiddenBy = staffUserId;
+	}
+
+	public void unhide() {
+		hiddenAt = null;
+		hiddenReason = null;
+		hiddenBy = null;
+	}
+
+	public Instant getHiddenAt() {
+		return hiddenAt;
+	}
+
+	public String getHiddenReason() {
+		return hiddenReason;
+	}
+
+	public String getHiddenBy() {
+		return hiddenBy;
 	}
 
 	@Override

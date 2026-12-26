@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.errors.AppException;
@@ -12,13 +13,16 @@ import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.core.images.ImageGallery;
 import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.experiences.dto.ExperienceRequest;
+import ma.marocsphere.modules.experiences.events.ExperienceEvents;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
 import ma.marocsphere.modules.experiences.repositories.ExperienceRepository;
 import ma.marocsphere.modules.guides.events.GuideListingChanged;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -43,13 +47,15 @@ public class ExperienceService {
 	private final GuideService guides;
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
+	private final ApplicationEventPublisher events;
 
 	public ExperienceService(ExperienceRepository experiences, GuideService guides, ImageGallery gallery,
-			MongoTemplate mongo) {
+			MongoTemplate mongo, ApplicationEventPublisher events) {
 		this.experiences = experiences;
 		this.guides = guides;
 		this.gallery = gallery;
 		this.mongo = mongo;
+		this.events = events;
 	}
 
 	// ── The guide's own ──────────────────────────────────────────────────────
@@ -89,6 +95,9 @@ public class ExperienceService {
 
 	public Experience publish(String userId, String experienceId) {
 		Experience experience = requireOwn(userId, experienceId);
+		if (experience.isHidden()) {
+			throw new AppException(ErrorCode.EXPERIENCE_HIDDEN);
+		}
 		if (experience.isPublished()) {
 			return experience;
 		}
@@ -203,6 +212,78 @@ public class ExperienceService {
 				new Update().inc("bookingsCount", 1).inc("version", 1), Experience.class);
 	}
 
+	// ── Staff (P1.9, D-80) ───────────────────────────────────────────────────
+
+	/** {@code hidden} null: both. Deleted ones are never listed. */
+	public record StaffFilter(PublicationStatus status, String guideId, ExperienceCategory category, String q,
+			Boolean hidden) {
+	}
+
+	/** Every experience that is not deleted, drafts included; {@code q} is a part of the title or the description. */
+	public Page<Experience> staffPage(StaffFilter f, Pageable pageable) {
+		Criteria criteria = Criteria.where("deletedAt").is(null);
+		if (f.status() != null) {
+			criteria = criteria.and("status").is(f.status());
+		}
+		if (f.guideId() != null) {
+			criteria = criteria.and("guideId").is(UserService.validId(f.guideId(), "guideId"));
+		}
+		if (f.category() != null) {
+			criteria = criteria.and("category").is(f.category());
+		}
+		if (f.hidden() != null) {
+			criteria = f.hidden() ? criteria.and("hiddenAt").ne(null) : criteria.and("hiddenAt").is(null);
+		}
+		if (f.q() != null && !f.q().isBlank()) {
+			Pattern part = Pattern.compile(Pattern.quote(f.q().trim()), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+			criteria = criteria.orOperator(Criteria.where("title").regex(part), Criteria.where("description").regex(part));
+		}
+		return page(Query.query(criteria), pageable);
+	}
+
+	/** Any experience, deleted ones too: an order or a booking may point at it. */
+	public Experience require(String id) {
+		return findById(id).orElseThrow(ExperienceService::notFound);
+	}
+
+	/**
+	 * Takes it off the marketplace at once, published or not, until {@link #unhide}. Again with
+	 * another reason replaces the reason. Bookings, orders and payments already started go on.
+	 */
+	public Experience hide(String staffUserId, String id, String reason) {
+		Experience experience = requireLive(id);
+		String why = reason.trim();
+		if (why.equals(experience.getHiddenReason())) {
+			return experience;
+		}
+		experience.hide(Instant.now(), why, staffUserId);
+		return moderated(experience);
+	}
+
+	/** Back to what its guide left: on the marketplace if it is published. */
+	public Experience unhide(String id) {
+		Experience experience = requireLive(id);
+		if (!experience.isHidden()) {
+			return experience;
+		}
+		experience.unhide();
+		return moderated(experience);
+	}
+
+	private Experience moderated(Experience experience) {
+		Experience saved = save(experience);
+		events.publishEvent(new ExperienceEvents.Moderated(saved));
+		return saved;
+	}
+
+	private Experience requireLive(String id) {
+		Experience experience = require(id);
+		if (experience.getDeletedAt() != null) {
+			throw new AppException(ErrorCode.CONFLICT, "Its guide deleted this experience");
+		}
+		return experience;
+	}
+
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
 	public Experience save(Experience experience) {
@@ -214,10 +295,11 @@ public class ExperienceService {
 		}
 	}
 
-	/** On the marketplace: published, not deleted, its guide listed (lists, statistics). */
+	/** On the marketplace: published, not deleted, not hidden by staff, its guide listed (lists, statistics). */
 	public static Criteria publicCriteria() {
 		return Criteria.where("status").is(PublicationStatus.PUBLISHED).and("guideListed").is(true)
-			.and("deletedAt").is(null);
+			.and("deletedAt").is(null)
+			.and("hiddenAt").is(null);
 	}
 
 	private Page<Experience> page(Query query, Pageable pageable) {

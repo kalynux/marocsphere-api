@@ -62,8 +62,10 @@ public enum ErrorCode {
 
 	// ── Catalog ────────────────────────────────────────────────────────────────
 	PRODUCT_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The product is missing what a published product needs"),
+	PRODUCT_HIDDEN(HttpStatus.CONFLICT, "MarocSphere hid this product: it cannot be published until it is shown again"),
 	PRODUCT_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "A product has at most 10 images"),
 	EXPERIENCE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The experience is missing what a published experience needs"),
+	EXPERIENCE_HIDDEN(HttpStatus.CONFLICT, "MarocSphere hid this experience: it cannot be published until it is shown again"),
 	EXPERIENCE_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "An experience has at most 10 images"),
 
 	// ── Bookings ───────────────────────────────────────────────────────────────

@@ -52,6 +52,10 @@ public enum Permission {
 	REVIEWS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	REVIEWS_MODERATE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
 
+	// ── Products and experiences (P1.9, D-80) ──
+	CATALOG_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
+	CATALOG_MODERATE(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
+
 	// ── Orders and shipping (3.13, D-68) ──
 	ORDERS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	ORDERS_CANCEL(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),

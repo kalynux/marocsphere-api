@@ -33,8 +33,28 @@ public class ExperienceViewer {
 				e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(), e.getNotIncluded(),
 				e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(), e.getMinNoticeHours(),
 				e.getStatus(), e.getPublishedAt(), e.isPublic(), ExperienceRules.publishProblems(e),
-				gallery.views(e.getImages()), gallery.coverUrl(e.getImages()), e.getRatingAverage(), e.getRatingCount(),
+				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()), e.getRatingAverage(), e.getRatingCount(),
 				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
+	}
+
+	public ExperienceViews.StaffExperience staff(Experience e) {
+		return new ExperienceViews.StaffExperience(e.getId(), e.getTitle(), e.getDescription(), e.getCategory(),
+				e.getCity(), e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(),
+				e.getNotIncluded(), e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(),
+				e.getMinNoticeHours(), e.getStatus(), e.getPublishedAt(), e.isPublic(), e.isGuideListed(), e.getHiddenAt(),
+				e.getHiddenReason(), e.getHiddenBy(), ExperienceRules.publishProblems(e), gallery.views(e.getImages()),
+				gallery.coverUrl(e.getImages()), guideRefs(List.of(e)).get(e.getGuideId()), e.getRatingAverage(),
+				e.getRatingCount(), e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt(), e.getDeletedAt());
+	}
+
+	public List<ExperienceViews.StaffExperienceRow> staffRows(List<Experience> list) {
+		Map<String, GuideRef> refs = guideRefs(list);
+		return list.stream()
+			.map(e -> new ExperienceViews.StaffExperienceRow(e.getId(), e.getTitle(), e.getCategory(), e.getCity(),
+					e.getStatus(), e.getPublishedAt(), e.isPublic(), e.isGuideListed(), e.getHiddenAt(), e.getHiddenReason(),
+					e.getHiddenBy(), e.getPricePerPerson(), e.getCurrency(), gallery.coverUrl(e.getImages()),
+					refs.get(e.getGuideId()), e.getCreatedAt(), e.getUpdatedAt()))
+			.toList();
 	}
 
 	/** Only for a public experience: published ones always have the fields publishing requires. */

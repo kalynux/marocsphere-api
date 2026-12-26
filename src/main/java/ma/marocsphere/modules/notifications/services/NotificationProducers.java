@@ -8,9 +8,15 @@ import java.util.Locale;
 import java.util.Map;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
+import ma.marocsphere.modules.catalog.events.ProductEvents;
+import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.experiences.events.ExperienceEvents;
+import ma.marocsphere.modules.experiences.models.Experience;
+import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.messaging.events.MessagingEvents;
 import ma.marocsphere.modules.messaging.models.Conversation;
 import ma.marocsphere.modules.messaging.models.ConversationType;
@@ -25,6 +31,7 @@ import ma.marocsphere.modules.payouts.models.PayoutAccount;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +60,9 @@ import org.springframework.stereotype.Component;
  *       invitation to review), a delivery problem → the client; back with the artisan → both;
  *       cancelled after payment → the other side (both when MarocSphere or the deadline did);
  *       an unpaid checkout that lapses tells no one; money given back without a cancellation →
- *       the client.</li>
+ *       the client;</li>
+ *   <li>staff hide a product or an experience, change the reason or show it again → its artisan
+ *       or guide (P1.9), unless their account is closed.</li>
  * </ul>
  */
 @Component
@@ -67,15 +76,22 @@ public class NotificationProducers {
 	static final String PAYOUT = "PAYOUT";
 	static final String PAYOUT_ACCOUNT = "PAYOUT_ACCOUNT";
 	static final String ORDER = "ORDER";
+	static final String PRODUCT = "PRODUCT";
+	static final String EXPERIENCE = "EXPERIENCE";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
 	private final NotificationService notifications;
 	private final UserService users;
+	private final ArtisanService artisans;
+	private final GuideService guides;
 
-	public NotificationProducers(NotificationService notifications, UserService users) {
+	public NotificationProducers(NotificationService notifications, UserService users, ArtisanService artisans,
+			GuideService guides) {
 		this.notifications = notifications;
 		this.users = users;
+		this.artisans = artisans;
+		this.guides = guides;
 	}
 
 	@EventListener
@@ -299,6 +315,51 @@ public class NotificationProducers {
 		}
 		catch (RuntimeException ex) {
 			log.error("could not notify the payout account change of {}: {}", a.getUserId(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onProductModerated(ProductEvents.Moderated event) {
+		Product p = event.product();
+		try {
+			listingModerated(artisans.require(p.getArtisanId()).getUserId(), PRODUCT, p.getId(), p.getName(),
+					p.getHiddenReason());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the moderation of the product {}: {}", p.getId(), ex.toString());
+		}
+	}
+
+	@EventListener
+	public void onExperienceModerated(ExperienceEvents.Moderated event) {
+		Experience e = event.experience();
+		try {
+			listingModerated(guides.require(e.getGuideId()).getUserId(), EXPERIENCE, e.getId(), e.getTitle(),
+					e.getHiddenReason());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the moderation of the experience {}: {}", e.getId(), ex.toString());
+		}
+	}
+
+	/** {@code hiddenReason} null: it is shown again. */
+	private void listingModerated(String userId, String type, String id, String title, String hiddenReason) {
+		if (users.findById(userId).map(User::getStatus).orElse(UserStatus.CLOSED) == UserStatus.CLOSED) {
+			return;
+		}
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("listingType", type);
+		data.put("listingId", id);
+		data.put("title", title);
+		putIfSet(data, "reason", hiddenReason);
+		String what = "« " + title + " »";
+		if (hiddenReason != null) {
+			notifications.send(userId, NotificationKind.PROVIDER_LISTING_HIDDEN, "Annonce masquée",
+					"MarocSphere a masqué " + what + " : " + hiddenReason, data, type, id);
+		}
+		else {
+			notifications.send(userId, NotificationKind.PROVIDER_LISTING_SHOWN, "Annonce rétablie",
+					"MarocSphere a rétabli " + what + ".", data, type, id);
 		}
 	}
 
