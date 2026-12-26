@@ -55,7 +55,7 @@ sent later.
 **Example request**
 
 ```http
-DELETE /api/admin/accounts/@@USER@@/email-undeliverable HTTP/1.1
+DELETE /api/admin/accounts/66f1a2b3c4d5e6f708192a3b/email-undeliverable HTTP/1.1
 Host: api.marocsphere.com
 ```
 
@@ -68,7 +68,25 @@ Host: api.marocsphere.com
 | `data.emailUndeliverableReason` | string | yes | Always `null` here |
 
 ```json
-@@EXAMPLE@@
+{
+  "success": true,
+  "data": {
+    "userId": "66f1a2b3c4d5e6f708192a3b",
+    "email": "sophie@example.com",
+    "firstName": "Sophie",
+    "lastName": "Martin",
+    "phone": null,
+    "nationality": "FR",
+    "preferredLanguage": "fr",
+    "status": "ENABLED",
+    "suspendedAt": null,
+    "suspendedReason": null,
+    "emailUndeliverableAt": null,
+    "emailUndeliverableReason": null,
+    "lastLoginAt": null,
+    "createdAt": "2026-12-26T08:08:04.219Z"
+  }
+}
 ```
 
 **Errors**
