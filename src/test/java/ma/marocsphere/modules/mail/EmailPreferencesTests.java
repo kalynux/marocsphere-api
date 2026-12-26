@@ -19,8 +19,8 @@ import ma.marocsphere.support.Mailbox;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -73,6 +73,8 @@ class EmailPreferencesTests extends ApiTest {
 	void theyNeedASessionAndBothValues() throws Exception {
 		getAs(null, MINE).andExpect(status().isUnauthorized());
 		putAs(null, MINE, "{\"reviews\":true,\"messages\":false}").andExpect(status().isUnauthorized());
+		putAs(user(Role.CLIENT), MINE, "{\"reviews\":true,\"messages\":\"yes\"}").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("REQUEST_MALFORMED"));
 		putAs(user(Role.CLIENT), MINE, "{\"reviews\":true}").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
 			.andExpect(jsonPath("$.error.details.fields.messages").exists());
@@ -143,10 +145,11 @@ class EmailPreferencesTests extends ApiTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{\"kind\":\"ORDERS\",\"token\":\"x\"}", "{\"token\":\"x\"}", "{\"kind\":\"REVIEWS\"}",
-			"{\"kind\":\"REVIEWS\",\"token\":\" \"}" })
-	void aWrongBodyIsRefused(String body) throws Exception {
-		postAs(null, STOP, body).andExpect(status().isBadRequest());
+	@CsvSource(delimiter = '|', value = { "{\"kind\":\"ORDERS\",\"token\":\"x\"}|REQUEST_MALFORMED",
+			"{\"kind\":\"\",\"token\":\"x\"}|REQUEST_MALFORMED", "{\"token\":\"x\"}|VALIDATION_ERROR",
+			"{\"kind\":\"REVIEWS\"}|VALIDATION_ERROR", "{\"kind\":\"REVIEWS\",\"token\":\" \"}|VALIDATION_ERROR" })
+	void aWrongBodyIsRefused(String body, String code) throws Exception {
+		postAs(null, STOP, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value(code));
 	}
 
 	@Test

@@ -131,7 +131,7 @@ audited automatically (`audit_log`); add context with `StaffAccess.note(key, val
   (ADR-001 D-1). A property named `id` inside an embedded value needs `@Field(name = "id")`,
   or Spring Data reads and writes it as `_id`.
 - Writes that must succeed together go in one transaction (`TransactionTemplate` on the
-  `MongoTransactionManager`). A change that tells an event goes through `core.database.Transactions`:
+  `MongoTransactionManager`). A change whose event writes a mail goes through `core.database.Transactions`:
   `write` turns MongoDB's write conflict into `OptimisticLockingFailureException` (→ `CONFLICT`),
   `writeAgainOnConflict` is for an atomic update that may simply run again. No transaction around an insert that may hit a
   unique index on purpose: the duplicate-key error aborts everything.

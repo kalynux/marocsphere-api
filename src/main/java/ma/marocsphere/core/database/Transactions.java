@@ -65,8 +65,7 @@ public class Transactions {
 
 	private static boolean isWriteConflict(Throwable ex) {
 		for (Throwable t = ex; t != null; t = t.getCause()) {
-			if (t instanceof MongoException m && (m.getCode() == WRITE_CONFLICT
-					|| m.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL))) {
+			if (t instanceof MongoException m && m.getCode() == WRITE_CONFLICT) {
 				return true;
 			}
 		}

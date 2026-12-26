@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -144,8 +145,7 @@ public class MailProducers {
 					tell(r.getClientUserId(), to -> booking(to, r, key, MailTemplate.BOOKING_CANCELLED,
 							phrase(to, "by." + r.getCancelledBy()), r.getCancellationReason(),
 							from == ReservationStatus.CONFIRMED
-									? phrase(to, "refunded", money(r.getRefundAmount(), r.getCurrency(), to))
-									: phrase(to, "notCharged"))
+									? refund(to, r.getRefundAmount(), r.getCurrency()) : phrase(to, "notCharged"))
 						.waiting(wait));
 				}
 				if ((byClient || byAdmin) && providerKnew) {
@@ -248,7 +248,7 @@ public class MailProducers {
 			tell(o.getClientUserId(), to -> NewMail
 				.of(key, MailTemplate.ORDER_CANCELLED, orderPage(to, o), o.getReference(), phrase(to, by),
 						reason == null ? "" : phrase(to, "reason", reason),
-						event.refund() == 0 ? "" : phrase(to, "refunded", money(event.refund(), o.getCurrency(), to)))
+						refund(to, event.refund(), o.getCurrency()))
 				.waiting(PAYMENT_WAIT));
 		}
 		if (!byArtisan) {
@@ -267,7 +267,7 @@ public class MailProducers {
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onOrderCancellationUndone(OrderEvents.CancellationUndone event) {
-		mails.withdraw("order-" + OrderStatus.CANCELLED + ":" + event.order().getId());
+		mails.withdraw(orderKey(event.order(), OrderStatus.CANCELLED));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
@@ -282,7 +282,11 @@ public class MailProducers {
 	}
 
 	private static String orderKey(Order o) {
-		return "order-" + o.getStatus() + ":" + o.getId();
+		return orderKey(o, o.getStatus());
+	}
+
+	private static String orderKey(Order o, OrderStatus status) {
+		return "order-" + status + ":" + o.getId();
 	}
 
 	private String orderPage(User to, Order o) {
@@ -317,22 +321,22 @@ public class MailProducers {
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onProductModerated(ProductEvents.Moderated event) {
 		Product p = event.product();
-		listingModerated(artisans.require(p.getArtisanId()).getUserId(), "/products/", p.getId(), p.getVersion(),
+		listingModerated(() -> artisans.require(p.getArtisanId()).getUserId(), "/products/", p.getId(), p.getVersion(),
 				p.getName(), p.getHiddenReason());
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onExperienceModerated(ExperienceEvents.Moderated event) {
 		Experience e = event.experience();
-		listingModerated(guides.require(e.getGuideId()).getUserId(), "/experiences/", e.getId(), e.getVersion(),
+		listingModerated(() -> guides.require(e.getGuideId()).getUserId(), "/experiences/", e.getId(), e.getVersion(),
 				e.getTitle(), e.getHiddenReason());
 	}
 
 	/** {@code hiddenReason} null: it is shown again. Always sent (D-80). */
-	private void listingModerated(String userId, String path, String id, Long version, String title,
+	private void listingModerated(Supplier<String> owner, String path, String id, Long version, String title,
 			String hiddenReason) {
 		String key = "listing-moderated:" + id + ":" + version;
-		tell(userId, to -> hiddenReason == null
+		tell(owner, to -> hiddenReason == null
 				? NewMail.of(key, MailTemplate.LISTING_SHOWN, page(to, path, id), title)
 				: NewMail.of(key, MailTemplate.LISTING_HIDDEN, page(to, path, id), title, hiddenReason));
 	}
@@ -395,23 +399,25 @@ public class MailProducers {
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
 	/**
-	 * Writes the mail to this account. A mistake in a mail (a missing word) is logged and the change goes on
-	 * without it; a database error goes up, because the transaction is already lost.
+	 * Writes the mail to this account. A mistake in a mail (a missing word, an unknown account) is logged and
+	 * the change goes on without it; a database error goes up, because the transaction is already lost.
 	 */
-	private void tell(String userId, Function<User, NewMail> mail) {
-		User to = users.findById(userId).orElse(null);
-		if (to == null) {
-			return;
-		}
+	private void tell(Supplier<String> userId, Function<User, NewMail> mail) {
+		String id = null;
 		try {
-			mails.write(to, mail.apply(to));
+			id = userId.get();
+			users.findById(id).ifPresent(to -> mails.write(to, mail.apply(to)));
 		}
 		catch (DataAccessException | MongoException ex) {
 			throw ex;
 		}
 		catch (RuntimeException ex) {
-			log.error("could not write a mail to the account {}", userId, ex);
+			log.error("could not write a mail to the account {}", id, ex);
 		}
+	}
+
+	private void tell(String userId, Function<User, NewMail> mail) {
+		tell(() -> userId, mail);
 	}
 
 	/** A failure only makes the mail leave later. */
@@ -438,6 +444,11 @@ public class MailProducers {
 
 	private String phrase(User to, String key, String... values) {
 		return words.phrase(language(to), key, values);
+	}
+
+	/** What a cancellation gives back of a price that was paid; staff may give nothing. */
+	private String refund(User to, long centimes, String currency) {
+		return centimes == 0 ? phrase(to, "notRefunded") : phrase(to, "refunded", money(centimes, currency, to));
 	}
 
 	private static String money(long centimes, String currency, User to) {

@@ -322,8 +322,8 @@ public class UserService {
 	/** Replaces the topics this person switched off. */
 	public User setEmailTopicsOff(String userId, Set<EmailTopic> off) {
 		requireOpen(userId);
-		mongo.updateFirst(Query.query(Criteria.where("_id").is(userId)), Update.update("emailTopicsOff", off),
-				User.class);
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(userId)), off.isEmpty()
+				? new Update().unset("emailTopicsOff") : Update.update("emailTopicsOff", off), User.class);
 		return requireOpen(userId);
 	}
 

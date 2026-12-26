@@ -123,8 +123,8 @@ The switches as saved, with the fields of [`GET`](#get-apiaccountemail-preferenc
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | `reviews` or `messages` is missing: `details.fields` names it | A bug in the app: put the switch back and show a generic error |
-| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value is not a boolean | A bug in the app: put the switch back and show a generic error |
+| 400 | `VALIDATION_ERROR` | `reviews` or `messages` is missing or `null`: `details.fields` names it | A bug in the app: put the switch back and show a generic error |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value cannot be read as a boolean (`"yes"`) | A bug in the app: put the switch back and show a generic error |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 
 **Paging and sorting:** not a list.
@@ -172,8 +172,8 @@ Content-Type: application/json
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `EMAIL_STOP_LINK_INVALID` | The token was cut or changed, is for the other kind, was made before a change of the server's key, or the account is closed | "This link is no longer valid", with a link to the profile |
-| 400 | `VALIDATION_ERROR` | `kind` or `token` is missing or blank, or `token` is too long | The same text as `EMAIL_STOP_LINK_INVALID` |
-| 400 | `REQUEST_MALFORMED` | `kind` is not one of the two | The same text as `EMAIL_STOP_LINK_INVALID` |
+| 400 | `VALIDATION_ERROR` | `kind` is missing, or `token` is missing, blank or too long | The same text as `EMAIL_STOP_LINK_INVALID` |
+| 400 | `REQUEST_MALFORMED` | `kind` is not one of the two, or is blank | The same text as `EMAIL_STOP_LINK_INVALID` |
 | 429 | `RATE_LIMITED` | Too many tries from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** not a list.

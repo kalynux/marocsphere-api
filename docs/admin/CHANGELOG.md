@@ -7,6 +7,7 @@ change.
 |---|---|---|---|---|
 | 2026-12-26 | P1.2 | email-preferences.md | New document: two switches for the emails about reviews and messages, and the link of a mail that switches one off | no |
 | 2026-12-26 | P1.2 | notifications.md | Which kinds also send an email, and the pages their buttons open; corrected: a support agent does receive `MESSAGE_RECEIVED` | no |
+| 2026-12-26 | P1.2 | basics.md | "Limits": the link that stops a kind of email, 30 in 10 minutes per internet address | no |
 | 2026-12-26 | P1.10 | basics.md | New section "Limits": a few routes answer `429 RATE_LIMITED` past a limit, with the seconds to wait in `details.retryAfterSeconds` and `Retry-After` | no |
 | 2026-12-26 | P1.10 | sign-in-and-account.md | Sign-in: a growing wait after three wrong passwords, `429 RATE_LIMITED`; password change: 10 tries an hour | no |
 | 2026-12-26 | P1.10 | cooperatives.md, landmark-management.md | The limit of each limited route, and its `429 RATE_LIMITED` | no |

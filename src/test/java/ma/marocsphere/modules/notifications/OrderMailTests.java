@@ -11,15 +11,19 @@ import java.time.Instant;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.modules.mail.models.MailTemplate;
 import ma.marocsphere.modules.mail.models.OutboxMail;
 import ma.marocsphere.modules.orders.OrderApiTest;
+import ma.marocsphere.modules.orders.events.OrderEvents;
 import ma.marocsphere.modules.orders.models.Order;
 import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.payments.providers.PaymentProvider;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.Mailbox;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** The mails of an order (launch plan P1.2, D-78). */
@@ -27,6 +31,12 @@ class OrderMailTests extends OrderApiTest {
 
 	@MockitoSpyBean
 	PaymentProvider provider;
+
+	@Autowired
+	ApplicationEventPublisher events;
+
+	@Autowired
+	Transactions transactions;
 
 	List<MailTemplate> mails(User who) {
 		return Mailbox.kinds(mongo, who);
@@ -136,6 +146,39 @@ class OrderMailTests extends OrderApiTest {
 			.andExpect(status().is5xxServerError());
 		assertThat(orders.require(o.getId()).getStatus()).isEqualTo(OrderStatus.TO_SHIP);
 		assertThat(mails(client)).isEmpty();
+	}
+
+	@Test
+	void staffCancellingWithoutARefundSaySo() throws Exception {
+		Order o = potterOrder(paidOrders());
+		Mailbox.empty(mongo);
+		postAs(user(Role.ADMIN), "/api/admin/orders/" + o.getId() + "/cancel",
+				"{\"reason\":\"Agreed by phone\",\"refundAmount\":0}")
+			.andExpect(status().isOk());
+		assertThat(only(client).getText()).contains("by MarocSphere", "Agreed by phone", "without a refund")
+			.doesNotContain("0.00");
+	}
+
+	@Test
+	void theEventsOfAnOrderToldTwiceAreOneMailEach() throws Exception {
+		Order o = potterOrder(paidOrders());
+		tellAgain(new OrderEvents.Moved(o, OrderStatus.AWAITING_PAYMENT));
+		assertThat(mails(client)).containsExactly(MailTemplate.ORDERS_PAID);
+		assertThat(mails(potter)).containsExactly(MailTemplate.ORDER_TO_SHIP);
+		tellAgain(new OrderEvents.Moved(ship(o), OrderStatus.TO_SHIP));
+		assertThat(mails(client)).containsExactly(MailTemplate.ORDERS_PAID, MailTemplate.ORDER_SHIPPED);
+		for (long total : new long[] { 5_000, 5_000, 7_000 }) {
+			tellAgain(new OrderEvents.Refunded(o, 1_000, total, false, false));
+		}
+		assertThat(mails(client)).as("one per total refunded").containsExactly(MailTemplate.ORDERS_PAID,
+				MailTemplate.ORDER_SHIPPED, MailTemplate.ORDER_REFUNDED, MailTemplate.ORDER_REFUNDED);
+	}
+
+	void tellAgain(Object event) {
+		transactions.write(() -> {
+			events.publishEvent(event);
+			return null;
+		});
 	}
 
 	@Test

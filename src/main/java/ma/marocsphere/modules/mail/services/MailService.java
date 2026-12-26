@@ -116,7 +116,7 @@ public class MailService {
 			.and("status").is(MailStatus.PENDING)), OutboxMail.class);
 	}
 
-	/** The person switched this topic off: what has not left yet does not leave. */
+	/** The person no longer gets this topic: what has not left yet does not leave. */
 	void withdrawTopic(String userId, EmailTopic topic) {
 		List<MailTemplate> templates = Arrays.stream(MailTemplate.values()).filter(t -> t.topic() == topic).toList();
 		mongo.remove(Query.query(Criteria.where("recipientUserId").is(new ObjectId(userId))
@@ -129,11 +129,22 @@ public class MailService {
 		return mongo.find(Query.query(Criteria.where("eventKey").is(eventKey)), OutboxMail.class);
 	}
 
-	/** A closed account leaves no mail behind (D-38): what was waiting is not sent. */
+	/**
+	 * A closed account leaves no mail behind (D-38): what was waiting is not sent. A suspended one keeps
+	 * those about its bookings, orders and money, not the others (D-78).
+	 */
 	@EventListener
 	public void onAccountEnabledChanged(AccountEnabledChanged event) {
-		if (!event.enabled() && users.findById(event.userId()).map(User::getStatus).orElse(null) == UserStatus.CLOSED) {
+		if (event.enabled()) {
+			return;
+		}
+		if (users.findById(event.userId()).map(User::getStatus).orElse(null) == UserStatus.CLOSED) {
 			mongo.remove(Query.query(Criteria.where("recipientUserId").is(new ObjectId(event.userId()))), OutboxMail.class);
+		}
+		else {
+			for (EmailTopic topic : EmailTopic.values()) {
+				withdrawTopic(event.userId(), topic);
+			}
 		}
 	}
 

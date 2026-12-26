@@ -50,7 +50,7 @@ public enum MailTemplate {
 	/** To the client: the parcel went back to the artisan. */
 	ORDER_RETURNED("orderReturned"),
 	ORDER_RETURNED_ARTISAN("orderReturnedArtisan"),
-	/** To the client: {1} who or what cancelled, {2} the reason or nothing, {3} the refund or nothing. */
+	/** To the client: {1} who or what cancelled, {2} the reason or nothing, {3} what happens to the money. */
 	ORDER_CANCELLED("orderCancelled"),
 	/** To the artisan: {1} who or what cancelled, {2} the reason or nothing. */
 	ORDER_CANCELLED_ARTISAN("orderCancelledArtisan"),

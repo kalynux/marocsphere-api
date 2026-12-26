@@ -8,11 +8,16 @@ import java.time.Instant;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.mail.models.MailTemplate;
 import ma.marocsphere.modules.mail.models.OutboxMail;
+import ma.marocsphere.modules.payouts.events.PayoutEvents;
+import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.services.EarningService;
+import ma.marocsphere.modules.reviews.events.ReviewEvents;
+import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.EmailTopic;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
@@ -21,7 +26,9 @@ import ma.marocsphere.support.SimultaneousSaves;
 import ma.marocsphere.support.TestUsers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.data.mongodb.core.query.Query;
 
 /** The mails about payouts, bank accounts, listings and reviews (launch plan P1.2, D-78). */
 class AccountMailTests extends BookingApiTest {
@@ -34,6 +41,12 @@ class AccountMailTests extends BookingApiTest {
 
 	@Autowired
 	ConfigurableApplicationContext context;
+
+	@Autowired
+	ApplicationEventPublisher events;
+
+	@Autowired
+	Transactions transactions;
 
 	OutboxMail only(User who) {
 		List<OutboxMail> mails = Mailbox.of(mongo, who);
@@ -77,23 +90,50 @@ class AccountMailTests extends BookingApiTest {
 		assertThat(Mailbox.kinds(mongo, artisan)).hasSize(2);
 	}
 
-	@Test
-	void aPayoutIsToldOnceItIsPaid() throws Exception {
+	String payout(User boss) throws Exception {
 		completedWorkshop();
 		saveAccount();
 		earnings.release(Instant.now().plus(Duration.ofDays(30)));
 		Mailbox.empty(mongo);
-		User boss = user(Role.SUPER_ADMIN);
-		String id = read(postAs(boss, "/api/admin/payouts",
+		return read(postAs(boss, "/api/admin/payouts",
 				"{\"beneficiaryType\":\"ARTISAN\",\"beneficiaryId\":\"%s\"}".formatted(artisanId()))
 			.andExpect(status().isCreated()), "$.data.id");
+	}
+
+	void tellAgain(Object event) {
+		transactions.write(() -> {
+			events.publishEvent(event);
+			return null;
+		});
+	}
+
+	@Test
+	void aPayoutIsToldOnceItIsPaid() throws Exception {
+		User boss = user(Role.SUPER_ADMIN);
+		String id = payout(boss);
 		assertThat(Mailbox.of(mongo, artisan)).isEmpty();
 		postAs(boss, "/api/admin/payouts/" + id + "/mark-paid", "{\"bankReference\":\"VIR-1\"}")
 			.andExpect(status().isOk());
+		tellAgain(new PayoutEvents.Paid(mongo.findById(id, Payout.class)));
 		OutboxMail mail = only(artisan);
 		assertThat(mail.getTemplate()).isEqualTo(MailTemplate.PAYOUT_PAID);
 		assertThat(mail.getText()).contains("380.00\u00a0MAD");
 		assertThat(mail.getHtml()).contains("href=\"https://partner.example.test/payouts/" + id + "\"");
+	}
+
+	@Test
+	void twoStaffMarkingAPayoutPaidAtOnceGetOneConflict() throws Exception {
+		User boss = user(Role.SUPER_ADMIN);
+		String path = "/api/admin/payouts/" + payout(boss) + "/mark-paid";
+		List<Integer> answers = SimultaneousSaves
+			.run(context, Payout.class,
+					List.of(() -> postAs(boss, path, "{\"bankReference\":\"VIR-1\"}"),
+							() -> postAs(boss, path, "{\"bankReference\":\"VIR-2\"}")))
+			.stream()
+			.map(r -> r.andReturn().getResponse().getStatus())
+			.toList();
+		assertThat(answers).containsExactlyInAnyOrder(200, 409);
+		assertThat(Mailbox.kinds(mongo, artisan)).containsExactly(MailTemplate.PAYOUT_PAID);
 	}
 
 	@Test
@@ -136,6 +176,7 @@ class AccountMailTests extends BookingApiTest {
 	void aReviewIsToldOnceAndItsMailCanBeStopped() throws Exception {
 		completedWorkshop();
 		review(4);
+		tellAgain(new ReviewEvents.Received(mongo.findOne(new Query(), Review.class)));
 		OutboxMail mail = only(artisan);
 		assertThat(mail.getTemplate()).isEqualTo(MailTemplate.REVIEW_RECEIVED);
 		assertThat(mail.getText()).contains("4 out of 5", "https://partner.example.test/reviews")
