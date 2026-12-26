@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.9 | my-products.md | MarocSphere can hide a product: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 PRODUCT_HIDDEN` | no |
+| 2026-12-26 | P1.9 | my-experiences.md | MarocSphere can hide an experience: new fields `hiddenAt`, `hiddenReason`; publishing it answers `409 EXPERIENCE_HIDDEN` | no |
+| 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |
 | 2026-12-26 | P1.1 | artisan-profile.md, guide-profile.md | `account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-25 | P1.0 | sign-in-and-account.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | notifications.md | New document: the API as it already is | no |

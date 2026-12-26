@@ -5,6 +5,10 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.9 | listing-moderation.md | New document: every product and experience, hide one with a reason, show it again | no |
+| 2026-12-26 | P1.9 | staff-and-permissions.md | Two more permissions: `CATALOG_VIEW`, `CATALOG_MODERATE` | no |
+| 2026-12-26 | P1.9 | statistics.md | A product or an experience hidden by staff is not counted as published | no |
+| 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |
 | 2026-12-26 | P1.1 | email-delivery.md | New document: an address that receives no mail, and how staff remove the mark | no |
 | 2026-12-26 | P1.1 | client-accounts.md, artisan-accounts.md, guide-accounts.md, dmc-accounts.md, support-agents.md, staff-and-permissions.md | `account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-26 | P1.15 | payments.md | An id filter that is not a valid id answers `400 VALIDATION_ERROR` (was `500`) | no |

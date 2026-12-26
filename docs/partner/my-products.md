@@ -1,6 +1,6 @@
 # My products
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -26,6 +26,10 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 - A published product must stay publishable: take it out before switching off both options.
 - Prices are in centimes of MAD.
 - While the account is suspended, its products are hidden from visitors.
+- **Hidden by MarocSphere:** staff can hide a product, whatever its `status`; `hiddenAt` is then set and
+  `hiddenReason` says why. Visitors no longer see it. The artisan can still edit it, take it out or delete it, but
+  not publish it, and editing does not bring it back: only MarocSphere can show it again. It then has the `status`
+  the artisan left. Bookings and orders already made or being paid go on. To discuss it: [support-chat.md](support-chat.md).
 
 ## A product
 
@@ -106,7 +110,9 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 | `sustainability.computed.transportCo2` | number | no | Part due to transport |
 | `sustainability.computed.packagingCo2` | number | no | Part due to packaging |
 | `sustainability.computed.assessedAt` | string (UTC time) | no | When the score was worked out |
-| `publishProblems` | string array | no | Why it cannot be published yet, in English sentences; empty when it can |
+| `publishProblems` | string array | no | What is missing to publish it, in English sentences; empty when nothing is. It does not say that MarocSphere hides it: see `hiddenAt` |
+| `hiddenAt` | string (UTC time) | yes | Since when MarocSphere hides it; `null` when it does not |
+| `hiddenReason` | string | yes | Why, as staff wrote it: show it as it is, there is no translation |
 | `ratingAverage` | number | no | Always `0`: products have no rating of their own |
 | `ratingCount` | integer | no | Always `0` |
 | `createdAt` | string (UTC time) | no | When it was created |
@@ -201,6 +207,8 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
     }
   },
   "publishProblems": [],
+  "hiddenAt": null,
+  "hiddenReason": null,
   "ratingAverage": 0,
   "ratingCount": 0,
   "createdAt": "2026-12-25T10:24:32.843Z",
@@ -427,6 +435,8 @@ Content-Type: application/json
     "coverUrl": null,
     "sustainability": null,
     "publishProblems": [],
+    "hiddenAt": null,
+    "hiddenReason": null,
     "ratingAverage": 0,
     "ratingCount": 0,
     "createdAt": "2026-12-25T10:24:32.843Z",
@@ -750,8 +760,23 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
+| 409 | `PRODUCT_HIDDEN` | MarocSphere hides it, even if its `status` is already `PUBLISHED` | Show `hiddenReason` and a link to the support chat |
 | 409 | `PRODUCT_NOT_PUBLISHABLE` | Something is missing: `details.problems` lists it, as `publishProblems` does | List what is missing |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+
+Example, `409 PRODUCT_HIDDEN`:
+
+```json
+{
+  "success": false,
+  "requestId": "08f3c99a-ee65-4013-9cf1-bda481779dba",
+  "error": {
+    "code": "PRODUCT_HIDDEN",
+    "message": "MarocSphere hid this product: it cannot be published until it is shown again",
+    "statusCode": 409
+  }
+}
+```
 
 Example, `409 PRODUCT_NOT_PUBLISHABLE`:
 
@@ -1245,12 +1270,15 @@ Host: api.marocsphere.com
 ## What the frontend must build
 
 - **Screens:** the list, the form with its two options, the image manager (upload, order, cover, replace, remove).
-- **States:** loading, empty, error (with a retry), success; no product yet, draft with what is missing, published, taken out, 10 images reached.
+- **States:** loading, empty, error (with a retry), success; no product yet, draft with what is missing, published, taken out, hidden by MarocSphere, 10 images reached.
+- **Hidden by MarocSphere** (`hiddenAt` is set): on the list, a mark on the line; on its page, "Hidden by MarocSphere since …" with
+  `hiddenReason`, and the publish button disabled. The two notifications: [notifications.md](notifications.md).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `PRODUCT_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `PRODUCT.ERROR.<CODE>` and `PRODUCT.<KEY>`.
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save; ask before deleting.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Two new fields, `hiddenAt` and `hiddenReason`, and one new error when publishing, `PRODUCT_HIDDEN` (P1.9). Today's
+code keeps working; until the screens show them, a hidden product looks published while visitors do not see it.

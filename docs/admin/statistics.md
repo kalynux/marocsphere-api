@@ -53,8 +53,8 @@ Host: api.marocsphere.com
 | `data.marketplace.artisansListed` | integer | no | Artisans |
 | `data.marketplace.guidesCertified` | integer | no | Certified guides |
 | `data.marketplace.guidesListed` | integer | no | Guides shown to visitors |
-| `data.marketplace.productsPublished` | integer | no | Products visitors see on the marketplace: published, not deleted, of an artisan whose account is enabled |
-| `data.marketplace.experiencesPublished` | integer | no | Experiences visitors see on the marketplace: published, not deleted, of a guide shown to visitors |
+| `data.marketplace.productsPublished` | integer | no | Products visitors see on the marketplace: published, not deleted, not hidden by staff, of an artisan whose account is enabled |
+| `data.marketplace.experiencesPublished` | integer | no | Experiences visitors see on the marketplace: published, not deleted, not hidden by staff, of a guide shown to visitors |
 | `data.marketplace.landmarks` | integer | no | Landmarks |
 | `data.marketplace.cooperatives` | integer | no | Cooperatives |
 | `data.bookings` | object | no | The bookings |

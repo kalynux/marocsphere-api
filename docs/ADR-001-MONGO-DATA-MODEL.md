@@ -252,11 +252,13 @@ roles (`/api/admin/support-agents`, suspend / reactivate, close and anonymise); 
 | ratingAverage, ratingCount | double, int | reserved for product reviews if ADR-002 adds them |
 | deletedAt? | Instant | D-4 |
 | version | long | **3.3**: optimistic locking (`@Version`); two simultaneous writes → `409 CONFLICT` |
+| hiddenAt?, hiddenReason?, hiddenBy? | | **P1.9** (D-80): staff took it off the marketplace, whatever its `status`; all three absent otherwise |
 
 Indexes (migration `0004`): `{artisanId: 1, deletedAt: 1, createdAt: -1}` (the artisan's own list) ·
 `{status: 1, artisanEnabled: 1, deletedAt: 1, publishedAt: -1}` (the marketplace, newest) ·
 `{status: 1, artisanEnabled: 1, deletedAt: 1, category: 1, publishedAt: -1}` (by category) ·
 text `{name: 3, description: 1}` with `default_language: "none"` (names mix French, Arabic and English).
+Migration `0016` (P1.9), for the staff lists: `{deletedAt: 1, createdAt: -1}` · `{hiddenAt: 1, createdAt: -1}`.
 
 **8a · `sustainability`** keeps every field the artisan form sends today (all 28 are read by the
 frontend), grouped instead of flat:
@@ -298,11 +300,13 @@ artisan's figure, or the estimate).
 | bookingsCount | int | legacy `nombre_reservations`, maintained by bookings *(3.5: completed bookings)* |
 | deletedAt? | Instant | |
 | version | long | **3.4**: optimistic locking, as on products |
+| hiddenAt?, hiddenReason?, hiddenBy? | | **P1.9** (D-80): as on products |
 
 Indexes (migration `0005`): `{guideId: 1, deletedAt: 1, createdAt: -1}` ·
 `{status: 1, guideListed: 1, deletedAt: 1, publishedAt: -1}`, and the same with `cityKey` or `category` before
 `publishedAt` · text `{title: 3, description: 1}` with `default_language: "none"`. *(3.4: one index per
-filter, like products, instead of the planned `{status, deletedAt, city, category}`.)*
+filter, like products, instead of the planned `{status, deletedAt, city, category}`.)* Migration `0016` (P1.9): the
+same two staff indexes as products.
 
 ### 10 · `reviews`, `platform_reviews`, `favorites`, `notifications` (3.6)
 

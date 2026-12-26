@@ -398,6 +398,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Permission matrix** per staff member (level defaults + grants − revocations, changed by a SUPER_ADMIN): `/api/admin/staff/{id}/permissions`, `GET /api/account/permissions`; every admin route names its permission (`docs/ADMIN-PERMISSIONS.md`) | D-64, D-65 | 3.10 ✅ |
 | **Audit log** of every staff change (`GET /api/admin/audit`) | D-65 | 3.10 ✅ |
 | Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
+| Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
 | Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |
