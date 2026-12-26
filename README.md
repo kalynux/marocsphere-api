@@ -8,7 +8,7 @@ The MarocSphere backend: a Spring Boot 4 (Java 21) API on MongoDB, laid out like
 You need Docker Desktop and Java 21. Maven is not needed: use the bundled `./mvnw`.
 
 ```bash
-cp .env.example .env          # then set JWT_SECRET (the command is in the file)
+cp .env.dev.example .env      # then replace the two `change-me` (JWT_SECRET, SEED_PASSWORD)
 
 # A. Everything in Docker
 docker compose -f docker-compose.dev.yml up --build
@@ -84,8 +84,10 @@ It does nothing if an admin already exists. The production steps are in [`deploy
 
 ## Configuration
 
-Every environment variable is listed and explained in [`.env.example`](.env.example). If a
-required one is missing, the app refuses to start and names the variable.
+Every environment variable is listed and explained in [`.env.example`](.env.example), which is
+ready to deploy: copy it, replace the `change-me` values. On a laptop, use
+[`.env.dev.example`](.env.dev.example). If a required variable is missing, the app refuses to
+start and names it.
 
 ## Releases
 

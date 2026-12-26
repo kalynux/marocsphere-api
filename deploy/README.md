@@ -27,13 +27,15 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 | `Dockerfile` | `builder` + `runtime`. The runtime image also runs the migrations. |
 | `.github/workflows/release.yml` | Builds and pushes the image. Deploys nothing. |
 | `.github/workflows/ci.yml` | Tests and image build on every push. Publishes nothing. |
-| `.env.example` | Every variable the API reads. The production copy is a Dokploy File Mount. |
+| `.env.example` | Every variable the API reads, with the preview's values. The server's copy is a Dokploy File Mount. |
 | `deploy/rehearsal/` | The server's setup on a laptop: the four stacks, Traefik, an R2 stand-in, the checks ([README](rehearsal/README.md)). |
 
 ## Configuration: two places
 
 **The API's settings and secrets.** These go in a Dokploy **File Mount** at `api/.env` (see the
-`env_file` note at the top of the compose file). Start from `.env.example`, then:
+`env_file` note at the top of the compose file). Copy the whole `.env.example` there and replace
+every value that contains `change-me`: it is already set for [a preview](#a-preview-d-73). What the
+settings mean, and what production needs:
 
 - `JWT_SECRET` is a **new** random value, never the one from your laptop.
 - `CORS_ALLOWED_ORIGINS` lists the production frontends.
