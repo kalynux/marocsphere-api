@@ -43,6 +43,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * The earnings ledger (ADR-002 D-8, 3.12, D-67).
@@ -99,7 +101,7 @@ public class EarningService {
 
 	// ── What bookings and payments say ───────────────────────────────────────
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onReservationMoved(ReservationEvents.Moved event) {
 		Reservation r = event.reservation();
 		if (!EARNING.contains(r.getStatus())) {
@@ -127,7 +129,7 @@ public class EarningService {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderMoved(OrderEvents.Moved event) {
 		Order o = event.order();
 		if (o.getStatus() != OrderStatus.DELIVERED) {
@@ -141,7 +143,7 @@ public class EarningService {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderRefunded(OrderEvents.Refunded event) {
 		try {
 			orderRefunded(event.order().getId());

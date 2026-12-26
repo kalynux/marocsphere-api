@@ -43,6 +43,8 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("GET /api/public/landmarks/zones", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/offerings/{type}/{id}/slots", LimitedAction.PUBLIC_SEARCH),
 
+			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
+
 			entry("POST /api/client/conversations/{id}/messages", LimitedAction.MESSAGE),
 			entry("POST /api/artisan/conversations/{id}/messages", LimitedAction.MESSAGE),
 			entry("POST /api/guide/conversations/{id}/messages", LimitedAction.MESSAGE),

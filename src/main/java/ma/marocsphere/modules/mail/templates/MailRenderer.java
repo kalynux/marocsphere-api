@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import ma.marocsphere.config.AppLinksProperties;
 import ma.marocsphere.config.EmailProperties;
@@ -27,7 +29,8 @@ import org.springframework.web.util.HtmlUtils;
 /**
  * Writes a mail in the recipient's language (D-79): the words of
  * {@code resources/mail/messages_<language>.properties} in the one layout,
- * {@code resources/mail/layout.html}, and the same words as plain text. Everything put in the
+ * {@code resources/mail/layout.html}, and the same words as plain text. A paragraph whose only words are an
+ * empty value is left out. Everything put in the
  * layout is escaped, so a name can never add HTML to a mail.
  */
 @Component
@@ -61,7 +64,7 @@ public class MailRenderer {
 		String greeting = to.firstName() == null || to.firstName().isBlank() ? say(language, "layout.greeting")
 				: say(language, "layout.greeting.name", isolated(language, to.firstName().trim()));
 		Words words = new Words(subject, say(language, key + ".title", values), greeting,
-				List.of(say(language, key + ".body", values).split("\n\n")),
+				Arrays.stream(say(language, key + ".body", values).split("\n\n")).filter(p -> !p.isBlank()).toList(),
 				mail.buttonUrl() == null ? null : say(language, key + ".button", values));
 		return new RenderedMail(subject, html(language, words, mail), text(language, words, mail));
 	}
@@ -71,7 +74,21 @@ public class MailRenderer {
 	 * a Latin name or an amount moves the punctuation and the numbers around it.
 	 */
 	private static String isolated(MailLanguage language, String value) {
-		return language.rightToLeft() ? "\u2068" + value + "\u2069" : value;
+		if (!language.rightToLeft()) {
+			return value;
+		}
+		// Line by line: the direction of a value never goes past the end of a paragraph.
+		return value.lines().map(line -> line.isBlank() ? line : "\u2068" + line + "\u2069")
+			.collect(Collectors.joining("\n"));
+	}
+
+	/**
+	 * A part of a mail that depends on the case, in the recipient's language: the words of
+	 * {@code phrase.<key>}, to give as one of the mail's values.
+	 */
+	public String phrase(MailLanguage language, String key, String... values) {
+		return say(language, "phrase." + key,
+				Arrays.stream(values).map(v -> isolated(language, v)).toArray());
 	}
 
 	private String html(MailLanguage language, Words words, NewMail mail) {

@@ -18,7 +18,8 @@ import org.springframework.validation.annotation.Validated;
  * <p>Per internet address:
  * <ul>
  *   <li>{@code RATE_LIMIT_LOGIN} (30/10m), {@code RATE_LIMIT_SIGN_UP} (10/1h);</li>
- *   <li>{@code RATE_LIMIT_PUBLIC_SEARCH} (300/1m): the public lists, searches and slots together.</li>
+ *   <li>{@code RATE_LIMIT_PUBLIC_SEARCH} (300/1m): the public lists, searches and slots together;</li>
+ *   <li>{@code RATE_LIMIT_EMAIL_STOP} (30/10m): the link of a mail that stops a kind of mail.</li>
  * </ul>
  * Per account:
  * <ul>
@@ -36,6 +37,7 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_LOGIN " + Limit.EXPECTED) Limit login,
 		@NotNull(message = "RATE_LIMIT_SIGN_UP " + Limit.EXPECTED) Limit signUp,
 		@NotNull(message = "RATE_LIMIT_PUBLIC_SEARCH " + Limit.EXPECTED) Limit publicSearch,
+		@NotNull(message = "RATE_LIMIT_EMAIL_STOP " + Limit.EXPECTED) Limit emailStop,
 		@NotNull(message = "RATE_LIMIT_MESSAGES " + Limit.EXPECTED) Limit messages,
 		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS " + Limit.EXPECTED) Limit newConversations,
 		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS " + Limit.EXPECTED) Limit supportRequests,

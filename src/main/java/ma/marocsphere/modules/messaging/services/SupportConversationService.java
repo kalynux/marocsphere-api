@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.ratelimit.LimitedAction;
@@ -63,12 +64,13 @@ public class SupportConversationService {
 	private final UserService users;
 	private final DirectConversationService direct;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final RateLimiter limiter;
 	private final Clock clock;
 
 	public SupportConversationService(ConversationRepository conversations, MongoTemplate mongo,
 			MessageService messages, SupportAgentService agents, UserService users, DirectConversationService direct,
-			ApplicationEventPublisher events, RateLimiter limiter, Clock clock) {
+			ApplicationEventPublisher events, Transactions transactions, RateLimiter limiter, Clock clock) {
 		this.conversations = conversations;
 		this.mongo = mongo;
 		this.messages = messages;
@@ -76,6 +78,7 @@ public class SupportConversationService {
 		this.users = users;
 		this.direct = direct;
 		this.events = events;
+		this.transactions = transactions;
 		this.limiter = limiter;
 		this.clock = clock;
 	}
@@ -165,15 +168,17 @@ public class SupportConversationService {
 		if (c.getSupportAgentUserId() != null && !c.getSupportAgentUserId().equals(agentUserId)) {
 			throw taken();
 		}
-		Conversation closed = mongo.findAndModify(
-				Query.query(Criteria.where("_id").is(c.getId()).and("open").is(true)),
-				new Update().set("open", false).set("closedAt", clock.instant()).set("closedByUserId", agentUserId),
-				FindAndModifyOptions.options().returnNew(true), Conversation.class);
-		if (closed == null) {
-			throw closedError();
-		}
-		events.publishEvent(new MessagingEvents.SupportClosed(closed));
-		return closed;
+		return transactions.writeAgainOnConflict(() -> {
+			Conversation closed = mongo.findAndModify(
+					Query.query(Criteria.where("_id").is(c.getId()).and("open").is(true)),
+					new Update().set("open", false).set("closedAt", clock.instant()).set("closedByUserId", agentUserId),
+					FindAndModifyOptions.options().returnNew(true), Conversation.class);
+			if (closed == null) {
+				throw closedError();
+			}
+			events.publishEvent(new MessagingEvents.SupportClosed(closed));
+			return closed;
+		});
 	}
 
 	// ── Accounts ─────────────────────────────────────────────────────────────

@@ -193,15 +193,14 @@ public class PayoutService {
 		p.setBankReference(bankReference.strip());
 		p.setPaidAt(now);
 		p.setClosedBy(adminUserId);
-		Payout saved = tx.execute(status -> {
+		return tx.execute(status -> {
 			Payout written = save(p);
 			mongo.updateMulti(Query.query(Criteria.where("payoutId").is(id)), new Update()
 				.set("status", EarningStatus.PAID).set("paidAt", now).set("updatedAt", now).inc("version", 1),
 					Earning.class);
+			events.publishEvent(new PayoutEvents.Paid(written));
 			return written;
 		});
-		events.publishEvent(new PayoutEvents.Paid(saved));
-		return saved;
 	}
 
 	/** The transfer did not go through: its earnings return to the next payout. */

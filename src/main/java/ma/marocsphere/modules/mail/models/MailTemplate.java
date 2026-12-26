@@ -1,10 +1,15 @@
 package ma.marocsphere.modules.mail.models;
 
+import ma.marocsphere.modules.users.models.EmailTopic;
+
 /**
  * Every mail MarocSphere sends. Its words are in {@code resources/mail/messages_<language>.properties},
  * under {@link #key()}: {@code .subject}, {@code .title}, {@code .body} (a blank line starts a new
  * paragraph) and, when the mail has a button, {@code .button}. A new one needs them in the three
  * languages ({@code MailTemplatesTests}).
+ *
+ * <p>A template with a {@link #topic()} can be switched off by the person (D-78): {@code MailService} does
+ * not write it for them, and puts the link that stops it in the others.
  */
 public enum MailTemplate {
 
@@ -12,15 +17,84 @@ public enum MailTemplate {
 	TEST("test"),
 
 	/** Many wrong passwords on the account (D-82): {0} how many in a row. */
-	LOGIN_ALERT("loginAlert");
+	LOGIN_ALERT("loginAlert"),
+
+	// ── Bookings (P1.2). {0} reference, {1} title, {2} when it starts ──
+
+	/** {3} participants, {4} answer before. */
+	BOOKING_TO_ANSWER("bookingToAnswer"),
+	/** {3} the price. */
+	BOOKING_CONFIRMED("bookingConfirmed"),
+	/** {3} the reason. */
+	BOOKING_REJECTED("bookingRejected"),
+	BOOKING_EXPIRED("bookingExpired"),
+	/** To the artisan or guide who did not answer. */
+	BOOKING_NOT_ANSWERED("bookingNotAnswered"),
+	/** To the client: {3} who cancelled, {4} the reason, {5} what happens to the money. */
+	BOOKING_CANCELLED("bookingCancelled"),
+	/** To the artisan or guide: {3} who cancelled, {4} the reason or nothing. */
+	BOOKING_CANCELLED_PROVIDER("bookingCancelledProvider"),
+	/** {0} reference, {1} title, {2} the amount. */
+	BOOKING_REFUNDED("bookingRefunded"),
+
+	// ── Orders (P1.2). {0} reference ──
+
+	/** One per payment: {0} the references, {1} every order with its lines, {2} the total. */
+	ORDERS_PAID("ordersPaid"),
+	/** {1} the lines, {2} ship before. */
+	ORDER_TO_SHIP("orderToShip"),
+	/** {1} the tracking number, {2} the carrier. */
+	ORDER_SHIPPED("orderShipped"),
+	ORDER_DELIVERED("orderDelivered"),
+	ORDER_DELIVERY_PROBLEM("orderDeliveryProblem"),
+	/** To the client: the parcel went back to the artisan. */
+	ORDER_RETURNED("orderReturned"),
+	ORDER_RETURNED_ARTISAN("orderReturnedArtisan"),
+	/** To the client: {1} who or what cancelled, {2} the reason or nothing, {3} the refund or nothing. */
+	ORDER_CANCELLED("orderCancelled"),
+	/** To the artisan: {1} who or what cancelled, {2} the reason or nothing. */
+	ORDER_CANCELLED_ARTISAN("orderCancelledArtisan"),
+	/** {1} the amount. */
+	ORDER_REFUNDED("orderRefunded"),
+
+	// ── Payouts and listings (P1.2) ──
+
+	/** {0} the amount, {1} the reference. */
+	PAYOUT_PAID("payoutPaid"),
+	/** {0} the last 4 digits of the RIB. */
+	PAYOUT_ACCOUNT_CHANGED("payoutAccountChanged"),
+	/** {0} the listing's title, {1} the reason, as staff wrote it. */
+	LISTING_HIDDEN("listingHidden"),
+	/** {0} the listing's title. */
+	LISTING_SHOWN("listingShown"),
+
+	// ── What a person can switch off (P1.2) ──
+
+	/** {0} the rating. */
+	REVIEW_RECEIVED("reviewReceived", EmailTopic.REVIEWS),
+	/** {0} who wrote. Never what they wrote. */
+	MESSAGE_RECEIVED("messageReceived", EmailTopic.MESSAGES),
+	SUPPORT_CLOSED("supportClosed", EmailTopic.MESSAGES);
 
 	private final String key;
 
+	private final EmailTopic topic;
+
 	MailTemplate(String key) {
+		this(key, null);
+	}
+
+	MailTemplate(String key, EmailTopic topic) {
 		this.key = key;
+		this.topic = topic;
 	}
 
 	public String key() {
 		return key;
+	}
+
+	/** What switches it off; null for a mail that is always sent. */
+	public EmailTopic topic() {
+		return topic;
 	}
 }
