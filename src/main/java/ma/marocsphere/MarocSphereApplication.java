@@ -5,6 +5,7 @@ import java.util.Arrays;
 import ma.marocsphere.core.database.MigrationCli;
 import ma.marocsphere.core.seed.SeedCli;
 import ma.marocsphere.modules.mail.cli.MailCli;
+import ma.marocsphere.modules.payouts.cli.PayoutCli;
 import ma.marocsphere.modules.users.cli.AdminCli;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -20,6 +21,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
  *   java -jar app.jar seed [--dry-run]       → development / test data (refused in production)
  *   java -jar app.jar admin create-main --email X → the main admin (password in MAIN_ADMIN_PASSWORD)
  *   java -jar app.jar mail test --to X       → the test mail in the three languages
+ *   java -jar app.jar payouts encrypt-ribs   → every RIB under the current key (a key change)
  * </pre>
  *
  * The commands start Spring without the web server, run, and exit with a non-zero code on
@@ -37,6 +39,7 @@ public class MarocSphereApplication {
 				case "seed" -> System.exit(SeedCli.run(MarocSphereApplication.class, rest));
 				case "admin" -> System.exit(AdminCli.run(MarocSphereApplication.class, rest));
 				case "mail" -> System.exit(MailCli.run(MarocSphereApplication.class, rest));
+				case "payouts" -> System.exit(PayoutCli.run(MarocSphereApplication.class, rest));
 				default -> {
 					// Anything else (e.g. --server.port=…) is for the HTTP API.
 				}

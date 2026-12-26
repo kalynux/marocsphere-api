@@ -14,6 +14,7 @@ import ma.marocsphere.modules.payouts.dto.PayoutDtos;
 import ma.marocsphere.modules.payouts.events.PayoutEvents;
 import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
+import ma.marocsphere.modules.payouts.models.Rib;
 import ma.marocsphere.modules.payouts.repositories.PayoutAccountRepository;
 import ma.marocsphere.modules.users.events.AccountEnabledChanged;
 import ma.marocsphere.modules.users.models.UserStatus;
@@ -32,12 +33,17 @@ import org.springframework.stereotype.Service;
 @Service
 public class PayoutAccountService {
 
+	private static final int RIB_LENGTH = 24;
+
 	private final PayoutAccountRepository accounts;
+	private final PayoutRibs ribs;
 	private final UserService users;
 	private final ApplicationEventPublisher events;
 
-	public PayoutAccountService(PayoutAccountRepository accounts, UserService users, ApplicationEventPublisher events) {
+	public PayoutAccountService(PayoutAccountRepository accounts, PayoutRibs ribs, UserService users,
+			ApplicationEventPublisher events) {
 		this.accounts = accounts;
+		this.ribs = ribs;
 		this.users = users;
 		this.events = events;
 	}
@@ -58,9 +64,12 @@ public class PayoutAccountService {
 		if (!users.passwordMatches(users.requireById(who.userId()), req.currentPassword())) {
 			throw new AppException(ErrorCode.AUTH_WRONG_PASSWORD);
 		}
-		String rib = req.rib().replace(" ", "");
-		if (!rib.matches("\\d{24}")) {
+		String rib = Rib.digits(req.rib());
+		if (!Rib.isComplete(rib)) {
 			throw UserService.invalidField("rib", "rib must be 24 digits");
+		}
+		if (!Rib.hasRightKey(rib)) {
+			throw new AppException(ErrorCode.PAYOUT_ACCOUNT_RIB_INVALID);
 		}
 		PayoutAccount account = find(who.type(), who.id()).orElse(null);
 		boolean first = account == null;
@@ -72,7 +81,8 @@ public class PayoutAccountService {
 		}
 		account.setHolderName(req.holderName().strip());
 		account.setBankName(req.bankName().strip());
-		account.setRib(rib);
+		account.setRibEncrypted(ribs.encrypt(rib, who.type(), who.id()));
+		account.setRibLast4(Rib.last4(rib));
 		PayoutAccount saved;
 		try {
 			saved = accounts.save(account);
@@ -93,16 +103,17 @@ public class PayoutAccountService {
 		}
 	}
 
-	public static PayoutDtos.AccountView view(PayoutAccount a, boolean full) {
-		return a == null ? null : view(a.snapshot(), a.getUpdatedAt(), full);
+	/** For the artisan or guide, and for staff who cannot make payouts: decrypts nothing. */
+	public static PayoutDtos.AccountView masked(PayoutAccount a) {
+		return a == null ? null : masked(a.snapshot(), a.getUpdatedAt());
 	}
 
-	public static PayoutDtos.AccountView view(Payout.Account a, Instant updatedAt, boolean full) {
+	public static PayoutDtos.AccountView masked(Payout.Account a, Instant updatedAt) {
 		if (a == null) {
 			return null;
 		}
-		String last4 = a.rib() == null || a.rib().length() < 4 ? null : a.rib().substring(a.rib().length() - 4);
-		String rib = full || a.rib() == null ? a.rib() : "*".repeat(a.rib().length() - 4) + last4;
-		return new PayoutDtos.AccountView(a.holderName(), a.bankName(), rib, last4, !full, updatedAt);
+		String last4 = a.ribLast4();
+		String rib = last4 == null ? null : "*".repeat(RIB_LENGTH - last4.length()) + last4;
+		return new PayoutDtos.AccountView(a.holderName(), a.bankName(), rib, last4, true, updatedAt);
 	}
 }

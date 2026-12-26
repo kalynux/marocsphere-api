@@ -14,8 +14,8 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 
 /**
  * The bank account an artisan or a guide is paid on (3.12, D-67), collection
- * {@code payout_accounts}, one per artisan or guide. A Moroccan RIB: 24 digits. Shown masked
- * except to staff who can make payouts. Deleted when the account is closed (the payouts keep
+ * {@code payout_accounts}, one per artisan or guide. Its {@link Rib} is stored encrypted, with the last 4
+ * digits beside it (P1.11, D-81): read it with {@code PayoutRibs}. Shown masked except to staff who can make payouts. Deleted when the account is closed (the payouts keep
  * their own copy).
  */
 @Document(Collections.PAYOUT_ACCOUNTS)
@@ -39,7 +39,9 @@ public class PayoutAccount {
 
 	private String bankName;
 
-	private String rib;
+	private String ribEncrypted;
+
+	private String ribLast4;
 
 	@CreatedDate
 	private Instant createdAt;
@@ -98,12 +100,20 @@ public class PayoutAccount {
 		this.bankName = bankName;
 	}
 
-	public String getRib() {
-		return rib;
+	public String getRibEncrypted() {
+		return ribEncrypted;
 	}
 
-	public void setRib(String rib) {
-		this.rib = rib;
+	public void setRibEncrypted(String ribEncrypted) {
+		this.ribEncrypted = ribEncrypted;
+	}
+
+	public String getRibLast4() {
+		return ribLast4;
+	}
+
+	public void setRibLast4(String ribLast4) {
+		this.ribLast4 = ribLast4;
 	}
 
 	public Instant getCreatedAt() {
@@ -115,6 +125,6 @@ public class PayoutAccount {
 	}
 
 	public Payout.Account snapshot() {
-		return new Payout.Account(holderName, bankName, rib);
+		return new Payout.Account(holderName, bankName, ribEncrypted, ribLast4);
 	}
 }

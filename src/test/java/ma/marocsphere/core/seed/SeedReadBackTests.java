@@ -51,7 +51,9 @@ import ma.marocsphere.modules.messaging.services.DirectConversationService;
 import ma.marocsphere.modules.messaging.services.MessageService;
 import ma.marocsphere.modules.messaging.services.SupportConversationService;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
+import ma.marocsphere.modules.payouts.models.Rib;
 import ma.marocsphere.modules.payouts.services.PayoutAccountService;
+import ma.marocsphere.modules.payouts.services.PayoutRibs;
 import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
 import ma.marocsphere.modules.reviews.models.PlatformReview;
 import ma.marocsphere.modules.reviews.services.PlatformReviewService;
@@ -150,6 +152,9 @@ class SeedReadBackTests {
 
 	@Autowired
 	PayoutAccountService payoutAccounts;
+
+	@Autowired
+	PayoutRibs ribs;
 
 	@BeforeEach
 	void seeded() {
@@ -321,7 +326,9 @@ class SeedReadBackTests {
 	void payoutAccountsReadBackForArtisan1AndGuide1Only() {
 		PayoutAccount artisan1 = payoutAccounts.find(ProviderType.ARTISAN, SeedIds.of(SeedIds.ARTISANS, 1).toHexString())
 			.orElseThrow();
-		assertThat(artisan1.getRib()).hasSize(24).startsWith("999");
+		assertThat(ribs.read(artisan1.snapshot(), artisan1.getBeneficiaryType(), artisan1.getBeneficiaryId(), "seed"))
+			.hasValueSatisfying(rib -> assertThat(Rib.hasRightKey(rib)).isTrue());
+		assertThat(artisan1.getRibLast4()).isEqualTo("0170");
 		assertThat(artisan1.getUserId()).isEqualTo(users.findByEmail("artisan1@marocsphere.test").orElseThrow().getId());
 		assertThat(payoutAccounts.find(ProviderType.GUIDE, SeedIds.of(SeedIds.GUIDES, 1).toHexString())).isPresent();
 		assertThat(payoutAccounts.find(ProviderType.ARTISAN, SeedIds.of(SeedIds.ARTISANS, 2).toHexString())).isEmpty();

@@ -20,68 +20,84 @@ class FailFastConfigTests {
 	private static final String CORS = "--marocsphere.cors.allowed-origins=http://localhost:4200";
 	private static final String GOOD_SECRET = "--marocsphere.jwt.secret=0123456789abcdef0123456789abcdef";
 	private static final String COMMISSION = "--marocsphere.commerce.commission-percent=5";
+	private static final String KEY = "--marocsphere.encryption.key=" + "A".repeat(43) + "=";
 
 	@Test
 	void missingJwtSecretStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, COMMISSION, "--marocsphere.jwt.secret="))
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, COMMISSION, "--marocsphere.jwt.secret="))
 			.rootCause().hasMessageContaining("JWT_SECRET must be set");
 	}
 
 	@Test
 	void shortJwtSecretStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, COMMISSION, "--marocsphere.jwt.secret=too-short"))
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, COMMISSION, "--marocsphere.jwt.secret=too-short"))
 			.rootCause().hasMessageContaining("at least 32 characters");
 	}
 
 	/** A typo such as `prod` would otherwise start without any of production's checks (D-73). */
 	@Test
 	void unknownEnvironmentStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.environment=prod"))
+		assertThatThrownBy(() -> start(MONGO, KEY, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.environment=prod"))
 			.rootCause().hasMessageContaining("APP_ENV must be development, test, preview or production");
 	}
 
 	@Test
 	void missingCorsOriginsStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins="))
+		assertThatThrownBy(() -> start(MONGO, KEY, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins="))
 			.rootCause().hasMessageContaining("CORS_ALLOWED_ORIGINS must be set");
 	}
 
 	@Test
 	void wildcardCorsOriginStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins=*"))
+		assertThatThrownBy(() -> start(MONGO, KEY, GOOD_SECRET, COMMISSION, "--marocsphere.cors.allowed-origins=*"))
 			.rootCause().hasMessageContaining("exact origins, not *");
 	}
 
 	@Test
 	void missingCommissionStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent="))
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent="))
 			.rootCause().hasMessageContaining("PLATFORM_COMMISSION_PERCENT must be set");
 	}
 
 	@Test
 	void commissionAbove100StopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=105"))
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=105"))
 			.rootCause().hasMessageContaining("between 0 and 100");
 	}
 
 	@Test
 	void negativeCommissionStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=-1"))
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, GOOD_SECRET, "--marocsphere.commerce.commission-percent=-1"))
 			.rootCause().hasMessageContaining("between 0 and 100");
 	}
 
 	@Test
 	void n8nWithoutWebhooksStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
 				"--marocsphere.ai.webhook-secret=" + "s".repeat(40)))
 			.rootCause().hasMessageContaining("AI_ASSISTANT_WEBHOOK_URL");
 	}
 
 	@Test
 	void n8nWithAShortSecretStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
+		assertThatThrownBy(() -> start(MONGO, KEY, CORS, GOOD_SECRET, COMMISSION, "--marocsphere.ai.provider=n8n",
 				"--marocsphere.ai.assistant-webhook-url=http://n8n:5678/webhook/a",
 				"--marocsphere.ai.pricing-webhook-url=http://n8n:5678/webhook/p", "--marocsphere.ai.webhook-secret=short"))
 			.rootCause().hasMessageContaining("AI_WEBHOOK_SECRET");
+	}
+
+	@Test
+	void missingEncryptionKeyStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.encryption.key="))
+			.rootCause().hasMessageContaining("DATA_ENCRYPTION_KEY must be set");
+	}
+
+	/** {@code change-me}, a sentence or a short key: only 32 bytes in base64 are a key. */
+	@Test
+	void malformedEncryptionKeysStopStartup() {
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.encryption.key=change-me"))
+			.rootCause().hasMessageContaining("DATA_ENCRYPTION_KEY must be 32 random bytes in base64");
+		assertThatThrownBy(() -> start(MONGO, KEY, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.encryption.old-keys=c2hvcnQ="))
+			.rootCause().hasMessageContaining("DATA_ENCRYPTION_OLD_KEYS");
 	}
 }
