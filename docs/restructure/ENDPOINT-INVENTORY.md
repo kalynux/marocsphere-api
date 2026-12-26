@@ -400,6 +400,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
 | Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
+| **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
 | `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
 | Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |
 | Client **delivery addresses** (`/api/client/addresses`, one default, at most 10) | ADR-002 D-5 | 3.2 ✅ |

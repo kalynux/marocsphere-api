@@ -23,6 +23,15 @@ A **Mail** that a test environment keeps instead of sending, because its recipie
 people who may receive one.
 _Avoid_: blocked mail, failed mail
 
+**Mail topic**:
+A kind of **Mail** a person can switch off: reviews, or messages. Every other mail is always sent.
+_Avoid_: newsletter, subscription, category
+
+**Stop link**:
+The link at the bottom of a **Mail** with a **Mail topic**. It switches that topic off for the person the mail was
+sent to, without signing in.
+_Avoid_: unsubscribe token, opt-out link
+
 ## Marketplace
 
 **Listing**:
