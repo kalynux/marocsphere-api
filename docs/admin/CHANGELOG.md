@@ -5,6 +5,10 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.15 | payments.md | An id filter that is not a valid id answers `400 VALIDATION_ERROR` (was `500`) | no |
+| 2026-12-26 | P1.15 | payout-management.md | Earnings and payouts lists: an id filter that is not a valid id answers `400 VALIDATION_ERROR` (was `500`) | no |
+| 2026-12-26 | P1.15 | statistics.md | Published products and experiences, and their categories, count only what visitors see on the marketplace: no deleted items, none of suspended artisans or of guides not shown | no |
+| 2026-12-26 | P1.15 | landmark-management.md | Two saves of a landmark at the same moment: one answers `409 CONFLICT` (was `500`) | no |
 | 2026-12-25 | P1.0 | sign-in-and-account.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | notifications.md | New document: the API as it already is | no |
 | 2026-12-25 | P1.0 | client-accounts.md | New document: the API as it already is | no |

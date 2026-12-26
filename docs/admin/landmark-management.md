@@ -1,6 +1,6 @@
 # Managing landmarks
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -403,6 +403,7 @@ Content-Type: application/json
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such landmark | Back to the list |
 | 409 | `LANDMARK_EXISTS` | Another one has this name in this zone | Under the name |
+| 409 | `CONFLICT` | Someone else saved it at the same moment: only one save is kept | Reload it, then let them save again |
 
 **Paging and sorting:** not a list.
 
@@ -583,4 +584,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+2026-12-26 (P1.15): `PUT /api/admin/landmarks/{id}` answers `409 CONFLICT` when someone else saves the same
+landmark at the same moment (it was a `500`): show it like the other conflicts of [basics.md](basics.md).

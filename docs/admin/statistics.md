@@ -1,6 +1,6 @@
 # Statistics
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -53,8 +53,8 @@ Host: api.marocsphere.com
 | `data.marketplace.artisansListed` | integer | no | Artisans |
 | `data.marketplace.guidesCertified` | integer | no | Certified guides |
 | `data.marketplace.guidesListed` | integer | no | Guides shown to visitors |
-| `data.marketplace.productsPublished` | integer | no | Published products. Today it also counts deleted ones and those of suspended artisans, so it can be higher than what visitors see |
-| `data.marketplace.experiencesPublished` | integer | no | Published experiences. Today it also counts deleted ones and those of guides not shown to visitors |
+| `data.marketplace.productsPublished` | integer | no | Products visitors see on the marketplace: published, not deleted, of an artisan whose account is enabled |
+| `data.marketplace.experiencesPublished` | integer | no | Experiences visitors see on the marketplace: published, not deleted, of a guide shown to visitors |
 | `data.marketplace.landmarks` | integer | no | Landmarks |
 | `data.marketplace.cooperatives` | integer | no | Cooperatives |
 | `data.bookings` | object | no | The bookings |
@@ -70,10 +70,10 @@ Host: api.marocsphere.com
 | `data.breakdowns.clientNationalities[]` | array of objects | no | Nationalities of the clients |
 | `data.breakdowns.clientNationalities[].key` | string | no | The value |
 | `data.breakdowns.clientNationalities[].count` | integer | no | How many |
-| `data.breakdowns.productCategories[]` | array of objects | no | Categories of the products |
+| `data.breakdowns.productCategories[]` | array of objects | no | Categories of the products counted in `productsPublished`; one without a category is left out |
 | `data.breakdowns.productCategories[].key` | string | no | The value |
 | `data.breakdowns.productCategories[].count` | integer | no | How many |
-| `data.breakdowns.experienceCategories[]` | array of objects | no | Categories of the experiences |
+| `data.breakdowns.experienceCategories[]` | array of objects | no | Categories of the experiences counted in `experiencesPublished`; one without a category is left out |
 | `data.breakdowns.experienceCategories[].key` | string | no | The value |
 | `data.breakdowns.experienceCategories[].count` | integer | no | How many |
 
@@ -162,4 +162,6 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+2026-12-26 (P1.15): `productsPublished`, `experiencesPublished`, `productCategories` and `experienceCategories`
+no longer count the deleted items, nor those of suspended artisans or of guides not shown to visitors. The
+figures can go down; the fields are the same. Nothing to change in the app.

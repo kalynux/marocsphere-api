@@ -1,6 +1,6 @@
 # Itineraries
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -478,7 +478,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such itinerary of mine | Back to my trips |
-| 500 | `INTERNAL_SERVER_ERROR` | It was saved from two places at the same moment: only one is kept | Reload it, then let them save again |
+| 409 | `CONFLICT` | It was saved from two places at the same moment: only one is kept | Reload it, then let them save again |
 
 **Paging and sorting:** not a list.
 
@@ -532,10 +532,11 @@ Host: api.marocsphere.com
 - **Screens:** the list, the editor, the day on a map (`latitude` / `longitude` of the landmarks).
 - **States:** loading, empty, error (with a retry), success; no trip yet, unsaved changes, a stop that is gone (`available` is `false`).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`ITINERARY_LIMIT_REACHED`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`ITINERARY_LIMIT_REACHED`, `CONFLICT`), and the texts of the
   screens. Suggested names: `ITINERARY.ERROR.<CODE>` and `ITINERARY.<KEY>`.
 - **Rules to respect:** at most 30 days and 20 stops a day: say so before the server refuses.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+2026-12-26 (P1.15): `PUT /api/client/itineraries/{id}` answers `409 CONFLICT` when the itinerary is saved from two
+places at the same moment (it was a `500`): offer to reload it.
