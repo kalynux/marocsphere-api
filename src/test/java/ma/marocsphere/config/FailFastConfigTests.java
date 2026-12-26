@@ -36,11 +36,11 @@ class FailFastConfigTests {
 
 	@Test
 	void aLimitWrittenWrongStopsStartup() {
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.login=30 per hour"))
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, KEY, "--marocsphere.limits.login=30 per hour"))
 			.rootCause().hasMessageContaining("RATE_LIMIT_LOGIN must be written calls/time, such as 30/10m");
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.uploads="))
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, KEY, "--marocsphere.limits.uploads="))
 			.rootCause().hasMessageContaining("RATE_LIMIT_UPLOADS must be written calls/time");
-		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.login-delay.waits=0s,1m"))
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, KEY, "--marocsphere.limits.login-delay.waits=0s,1m"))
 			.rootCause().hasMessageContaining("LOGIN_WAITS must hold durations between 1 second and 23 hours");
 	}
 
