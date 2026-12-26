@@ -7,3 +7,23 @@ with its fields, answers and errors, and what the app must build. Start with
 | Document | What it is for |
 |---|---|
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values |
+| [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
+| [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
+| [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
+| [platform-review.md](platform-review.md) | My review of MarocSphere itself |
+| [sign-up.md](sign-up.md) | Creating a client, artisan or guide account, with the cooperative search |
+| [my-addresses.md](my-addresses.md) | The client's profile and delivery addresses |
+| [products.md](products.md) | Browsing products, a product's page, an artisan's products and sustainability |
+| [artisans-and-guides.md](artisans-and-guides.md) | Artisan and guide lists and pages, with their reviews |
+| [experiences.md](experiences.md) | Browsing the guides' experiences and an experience's page |
+| [landmarks.md](landmarks.md) | Landmarks: list, map, zones and one landmark |
+| [platform-reviews.md](platform-reviews.md) | What people say about MarocSphere, for the public pages |
+| [bookings.md](bookings.md) | Free times, booking a workshop, an experience or a private tour, paying, cancelling |
+| [cart-and-checkout.md](cart-and-checkout.md) | The cart, the visitor's cart, the shipping quote, checkout and paying |
+| [orders.md](orders.md) | My orders, following a parcel, cancelling |
+| [favorites.md](favorites.md) | Hearts: products, experiences, artisans and guides the client keeps |
+| [reviews.md](reviews.md) | Reviewing an artisan or a guide after a session or a delivery |
+| [messages.md](messages.md) | Writing to an artisan or a guide |
+| [itineraries.md](itineraries.md) | Planning a trip: days and stops |
+| [assistant.md](assistant.md) | The AI assistant: chat, conversations, saving a trip draft |
+| [exchange-rates.md](exchange-rates.md) | Approximate prices in euros and dollars |

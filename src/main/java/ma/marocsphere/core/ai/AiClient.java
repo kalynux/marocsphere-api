@@ -8,7 +8,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * What the platform asks of its AI services (3.9, D-62): the client assistant and the admin price
  * predictions. n8n workflows answer them ({@link N8nAiClient}); until they exist the fake does
- * ({@link FakeAiClient}). The wire format is {@code api-doc/assistant/N8N-CONTRACT.md}.
+ * ({@link FakeAiClient}). The wire format is {@code docs/n8n/N8N-CONTRACT.md}.
  *
  * <p>Each call answers or throws {@link Unavailable}: the services turn that into
  * {@code ASSISTANT_UNAVAILABLE} / {@code PRICING_UNAVAILABLE}.

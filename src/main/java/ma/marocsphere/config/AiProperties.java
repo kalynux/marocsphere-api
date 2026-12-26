@@ -9,7 +9,7 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * The AI services (3.9, D-62): the client assistant and the admin price predictions, both n8n
- * workflows the API calls by webhook (contract in {@code api-doc/assistant/N8N-CONTRACT.md}).
+ * workflows the API calls by webhook (contract in {@code docs/n8n/N8N-CONTRACT.md}).
  *
  * <ul>
  *   <li>{@code AI_PROVIDER=fake}: canned answers, nothing called. For a laptop and the tests,

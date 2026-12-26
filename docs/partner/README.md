@@ -7,3 +7,18 @@ with its fields, answers and errors, and what the app must build. Start with
 | Document | What it is for |
 |---|---|
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values, uploads |
+| [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
+| [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
+| [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
+| [platform-review.md](platform-review.md) | My review of MarocSphere itself |
+| [artisan-profile.md](artisan-profile.md) | The artisan's profile, cooperative and pick-up address |
+| [guide-profile.md](guide-profile.md) | The guide's profile, certification, availability switch and private tour |
+| [my-products.md](my-products.md) | Products: create, change, publish, images, delete |
+| [sustainability.md](sustainability.md) | A product's sustainability form and the artisan's totals |
+| [my-experiences.md](my-experiences.md) | Experiences: create, change, publish, images, delete |
+| [availability.md](availability.md) | Opening hours and days off of a workshop, an experience or the private tour |
+| [my-bookings.md](my-bookings.md) | Bookings received: accept, refuse, cancel, completed or no-show |
+| [my-orders.md](my-orders.md) | Orders to ship: ship, print the label, cancel, follow |
+| [reviews-received.md](reviews-received.md) | What clients wrote about the artisan or guide |
+| [client-messages.md](client-messages.md) | Writing to clients |
+| [earnings-and-payouts.md](earnings-and-payouts.md) | What I earned, the transfers, my bank account |

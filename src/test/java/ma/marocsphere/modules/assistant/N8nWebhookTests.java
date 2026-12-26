@@ -27,7 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 /**
  * {@code AI_PROVIDER=n8n} against a stand-in for the workflows (3.9, D-62): what the API sends,
  * how it reads the answers, and what a failure does. The contract is
- * {@code api-doc/assistant/N8N-CONTRACT.md}.
+ * {@code docs/n8n/N8N-CONTRACT.md}.
  */
 class N8nWebhookTests extends BookingApiTest {
 
