@@ -26,9 +26,9 @@ public class AdminAccountController {
 	}
 
 	/** Removes the "undeliverable" mark: mail is sent to the address again (P1.1, D-79). */
-	@DeleteMapping("/{userId}/email-undeliverable")
+	@DeleteMapping("/{id}/email-undeliverable")
 	@RequiresPermission(inService = true)
-	public ApiResponse<AccountSummary> clearEmailUndeliverable(@PathVariable String userId) {
-		return ApiResponse.ok(AccountSummary.of(staff.clearEmailUndeliverable(userId)));
+	public ApiResponse<AccountSummary> clearEmailUndeliverable(@PathVariable String id) {
+		return ApiResponse.ok(AccountSummary.of(staff.clearEmailUndeliverable(id)));
 	}
 }

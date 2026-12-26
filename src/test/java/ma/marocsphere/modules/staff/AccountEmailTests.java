@@ -56,6 +56,7 @@ class AccountEmailTests extends ApiTest {
 		assertThat(audit.findAll()).anySatisfy(e -> {
 			assertThat(e.getActorUserId()).isEqualTo(agent.getId());
 			assertThat(e.getRoute()).contains("email-undeliverable");
+			assertThat(e.getTargetId()).as("found by the account in the audit log").isEqualTo(target.getId());
 		});
 		deleteAs(agent, path(target.getId())).andExpect(status().isOk());
 	}

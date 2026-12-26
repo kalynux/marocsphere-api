@@ -49,43 +49,53 @@ public class MailRenderer {
 		}
 	}
 
+	/** A mail in one language, before it is laid out. {@code button} is null when there is none. */
+	private record Words(String subject, String title, String greeting, List<String> paragraphs, String button) {
+	}
+
 	public RenderedMail render(MailRecipient to, NewMail mail) {
 		MailLanguage language = to.language();
 		String key = mail.template().key();
-		Object[] values = mail.values().toArray();
-		String subject = say(language, key + ".subject", values).replaceAll("\\s+", " ").trim();
-		String title = say(language, key + ".title", values);
+		Object[] values = mail.values().stream().map(v -> isolated(language, v)).toArray();
+		String subject = say(language, key + ".subject", mail.values().toArray()).replaceAll("\\s+", " ").trim();
 		String greeting = to.firstName() == null || to.firstName().isBlank() ? say(language, "layout.greeting")
-				: say(language, "layout.greeting.name", to.firstName().trim());
-		List<String> paragraphs = List.of(say(language, key + ".body", values).split("\n\n"));
-		String button = mail.buttonUrl() == null ? null : say(language, key + ".button", values);
-		return new RenderedMail(subject, html(language, subject, title, greeting, paragraphs, button, mail),
-				text(language, title, greeting, paragraphs, button, mail));
+				: say(language, "layout.greeting.name", isolated(language, to.firstName().trim()));
+		Words words = new Words(subject, say(language, key + ".title", values), greeting,
+				List.of(say(language, key + ".body", values).split("\n\n")),
+				mail.buttonUrl() == null ? null : say(language, key + ".button", values));
+		return new RenderedMail(subject, html(language, words, mail), text(language, words, mail));
 	}
 
-	private String html(MailLanguage language, String subject, String title, String greeting, List<String> paragraphs,
-			String button, NewMail mail) {
+	/**
+	 * In a right-to-left mail, a value keeps its own direction (Unicode "first strong isolate"): without it,
+	 * a Latin name or an amount moves the punctuation and the numbers around it.
+	 */
+	private static String isolated(MailLanguage language, String value) {
+		return language.rightToLeft() ? "\u2068" + value + "\u2069" : value;
+	}
+
+	private String html(MailLanguage language, Words words, NewMail mail) {
 		Map<String, String> slots = new HashMap<>();
 		slots.put("lang", language.tag());
 		slots.put("dir", language.rightToLeft() ? "rtl" : "ltr");
 		slots.put("align", language.rightToLeft() ? "right" : "left");
-		slots.put("subject", escape(subject));
+		slots.put("subject", escape(words.subject()));
 		slots.put("site", escape(links.site()));
-		slots.put("title", escape(title));
-		slots.put("greeting", escape(greeting));
+		slots.put("title", escape(words.title()));
+		slots.put("greeting", escape(words.greeting()));
 		StringBuilder body = new StringBuilder();
-		for (String paragraph : paragraphs) {
+		for (String paragraph : words.paragraphs()) {
 			body.append("<p style=\"margin:0 0 16px\">").append(escape(paragraph).replace("\n", "<br>")).append("</p>\n");
 		}
 		slots.put("body", body.toString());
-		slots.put("button", button == null ? "" : """
+		slots.put("button", words.button() == null ? "" : """
 				<p style="margin:24px 0"><a href="%1$s" style="display:inline-block;padding:12px 24px;\
 				background:#9a3f1d;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold">%2$s</a></p>
 				<p style="margin:0 0 16px;font-size:13px;color:#5c5048">%3$s<br>\
 				<a href="%1$s" dir="ltr" style="color:#9a3f1d;word-break:break-all">%1$s</a></p>
-				""".formatted(escape(mail.buttonUrl()), escape(button), escape(say(language, "layout.linkFallback"))));
+				""".formatted(escape(mail.buttonUrl()), escape(words.button()), escape(say(language, "layout.linkFallback"))));
 		slots.put("reason", escape(say(language, "layout.reason")));
-		slots.put("company", escape(company("\n")).replace("\n", "<br>"));
+		slots.put("company", escape(company()).replace("\n", "<br>"));
 		slots.put("unsubscribe", mail.unsubscribeUrl() == null ? "" : """
 				<p style="margin:8px 0 0"><a href="%s" style="color:#5c5048">%s</a></p>
 				""".formatted(escape(mail.unsubscribeUrl()), escape(say(language, "layout.unsubscribe"))));
@@ -99,14 +109,13 @@ public class MailRenderer {
 		});
 	}
 
-	private String text(MailLanguage language, String title, String greeting, List<String> paragraphs, String button,
-			NewMail mail) {
-		StringBuilder out = new StringBuilder(title).append("\n\n").append(greeting).append("\n\n")
-			.append(String.join("\n\n", paragraphs)).append("\n\n");
-		if (button != null) {
-			out.append(button).append("\n").append(mail.buttonUrl()).append("\n\n");
+	private String text(MailLanguage language, Words words, NewMail mail) {
+		StringBuilder out = new StringBuilder(words.title()).append("\n\n").append(words.greeting()).append("\n\n")
+			.append(String.join("\n\n", words.paragraphs())).append("\n\n");
+		if (words.button() != null) {
+			out.append(words.button()).append("\n").append(mail.buttonUrl()).append("\n\n");
 		}
-		out.append("-- \n").append(say(language, "layout.reason")).append("\n").append(company("\n")).append("\n")
+		out.append("-- \n").append(say(language, "layout.reason")).append("\n").append(company()).append("\n")
 			.append(links.site()).append("\n");
 		if (mail.unsubscribeUrl() != null) {
 			out.append("\n").append(say(language, "layout.unsubscribe")).append("\n").append(mail.unsubscribeUrl())
@@ -116,11 +125,8 @@ public class MailRenderer {
 	}
 
 	/** The legal footer; the brand alone while the company is not set (refused in production). */
-	private String company(String separator) {
-		boolean named = email.companyName() != null && !email.companyName().isBlank();
-		boolean addressed = email.companyAddress() != null && !email.companyAddress().isBlank();
-		return (named ? email.companyName().trim() : "MarocSphere")
-				+ (addressed ? separator + email.companyAddress().trim() : "");
+	private String company() {
+		return email.hasCompany() ? email.companyName().trim() + "\n" + email.companyAddress().trim() : "MarocSphere";
 	}
 
 	private String say(MailLanguage language, String key, Object... values) {

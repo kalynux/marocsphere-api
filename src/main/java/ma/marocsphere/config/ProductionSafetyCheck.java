@@ -97,7 +97,7 @@ public class ProductionSafetyCheck {
 			if (email.provider() == EmailProperties.Provider.FAKE) {
 				problems.add("EMAIL_PROVIDER must be smtp in production (the fake sends no mail)");
 			}
-			if (blank(email.companyName()) || blank(email.companyAddress())) {
+			if (!email.hasCompany()) {
 				problems.add("EMAIL_COMPANY_NAME and EMAIL_COMPANY_ADDRESS must be set in production (the legal footer "
 						+ "of every mail)");
 			}
@@ -107,7 +107,4 @@ public class ProductionSafetyCheck {
 		}
 	}
 
-	private static boolean blank(String s) {
-		return s == null || s.isBlank();
-	}
 }

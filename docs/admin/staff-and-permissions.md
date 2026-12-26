@@ -54,25 +54,25 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | Permission | What it allows | From level | `ADMIN_DATA` | Can be given to |
 |---|---|---|---|---|
 | `ACCOUNTS_VIEW` | See clients, artisans, guides, DMCs | `SUPPORT` | yes | `SUPPORT` |
-| `ACCOUNTS_EDIT` | Create and change them | `SUPPORT` | no | `SUPPORT` |
+| `ACCOUNTS_EDIT` | Create and change them, send mails to their address again | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_CLOSE` | Close them for good | `ADMIN` | no | `SUPPORT` |
 | `GUIDES_CERTIFY` | Change a guide's certification | `ADMIN` | no | `SUPPORT` |
 | `SUPPORT_STAFF_VIEW` | See support agents | `SUPPORT` | yes | `SUPPORT` |
-| `SUPPORT_STAFF_EDIT` | Create and change them | `ADMIN` | no | `ADMIN` |
+| `SUPPORT_STAFF_EDIT` | Create and change them, send mails to their address again | `ADMIN` | no | `ADMIN` |
 | `SUPPORT_STAFF_SUSPEND` | Suspend and reactivate them | `ADMIN` | no | `ADMIN` |
 | `SUPPORT_STAFF_CLOSE` | Close them | `ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_VIEW` | See `ADMIN_DATA` accounts | `SUPER_ADMIN` | no | `ADMIN` |
-| `DATA_STAFF_EDIT` | Create and change them | `SUPER_ADMIN` | no | `ADMIN` |
+| `DATA_STAFF_EDIT` | Create and change them, send mails to their address again | `SUPER_ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_SUSPEND` | Suspend and reactivate them | `SUPER_ADMIN` | no | `ADMIN` |
 | `DATA_STAFF_CLOSE` | Close them | `SUPER_ADMIN` | no | `ADMIN` |
 | `ADMIN_STAFF_VIEW` | See `ADMIN` accounts | `ADMIN` | no | `ADMIN` |
-| `ADMIN_STAFF_EDIT` | Create and change them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
+| `ADMIN_STAFF_EDIT` | Create and change them, send mails to their address again | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `ADMIN_STAFF_SUSPEND` | Suspend and reactivate them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `ADMIN_STAFF_CLOSE` | Close them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `SUPER_ADMIN_STAFF_VIEW` | See `SUPER_ADMIN` accounts | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `SUPER_ADMIN_STAFF_CREATE` | Create one | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
-| `SUPER_ADMIN_STAFF_MANAGE` | Change, suspend, reactivate, close one | `DEVELOPER` | no | `DEVELOPER` |
+| `SUPER_ADMIN_STAFF_MANAGE` | Change, suspend, reactivate, close one, send mails to their address again | `DEVELOPER` | no | `DEVELOPER` |
 | `DEVELOPER_STAFF_VIEW` | See `DEVELOPER` accounts | `DEVELOPER` | no | `DEVELOPER` |
 | `PERMISSIONS_VIEW` | See someone else's permissions | `SUPER_ADMIN` | no | `SUPER_ADMIN` |
 | `PERMISSIONS_MANAGE` | Change them | `SUPER_ADMIN` | no | `SUPER_ADMIN` |

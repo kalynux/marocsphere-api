@@ -62,7 +62,7 @@ class MailTemplatesTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "FR,ltr,Bonjour Amina", "EN,ltr,Hello Amina", "AR,rtl,مرحباً Amina" })
+	@CsvSource({ "FR,ltr,Bonjour Amina", "EN,ltr,Hello Amina", "AR,rtl,مرحباً ⁨Amina⁩" })
 	void aMailIsInTheRecipientsLanguage(MailLanguage language, String direction, String greeting) {
 		RenderedMail mail = RENDERER.render(to("Amina", language), TEST);
 		assertThat(mail.html()).contains("<html lang=\"" + language.tag() + "\" dir=\"" + direction + "\">")

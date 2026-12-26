@@ -1,7 +1,6 @@
 package ma.marocsphere.modules.mail.cli;
 
 import java.time.Clock;
-import java.util.List;
 import java.util.UUID;
 
 import ma.marocsphere.config.AppLinksProperties;
@@ -71,13 +70,27 @@ public final class MailCli {
 			String key = run + ":" + language.tag();
 			mails.write(MailRecipient.address(to, language), NewMail.of(key, MailTemplate.TEST, site));
 			sender.sendEvent(key, clock.instant());
-			List<OutboxMail> written = mails.ofEvent(key);
-			for (OutboxMail mail : written) {
-				System.out.println(language.tag() + ": " + mail.getStatus()
-						+ (mail.getLastError() == null ? "" : " (" + mail.getLastError() + ")"));
-				ok &= mail.getStatus() == MailStatus.SENT;
-			}
+			OutboxMail mail = outcome(mails, key);
+			System.out.println(language.tag() + ": " + mail.getStatus()
+					+ (mail.getLastError() == null ? "" : " (" + mail.getLastError() + ")"));
+			ok &= mail.getStatus() == MailStatus.SENT;
 		}
 		return ok ? 0 : 1;
+	}
+
+	/** What became of the mail. A running API may have taken it first: then wait a little for its answer. */
+	private static OutboxMail outcome(MailService mails, String key) {
+		OutboxMail mail = mails.ofEvent(key).getFirst();
+		for (int i = 0; i < 20 && mail.getStatus() == MailStatus.PENDING && mail.getLastError() == null; i++) {
+			try {
+				Thread.sleep(500);
+			}
+			catch (InterruptedException ex) {
+				Thread.currentThread().interrupt();
+				return mail;
+			}
+			mail = mails.ofEvent(key).getFirst();
+		}
+		return mail;
 	}
 }

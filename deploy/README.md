@@ -106,7 +106,7 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 
   What a personal Gmail account cannot do: sign with our domain (DKIM is `gmail.com`'s, so mails go
   to spam more easily, and a strict DMARC policy on `marocsphere.com` would block them), and send more than
-  its daily limit (past it the mails wait and leave later). Another mail server only changes these
+  its daily limit (past it the mails wait and leave once Google lifts it; one older than two days is given up). Another mail server only changes these
   settings.
 - `JOBS_ENABLED=true` (the default): the mails are sent, the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a

@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.mail.services;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -34,7 +35,7 @@ public class MailSender {
 
 	private static final Logger log = LoggerFactory.getLogger(MailSender.class);
 
-	/** Between one attempt and the next: about a day in all, then the mail is given up. */
+	/** After a refusal of the mail itself: about a day in all, then it is given up. */
 	static final List<Duration> RETRY_AFTER = List.of(Duration.ofMinutes(1), Duration.ofMinutes(5),
 			Duration.ofMinutes(15), Duration.ofHours(1), Duration.ofHours(3), Duration.ofHours(6), Duration.ofHours(12));
 
@@ -44,8 +45,16 @@ public class MailSender {
 	/** After the server refused a connection or a sign-in: insisting could get the account blocked. */
 	static final Duration PAUSE = Duration.ofMinutes(5);
 
-	/** At most this many mails per round. */
+	/** At most this many mails, and about this long, per round: well within the lease and the job's lock. */
 	static final int BATCH = 50;
+
+	static final Duration ROUND = Duration.ofMinutes(5);
+
+	/**
+	 * A mail waits for a server that takes none (away, sign-in refused, daily limit) without using up its
+	 * attempts, but not longer than this after it was written: older news helps nobody.
+	 */
+	static final Duration LONGEST_WAIT = Duration.ofDays(2);
 
 	private final MongoTemplate mongo;
 	private final Mailer mailer;
@@ -63,13 +72,23 @@ public class MailSender {
 		this.props = props;
 	}
 
-	/** One round: every mail due at {@code now}, oldest first. @return how many were sent */
-	public int sendDue(Instant now) {
-		if (now.isBefore(pausedUntil)) {
+	/**
+	 * One round: every mail that is due, oldest first. The clock is read again for each mail, unlike in
+	 * the other jobs: a round can last, and a link may expire meanwhile.
+	 *
+	 * @return how many were sent
+	 */
+	public int sendDue(Clock clock) {
+		Instant start = clock.instant();
+		if (start.isBefore(pausedUntil)) {
 			return 0;
 		}
 		int sent = 0;
 		for (int i = 0; i < BATCH; i++) {
+			Instant now = clock.instant();
+			if (now.isAfter(start.plus(ROUND))) {
+				break;
+			}
 			Optional<OutboxMail> mail = take(new Criteria(), now);
 			if (mail.isEmpty()) {
 				break;
@@ -122,14 +141,23 @@ public class MailSender {
 		try {
 			mailer.send(new OutgoingMail(mail.getId(), mail.getRecipient(), mail.getSubject(), mail.getHtml(),
 					mail.getText()));
-			return finish(mail, MailStatus.SENT, null, now);
 		}
 		catch (MailFailure failure) {
 			return failed(mail, failure, now);
 		}
 		catch (RuntimeException ex) {
+			log.error("mail {} ({}): unexpected error", mail.getId(), mail.getTemplate(), withoutMessage(ex));
 			return failed(mail, new MailFailure(MailFailure.Kind.TRY_LATER, ex.getClass().getSimpleName()), now);
 		}
+		// Outside the try: the mail has left, so a database that fails here must not have it sent again at once.
+		return finish(mail, MailStatus.SENT, null, now);
+	}
+
+	/** Where it happened, without what it says: the message may hold an address. */
+	private static Exception withoutMessage(RuntimeException ex) {
+		Exception safe = new Exception(ex.getClass().getName());
+		safe.setStackTrace(ex.getStackTrace());
+		return safe;
 	}
 
 	private Result failed(OutboxMail mail, MailFailure failure, Instant now) {
@@ -140,17 +168,22 @@ public class MailSender {
 			return finish(mail, MailStatus.FAILED, failure.getMessage(), now);
 		}
 		boolean serverUnavailable = failure.kind() == MailFailure.Kind.SERVER_UNAVAILABLE;
-		if (mail.getAttempts() > RETRY_AFTER.size()) {
-			log.error("mail {} ({}): given up after {} attempts: {}", mail.getId(), mail.getTemplate(),
-					mail.getAttempts(), failure.getMessage());
+		boolean giveUp = serverUnavailable ? now.isAfter(mail.getCreatedAt().plus(LONGEST_WAIT))
+				: mail.getAttempts() > RETRY_AFTER.size();
+		if (giveUp) {
+			log.error("mail {} ({}): given up, written at {}: {}", mail.getId(), mail.getTemplate(),
+					mail.getCreatedAt(), failure.getMessage());
 			finish(mail, MailStatus.FAILED, failure.getMessage(), now);
 			return new Result(MailStatus.FAILED, serverUnavailable);
 		}
-		Instant next = now.plus(RETRY_AFTER.get(mail.getAttempts() - 1));
-		log.warn("mail {} ({}): attempt {} failed, next at {}: {}", mail.getId(), mail.getTemplate(),
-				mail.getAttempts(), next, failure.getMessage());
-		mongo.updateFirst(taken(mail), Update.update("nextAttemptAt", next).set("lastError", failure.getMessage()),
-				OutboxMail.class);
+		Instant next = now.plus(serverUnavailable ? PAUSE : RETRY_AFTER.get(mail.getAttempts() - 1));
+		log.warn("mail {} ({}): not sent, next attempt at {}: {}", mail.getId(), mail.getTemplate(), next,
+				failure.getMessage());
+		Update update = Update.update("nextAttemptAt", next).set("lastError", failure.getMessage());
+		if (serverUnavailable) {
+			update.inc("attempts", -1);
+		}
+		mongo.updateFirst(taken(mail), update, OutboxMail.class);
 		return new Result(MailStatus.PENDING, serverUnavailable);
 	}
 

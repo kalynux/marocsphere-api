@@ -52,7 +52,9 @@ public class MailService {
 		RenderedMail r = renderer.render(to, mail);
 		Instant now = clock.instant();
 
-		// An upsert, not an insert: in a transaction, a duplicate key would undo the caller's change.
+		// An upsert, not an insert: in a transaction, a duplicate key would undo the caller's change. Only two
+		// transactions telling the same event at the same instant still collide (a write conflict): one is
+		// undone as a whole, and the event it repeated is already saved by the other.
 		Update update = new Update().setOnInsert("template", mail.template())
 			.setOnInsert("language", to.language())
 			.setOnInsert("subject", r.subject())

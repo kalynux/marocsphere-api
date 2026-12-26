@@ -12,7 +12,7 @@ import ma.marocsphere.modules.mail.models.MailTemplate;
  * the same key sends one mail per recipient, however often the event is told
  * @param values the {@code {0}}, {@code {1}}… of the template's words, shown as they are
  * @param buttonUrl where the template's button leads; null when it has none
- * @param unsubscribeUrl where the person can stop this kind of mail; null when it is always sent (D-78)
+ * @param unsubscribeUrl where the person can stop this kind of mail; null for a mail nobody can switch off
  * @param expiresAt past it the mail is useless and is not sent; null when it always is useful
  */
 public record NewMail(String eventKey, MailTemplate template, List<String> values, String buttonUrl,

@@ -9,7 +9,8 @@ When MarocSphere sends a mail and the mail server answers that the address does 
 **marked**: no mail is sent to that address any more, password and order mails included. Notifications
 in the apps continue. Staff see the mark on the account's page, and can remove it once the problem is solved.
 
-A full mailbox or a server that is away never marks an address: those mails are tried again for about a day.
+A full mailbox never marks an address: the mail is tried again for about a day. A mail server that is away
+does not either: the mail waits for it, two days at most.
 An address can also be wrong without being marked, when the failure is only reported later: no mark does
 not prove that the mails arrive.
 
@@ -26,18 +27,19 @@ existing).
 2. `emailUndeliverableAt` is `null` → show nothing. Otherwise show a warning next to the address, with the date
    and the reason, and a button "Send mails again".
 3. The button → the app calls
-   [`DELETE /api/admin/accounts/{userId}/email-undeliverable`](#delete-apiadminaccountsuseridemail-undeliverable)
+   [`DELETE /api/admin/accounts/{id}/email-undeliverable`](#delete-apiadminaccountsidemail-undeliverable)
    → the warning disappears. If the address still does not exist, the next mail marks it again.
 
 ## Endpoints
 
-### `DELETE /api/admin/accounts/{userId}/email-undeliverable`
+### `DELETE /api/admin/accounts/{id}/email-undeliverable`
 
-Removes the mark: mails are sent to the address again. Mails that were not sent meanwhile are not sent later.
+Removes the mark: mails are sent to the address again. Mails that were due while the mark was there are not
+sent later.
 
 | | |
 |---|---|
-| Who may call it | Staff who may edit this account: `ACCOUNTS_EDIT` for a client, artisan, guide or DMC; for a staff member, the "Create, change" permission of their level ([staff-and-permissions.md](staff-and-permissions.md)), and never on one's own account |
+| Who may call it | Staff who may edit this account: `ACCOUNTS_EDIT` for a client, artisan, guide or DMC; for a staff member, the "Create, change" permission of their level ([staff-and-permissions.md](staff-and-permissions.md)). Never on one's own account; only a `DEVELOPER` for a `SUPER_ADMIN`; nobody for a `DEVELOPER` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
 | Side effects | Recorded in the audit log, with the date of the mark that was removed |
@@ -46,7 +48,7 @@ Removes the mark: mails are sent to the address again. Mails that were not sent 
 
 | Name | Type | Meaning |
 |---|---|---|
-| `userId` | string (24 hex characters) | The **account's** id: `account.userId`, not the profile's `id` |
+| `id` | string (24 hex characters) | The **account's** id: `account.userId`, not the profile's `id` |
 
 **Body:** none.
 
@@ -74,7 +76,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
-| 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), the account is one's own or of the same level or above, or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
+| 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it); the account is one's own or a `DEVELOPER`'s, or the person is not staff (then without `details.permission`) | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No account with this id, or a closed staff account | "Not found", back to the list |
 | 409 | `ACCOUNT_CLOSED` | The client, artisan, guide or DMC account is closed | Reload it; hide the actions |
 
@@ -88,7 +90,7 @@ Host: api.marocsphere.com
   `ACCOUNT_EMAIL.UNDELIVERABLE`, `ACCOUNT_EMAIL.SEND_AGAIN`, `ACCOUNT_EMAIL.REASON.ADDRESS_REFUSED`. Show a
   general text for a reason the app does not know: more may come.
 - **Rules to respect:** hide the button from people who may not edit the account
-  ([staff-and-permissions.md](staff-and-permissions.md)).
+  ([staff-and-permissions.md](staff-and-permissions.md)), and on one's own account.
 
 ## What changed for existing screens
 

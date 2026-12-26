@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.mail.mailers;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
@@ -15,7 +16,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import ma.marocsphere.config.EmailProperties;
 import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
-import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,7 +28,8 @@ import org.springframework.stereotype.Component;
  * few, and a connection left open is closed by the server.
  *
  * <p>SMTP has no key against sending twice: if this process stops after the server accepted the mail and
- * before that is recorded, the mail leaves again. Both copies carry the same {@code Message-ID}.
+ * before that is recorded, or if the server accepts it but answers after {@code SMTP_TIMEOUT}, the mail
+ * leaves again. Both copies carry the same {@code Message-ID}.
  */
 @Component
 @ConditionalOnProperty(name = "marocsphere.email.provider", havingValue = "smtp")
@@ -42,6 +44,11 @@ public class SmtpMailer implements Mailer {
 
 	/** Gmail's daily limit, answered like a refusal of the mail. */
 	private static final String LIMIT_REACHED = "5.4.5";
+
+	/** "Service not available, closing": the server speaks of itself, whatever it was asked. So does 4.3.x. */
+	private static final String CLOSING = "421";
+
+	private static final String SERVER_TROUBLE = "4.3.";
 
 	private static final Pattern ENHANCED_CODE = Pattern.compile("^\\d{3}[ -](\\d\\.\\d{1,3}\\.\\d{1,3})\\b");
 
@@ -140,7 +147,7 @@ public class SmtpMailer implements Mailer {
 		MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED,
 				StandardCharsets.UTF_8.name());
 		helper.setFrom(new InternetAddress(props.fromAddress(), props.fromName(), StandardCharsets.UTF_8.name()));
-		if (props.replyTo() != null && !props.replyTo().isBlank()) {
+		if (props.hasReplyTo()) {
 			helper.setReplyTo(props.replyTo());
 		}
 		helper.setTo(mail.to());
@@ -166,10 +173,10 @@ public class SmtpMailer implements Mailer {
 			if (LIMIT_REACHED.equals(code)) {
 				return new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE, "daily limit reached: " + safe(e.getMessage()));
 			}
-			if (e instanceof SMTPSendFailedException refused && refused.getReturnCode() == 421) {
+			if (code.startsWith(SERVER_TROUBLE) || (e.getMessage() != null && e.getMessage().startsWith(CLOSING))) {
 				return new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE, safe(e.getMessage()));
 			}
-			if (e instanceof java.io.IOException) {
+			if (e instanceof IOException) {
 				return new MailFailure(MailFailure.Kind.SERVER_UNAVAILABLE, "connection lost: " + safe(e.getMessage()));
 			}
 		}

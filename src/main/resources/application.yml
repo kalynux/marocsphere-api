@@ -108,7 +108,7 @@ marocsphere:
       username: ${SMTP_USERNAME:}
       password: ${SMTP_PASSWORD:}
       connect-timeout: ${SMTP_CONNECT_TIMEOUT:10s}
-      timeout: ${SMTP_TIMEOUT:30s}
+      timeout: ${SMTP_TIMEOUT:60s}
   links:
     site: ${SITE_URL:http://localhost:4200}
     partner: ${PARTNER_URL:http://localhost:4300}

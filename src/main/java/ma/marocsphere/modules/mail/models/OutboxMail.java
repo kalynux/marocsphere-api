@@ -15,6 +15,9 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
  * <p>The subject and the text are erased as soon as the mail is sent or given up: they hold
  * personal data, and some hold a link that opens an account. What is left (who, which mail, when,
  * how it ended) is deleted 90 days after {@code finishedAt}, or when the account closes.
+ *
+ * <p>No setters and no auditing: it is written by atomic updates only ({@code MailService},
+ * {@code MailSender}), never saved whole.
  */
 @Document(Collections.MAIL_OUTBOX)
 public class OutboxMail {

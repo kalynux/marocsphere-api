@@ -121,6 +121,17 @@ class SmtpMailerTests {
 		assertThat(refused().kind()).isEqualTo(MailFailure.Kind.SERVER_UNAVAILABLE);
 	}
 
+	/** The server speaks of itself: asking again for the next mail would be useless. */
+	@ParameterizedTest
+	@ValueSource(strings = { "421 4.7.0 Try again later, closing connection", "451 4.3.0 Temporary server error" })
+	void aServerInTroubleStopsEveryMail(String answer) {
+		for (String command : List.of("MAIL", "RCPT", "BODY")) {
+			server.answer(command, answer);
+			assertThat(refused().kind()).as(command).isEqualTo(MailFailure.Kind.SERVER_UNAVAILABLE);
+			server.answer(command, "250 OK");
+		}
+	}
+
 	@Test
 	void aRefusedSignInStopsEveryMailAndNeverShowsThePassword() {
 		server.answer("AUTH", "535 5.7.8 Username and Password not accepted");

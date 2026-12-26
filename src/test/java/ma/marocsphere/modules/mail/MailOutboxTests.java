@@ -3,8 +3,11 @@ package ma.marocsphere.modules.mail;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +27,7 @@ import ma.marocsphere.modules.mail.models.MailTemplate;
 import ma.marocsphere.modules.mail.models.OutboxMail;
 import ma.marocsphere.modules.mail.services.MailSender;
 import ma.marocsphere.modules.mail.services.MailService;
+import ma.marocsphere.modules.users.dto.AccountFields;
 import ma.marocsphere.modules.users.models.UndeliverableReason;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
@@ -87,6 +91,11 @@ class MailOutboxTests extends ApiTest {
 						props.smtp()));
 	}
 
+	/** One round at this time. */
+	static int due(MailSender sender, Instant at) {
+		return sender.sendDue(Clock.fixed(at, ZoneOffset.UTC));
+	}
+
 	static NewMail mail(String event) {
 		return NewMail.of(event, MailTemplate.TEST, "https://www.example.test");
 	}
@@ -102,8 +111,8 @@ class MailOutboxTests extends ApiTest {
 		assertThat(mails.write(amina, mail("order-paid:1"))).isTrue();
 		assertThat(only("order-paid:1").getHtml()).contains("Hello Test");
 
-		assertThat(sender.sendDue(now)).isEqualTo(1);
-		assertThat(sender.sendDue(now.plus(Duration.ofDays(2)))).isZero();
+		assertThat(due(sender, now)).isEqualTo(1);
+		assertThat(due(sender, now.plus(Duration.ofDays(2)))).isZero();
 
 		assertThat(mailer.sent).hasSize(1);
 		assertThat(mailer.sent.getFirst().to()).isEqualTo(amina.getEmail());
@@ -121,9 +130,9 @@ class MailOutboxTests extends ApiTest {
 		assertThat(mails.write(amina, mail("e"))).isTrue();
 		assertThat(mails.write(amina, mail("e"))).isFalse();
 		assertThat(mails.write(other, mail("e"))).isTrue();
-		assertThat(sender.sendDue(now)).isEqualTo(2);
+		assertThat(due(sender, now)).isEqualTo(2);
 		assertThat(mails.write(amina, mail("e"))).isFalse();
-		assertThat(sender.sendDue(now.plusSeconds(60))).isZero();
+		assertThat(due(sender, now.plusSeconds(60))).isZero();
 	}
 
 	@Test
@@ -139,7 +148,7 @@ class MailOutboxTests extends ApiTest {
 		mails.write(amina, mail("again"));
 		tx.executeWithoutResult(s -> {
 			assertThat(mails.write(amina, mail("again"))).isFalse();
-			accounts.updateIdentity(amina.getId(), new ma.marocsphere.modules.users.dto.AccountFields("Changed", "Name",
+			accounts.updateIdentity(amina.getId(), new AccountFields("Changed", "Name",
 					null, null, "fr"));
 		});
 		assertThat(accounts.requireById(amina.getId()).getFirstName()).isEqualTo("Changed");
@@ -153,12 +162,12 @@ class MailOutboxTests extends ApiTest {
 		Instant at = now;
 		int attempts = 0;
 		while (only("e").getStatus() == MailStatus.PENDING) {
-			sender.sendDue(at);
+			due(sender, at);
 			attempts++;
 			OutboxMail m = only("e");
 			assertThat(m.getLastError()).isEqualTo("refused by the test");
 			if (m.getStatus() == MailStatus.PENDING) {
-				sender.sendDue(m.getNextAttemptAt().minusSeconds(1));
+				due(sender, m.getNextAttemptAt().minusSeconds(1));
 				assertThat(mailer.calls).as("not before its time").isEqualTo(attempts);
 				at = m.getNextAttemptAt();
 			}
@@ -174,9 +183,9 @@ class MailOutboxTests extends ApiTest {
 	void aMailTriedAgainLeavesOnceTheServerIsBack() {
 		mails.write(amina, mail("e"));
 		mailer.failure = MailFailure.Kind.TRY_LATER;
-		assertThat(sender.sendDue(now)).isZero();
+		assertThat(due(sender, now)).isZero();
 		mailer.failure = null;
-		assertThat(sender.sendDue(now.plus(Duration.ofMinutes(1)))).isEqualTo(1);
+		assertThat(due(sender, now.plus(Duration.ofMinutes(1)))).isEqualTo(1);
 		assertThat(only("e").getStatus()).isEqualTo(MailStatus.SENT);
 		assertThat(only("e").getLastError()).isNull();
 	}
@@ -186,18 +195,80 @@ class MailOutboxTests extends ApiTest {
 		mails.write(amina, mail("a"));
 		mails.write(amina, mail("b"));
 		mailer.failure = MailFailure.Kind.SERVER_UNAVAILABLE;
-		sender.sendDue(now);
+		due(sender, now);
 		assertThat(mailer.calls).as("the other mails would fail too").isEqualTo(1);
 		mailer.failure = null;
-		assertThat(sender.sendDue(now.plus(Duration.ofMinutes(4)))).isZero();
-		assertThat(sender.sendDue(now.plus(Duration.ofMinutes(5)))).isEqualTo(2);
+		assertThat(due(sender, now.plus(Duration.ofMinutes(4)))).isZero();
+		assertThat(due(sender, now.plus(Duration.ofMinutes(5)))).isEqualTo(2);
+	}
+
+	/** Gmail's daily limit can last a whole day: a mail must outlive it, and not wait for ever. */
+	@Test
+	void waitingForTheServerUsesNoAttemptButEndsAfterTwoDays() {
+		mails.write(amina, mail("limit"));
+		mails.write(amina, mail("lost"));
+		mailer.failure = MailFailure.Kind.SERVER_UNAVAILABLE;
+		for (Instant at = now; at.isBefore(now.plus(Duration.ofHours(25))); at = at.plus(Duration.ofMinutes(30))) {
+			due(sender, at);
+		}
+		assertThat(mailer.calls).isGreaterThan(20);
+		assertThat(only("limit").getAttempts()).isZero();
+		assertThat(only("limit").getHtml()).isNotNull();
+		assertThat(only("lost").getStatus()).isEqualTo(MailStatus.PENDING);
+
+		Instant late = now.plus(Duration.ofDays(2));
+		due(sender, late);
+		due(sender, late.plus(Duration.ofMinutes(5)));
+		assertThat(only("limit").getStatus()).isEqualTo(MailStatus.FAILED);
+		assertThat(only("lost").getStatus()).isEqualTo(MailStatus.FAILED);
+	}
+
+	/** A round can last: the time is read again before each mail. */
+	@Test
+	void aLinkThatExpiresDuringTheRoundIsNotSent() {
+		mails.write(amina, mail("first"));
+		mails.write(amina, mail("link").expiringAt(now.plusSeconds(90)));
+		Clock slow = new Clock() {
+			Instant at = now;
+
+			@Override
+			public Instant instant() {
+				Instant read = at;
+				at = at.plusSeconds(60);
+				return read;
+			}
+
+			@Override
+			public ZoneOffset getZone() {
+				return ZoneOffset.UTC;
+			}
+
+			@Override
+			public Clock withZone(ZoneId zone) {
+				return this;
+			}
+		};
+		assertThat(sender.sendDue(slow)).isEqualTo(1);
+		assertThat(only("link").getStatus()).isEqualTo(MailStatus.EXPIRED);
+	}
+
+	/** The database fails just after the server took the mail: it is not sent again a minute later. */
+	@Test
+	void aMailThatLeftIsNotTriedAgainAtOnce() {
+		mails.write(amina, mail("e"));
+		mongo.getDb().runCommand(new Document("collMod", Collections.MAIL_OUTBOX).append("validator",
+				new Document("status", new Document("$ne", "SENT"))));
+		assertThatThrownBy(() -> due(sender, now)).isInstanceOf(RuntimeException.class);
+		assertThat(mailer.sent).hasSize(1);
+		assertThat(due(sender, now.plus(Duration.ofMinutes(5)))).isZero();
+		assertThat(mailer.sent).hasSize(1);
 	}
 
 	@Test
 	void anAddressThatDoesNotExistIsMarkedAndGetsNothingMore() {
 		mails.write(amina, mail("a"));
 		mailer.failure = MailFailure.Kind.ADDRESS_REFUSED;
-		sender.sendDue(now);
+		due(sender, now);
 		assertThat(only("a").getStatus()).isEqualTo(MailStatus.FAILED);
 		User marked = accounts.requireById(amina.getId());
 		assertThat(marked.getEmailUndeliverableAt()).isEqualTo(now);
@@ -205,13 +276,13 @@ class MailOutboxTests extends ApiTest {
 
 		mailer.failure = null;
 		mails.write(amina, mail("b"));
-		assertThat(sender.sendDue(now.plusSeconds(60))).isZero();
+		assertThat(due(sender, now.plusSeconds(60))).isZero();
 		assertThat(only("b").getStatus()).isEqualTo(MailStatus.SUPPRESSED);
 		assertThat(mailer.calls).isEqualTo(1);
 
 		accounts.clearEmailUndeliverable(amina.getId());
 		mails.write(amina, mail("c"));
-		assertThat(sender.sendDue(now.plusSeconds(120))).isEqualTo(1);
+		assertThat(due(sender, now.plusSeconds(120))).isEqualTo(1);
 	}
 
 	@Test
@@ -229,7 +300,7 @@ class MailOutboxTests extends ApiTest {
 	void aMailThatCameTooLateIsNotSent() {
 		mails.write(amina, mail("e").expiringAt(now));
 		mails.write(amina, mail("f").expiringAt(now.plusSeconds(1)));
-		assertThat(sender.sendDue(now)).isEqualTo(1);
+		assertThat(due(sender, now)).isEqualTo(1);
 		assertThat(only("e").getStatus()).isEqualTo(MailStatus.EXPIRED);
 		assertThat(only("e").getHtml()).isNull();
 		assertThat(only("f").getStatus()).isEqualTo(MailStatus.SENT);
@@ -241,7 +312,7 @@ class MailOutboxTests extends ApiTest {
 		for (String to : List.of("owner@example.test", "dev@team.test", "stranger@example.test", "x@notteam.test")) {
 			mails.write(MailRecipient.address(to, MailLanguage.FR), mail("e"));
 		}
-		assertThat(preview.sendDue(now)).isEqualTo(2);
+		assertThat(due(preview, now)).isEqualTo(2);
 		assertThat(mailer.sent).extracting(OutgoingMail::to).containsExactlyInAnyOrder("owner@example.test",
 				"dev@team.test");
 		assertThat(mails.ofEvent("e")).filteredOn(m -> m.getStatus() == MailStatus.HELD)
@@ -253,10 +324,10 @@ class MailOutboxTests extends ApiTest {
 	@Test
 	void anEmptyListKeepsEverythingInAPreviewAndLimitsNothingElsewhere() {
 		mails.write(amina, mail("e"));
-		assertThat(sender("preview", List.of()).sendDue(now)).isZero();
+		assertThat(due(sender("preview", List.of()), now)).isZero();
 		assertThat(only("e").getStatus()).isEqualTo(MailStatus.HELD);
 		mails.write(amina, mail("f"));
-		assertThat(sender("production", List.of("nobody@example.test")).sendDue(now)).isEqualTo(1);
+		assertThat(due(sender("production", List.of("nobody@example.test")), now)).isEqualTo(1);
 	}
 
 	/** A sender that stops half-way: the mail is not lost, and not taken by another one meanwhile. */
@@ -264,12 +335,12 @@ class MailOutboxTests extends ApiTest {
 	void aMailWhoseSenderStoppedIsTakenAgainAfterItsLease() {
 		mails.write(amina, mail("e"));
 		MailSender stopping = new MailSender(mongo, m -> {
-			assertThat(sender.sendDue(now)).as("another sender, while this one sends").isZero();
+			assertThat(due(sender, now)).as("another sender, while this one sends").isZero();
 			throw new StackOverflowError("the process stops");
 		}, accounts, new AppProperties("test"), props);
-		assertThatThrownBy(() -> stopping.sendDue(now)).isInstanceOf(StackOverflowError.class);
-		assertThat(sender.sendDue(now.plus(Duration.ofMinutes(29)))).isZero();
-		assertThat(sender.sendDue(now.plus(Duration.ofMinutes(30)))).isEqualTo(1);
+		assertThatThrownBy(() -> due(stopping, now)).isInstanceOf(StackOverflowError.class);
+		assertThat(due(sender, now.plus(Duration.ofMinutes(29)))).isZero();
+		assertThat(due(sender, now.plus(Duration.ofMinutes(30)))).isEqualTo(1);
 	}
 
 	@Test

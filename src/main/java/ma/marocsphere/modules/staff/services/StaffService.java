@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 /**
  * Staff accounts and their permission matrices (3.10, D-64, D-65, {@code docs/ADMIN-PERMISSIONS.md}).
  * Which permission an action needs depends on the target's role, so it is checked here.
+ * The one action on an account of any role, clearing its "undeliverable" mark, is here too.
  * Besides the permission, two rules hold whatever the matrix says: nobody acts on their own
  * account, and nobody acts on their own level or above (the one exception: a SUPER_ADMIN creates
  * another SUPER_ADMIN).
@@ -160,7 +161,9 @@ public class StaffService {
 				throw new AppException(ErrorCode.NOT_FOUND, "Account not found");
 			}
 		}
-		access.note("emailUndeliverableAt", String.valueOf(target.get().getEmailUndeliverableAt()));
+		if (target.get().getEmailUndeliverableAt() != null) {
+			access.note("emailUndeliverableAt", target.get().getEmailUndeliverableAt().toString());
+		}
 		return users.clearEmailUndeliverable(userId);
 	}
 

@@ -27,7 +27,7 @@ public class MailJobs {
 	@Scheduled(fixedDelayString = "PT10S", initialDelayString = "PT20S")
 	@SchedulerLock(name = "mail-send", lockAtMostFor = "PT10M")
 	public void send() {
-		int sent = sender.sendDue(clock.instant());
+		int sent = sender.sendDue(clock);
 		if (sent > 0) {
 			log.info("mail: sent {}", sent);
 		}

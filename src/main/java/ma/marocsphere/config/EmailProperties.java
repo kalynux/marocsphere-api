@@ -22,8 +22,8 @@ import org.springframework.validation.annotation.Validated;
  *       {@code docker-compose.dev.yml}, the local mail catcher.</li>
  * </ul>
  *
- * {@code EMAIL_ALLOW_LIST}: outside production, the only addresses that get mail ({@code a@b.com},
- * or {@code @b.com} for a whole domain). A preview is public, so there an empty list lets nobody
+ * {@code EMAIL_ALLOW_LIST}: outside production, the only addresses that get mail ({@code a@example.com},
+ * or {@code @example.com} for a whole domain). A preview is public, so there an empty list lets nobody
  * through; on a laptop an empty list means no limit.
  */
 @Validated
@@ -36,7 +36,7 @@ public record EmailProperties(
 		List<String> allowList,
 		String companyName,
 		String companyAddress,
-		@NotNull(message = "The SMTP settings are missing") @Valid Smtp smtp) {
+		@NotNull(message = "The SMTP_* settings are missing") @Valid Smtp smtp) {
 
 	private static final String ADDRESS = "^[^@\\s<>,;]+@[^@\\s<>,;]+\\.[^@\\s<>,;]+$";
 
@@ -97,6 +97,15 @@ public record EmailProperties(
 	@AssertTrue(message = "EMAIL_ALLOW_LIST holds addresses (a@example.com) or domains (@example.com)")
 	public boolean isAllowListValid() {
 		return allowList.stream().allMatch(a -> isAddress(a) || (a.startsWith("@") && isAddress("x" + a)));
+	}
+
+	public boolean hasReplyTo() {
+		return !blank(replyTo);
+	}
+
+	/** Whether the legal footer is complete. */
+	public boolean hasCompany() {
+		return !blank(companyName) && !blank(companyAddress);
 	}
 
 	public static boolean isAddress(String s) {
