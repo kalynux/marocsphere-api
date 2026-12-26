@@ -33,6 +33,7 @@ import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -103,7 +104,12 @@ public class ItineraryService {
 	public Itinerary update(String userId, String id, ItineraryDtos.Request req) {
 		Itinerary it = own(userId, id);
 		apply(it, req);
-		return itineraries.save(it);
+		try {
+			return itineraries.save(it);
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw new AppException(ErrorCode.CONFLICT, "The itinerary changed meanwhile: reload it and try again");
+		}
 	}
 
 	public void delete(String userId, String id) {

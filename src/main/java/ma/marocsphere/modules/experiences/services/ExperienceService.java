@@ -214,7 +214,8 @@ public class ExperienceService {
 		}
 	}
 
-	static Criteria publicCriteria() {
+	/** On the marketplace: published, not deleted, its guide listed (lists, statistics). */
+	public static Criteria publicCriteria() {
 		return Criteria.where("status").is(PublicationStatus.PUBLISHED).and("guideListed").is(true)
 			.and("deletedAt").is(null);
 	}

@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -21,9 +23,16 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 @Testcontainers
 class StorageTests {
 
-	/** An S3-compatible server standing in for R2 (it accepts any credentials). */
+	/**
+	 * An S3-compatible server standing in for R2 (it accepts any credentials). It is ready once it
+	 * answers a request (listing the buckets): the default wait stops as soon as the port listens,
+	 * while the server is still starting. On a busy machine the first call then passed the client's
+	 * 30-second timeout, the client sent it again, and the bucket the first one had made was refused
+	 * as already there.
+	 */
 	@Container
-	static final GenericContainer<?> S3 = new GenericContainer<>("adobe/s3mock:5.2.3").withExposedPorts(9090);
+	static final GenericContainer<?> S3 = new GenericContainer<>("adobe/s3mock:5.2.3").withExposedPorts(9090)
+		.waitingFor(Wait.forHttp("/").forPort(9090).forStatusCode(200).withStartupTimeout(Duration.ofMinutes(3)));
 
 	static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D };
 

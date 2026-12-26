@@ -28,6 +28,7 @@ import ma.marocsphere.modules.users.services.UserService;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -270,6 +271,9 @@ public class LandmarkService {
 		}
 		catch (DuplicateKeyException ex) {
 			throw exists();
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw new AppException(ErrorCode.CONFLICT, "The landmark changed meanwhile: reload it and try again");
 		}
 	}
 

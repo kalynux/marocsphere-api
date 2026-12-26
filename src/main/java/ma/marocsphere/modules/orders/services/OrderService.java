@@ -141,13 +141,13 @@ public class OrderService {
 			c = c.and("status").is(f.status());
 		}
 		if (f.clientId() != null) {
-			c = c.and("clientId").is(validId(f.clientId(), "clientId"));
+			c = c.and("clientId").is(UserService.validId(f.clientId(), "clientId"));
 		}
 		if (f.artisanId() != null) {
-			c = c.and("artisanId").is(validId(f.artisanId(), "artisanId"));
+			c = c.and("artisanId").is(UserService.validId(f.artisanId(), "artisanId"));
 		}
 		if (f.checkoutId() != null) {
-			c = c.and("checkoutId").is(validId(f.checkoutId(), "checkoutId"));
+			c = c.and("checkoutId").is(UserService.validId(f.checkoutId(), "checkoutId"));
 		}
 		if (f.reference() != null && !f.reference().isBlank()) {
 			c = c.and("reference").is(f.reference().trim().toUpperCase());
@@ -692,13 +692,6 @@ public class OrderService {
 
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s.trim();
-	}
-
-	private static String validId(String id, String field) {
-		if (!ObjectId.isValid(id)) {
-			throw UserService.invalidField(field, "Not a valid id");
-		}
-		return id;
 	}
 
 	private static AppException notFound() {

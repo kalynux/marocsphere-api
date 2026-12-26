@@ -20,8 +20,11 @@ import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.services.EarningService;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.TestUsers;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -366,5 +369,17 @@ class PayoutTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data.purposeId").value(id));
 		getAs(user(Role.SUPPORT), "/api/admin/payments").andExpect(status().isForbidden());
 		getAs(user(Role.SUPPORT), "/api/admin/earnings").andExpect(status().isForbidden());
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "payments, purposeId", "earnings, beneficiaryId", "earnings, reservationId", "earnings, orderId",
+			"earnings, payoutId", "payouts, beneficiaryId" })
+	void anIdFilterThatIsNotAnIdIsRefused(String list, String filter) throws Exception {
+		getAs(admin, "/api/admin/" + list + "?" + filter + "=not-an-id").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+			.andExpect(jsonPath("$.error.details.fields." + filter).value("Not a valid id"));
+		// A valid id nothing has is an empty list.
+		getAs(admin, "/api/admin/" + list + "?" + filter + "=" + new ObjectId()).andExpect(status().isOk())
+			.andExpect(jsonPath("$.meta.total").value(0));
 	}
 }

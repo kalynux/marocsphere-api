@@ -369,6 +369,14 @@ public class UserService {
 				Map.of("fields", Map.of(field, message)));
 	}
 
+	/** An id the caller sent, or 400 {@code VALIDATION_ERROR} on its field (the lists' filters). */
+	public static String validId(String id, String field) {
+		if (id == null || !ObjectId.isValid(id)) {
+			throw invalidField(field, "Not a valid id");
+		}
+		return id;
+	}
+
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s.trim();
 	}
