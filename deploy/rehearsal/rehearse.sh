@@ -91,6 +91,9 @@ ADMIN_URL=https://admin.marocsphere.com
 JOBS_ENABLED=true
 ENV
   fi
+  # Apart, so a rehearsal prepared before P1.11 gets one too; kept, or its RIBs could not be read.
+  grep -q '^DATA_ENCRYPTION_KEY=' "$WORK/api/files/api/.env" \
+    || echo "DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$WORK/api/files/api/.env"
   compose api up -d --wait mongo
   compose api run --rm api migrate up
   compose api up -d --wait

@@ -9,6 +9,9 @@ marocsphere:
     secret: test-secret-that-is-at-least-32-characters-long
     ttl: 1h
     issuer: marocsphere-api
+  encryption:
+    # "test-key-of-32-bytes-not-a-secret" cut to 32 bytes: made up, for the tests only.
+    key: dGVzdC1rZXktb2YtMzItYnl0ZXMtbm90LWEtc2VjcmU=
   cors:
     allowed-origins: http://localhost:4200
   commerce:

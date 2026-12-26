@@ -10,6 +10,7 @@ import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.bookings.BookingApiTest;
+import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.notifications.models.Notification;
 import ma.marocsphere.modules.notifications.models.NotificationKind;
 import ma.marocsphere.modules.payments.models.PaymentStatus;
@@ -18,8 +19,10 @@ import ma.marocsphere.modules.payouts.models.Earning;
 import ma.marocsphere.modules.payouts.models.EarningStatus;
 import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.services.EarningService;
+import ma.marocsphere.modules.payouts.services.PayoutRibs;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.TestUsers;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,13 +38,16 @@ import org.springframework.data.mongodb.core.query.Query;
  */
 class PayoutTests extends BookingApiTest {
 
-	static final String RIB = "999000000000000000001234";
+	static final String RIB = "999000000000000000000170";
 
 	@Autowired
 	EarningService earningService;
 
 	@Autowired
 	EarningJobs jobs;
+
+	@Autowired
+	PayoutRibs ribs;
 
 	User superAdmin;
 
@@ -81,7 +87,7 @@ class PayoutTests extends BookingApiTest {
 
 	void addAccount() throws Exception {
 		putAs(artisan, "/api/artisan/payout-account", """
-				{"holderName":"Fatima Zahra","bankName":"Banque test","rib":"999 000 000 000 000 000 001 234",
+				{"holderName":"Fatima Zahra","bankName":"Banque test","rib":"999 000 000 000 000 000 000 170",
 				 "currentPassword":"%s"}""".formatted(TestUsers.PASSWORD)).andExpect(status().isOk());
 	}
 
@@ -218,11 +224,63 @@ class PayoutTests extends BookingApiTest {
 			.andExpect(jsonPath("$.error.details.fields.rib").exists());
 		addAccount();
 		getAs(artisan, "/api/artisan/payout-account").andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.rib").value("********************1234"))
-			.andExpect(jsonPath("$.data.ribLast4").value("1234"))
+			.andExpect(jsonPath("$.data.rib").value("********************0170"))
+			.andExpect(jsonPath("$.data.ribLast4").value("0170"))
 			.andExpect(jsonPath("$.data.masked").value(true));
 		assertThat(kinds(artisan)).containsExactly(NotificationKind.PAYOUT_ACCOUNT_CHANGED);
 		getAs(client, "/api/artisan/payout-account").andExpect(status().isForbidden());
+	}
+
+	/** 24 digits, but not a RIB: its last two digits do not match the others (P1.11). */
+	@Test
+	void aMistypedRibIsRefusedAndTheSavedOneKept() throws Exception {
+		addAccount();
+		for (User partner : List.of(artisan, guide)) {
+			String mine = "/api/" + partner.getRole().name().toLowerCase(java.util.Locale.ROOT) + "/payout-account";
+			putAs(partner, mine, """
+					{"holderName":"F Z","bankName":"Banque","rib":"999000000000000000000710","currentPassword":"%s"}"""
+				.formatted(TestUsers.PASSWORD)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error.code").value("PAYOUT_ACCOUNT_RIB_INVALID"));
+		}
+		getAs(artisan, "/api/artisan/payout-account").andExpect(jsonPath("$.data.ribLast4").value("0170"));
+		getAs(guide, "/api/guide/payout-account").andExpect(jsonPath("$.data").isEmpty());
+	}
+
+	/** What a stolen copy of the database shows (P1.11): no RIB, in the account or in the payout's copy. */
+	@Test
+	void theDatabaseHoldsNoReadableRib() throws Exception {
+		completedWorkshop();
+		addAccount();
+		releaseAll();
+		String payoutId = createPayout();
+		for (String collection : mongo.getCollectionNames()) {
+			for (Document d : mongo.getCollection(collection).find()) {
+				assertThat(d.toJson()).as(collection).doesNotContain(RIB).doesNotContain(RIB.substring(0, 20));
+			}
+		}
+		getAs(superAdmin, "/api/admin/payouts/" + payoutId).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.account.rib").value(RIB))
+			.andExpect(jsonPath("$.data.account.masked").value(false));
+		getAs(superAdmin, "/api/admin/payouts").andExpect(jsonPath("$.data[0].account.rib").value(RIB));
+	}
+
+	/** A lost key, or an encrypted RIB copied from another partner: the payouts still show, the RIB masked. */
+	@Test
+	void aRibThatCannotBeReadIsShownMasked() throws Exception {
+		completedWorkshop();
+		addAccount();
+		releaseAll();
+		String payoutId = createPayout();
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(payoutId)),
+				new org.springframework.data.mongodb.core.query.Update().set("account.ribEncrypted",
+						ribs.encrypt(RIB, ProviderType.GUIDE, guideId)),
+				Payout.class);
+		for (String path : List.of("/api/admin/payouts/" + payoutId, "/api/admin/payouts")) {
+			String account = path.endsWith("payouts") ? "$.data[0].account" : "$.data.account";
+			getAs(superAdmin, path).andExpect(status().isOk())
+				.andExpect(jsonPath(account + ".rib").value("********************0170"))
+				.andExpect(jsonPath(account + ".masked").value(true));
+		}
 	}
 
 	// ── Payouts ──────────────────────────────────────────────────────────────
@@ -252,7 +310,7 @@ class PayoutTests extends BookingApiTest {
 		postAs(superAdmin, "/api/admin/payouts", body).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("PAYOUT_NOTHING_DUE"));
 		getAs(admin, "/api/admin/payouts/" + payoutId).andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.account.rib").value("********************1234"));
+			.andExpect(jsonPath("$.data.account.rib").value("********************0170"));
 		getAs(user(Role.ADMIN_DATA), "/api/admin/payouts").andExpect(status().isOk())
 			.andExpect(jsonPath("$.meta.total").value(1));
 		getAs(artisan, "/api/artisan/earnings/summary").andExpect(jsonPath("$.data[0].inPayout").value(38_000));
@@ -267,7 +325,7 @@ class PayoutTests extends BookingApiTest {
 			.andExpect(jsonPath("$.error.code").value("PAYOUT_INVALID_STATUS"));
 		getAs(artisan, "/api/artisan/payouts").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data[0].id").value(payoutId))
-			.andExpect(jsonPath("$.data[0].account.rib").value("********************1234"));
+			.andExpect(jsonPath("$.data[0].account.rib").value("********************0170"));
 		getAs(artisan, "/api/artisan/payouts/" + payoutId).andExpect(status().isOk());
 		getAs(guide, "/api/guide/payouts/" + payoutId).andExpect(status().isNotFound());
 		getAs(artisan, "/api/artisan/earnings/summary").andExpect(jsonPath("$.data[0].paid").value(38_000));

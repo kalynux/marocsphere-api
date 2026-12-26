@@ -22,7 +22,7 @@ public final class PayoutDtos {
 	// ── Payout account ───────────────────────────────────────────────────────
 
 	/**
-	 * {@code rib}: 24 digits; spaces are ignored. {@code currentPassword}: the account's password,
+	 * {@code rib}: 24 digits with a right check key ({@code PAYOUT_ACCOUNT_RIB_INVALID}); spaces are ignored. {@code currentPassword}: the account's password,
 	 * so a stolen session cannot send the money elsewhere.
 	 */
 	public record AccountRequest(

@@ -306,7 +306,7 @@ public class NotificationProducers {
 		try {
 			Map<String, Object> data = new LinkedHashMap<>();
 			data.put("first", event.first());
-			data.put("ribLast4", a.getRib().substring(a.getRib().length() - 4));
+			data.put("ribLast4", a.getRibLast4());
 			notifications.send(a.getUserId(), NotificationKind.PAYOUT_ACCOUNT_CHANGED,
 					event.first() ? "Compte de versement enregistré" : "Compte de versement modifié",
 					"Vos virements iront sur le compte se terminant par " + data.get("ribLast4")
