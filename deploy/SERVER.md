@@ -123,6 +123,10 @@ API). Nobody uses it (D-8), so the switch needs no maintenance window.
 TARGET=dns deploy/rehearsal/rehearse.sh check   # every line ok (5.5)
 ```
 
+Check once that the API sees each visitor's address: the 31-calls command in
+[README.md](README.md#configuration-two-places), "Limits against abuse". Do it last: your connection
+cannot sign in for 10 minutes afterwards.
+
 Then sign in to `https://admin.marocsphere.com` with your email, and walk through the preview:
 an artisan and a guide created from admin, a product with a photo from the partner space, a
 client signing up, buying and booking on the site (nothing is charged), the banner on every

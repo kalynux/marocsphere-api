@@ -22,6 +22,8 @@ src/main/java/ma/marocsphere/
 │               PaymentProperties, AiProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
+│   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
+│   │               Fingerprints (P1.10)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
 │   ├── errors/     ErrorCode (registry), AppException, ApiError: the error envelope
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
@@ -35,7 +37,8 @@ src/main/java/ma/marocsphere/
 │   │               LocalFileController (serves the local store in development)
 │   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
-    ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session)
+    ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
+    │                   LoginGuard: the login delay, the mail to the account's owner (P1.10)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
@@ -131,6 +134,15 @@ audited automatically (`audit_log`); add context with `StaffAccess.note(key, val
 **Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
 also read, and wins. Every authenticated request also checks the user (exists, ENABLED, no
 password change since the token): suspending or closing an account ends its sessions at once.
+
+**Limits against abuse** (P1.10, D-82). Past a limit the API answers `429 RATE_LIMITED` with
+`details.retryAfterSeconds` and `Retry-After`. A route is limited by one line in `RouteLimits.ROUTES`; a new
+kind of limit is a `LimitedAction` plus its `RATE_LIMIT_*` setting. An open route that writes, sends a mail
+or searches gets one. Only new conversations are counted in the messaging services (`RateLimiter.count`,
+outside any transaction), because their route also finds an existing one. The visitor's address comes from
+`ClientAddress` only. Every password sign-in passes through `LoginGuard`: `countTry` before the password
+is read, `forget(email)` once it is right or was replaced. Counts hold fingerprints, never an email or an
+address. A test about a period moves `support/MovingClock` instead of waiting.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

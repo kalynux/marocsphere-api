@@ -1,6 +1,6 @@
 # The artisan's profile
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -320,7 +320,7 @@ Finds cooperatives by name, the names starting with `q` first.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Query parameters**
@@ -356,6 +356,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | `q` is missing or has fewer than 2 letters or digits | Do not search before 2 letters |
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 Example, `400 VALIDATION_ERROR`:
 

@@ -1,6 +1,6 @@
 # Sign-up
 
-> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -63,7 +63,7 @@ Finds cooperatives by name, the names starting with `q` first.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Query parameters**
@@ -99,6 +99,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | `q` is missing or has fewer than 2 letters or digits | Do not search before 2 letters |
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 Example, `400 VALIDATION_ERROR`:
 
@@ -125,7 +126,7 @@ Creates the account and its profile, and signs the person in.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 10 sign-ups an hour per internet address, refused ones included ([basics.md](basics.md#limits)) |
 | Side effects | Sets the `ms_session` cookie; may create the cooperative named in `artisan.cooperativeName` |
 
 **Body** (`application/json`)
@@ -209,6 +210,7 @@ Content-Type: application/json
 | 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one (`artisan` when an artisan sent none; `artisan.cooperativeId` when it is unknown) | Show each message under its field |
 | 400 | `AUTH_ROLE_NOT_ALLOWED` | `role` is a staff role or `DMC`: those accounts are not created by sign-up | A bug in the app: offer only the three roles |
 | 409 | `AUTH_EMAIL_TAKEN` | An account already uses this email | Under the email, with a link to the sign-in |
+| 429 | `RATE_LIMITED` | Too many sign-ups from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the form filled in |
 
 Example, `400 VALIDATION_ERROR`:
 

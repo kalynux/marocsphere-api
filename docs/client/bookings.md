@@ -1,6 +1,6 @@
 # Booking and paying a session
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -181,7 +181,7 @@ When a workshop, an experience or a private tour can be booked.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
-| Rate limit | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
 | Side effects | None |
 
 **Path parameters**
@@ -283,6 +283,7 @@ Host: api.marocsphere.com
 | 400 | `VALIDATION_ERROR` | `to` is before `from`, or more than 31 days are asked | A bug in the app: ask month by month |
 | 404 | `NOT_FOUND` | Unknown type, or not on the marketplace | "This is no longer available" |
 | 409 | `BOOKING_NOT_BOOKABLE` | On the marketplace, but its workshop or private tour is switched off | "Not bookable at the moment" |
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 Example, `400 VALIDATION_ERROR`:
 

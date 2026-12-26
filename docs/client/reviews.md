@@ -1,6 +1,6 @@
 # My reviews
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -174,7 +174,7 @@ Writes my review, or replaces it: `201` the first time, `200` after.
 |---|---|
 | Who may call it | A signed-in `CLIENT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 10 tries an hour per account, all reviews together ([basics.md](basics.md#limits)) |
 | Side effects | Changes the artisan's or guide's rating; the first time, they are told |
 
 **Body** (`application/json`)
@@ -236,6 +236,7 @@ Content-Type: application/json
 | 404 | `NOT_FOUND` | No such artisan or guide | A not-found state, with a way back |
 | 409 | `REVIEW_NOT_ALLOWED` | No completed session with them, and no delivered order from the artisan | "You can review them after a session or a delivery" |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
+| 429 | `RATE_LIMITED` | Too many reviews | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text |
 
 Example, `409 REVIEW_NOT_ALLOWED`:
 

@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.10 | basics.md | New section "Limits": a few routes answer `429 RATE_LIMITED` past a limit, with the seconds to wait in `details.retryAfterSeconds` and `Retry-After` | no, but translate the new code |
+| 2026-12-26 | P1.10 | sign-in-and-account.md | Sign-in: a growing wait after three wrong passwords, `429 RATE_LIMITED`; password change: 10 tries an hour | no, but translate the new code |
+| 2026-12-26 | P1.10 | artisans-and-guides.md, bookings.md, experiences.md, landmarks.md, messages.md, platform-review.md, platform-reviews.md, products.md, reviews.md, sign-up.md, support-chat.md | The limit of each limited route, and its `429 RATE_LIMITED` | no, but translate the new code |
 | 2026-12-26 | P1.9 | products.md, experiences.md | MarocSphere can hide a listing: it leaves the lists and its page answers the same `404` as one that is not published | no |
 | 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |
 | 2026-12-26 | P1.1 | my-addresses.md | `data.account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
