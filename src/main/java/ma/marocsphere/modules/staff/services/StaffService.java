@@ -145,6 +145,25 @@ public class StaffService {
 		users.closeAndAnonymise(target.getId());
 	}
 
+	/**
+	 * Mail is sent to an account again (launch plan P1.1, D-79), for whoever may edit that account: a
+	 * marketplace account by {@code ACCOUNTS_EDIT}, a staff account by its level's rule.
+	 */
+	public User clearEmailUndeliverable(String userId) {
+		Optional<User> target = users.findById(userId);
+		if (target.isPresent() && target.get().getRole().isStaff()) {
+			changeable(userId, Action.EDIT);
+		}
+		else {
+			access.require(Permission.ACCOUNTS_EDIT);
+			if (target.isEmpty()) {
+				throw new AppException(ErrorCode.NOT_FOUND, "Account not found");
+			}
+		}
+		access.note("emailUndeliverableAt", String.valueOf(target.get().getEmailUndeliverableAt()));
+		return users.clearEmailUndeliverable(userId);
+	}
+
 	/** The target, once the caller may do {@code action} to it. */
 	private User changeable(String id, Action action) {
 		User target = staff(id);

@@ -137,6 +137,11 @@ public final class Collections {
 	/** Every change made by a staff member: who, what, on which record, when (D-65). */
 	public static final String AUDIT_LOG = "audit_log";
 
+	// ── Emails (launch plan P1.1, D-79) ──
+
+	/** Every mail, written with the change that causes it, sent by a job, its text erased afterwards. */
+	public static final String MAIL_OUTBOX = "mail_outbox";
+
 	private Collections() {
 	}
 }

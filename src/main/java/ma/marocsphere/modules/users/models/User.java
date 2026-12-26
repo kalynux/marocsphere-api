@@ -3,6 +3,7 @@ package ma.marocsphere.modules.users.models;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
@@ -51,6 +52,14 @@ public class User {
 	/** Tokens issued before this instant are refused (revoke-all, like jovi-mall). */
 	private Instant passwordChangedAt;
 
+	/**
+	 * Set when the mail server said this address does not exist (launch plan P1.1, D-79): no mail is
+	 * sent to it until staff clear the mark or the address changes. Null: mail is sent.
+	 */
+	private Instant emailUndeliverableAt;
+
+	private UndeliverableReason emailUndeliverableReason;
+
 	private Instant suspendedAt;
 
 	private String suspendedReason;
@@ -93,8 +102,22 @@ public class User {
 		return email;
 	}
 
+	/** A new address starts without the "undeliverable" mark of the old one. */
 	public void setEmail(String email) {
-		this.email = normaliseEmail(email);
+		String normalised = normaliseEmail(email);
+		if (!Objects.equals(normalised, this.email)) {
+			this.emailUndeliverableAt = null;
+			this.emailUndeliverableReason = null;
+		}
+		this.email = normalised;
+	}
+
+	public Instant getEmailUndeliverableAt() {
+		return emailUndeliverableAt;
+	}
+
+	public UndeliverableReason getEmailUndeliverableReason() {
+		return emailUndeliverableReason;
 	}
 
 	public String getPasswordHash() {

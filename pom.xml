@@ -45,6 +45,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
+		<!-- Emails over SMTP (launch plan P1.1, D-79): the SMTP client and multipart messages. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+		<!-- The starter brings it for running only; the code reads its SMTP answers. -->
+		<dependency>
+			<groupId>org.eclipse.angus</groupId>
+			<artifactId>angus-mail</artifactId>
+		</dependency>
 		<!-- MongoDB -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

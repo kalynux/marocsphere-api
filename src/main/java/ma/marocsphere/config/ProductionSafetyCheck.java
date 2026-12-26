@@ -12,11 +12,12 @@ import org.springframework.stereotype.Component;
  * boot in production).
  *
  * <p>Hosted ({@code APP_ENV} preview or production): the session cookie must be Secure and on the
- * parent domain (D-40), images on R2 over https (3.3).
+ * parent domain (D-40), images on R2 over https (3.3), the mails' links on https and the mail server
+ * reached over an encrypted connection (launch plan P1.1).
  *
  * <p>Production only: no stand-in. The fake payment provider (D-49, 3.5) and Stripe test keys
- * (3.12, D-67), the fake AI (3.9), the shipping fake and the fake display rates (3.13, D-68) are
- * refused, so production cannot start until the DHL account exists (D-49). A preview keeps them,
+ * (3.12, D-67), the fake AI (3.9), the shipping fake, the fake display rates (3.13, D-68) and the
+ * fake mailer (P1.1, D-79) are refused, so production cannot start until the DHL account exists (D-49). A preview keeps them,
  * and the frontends say so in a banner (D-73, {@code GET /api/public/platform}).
  */
 @Component
@@ -29,9 +30,12 @@ public class ProductionSafetyCheck {
 	private final AiProperties ai;
 	private final ShippingProperties shipping;
 	private final FxProperties fx;
+	private final EmailProperties email;
+	private final AppLinksProperties links;
 
 	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage,
-			PaymentProperties payments, AiProperties ai, ShippingProperties shipping, FxProperties fx) {
+			PaymentProperties payments, AiProperties ai, ShippingProperties shipping, FxProperties fx,
+			EmailProperties email, AppLinksProperties links) {
 		this.app = app;
 		this.cookie = cookie;
 		this.storage = storage;
@@ -39,6 +43,8 @@ public class ProductionSafetyCheck {
 		this.ai = ai;
 		this.shipping = shipping;
 		this.fx = fx;
+		this.email = email;
+		this.links = links;
 	}
 
 	@PostConstruct
@@ -61,6 +67,14 @@ public class ProductionSafetyCheck {
 		if (!storage.publicBaseUrl().startsWith("https://")) {
 			problems.add("STORAGE_PUBLIC_BASE_URL must be https in " + env + " (browsers block http images on an https page)");
 		}
+		if (!links.isHttps()) {
+			problems.add("SITE_URL, PARTNER_URL and ADMIN_URL must be https in " + env + " (the mails link to them)");
+		}
+		if (email.provider() == EmailProperties.Provider.SMTP
+				&& (email.smtp().security() == EmailProperties.Security.NONE || !email.smtp().signsIn())) {
+			problems.add("SMTP_SECURITY must be starttls or tls, with SMTP_USERNAME and SMTP_PASSWORD, in " + env
+					+ " (none is for the local mail catcher)");
+		}
 		if (app.isProduction()) {
 			if (payments.provider() == PaymentProperties.Provider.FAKE) {
 				problems.add("PAYMENT_PROVIDER must be stripe in production (the fake takes no money)");
@@ -77,9 +91,20 @@ public class ProductionSafetyCheck {
 			if (fx.provider() == FxProperties.Provider.FAKE) {
 				problems.add("FX_PROVIDER must be url or none in production (the fake shows made-up EUR / USD prices)");
 			}
+			if (email.provider() == EmailProperties.Provider.FAKE) {
+				problems.add("EMAIL_PROVIDER must be smtp in production (the fake sends no mail)");
+			}
+			if (blank(email.companyName()) || blank(email.companyAddress())) {
+				problems.add("EMAIL_COMPANY_NAME and EMAIL_COMPANY_ADDRESS must be set in production (the legal footer "
+						+ "of every mail)");
+			}
 		}
 		if (!problems.isEmpty()) {
 			throw new IllegalStateException("Unsafe " + env + " configuration: " + String.join("; ", problems));
 		}
+	}
+
+	private static boolean blank(String s) {
+		return s == null || s.isBlank();
 	}
 }
