@@ -7,7 +7,7 @@ import jakarta.validation.Valid;
 import ma.marocsphere.core.auth.Permission;
 import ma.marocsphere.core.auth.RequiresPermission;
 import ma.marocsphere.core.auth.StaffOnly;
-import ma.marocsphere.core.common.HideRequest;
+import ma.marocsphere.core.common.HideListingRequest;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
@@ -68,7 +68,7 @@ public class AdminExperienceController {
 	@RequiresPermission(Permission.CATALOG_MODERATE)
 	@PostMapping("/{id}/hide")
 	public ApiResponse<ExperienceViews.StaffExperience> hide(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
-			@Valid @RequestBody HideRequest body) {
+			@Valid @RequestBody HideListingRequest body) {
 		Experience experience = experiences.hide(jwt.getSubject(), id, body.reason());
 		staff.note("experience", Map.of("title", experience.getTitle(), "reason", experience.getHiddenReason()));
 		return ApiResponse.ok(viewer.staff(experience), "Experience hidden");

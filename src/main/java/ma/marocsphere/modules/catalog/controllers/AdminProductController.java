@@ -7,7 +7,7 @@ import jakarta.validation.Valid;
 import ma.marocsphere.core.auth.Permission;
 import ma.marocsphere.core.auth.RequiresPermission;
 import ma.marocsphere.core.auth.StaffOnly;
-import ma.marocsphere.core.common.HideRequest;
+import ma.marocsphere.core.common.HideListingRequest;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
@@ -68,7 +68,7 @@ public class AdminProductController {
 	@RequiresPermission(Permission.CATALOG_MODERATE)
 	@PostMapping("/{id}/hide")
 	public ApiResponse<ProductViews.StaffProduct> hide(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
-			@Valid @RequestBody HideRequest body) {
+			@Valid @RequestBody HideListingRequest body) {
 		Product product = products.hide(jwt.getSubject(), id, body.reason());
 		staff.note("product", Map.of("name", product.getName(), "reason", product.getHiddenReason()));
 		return ApiResponse.ok(viewer.staff(product), "Product hidden");

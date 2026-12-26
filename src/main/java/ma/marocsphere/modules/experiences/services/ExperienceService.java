@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.experiences.services;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -48,14 +49,16 @@ public class ExperienceService {
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
 	private final ApplicationEventPublisher events;
+	private final Clock clock;
 
 	public ExperienceService(ExperienceRepository experiences, GuideService guides, ImageGallery gallery,
-			MongoTemplate mongo, ApplicationEventPublisher events) {
+			MongoTemplate mongo, ApplicationEventPublisher events, Clock clock) {
 		this.experiences = experiences;
 		this.guides = guides;
 		this.gallery = gallery;
 		this.mongo = mongo;
 		this.events = events;
+		this.clock = clock;
 	}
 
 	// ── The guide's own ──────────────────────────────────────────────────────
@@ -241,28 +244,28 @@ public class ExperienceService {
 		return page(Query.query(criteria), pageable);
 	}
 
-	/** Any experience, deleted ones too: an order or a booking may point at it. */
+	/** Any experience, deleted ones too: a booking may point at it. */
 	public Experience require(String id) {
 		return findById(id).orElseThrow(ExperienceService::notFound);
 	}
 
 	/**
 	 * Takes it off the marketplace at once, published or not, until {@link #unhide}. Again with
-	 * another reason replaces the reason. Bookings, orders and payments already started go on.
+	 * another reason replaces the reason. Bookings and payments already started go on.
 	 */
 	public Experience hide(String staffUserId, String id, String reason) {
-		Experience experience = requireLive(id);
+		Experience experience = requireNotDeleted(id);
 		String why = reason.trim();
 		if (why.equals(experience.getHiddenReason())) {
 			return experience;
 		}
-		experience.hide(Instant.now(), why, staffUserId);
+		experience.hide(clock.instant(), why, staffUserId);
 		return moderated(experience);
 	}
 
 	/** Back to what its guide left: on the marketplace if it is published. */
 	public Experience unhide(String id) {
-		Experience experience = requireLive(id);
+		Experience experience = requireNotDeleted(id);
 		if (!experience.isHidden()) {
 			return experience;
 		}
@@ -276,7 +279,7 @@ public class ExperienceService {
 		return saved;
 	}
 
-	private Experience requireLive(String id) {
+	private Experience requireNotDeleted(String id) {
 		Experience experience = require(id);
 		if (experience.getDeletedAt() != null) {
 			throw new AppException(ErrorCode.CONFLICT, "Its guide deleted this experience");

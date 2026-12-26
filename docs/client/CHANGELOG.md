@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-26 | P1.9 | products.md, experiences.md | MarocSphere can hide a listing: it leaves the lists and its page answers the same `404` as one that is not published | no |
 | 2026-12-26 | P1.9 | notifications.md | Two more kinds, for artisans and guides: `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`; `refType` can be `PRODUCT` or `EXPERIENCE` | no |
 | 2026-12-26 | P1.1 | my-addresses.md | `data.account` has two more fields: `emailUndeliverableAt`, `emailUndeliverableReason` | no |
 | 2026-12-26 | P1.15 | itineraries.md | Two saves of an itinerary at the same moment: one answers `409 CONFLICT` (was `500`) | no |

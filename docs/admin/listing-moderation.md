@@ -62,7 +62,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `workshop.maxParticipants` | integer | yes | Seats per session |
 | `workshop.minNoticeHours` | integer | no | How long before a session it can still be booked, in hours |
 | `workshop.description` | string | yes | What happens there |
-| `workshop.meetingAddress` | object | yes | The full address, which visitors do not see: `fullName`, `phone`, `line1`, `line2`, `city`, `postalCode`, `countryCode` |
+| `workshop.meetingAddress` | object | yes | The full address, which visitors do not see: `fullName`, `phone`, `line1`, `line2`, `city`, `postalCode`, `countryCode`; `id` and `isDefault` mean nothing here |
 | `images[]` | array of objects | no | The images, in display order: `id`, `url` (use it as it is), `cover` (whether it is the cover). Empty once the product is deleted |
 | `coverUrl` | string | yes | The cover image |
 | `sustainability` | object | yes | The artisan's answers and the score worked out from them; `null` when not filled in. `materials`, `production` and `logistics` hold the answers; `computed` holds `score` (0 to 100), `badge`, `carbonFootprintKg`, `waterUsageLiters`, `materialCo2`, `productionCo2`, `transportCo2`, `packagingCo2`, `assessedAt` |
@@ -504,7 +504,7 @@ Hides it. Again with another reason changes the reason; again with the same reas
 | Who may call it | Staff with the permission `CATALOG_MODERATE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | It leaves the marketplace at once; the artisan gets a notification with the reason, at each new reason; an entry in the audit log |
+| Side effects | It leaves the marketplace at once; the artisan gets a notification with the reason, at each new reason, unless their account is closed; an entry in the audit log |
 
 **Path parameters**
 
@@ -607,7 +607,7 @@ Shows it again. On one that is not hidden, changes nothing.
 | Who may call it | Staff with the permission `CATALOG_MODERATE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | It returns to the marketplace if it is published; the artisan gets a notification; an entry in the audit log |
+| Side effects | It returns to the marketplace if it is published and its artisan's account is enabled (`onMarketplace` says it); the artisan gets a notification, unless their account is closed; an entry in the audit log |
 
 **Path parameters**
 
@@ -794,7 +794,7 @@ Hides it. Again with another reason changes the reason; again with the same reas
 | Who may call it | Staff with the permission `CATALOG_MODERATE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | It leaves the marketplace at once; the guide gets a notification with the reason, at each new reason; an entry in the audit log |
+| Side effects | It leaves the marketplace at once; the guide gets a notification with the reason, at each new reason, unless their account is closed; an entry in the audit log |
 
 **Path parameters**
 
@@ -851,7 +851,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such experience | "It no longer exists", back to the list |
-| 409 | `CONFLICT` | Its guide deleted it, or it was changed at the same moment elsewhere (an edit, a sale) | Read it again: if `deletedAt` is set, say it was deleted; otherwise let the person try again |
+| 409 | `CONFLICT` | Its guide deleted it, or it was changed at the same moment elsewhere (an edit, a completed booking, the guide shown or not to visitors) | Read it again: if `deletedAt` is set, say it was deleted; otherwise let the person try again |
 
 **Paging and sorting:** not a list.
 
@@ -864,7 +864,7 @@ Shows it again. On one that is not hidden, changes nothing.
 | Who may call it | Staff with the permission `CATALOG_MODERATE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | It returns to the marketplace if it is published; the guide gets a notification; an entry in the audit log |
+| Side effects | It returns to the marketplace if it is published and its guide is shown to visitors (`onMarketplace` says it); the guide gets a notification, unless their account is closed; an entry in the audit log |
 
 **Path parameters**
 
@@ -912,7 +912,7 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such experience | "It no longer exists", back to the list |
-| 409 | `CONFLICT` | Its guide deleted it, or it was changed at the same moment elsewhere (an edit, a sale) | Read it again: if `deletedAt` is set, say it was deleted; otherwise let the person try again |
+| 409 | `CONFLICT` | Its guide deleted it, or it was changed at the same moment elsewhere (an edit, a completed booking, the guide shown or not to visitors) | Read it again: if `deletedAt` is set, say it was deleted; otherwise let the person try again |
 
 **Paging and sorting:** not a list.
 

@@ -216,6 +216,8 @@ class OrderTests extends ApiTest {
 
 		postAs(other, CHECKOUT, "{\"quoteId\":\"" + quoted + "\"}").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("CHECKOUT_QUOTE_STALE"));
+		postAs(other, CHECKOUT + "/quote", "{\"addressId\":\"" + address + "\"}").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("CHECKOUT_CART_NOT_READY"));
 		pay(started.secret(), "SUCCEEDED");
 		Order order = potterOrder(orders.byCheckout(started.id()));
 		assertThat(order.getStatus()).isEqualTo(OrderStatus.TO_SHIP);

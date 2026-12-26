@@ -1440,3 +1440,6 @@ Content-Type: application/json
 ## What changed for existing screens
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.
+
+Since P1.9 (2026-12-26), there are two more permissions, `CATALOG_VIEW` and `CATALOG_MODERATE`: the matrix needs their
+names in each language. What they open: [listing-moderation.md](listing-moderation.md).

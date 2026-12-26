@@ -1,6 +1,6 @@
 # Statistics
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -161,6 +161,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** ask once when the page opens, not in a loop: everything is counted each time.
 
 ## What changed for existing screens
+
+2026-12-26 (P1.9): the same four figures no longer count what staff hid. Nothing to change in the app.
 
 2026-12-26 (P1.15): `productsPublished`, `experiencesPublished`, `productCategories` and `experienceCategories`
 no longer count the deleted items, nor those of suspended artisans or of guides not shown to visitors. The

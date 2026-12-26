@@ -258,7 +258,7 @@ Indexes (migration `0004`): `{artisanId: 1, deletedAt: 1, createdAt: -1}` (the a
 `{status: 1, artisanEnabled: 1, deletedAt: 1, publishedAt: -1}` (the marketplace, newest) ·
 `{status: 1, artisanEnabled: 1, deletedAt: 1, category: 1, publishedAt: -1}` (by category) ·
 text `{name: 3, description: 1}` with `default_language: "none"` (names mix French, Arabic and English).
-Migration `0016` (P1.9), for the staff lists: `{deletedAt: 1, createdAt: -1}` · `{hiddenAt: 1, createdAt: -1}`.
+Migration `0016` (P1.9), for the staff lists: `{deletedAt: 1, createdAt: -1, _id: -1}` · `{hiddenAt: 1}`.
 
 **8a · `sustainability`** keeps every field the artisan form sends today (all 28 are read by the
 frontend), grouped instead of flat:

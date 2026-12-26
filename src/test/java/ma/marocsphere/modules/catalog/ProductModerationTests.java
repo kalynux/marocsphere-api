@@ -3,6 +3,7 @@ package ma.marocsphere.modules.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Staff see every product, hide one with a reason and show it again (launch plan P1.9, D-80). */
@@ -235,6 +237,47 @@ class ProductModerationTests extends BookingApiTest {
 		getAs(null, "/api/public/products/" + productId).andExpect(status().isNotFound());
 	}
 
+	@Test
+	void ofTwoStaffHidingAtTheSameMomentOneWins() throws Exception {
+		User other = user(Role.ADMIN);
+		List<ResultActions> answers = SimultaneousSaves.run(context, Product.class,
+				List.of(() -> hide(admin, productId, REASON), () -> hide(other, productId, "Prix trompeur.")));
+		List<Integer> codes = answers.stream().map(a -> a.andReturn().getResponse().getStatus()).toList();
+		assertThat(codes).containsExactlyInAnyOrder(200, 409);
+		boolean first = codes.getFirst() == 200;
+		getAs(admin, "/api/admin/products/" + productId)
+			.andExpect(jsonPath("$.data.hiddenReason").value(first ? REASON : "Prix trompeur."))
+			.andExpect(jsonPath("$.data.hiddenBy").value(first ? admin.getId() : other.getId()));
+		// The one that lost told nobody.
+		getAs(artisan, "/api/account/notifications").andExpect(jsonPath("$.data", hasSize(1)));
+	}
+
+	@Test
+	void publishingAtTheSameMomentNeverUndoesTheHide() throws Exception {
+		String own = "/api/artisan/products/" + productId;
+		postAs(artisan, own + "/unpublish", null).andExpect(status().isOk());
+		List<ResultActions> answers = SimultaneousSaves.run(context, Product.class,
+				List.of(() -> hide(admin, productId, REASON), () -> postAs(artisan, own + "/publish", null)));
+		List<Integer> codes = answers.stream().map(a -> a.andReturn().getResponse().getStatus()).toList();
+		assertThat(codes).containsExactlyInAnyOrder(200, 409);
+		if (codes.getFirst() == 409) {
+			hide(admin, productId, REASON).andExpect(status().isOk());
+		}
+		getAs(null, "/api/public/products/" + productId).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void editingTheImagesOrTheSustainabilityKeepsItHidden() throws Exception {
+		hide(admin, productId, REASON).andExpect(status().isOk());
+		String own = "/api/artisan/products/" + productId;
+		call(multipart(own + "/images").file(new MockMultipartFile("file", "a.png", "image/png", ProductImageTests.PNG)),
+				artisan).andExpect(status().isCreated());
+		putAs(artisan, own + "/sustainability", ProductControllerTests.ASSESSMENT).andExpect(status().isOk());
+		getAs(admin, "/api/admin/products/" + productId).andExpect(jsonPath("$.data.hiddenReason").value(REASON))
+			.andExpect(jsonPath("$.data.images", hasSize(1)));
+		getAs(null, "/api/public/products/" + productId).andExpect(status().isNotFound());
+	}
+
 	// ── Everything that reads the marketplace ────────────────────────────────
 
 	@Test
@@ -263,8 +306,16 @@ class ProductModerationTests extends BookingApiTest {
 			.andExpect(status().isNotFound());
 		getAs(client, "/api/client/favorites").andExpect(jsonPath("$.data[0].available").value(false));
 		putAs(client, "/api/client/cart/items/" + productId, "{\"quantity\":2}").andExpect(status().isNotFound());
+		getAs(client, "/api/client/cart")
+			.andExpect(jsonPath("$.data.groups[0].lines[0].status").value("UNAVAILABLE"))
+			.andExpect(jsonPath("$.data.groups[0].lines[0].unitPrice").doesNotExist())
+			.andExpect(jsonPath("$.data.itemsSubtotal").value(0));
+		postAs(client, "/api/client/cart/merge", "{\"items\":[{\"productId\":\"" + productId + "\",\"quantity\":1}]}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.adjustments[0].reason").value("PRODUCT_UNAVAILABLE"));
 		book(client, "WORKSHOP", productId, at("09:00"), 1, null).andExpect(status().isNotFound());
-		getAs(admin, "/api/admin/stats").andExpect(jsonPath("$.data.marketplace.productsPublished").value(0));
+		getAs(admin, "/api/admin/stats").andExpect(jsonPath("$.data.marketplace.productsPublished").value(0))
+			.andExpect(jsonPath("$.data.breakdowns.productCategories", hasSize(0)));
 		// The artisan's own totals still count it.
 		getAs(artisan, "/api/artisan/sustainability/dashboard").andExpect(jsonPath("$.data.totalProducts").value(1));
 	}

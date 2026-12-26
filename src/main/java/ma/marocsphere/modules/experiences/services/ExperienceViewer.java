@@ -33,8 +33,8 @@ public class ExperienceViewer {
 				e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(), e.getNotIncluded(),
 				e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(), e.getMinNoticeHours(),
 				e.getStatus(), e.getPublishedAt(), e.isPublic(), ExperienceRules.publishProblems(e),
-				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()), e.getRatingAverage(), e.getRatingCount(),
-				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
+				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()),
+				e.getRatingAverage(), e.getRatingCount(), e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
 	}
 
 	public ExperienceViews.StaffExperience staff(Experience e) {

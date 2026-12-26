@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.catalog.services;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -48,14 +49,16 @@ public class ProductService {
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
 	private final ApplicationEventPublisher events;
+	private final Clock clock;
 
 	public ProductService(ProductRepository products, ArtisanService artisans, ImageGallery gallery, MongoTemplate mongo,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, Clock clock) {
 		this.products = products;
 		this.artisans = artisans;
 		this.gallery = gallery;
 		this.mongo = mongo;
 		this.events = events;
+		this.clock = clock;
 	}
 
 	// ── The artisan's own ────────────────────────────────────────────────────
@@ -308,18 +311,18 @@ public class ProductService {
 	 * another reason replaces the reason. Bookings, orders and payments already started go on.
 	 */
 	public Product hide(String staffUserId, String id, String reason) {
-		Product product = requireLive(id);
+		Product product = requireNotDeleted(id);
 		String why = reason.trim();
 		if (why.equals(product.getHiddenReason())) {
 			return product;
 		}
-		product.hide(Instant.now(), why, staffUserId);
+		product.hide(clock.instant(), why, staffUserId);
 		return moderated(product);
 	}
 
 	/** Back to what its artisan left: on the marketplace if it is published. */
 	public Product unhide(String id) {
-		Product product = requireLive(id);
+		Product product = requireNotDeleted(id);
 		if (!product.isHidden()) {
 			return product;
 		}
@@ -333,7 +336,7 @@ public class ProductService {
 		return saved;
 	}
 
-	private Product requireLive(String id) {
+	private Product requireNotDeleted(String id) {
 		Product product = require(id);
 		if (product.getDeletedAt() != null) {
 			throw new AppException(ErrorCode.CONFLICT, "Its artisan deleted this product");

@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 /**
  * Indexes for the staff lists of {@code products} and {@code experiences} (launch plan P1.9, D-80):
  * <ul>
- *   <li>{@code (deletedAt, createdAt desc)}: every listing, newest first.</li>
- *   <li>{@code (hiddenAt, createdAt desc)}: the hidden ones, a few among many.</li>
+ *   <li>{@code (deletedAt, createdAt desc, _id desc)}: every listing, in the order of the list.</li>
+ *   <li>{@code (hiddenAt)}: the hidden ones, a few among many, so sorting them costs little.</li>
  * </ul>
  */
 @Component
@@ -31,8 +31,9 @@ public class M0016CatalogModeration implements Migration {
 	@Override
 	public void apply(Context ctx) {
 		List<Index> indexes = List.of(
-				new Index().on("deletedAt", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("staff_newest"),
-				new Index().on("hiddenAt", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("staff_hidden"));
+				new Index().on("deletedAt", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC)
+					.on("_id", Sort.Direction.DESC).named("staff_newest"),
+				new Index().on("hiddenAt", Sort.Direction.ASC).named("staff_hidden"));
 		for (String collection : List.of(Collections.PRODUCTS, Collections.EXPERIENCES)) {
 			for (Index index : indexes) {
 				if (ctx.dryRun()) {

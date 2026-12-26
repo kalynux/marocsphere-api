@@ -387,4 +387,6 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P1.9 (2026-12-26), there are two more kinds, `PROVIDER_LISTING_HIDDEN` and `PROVIDER_LISTING_SHOWN`, sent to
+artisans and guides, and `refType` can also be `PRODUCT` or `EXPERIENCE`. partner-dash needs their text and where they
+open; the other apps have nothing to change.

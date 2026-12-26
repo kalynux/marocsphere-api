@@ -41,7 +41,7 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 | `category` | string | no | Category. One of `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` |
 | `materials` | string array | no | Materials |
 | `manufacturingProcess` | string | yes | How it is made |
-| `status` | string | no | `DRAFT` (never published), `PUBLISHED` (on the marketplace) or `UNPUBLISHED` (taken out) |
+| `status` | string | no | `DRAFT` (never published), `PUBLISHED` (on the marketplace, unless MarocSphere hid it or the account is suspended: see `onMarketplace`) or `UNPUBLISHED` (taken out) |
 | `publishedAt` | string (UTC time) | yes | When it last went on the marketplace |
 | `sale` | object | yes | The sale option; `null` when it was never sent |
 | `sale.enabled` | boolean | no | Whether it is sold online |
