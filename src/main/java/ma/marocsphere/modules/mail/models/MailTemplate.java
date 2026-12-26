@@ -9,7 +9,10 @@ package ma.marocsphere.modules.mail.models;
 public enum MailTemplate {
 
 	/** The setup check: {@code java -jar app.jar mail test --to <address>}. */
-	TEST("test");
+	TEST("test"),
+
+	/** Many wrong passwords on the account (D-82): {0} how many in a row. */
+	LOGIN_ALERT("loginAlert");
 
 	private final String key;
 

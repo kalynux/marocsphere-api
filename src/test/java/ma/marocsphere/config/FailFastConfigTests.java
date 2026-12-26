@@ -33,6 +33,16 @@ class FailFastConfigTests {
 			.rootCause().hasMessageContaining("at least 32 characters");
 	}
 
+	@Test
+	void aLimitWrittenWrongStopsStartup() {
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.login=30 per hour"))
+			.rootCause().hasMessageContaining("a limit is written as calls/time, such as 30/10m");
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.uploads="))
+			.rootCause().hasMessageContaining("RATE_LIMIT_UPLOADS must be set");
+		assertThatThrownBy(() -> start(MONGO, GOOD_SECRET, CORS, COMMISSION, "--marocsphere.limits.login-delay.waits=0s,1m"))
+			.rootCause().hasMessageContaining("LOGIN_WAITS must hold durations between 1 second and 23 hours");
+	}
+
 	/** A typo such as `prod` would otherwise start without any of production's checks (D-73). */
 	@Test
 	void unknownEnvironmentStopsStartup() {

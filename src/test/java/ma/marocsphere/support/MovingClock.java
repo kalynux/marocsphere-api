@@ -30,9 +30,12 @@ public class MovingClock extends Clock {
 		reset();
 	}
 
-	/** Back to the real time, where the clock then stands still. */
+	/**
+	 * An hour from now, where the clock then stands still. Not the real time: MongoDB deletes by the real
+	 * one, and a slow test would lose a count of one minute.
+	 */
 	public void reset() {
-		now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+		now = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MILLIS);
 	}
 
 	public void forward(Duration by) {

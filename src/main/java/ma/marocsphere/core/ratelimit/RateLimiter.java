@@ -1,0 +1,77 @@
+package ma.marocsphere.core.ratelimit;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+
+import com.mongodb.client.model.FindOneAndUpdateOptions;
+import com.mongodb.client.model.ReturnDocument;
+import ma.marocsphere.config.Limit;
+import ma.marocsphere.config.RateLimitProperties;
+import ma.marocsphere.core.database.Collections;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.stereotype.Service;
+
+/**
+ * Counts what one account or one internet address does, and refuses past the limit (launch plan
+ * P1.10, D-82). A period starts at the first call and ends on its own: refused calls never make it
+ * longer. The counts are in MongoDB ({@code rate_limits}), so two copies of the API share them, and
+ * MongoDB deletes them once their period is over (migration 0018).
+ */
+@Service
+public class RateLimiter {
+
+	private final MongoTemplate mongo;
+	private final Fingerprints fingerprints;
+	private final RateLimitProperties limits;
+	private final Clock clock;
+
+	public RateLimiter(MongoTemplate mongo, Fingerprints fingerprints, RateLimitProperties limits, Clock clock) {
+		this.mongo = mongo;
+		this.fingerprints = fingerprints;
+		this.limits = limits;
+		this.clock = clock;
+	}
+
+	/**
+	 * Counts one more. Not inside a transaction: the count must stay when the change is undone.
+	 *
+	 * @param who the account's id, or the internet address
+	 * @throws RateLimitedException past the limit
+	 */
+	public void count(LimitedAction action, String who) {
+		Limit limit = limitOf(action);
+		Instant now = clock.instant();
+
+		// One atomic update: a new period when there is none or it is over, else one more call in it.
+		Document over = new Document("$not", List.of(new Document("$gt", List.of("$expiresAt", Date.from(now)))));
+		Document update = new Document("$set",
+				new Document("count", new Document("$cond", List.of(over, 1, new Document("$add", List.of("$count", 1)))))
+					.append("expiresAt",
+							new Document("$cond", List.of(over, Date.from(now.plus(limit.per())), "$expiresAt"))));
+		Document counted = mongo.getCollection(Collections.RATE_LIMITS)
+			.findOneAndUpdate(new Document("_id", fingerprints.of(action.name(), who)), List.of(update),
+					new FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER));
+
+		if (counted.getInteger("count") > limit.calls()) {
+			throw new RateLimitedException(Duration.between(now, counted.getDate("expiresAt").toInstant()));
+		}
+	}
+
+	private Limit limitOf(LimitedAction action) {
+		return switch (action) {
+			case LOGIN -> limits.login();
+			case SIGN_UP -> limits.signUp();
+			case PUBLIC_SEARCH -> limits.publicSearch();
+			case MESSAGE -> limits.messages();
+			case NEW_CONVERSATION -> limits.newConversations();
+			case SUPPORT_REQUEST -> limits.supportRequests();
+			case REVIEW -> limits.reviews();
+			case UPLOAD -> limits.uploads();
+			case PASSWORD_CHANGE -> limits.passwordChange();
+		};
+	}
+}

@@ -144,6 +144,9 @@ public final class Collections {
 
 	// ── Limits against abuse (launch plan P1.10, D-82) ──
 
+	/** How often an account or an internet address did a limited action in its period. TTL index. */
+	public static final String RATE_LIMITS = "rate_limits";
+
 	/** The wrong passwords in a row on one email address, under its fingerprint. TTL index. */
 	public static final String LOGIN_ATTEMPTS = "login_attempts";
 

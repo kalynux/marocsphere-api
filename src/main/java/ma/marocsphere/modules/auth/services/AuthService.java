@@ -129,13 +129,14 @@ public class AuthService {
 
 	/** @throws ma.marocsphere.core.ratelimit.RateLimitedException too many wrong passwords on this address (D-82) */
 	public Session login(String rawEmail, String password) {
-		guard.countTry(rawEmail);
+		int wrong = guard.countTry(rawEmail);
 		User user = users.findByEmail(User.normaliseEmail(rawEmail)).orElse(null);
 		if (user == null || user.getPasswordHash() == null) {
 			passwords.matches(password, dummyHash);
 			throw new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS);
 		}
 		if (!passwords.matches(password, user.getPasswordHash())) {
+			guard.tellOwner(user, wrong);
 			throw new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS);
 		}
 		guard.forget(rawEmail);

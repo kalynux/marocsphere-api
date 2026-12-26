@@ -1,0 +1,94 @@
+package ma.marocsphere.core.ratelimit;
+
+import static java.util.Map.entry;
+
+import java.security.Principal;
+import java.util.Map;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/**
+ * The limited routes (launch plan P1.10, D-82), all in one place: a new one is a line here. A call is
+ * counted before its body is read, so a refused one counts too. {@code NEW_CONVERSATION} and
+ * {@code SUPPORT_REQUEST} are not here: their routes also find an existing conversation, which is free,
+ * so the messaging services count them.
+ */
+@Configuration
+public class RouteLimits implements WebMvcConfigurer {
+
+	/** Method and path exactly as the controllers declare them ({@code everyLimitedRouteExists}). */
+	static final Map<String, LimitedAction> ROUTES = Map.ofEntries(
+			entry("POST /api/auth/login", LimitedAction.LOGIN),
+			entry("POST /api/auth/register", LimitedAction.SIGN_UP),
+			entry("PUT /api/account/password", LimitedAction.PASSWORD_CHANGE),
+
+			entry("GET /api/public/products", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/experiences", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/artisans", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/artisans/{id}/products", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/artisans/{id}/reviews", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/guides", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/guides/{id}/experiences", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/guides/{id}/reviews", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/platform-reviews", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/cooperatives/search", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/landmarks", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/landmarks/map", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/landmarks/zones", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/offerings/{type}/{id}/slots", LimitedAction.PUBLIC_SEARCH),
+
+			entry("POST /api/client/conversations/{id}/messages", LimitedAction.MESSAGE),
+			entry("POST /api/artisan/conversations/{id}/messages", LimitedAction.MESSAGE),
+			entry("POST /api/guide/conversations/{id}/messages", LimitedAction.MESSAGE),
+			entry("POST /api/account/support/conversations/{id}/messages", LimitedAction.MESSAGE),
+
+			entry("POST /api/client/reviews", LimitedAction.REVIEW),
+			entry("POST /api/account/platform-review", LimitedAction.REVIEW),
+
+			entry("POST /api/artisan/products/{id}/images", LimitedAction.UPLOAD),
+			entry("PUT /api/artisan/products/{id}/images/{imageId}", LimitedAction.UPLOAD),
+			entry("POST /api/guide/experiences/{id}/images", LimitedAction.UPLOAD),
+			entry("PUT /api/guide/experiences/{id}/images/{imageId}", LimitedAction.UPLOAD));
+
+	private final RateLimiter limiter;
+
+	public RouteLimits(RateLimiter limiter) {
+		this.limiter = limiter;
+	}
+
+	@Override
+	public void addInterceptors(InterceptorRegistry registry) {
+		registry.addInterceptor(new HandlerInterceptor() {
+			@Override
+			public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+				count(request);
+				return true;
+			}
+		}).addPathPatterns("/api/**");
+	}
+
+	private void count(HttpServletRequest request) {
+		// Spring answers HEAD with the GET route.
+		String method = "HEAD".equals(request.getMethod()) ? "GET" : request.getMethod();
+		LimitedAction action = ROUTES
+			.get(method + " " + request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE));
+		if (action == null) {
+			return;
+		}
+		if (action.perAddress()) {
+			ClientAddress.of(request).ifPresent(address -> limiter.count(action, address));
+			return;
+		}
+		// Security refused anonymous callers before; the principal's name is the account's id.
+		Principal account = request.getUserPrincipal();
+		if (account != null) {
+			limiter.count(action, account.getName());
+		}
+	}
+}

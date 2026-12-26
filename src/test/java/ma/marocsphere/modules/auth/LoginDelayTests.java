@@ -1,11 +1,19 @@
 package ma.marocsphere.modules.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.Role;
@@ -85,6 +93,22 @@ class LoginDelayTests extends ApiTest {
 		login(amina.getEmail(), TestUsers.PASSWORD).andExpect(status().isOk());
 		wrong(amina.getEmail(), 3);
 		login(amina.getEmail(), TestUsers.PASSWORD).andExpect(status().isOk());
+	}
+
+	/** A robot does not wait for one answer before the next guess. */
+	@Test
+	void guessesSentAllAtOnceAreCountedTooAndOnlyTheFirstOnesAreRead() throws Exception {
+		String email = user(Role.CLIENT).getEmail();
+		List<Callable<Integer>> guesses = Collections.nCopies(20,
+				() -> login(email, "wrong-password").andReturn().getResponse().getStatus());
+		List<Integer> answers = new ArrayList<>();
+		try (ExecutorService robots = Executors.newFixedThreadPool(10)) {
+			for (Future<Integer> answer : robots.invokeAll(guesses)) {
+				answers.add(answer.get());
+			}
+		}
+		assertThat(answers).containsOnly(401, 429);
+		assertThat(answers).filteredOn(s -> s == 401).as("three free, and the one that starts the wait").hasSize(4);
 	}
 
 	@Test

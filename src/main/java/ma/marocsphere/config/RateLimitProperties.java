@@ -12,13 +12,37 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * The limits against abuse (launch plan P1.10, D-82).
+ * The limits against abuse (launch plan P1.10, D-82). Each one is written {@code calls/time}
+ * ({@link Limit}).
+ *
+ * <p>Per internet address:
+ * <ul>
+ *   <li>{@code RATE_LIMIT_LOGIN} (30/10m), {@code RATE_LIMIT_SIGN_UP} (10/1h);</li>
+ *   <li>{@code RATE_LIMIT_PUBLIC_SEARCH} (300/1m): the public lists, searches and slots together.</li>
+ * </ul>
+ * Per account:
+ * <ul>
+ *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
+ *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
+ *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
+ *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
+ * </ul>
  *
  * @param loginDelay the wait after wrong passwords on one account
  */
 @Validated
 @ConfigurationProperties("marocsphere.limits")
-public record RateLimitProperties(@NotNull @Valid LoginDelay loginDelay) {
+public record RateLimitProperties(
+		@NotNull(message = "RATE_LIMIT_LOGIN must be set") Limit login,
+		@NotNull(message = "RATE_LIMIT_SIGN_UP must be set") Limit signUp,
+		@NotNull(message = "RATE_LIMIT_PUBLIC_SEARCH must be set") Limit publicSearch,
+		@NotNull(message = "RATE_LIMIT_MESSAGES must be set") Limit messages,
+		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS must be set") Limit newConversations,
+		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS must be set") Limit supportRequests,
+		@NotNull(message = "RATE_LIMIT_REVIEWS must be set") Limit reviews,
+		@NotNull(message = "RATE_LIMIT_UPLOADS must be set") Limit uploads,
+		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE must be set") Limit passwordChange,
+		@NotNull(message = "LOGIN_FREE_TRIES, LOGIN_WAITS and LOGIN_ALERT_AFTER must be set") @Valid LoginDelay loginDelay) {
 
 	/**
 	 * @param freeTries {@code LOGIN_FREE_TRIES} (3): wrong passwords in a row without a wait

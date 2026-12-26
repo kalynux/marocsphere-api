@@ -8,6 +8,8 @@ import java.util.Set;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.ratelimit.LimitedAction;
+import ma.marocsphere.core.ratelimit.RateLimiter;
 import ma.marocsphere.modules.messaging.events.MessagingEvents;
 import ma.marocsphere.modules.messaging.models.Conversation;
 import ma.marocsphere.modules.messaging.models.ConversationType;
@@ -61,11 +63,12 @@ public class SupportConversationService {
 	private final UserService users;
 	private final DirectConversationService direct;
 	private final ApplicationEventPublisher events;
+	private final RateLimiter limiter;
 	private final Clock clock;
 
 	public SupportConversationService(ConversationRepository conversations, MongoTemplate mongo,
 			MessageService messages, SupportAgentService agents, UserService users, DirectConversationService direct,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, RateLimiter limiter, Clock clock) {
 		this.conversations = conversations;
 		this.mongo = mongo;
 		this.messages = messages;
@@ -73,6 +76,7 @@ public class SupportConversationService {
 		this.users = users;
 		this.direct = direct;
 		this.events = events;
+		this.limiter = limiter;
 		this.clock = clock;
 	}
 
@@ -88,6 +92,7 @@ public class SupportConversationService {
 		if (existing.isPresent()) {
 			return new DirectConversationService.Opened(existing.get(), false);
 		}
+		limiter.count(LimitedAction.SUPPORT_REQUEST, userId);
 		try {
 			return new DirectConversationService.Opened(
 					conversations.insert(Conversation.support(userId, user.getRole(), clock.instant())), true);
