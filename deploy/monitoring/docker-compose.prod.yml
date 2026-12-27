@@ -1,0 +1,97 @@
+# The ERROR SERVICE (launch plan P1.13, D-85): GlitchTip + its own PostgreSQL, on our server.
+#
+# Its own Dokploy Compose service, source type **Raw**, in the project `MarocSphere-Backend`. It is
+# installed, updated and stopped apart from the API, which works without it. The values below go in
+# this service's **Environment** tab. How to set it up: deploy/monitoring/README.md.
+#
+# 1. NO PUBLIC ADDRESS. No Traefik label, and the port binds to ${BIND_ADDR}, default 127.0.0.1. Set
+#    it to the host's Tailscale address (100.x.y.z), like MongoDB's, to open the pages from your own
+#    devices. The apps never call it: they report through the API.
+# 2. The API reaches it over `dokploy-network`, by the name `marocsphere-errors`.
+# 3. The image is PINNED, not `latest`: an update migrates its database by itself, so it is a
+#    decision (README, "Updating").
+# 4. No Valkey: PostgreSQL holds its queue too. One container less, enough for our volume.
+
+name: marocsphere-errors
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  internal:
+    driver: bridge
+  dokploy-network:
+    external: true
+    name: dokploy-network
+
+services:
+
+  errors-db:
+    image: postgres:18-alpine
+    # The lock setting is GlitchTip's own advice: it splits its tables by day.
+    command: ["postgres", "-c", "max_locks_per_transaction=512", "-c", "shared_buffers=64MB"]
+    environment:
+      POSTGRES_USER: glitchtip
+      POSTGRES_DB: glitchtip
+      POSTGRES_PASSWORD: ${ERRORS_DB_PASSWORD:?set ERRORS_DB_PASSWORD}
+    volumes:
+      - errors-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "glitchtip"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    mem_limit: 384m
+    networks: [internal]
+    logging: *logging
+    restart: unless-stopped
+
+  errors:
+    image: glitchtip/glitchtip:7.0.3
+    environment:
+      DATABASE_URL: postgres://glitchtip:${ERRORS_DB_PASSWORD}@errors-db:5432/glitchtip
+      VALKEY_URL: ""
+      SECRET_KEY: ${ERRORS_SECRET_KEY:?set ERRORS_SECRET_KEY}
+      # The address you open it at, http://<tailscale address>:8000. The links in the alerts use it.
+      GLITCHTIP_DOMAIN: ${ERRORS_URL:?set ERRORS_URL}
+      # The same mail account as the API (smtp://user:password@host:port, special characters encoded).
+      EMAIL_URL: ${ERRORS_EMAIL_URL:?set ERRORS_EMAIL_URL}
+      DEFAULT_FROM_EMAIL: ${ERRORS_EMAIL_FROM:?set ERRORS_EMAIL_FROM}
+      # Closed once the first account exists.
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      GLITCHTIP_RETENTION_DAYS: "90"
+      GLITCHTIP_ENABLE_LOGS: "False"
+      GLITCHTIP_ENABLE_UPTIME: "False"
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${ERRORS_HOST_PORT:-8000}:8000"
+    depends_on:
+      errors-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 640M
+    mem_limit: 640m
+    networks:
+      internal:
+      dokploy-network:
+        aliases: [marocsphere-errors]
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  errors-data:

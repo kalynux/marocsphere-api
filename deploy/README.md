@@ -29,6 +29,7 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 | `.github/workflows/ci.yml` | Tests and image build on every push. Publishes nothing. |
 | `.env.example` | Every variable the API reads, with the preview's values. The server's copy is a Dokploy File Mount. |
 | `deploy/rehearsal/` | The server's setup on a laptop: the four stacks, Traefik, an R2 stand-in, the checks ([README](rehearsal/README.md)). |
+| `deploy/monitoring/` | The error service (GlitchTip), a stack of its own, the uptime checks, and what to do when an alert arrives ([README](monitoring/README.md)). |
 
 ## Configuration: two places
 
@@ -135,6 +136,15 @@ settings mean, and what production needs:
     for i in $(seq 31); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \
       -H 'Content-Type: application/json' -d '{}' https://api.marocsphere.com/api/auth/login; done
     ```
+- **Monitoring (launch plan P1.13, D-85).** Set up once with [monitoring/README.md](monitoring/README.md), which gives both
+  addresses. They are secrets.
+  - `ERROR_TRACKING_DSN`: where unexpected errors and failed or late jobs go. **Production refuses to start without it.** A
+    preview starts, and its errors are then only in the log.
+  - `MONITORING_HEARTBEAT_URL`: Better Stack's heartbeat. The API starts without it and does not say so: nobody would hear
+    that the jobs or the error service stopped.
+  - `LOG_FORMAT=logstash`: one JSON object per log line, with its `requestId`. Find a request with
+    `docker logs <api container> 2>&1 | grep '<requestId>'`.
+  - `RATE_LIMIT_ERROR_REPORTS` and `RATE_LIMIT_ERROR_REPORTS_TOTAL` keep their `.env.example` defaults.
 - `JOBS_ENABLED=true` (the default): the mails are sent, the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a
   lock in the `shedlock` collection).
@@ -234,6 +244,7 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
    in `environment.prod.ts` needs the live publishable key and a new image.
 7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]`, the
    banner is gone from the three apps, a real card payment and a real DHL label go through.
+8. **Better Stack:** add the check of the Stripe webhook ([monitoring/README.md](monitoring/README.md), 2).
 
 ## Releasing a change
 
