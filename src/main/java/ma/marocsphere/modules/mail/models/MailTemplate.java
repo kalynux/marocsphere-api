@@ -30,7 +30,7 @@ public enum MailTemplate {
 	BOOKING_EXPIRED("bookingExpired"),
 	/** To the artisan or guide who did not answer. */
 	BOOKING_NOT_ANSWERED("bookingNotAnswered"),
-	/** To the client: {3} who cancelled, {4} the reason, {5} what happens to the money. */
+	/** To the client: {3} who cancelled, {4} the reason or nothing, {5} what happens to the money. */
 	BOOKING_CANCELLED("bookingCancelled"),
 	/** To the artisan or guide: {3} who cancelled, {4} the reason or nothing. */
 	BOOKING_CANCELLED_PROVIDER("bookingCancelledProvider"),

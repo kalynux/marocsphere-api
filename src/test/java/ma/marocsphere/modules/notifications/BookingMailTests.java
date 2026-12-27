@@ -140,12 +140,16 @@ class BookingMailTests extends BookingApiTest {
 	}
 
 	@Test
-	void whoCancelsIsNotToldAndTheOtherSideIs() throws Exception {
+	void aCancellationTellsTheOtherSideAndTheClientWhatComesBack() throws Exception {
 		String byClient = confirmedWorkshop();
 		Mailbox.empty(mongo);
 		postAs(client, "/api/client/reservations/" + byClient + "/cancel", "{\"reason\":\"Private matter\"}")
 			.andExpect(status().isOk());
-		assertThat(kinds(client)).isEmpty();
+		OutboxMail refund = only(client);
+		assertThat(refund.getTemplate()).isEqualTo(MailTemplate.BOOKING_CANCELLED);
+		assertThat(refund.getText()).contains("at your request", "refunded 400.00\u00a0MAD")
+			.doesNotContain("Reason given", "Private matter");
+		mayLeaveNow(refund);
 		assertThat(only(artisan).getTemplate()).isEqualTo(MailTemplate.BOOKING_CANCELLED_PROVIDER);
 		assertThat(only(artisan).getText()).contains("by the client").doesNotContain("Private matter");
 
@@ -158,6 +162,21 @@ class BookingMailTests extends BookingApiTest {
 		assertThat(mail.getTemplate()).isEqualTo(MailTemplate.BOOKING_CANCELLED);
 		assertThat(mail.getText()).contains("by the artisan", "Sick", "refunded 400.00\u00a0MAD");
 		mayLeaveNow(mail);
+	}
+
+	@Test
+	void aClientWhoCancelsWithNothingToGetBackGetsNone() throws Exception {
+		String notCharged = bookAndPay(client, "WORKSHOP", productId, at("09:00"), 2, null);
+		postAs(client, "/api/client/reservations/" + notCharged + "/cancel", null).andExpect(status().isOk());
+
+		String late = confirmedWorkshop();
+		Instant start = Instant.now().plus(Duration.ofHours(5));
+		shift(late, start, start.plus(Duration.ofHours(2)));
+		Mailbox.empty(mongo);
+		postAs(client, "/api/client/reservations/" + late + "/cancel", null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.refundAmount").value(0));
+		assertThat(kinds(client)).isEmpty();
+		assertThat(kinds(artisan)).containsExactly(MailTemplate.BOOKING_CANCELLED_PROVIDER);
 	}
 
 	@Test
@@ -200,6 +219,10 @@ class BookingMailTests extends BookingApiTest {
 			.andExpect(status().is5xxServerError());
 		assertThat(reservation(id).getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
 		assertThat(kinds(client)).isEmpty();
+
+		postAs(client, "/api/client/reservations/" + id + "/cancel", null).andExpect(status().is5xxServerError());
+		assertThat(kinds(client)).as("no refund is announced that did not happen").isEmpty();
+		assertThat(kinds(artisan)).isEmpty();
 	}
 
 	@Test

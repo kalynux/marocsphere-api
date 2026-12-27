@@ -118,7 +118,7 @@ class OrderMailTests extends OrderApiTest {
 	}
 
 	@Test
-	void aCancellationTellsTheOtherSideOnceWithTheRefund() throws Exception {
+	void aCancellationTellsTheOtherSideAndTheClientWhatComesBack() throws Exception {
 		List<Order> paid = paidOrders();
 		Mailbox.empty(mongo);
 		Order o = potterOrder(paid);
@@ -132,7 +132,9 @@ class OrderMailTests extends OrderApiTest {
 		Mailbox.empty(mongo);
 		Order other = paid.stream().filter(p -> !p.getId().equals(o.getId())).findFirst().orElseThrow();
 		postAs(client, CLIENT_ORDERS + "/" + other.getId() + "/cancel", null).andExpect(status().isOk());
-		assertThat(mails(client)).isEmpty();
+		assertThat(only(client).getTemplate()).isEqualTo(MailTemplate.ORDER_CANCELLED);
+		assertThat(only(client).getText()).contains("at your request", "refunded 1,235.00\u00a0MAD")
+			.doesNotContain("Reason given");
 		assertThat(only(tanner).getTemplate()).isEqualTo(MailTemplate.ORDER_CANCELLED_ARTISAN);
 		assertThat(only(tanner).getText()).contains("by the client", "Do not ship it").doesNotContain("Reason given");
 	}

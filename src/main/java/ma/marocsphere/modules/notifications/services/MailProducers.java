@@ -55,6 +55,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * <ul>
  *   <li>a payment for several orders sends the client one mail, with all of them;</li>
  *   <li>a message sends one only when it is still unread {@link #MESSAGE_WAIT} later;</li>
+ *   <li>a client who cancels gets one when money comes back to them;</li>
  *   <li>a completed session sends none (its reminder is P2.6's).</li>
  * </ul>
  *
@@ -141,10 +142,13 @@ public class MailProducers {
 			case CANCELLED -> {
 				boolean byClient = Role.CLIENT.name().equals(r.getCancelledBy());
 				boolean byAdmin = Role.ADMIN.name().equals(r.getCancelledBy());
-				if (!byClient) {
+				boolean charged = from == ReservationStatus.CONFIRMED;
+				// A client who cancels knows it: their mail is about the money they get back.
+				if (!byClient || charged && r.getRefundAmount() > 0) {
 					tell(r.getClientUserId(), to -> booking(to, r, key, MailTemplate.BOOKING_CANCELLED,
-							phrase(to, "by." + r.getCancelledBy()), r.getCancellationReason(),
-							from == ReservationStatus.CONFIRMED
+							byClient ? phrase(to, "atYourRequest") : phrase(to, "by." + r.getCancelledBy()),
+							byClient ? "" : phrase(to, "reason", r.getCancellationReason()),
+							charged
 									? refund(to, r.getRefundAmount(), r.getCurrency()) : phrase(to, "notCharged"))
 						.waiting(wait));
 				}
@@ -244,9 +248,10 @@ public class MailProducers {
 		// The words of a person: the deadline and the client give none.
 		String reason = byClient || late ? null : o.getCancellationReason();
 		String by = "by." + (byClient || byArtisan || late ? o.getCancelledBy() : "ADMIN");
-		if (!byClient) {
+		if (!byClient || event.refund() > 0) {
 			tell(o.getClientUserId(), to -> NewMail
-				.of(key, MailTemplate.ORDER_CANCELLED, orderPage(to, o), o.getReference(), phrase(to, by),
+				.of(key, MailTemplate.ORDER_CANCELLED, orderPage(to, o), o.getReference(),
+						byClient ? phrase(to, "atYourRequest") : phrase(to, by),
 						reason == null ? "" : phrase(to, "reason", reason),
 						refund(to, event.refund(), o.getCurrency()))
 				.waiting(PAYMENT_WAIT));

@@ -63,6 +63,8 @@ cancellation without a refund. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE` or 
 email with all of them. A message gives its email only if it is still unread 10 minutes later. The emails of
 `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED` and `SUPPORT_CONVERSATION_CLOSED` can be switched off:
 [email-preferences.md](email-preferences.md). The notification comes in every case.
+One email has no notification: a client who cancels a booking or an order themselves gets an email when money
+comes back to them, with the amount.
 
 ## What it opens
 
