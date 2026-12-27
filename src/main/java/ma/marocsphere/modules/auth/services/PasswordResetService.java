@@ -96,7 +96,7 @@ public class PasswordResetService {
 		String token = LinkTokens.create();
 		Instant now = clock.instant();
 		PasswordReset reset = new PasswordReset(user.getId(), LinkTokens.hash(token), now, now.plus(LINK_LIFE));
-		String eventsOfUser = "password-reset:" + user.getId() + ":";
+		String eventsOfUser = linksOf(user.getId());
 		// After the #, the token is never sent to a server, so it is in no log of the site that shows the page.
 		NewMail mail = NewMail
 			.of(eventsOfUser + new ObjectId(), MailTemplate.PASSWORD_RESET,
@@ -132,6 +132,11 @@ public class PasswordResetService {
 			return user.getEmail();
 		});
 		guard.forget(email);
+	}
+
+	/** How the event keys of this account's reset mails start. */
+	static String linksOf(String userId) {
+		return "password-reset:" + userId + ":";
 	}
 
 	/** Every account that can sign in, a suspended one too: its sign-in then says that it is suspended. */

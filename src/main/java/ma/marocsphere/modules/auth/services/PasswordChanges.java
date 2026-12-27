@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * What always goes with a new password, from the profile or from a reset link (D-83): the sessions end,
- * a link still waiting is cancelled, and the account's owner is told by a mail nobody can switch off.
+ * a reset link or a change of address still waiting is cancelled (D-86), and the account's owner is told by a mail
+ * nobody can switch off.
  */
 @Component
 class PasswordChanges {
@@ -25,12 +26,15 @@ class PasswordChanges {
 	private final MailService mails;
 	private final MongoTemplate mongo;
 	private final AppLinksProperties links;
+	private final EmailChangeService emailChanges;
 
-	PasswordChanges(UserService users, MailService mails, MongoTemplate mongo, AppLinksProperties links) {
+	PasswordChanges(UserService users, MailService mails, MongoTemplate mongo, AppLinksProperties links,
+			EmailChangeService emailChanges) {
 		this.users = users;
 		this.mails = mails;
 		this.mongo = mongo;
 		this.links = links;
+		this.emailChanges = emailChanges;
 	}
 
 	/**
@@ -41,6 +45,7 @@ class PasswordChanges {
 	Instant replace(User user, String newPassword) {
 		Instant changedAt = users.setPassword(user, newPassword);
 		mongo.remove(Query.query(Criteria.where("_id").is(user.getId())), PasswordReset.class);
+		emailChanges.cancel(user.getId());
 		// Each change is an event of its own, so its key holds the time.
 		mails.write(user, NewMail.of("password-changed:" + user.getId() + ":" + changedAt.getEpochSecond(),
 				MailTemplate.PASSWORD_CHANGED, links.signInOf(user.getRole())));

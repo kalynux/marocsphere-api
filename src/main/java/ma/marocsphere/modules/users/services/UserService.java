@@ -171,9 +171,7 @@ public class UserService {
 	 * @throws AppException AUTH_EMAIL_TAKEN when another account has this email
 	 */
 	public void insertWithProfile(User user, Runnable createProfile) {
-		if (users.existsByEmail(user.getEmail())) {
-			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
-		}
+		requireFreeEmail(user.getEmail());
 		try {
 			transactions.write(() -> {
 				users.insert(user);
@@ -352,6 +350,29 @@ public class UserService {
 		User user = requireOpen(userId);
 		confirmEmail(userId, user.getEmail(), at);
 		return requireOpen(userId);
+	}
+
+	/** @throws AppException AUTH_EMAIL_TAKEN when an account has this address ({@link User#normaliseEmail normalised}) */
+	public void requireFreeEmail(String email) {
+		if (users.existsByEmail(email)) {
+			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+		}
+	}
+
+	/**
+	 * Gives the account another address, which its owner has just proved is theirs (D-86). Call it in a
+	 * transaction, with the user read in it.
+	 */
+	public User changeEmail(User user, String newEmail, Instant confirmedAt) {
+		requireFreeEmail(newEmail);
+		user.setEmail(newEmail);
+		user.setEmailVerifiedAt(confirmedAt);
+		try {
+			return users.save(user);
+		}
+		catch (DuplicateKeyException taken) {
+			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
+		}
 	}
 
 	// ── Undeliverable addresses (launch plan P1.1, D-79) ─────────────────────

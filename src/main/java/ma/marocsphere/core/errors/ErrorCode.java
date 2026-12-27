@@ -51,8 +51,13 @@ public enum ErrorCode {
 	/** A password reset link that was used, replaced by a newer one, has expired, or never existed (P1.3). */
 	AUTH_RESET_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: ask for a new one"),
 
-	/** An address confirmation link that has expired or never existed, or of an address the account left (P1.4). */
+	/**
+	 * An address confirmation link that has expired or never existed, or of an address the account left (P1.4); or
+	 * a change of address that was used, replaced, cancelled or has expired, or that another account asked (P1.5).
+	 */
 	AUTH_EMAIL_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: ask for a new one"),
+	/** A change of address to the one the account has (P1.5). */
+	EMAIL_UNCHANGED(HttpStatus.BAD_REQUEST, "This is already the email address of your account"),
 	/** The account must confirm its address first (P1.4, {@code VerifiedEmailRoutes}). */
 	EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "Confirm your email address first: open the link we sent you"),
 	/** No link can be sent: the mail server said this address does not exist (P1.4, D-79). */
