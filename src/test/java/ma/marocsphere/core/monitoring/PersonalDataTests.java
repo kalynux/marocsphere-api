@@ -14,7 +14,7 @@ class PersonalDataTests {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', textBlock = """
-			no account for amina.tazi+shop@example.co.ma today | no account for [email] today
+			no account for amina.tazi+shop@example.com today | no account for [email] today
 			call +212 600-000-000 now | call [number] now
 			RIB 007780000123456789012345 | RIB [number]
 			call 0612-34-56-78 now | call [number] now

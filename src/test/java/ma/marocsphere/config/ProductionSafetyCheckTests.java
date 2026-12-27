@@ -101,7 +101,7 @@ class ProductionSafetyCheckTests {
 						Duration.ofSeconds(30)));
 	}
 
-	static final MonitoringProperties TRACKING = new MonitoringProperties("http://key@errors.internal:8000/1", "");
+	static final MonitoringProperties TRACKING = new MonitoringProperties("http://key@example.com:8000/1", "");
 
 	static final MonitoringProperties NO_TRACKING = new MonitoringProperties("", "");
 
@@ -119,12 +119,12 @@ class ProductionSafetyCheckTests {
 			var validator = factory.getValidator();
 			assertThat(validator.validate(TRACKING)).isEmpty();
 			assertThat(validator.validate(NO_TRACKING)).isEmpty();
-			assertThat(validator.validate(new MonitoringProperties("http://errors.internal:8000/1", "uptime.example.com")))
+			assertThat(validator.validate(new MonitoringProperties("http://example.com:8000/1", "uptime.example.com")))
 				.extracting(v -> v.getMessage())
 				.containsExactlyInAnyOrder("ERROR_TRACKING_DSN must look like http://key@host/1, or be left out",
 						"MONITORING_HEARTBEAT_URL must be an http(s) address, or be left out");
 		}
-		assertThat(TRACKING.errorsHealth()).hasToString("http://errors.internal:8000/_health/full/");
+		assertThat(TRACKING.errorsHealth()).hasToString("http://example.com:8000/_health/full/");
 	}
 
 	static ProductionSafetyCheck checkMail(String env, EmailProperties email, AppLinksProperties links) {
