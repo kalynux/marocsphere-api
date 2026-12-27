@@ -1,6 +1,6 @@
 # My experiences
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -541,6 +541,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet: nothing was done | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | No such experience of mine | "This experience no longer exists", back to the list |
 | 409 | `EXPERIENCE_HIDDEN` | MarocSphere hides it, even if its `status` is already `PUBLISHED` | Show `hiddenReason` and a link to the support chat |
 | 409 | `EXPERIENCE_NOT_PUBLISHABLE` | Something is missing: `details.problems` lists it, as `publishProblems` does | List what is missing |

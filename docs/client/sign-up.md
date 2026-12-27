@@ -1,6 +1,6 @@
 # Sign-up
 
-> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -16,6 +16,7 @@ staff certify them first.
 1. The visitor chooses what they are: client, artisan or guide.
 2. An artisan types the name of their cooperative → [`GET /api/public/cooperatives/search`](#get-apipubliccooperativessearch) → they pick one, or keep what they typed, or say they work alone.
 3. They send the form → [`POST /api/auth/register`](#post-apiauthregister) → they are signed in. A client stays on the site; an artisan or a guide goes to partner-dash ([basics.md](basics.md)).
+   A mail with a link leaves: until it is used, some actions are refused ([email-verification.md](email-verification.md)).
 4. The email is already used → a message under the email with a link to the sign-in.
 
 ## The new account
@@ -24,6 +25,7 @@ staff certify them first.
 |---|---|---|---|
 | `id` | string | no | The account's id |
 | `email` | string | no | Email address, in lower case |
+| `emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-verification.md](email-verification.md)) |
 | `role` | string | no | Decides the app the person goes to ([basics.md](basics.md)). One of `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA`, `SUPER_ADMIN`, `DEVELOPER` |
 | `firstName` | string | no | First name |
 | `lastName` | string | no | Last name |
@@ -37,6 +39,7 @@ staff certify them first.
 {
   "id": "6b2e445f30a1b2a0d4b9fdd3",
   "email": "amina.tazi@example.com",
+  "emailVerifiedAt": null,
   "role": "CLIENT",
   "firstName": "Amina",
   "lastName": "Tazi",
@@ -188,6 +191,7 @@ Content-Type: application/json
     "user": {
       "id": "6b2e445f30a1b2a0d4b9fdd3",
       "email": "amina.tazi@example.com",
+      "emailVerifiedAt": null,
       "role": "CLIENT",
       "firstName": "Amina",
       "lastName": "Tazi",

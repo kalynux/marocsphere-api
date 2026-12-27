@@ -1,6 +1,6 @@
 # Guide accounts and certification
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -34,6 +34,7 @@ without losing the certification.
 | `account` | object | no | The person behind the profile |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-delivery.md](email-delivery.md)) |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -74,6 +75,7 @@ without losing the certification.
   "account": {
     "userId": "6b2e449530a1b2a0d4b9fe6f",
     "email": "yasmine.berrada@example.com",
+    "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
     "firstName": "Yasmine",
     "lastName": "Berrada",
     "phone": "+212 600 000 032",
@@ -167,6 +169,7 @@ Host: api.marocsphere.com
       "account": {
         "userId": "6b2e449530a1b2a0d4b9fe6f",
         "email": "yasmine.berrada@example.com",
+        "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
         "firstName": "Yasmine",
         "lastName": "Berrada",
         "phone": "+212 600 000 032",
@@ -261,6 +264,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe6f",
       "email": "yasmine.berrada@example.com",
+      "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
       "firstName": "Yasmine",
       "lastName": "Berrada",
       "phone": "+212 600 000 032",
@@ -366,6 +370,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe6f",
       "email": "yasmine.berrada@example.com",
+      "emailVerifiedAt": null,
       "firstName": "Yasmine",
       "lastName": "Berrada",
       "phone": "+212 600 000 031",
@@ -476,6 +481,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe6f",
       "email": "yasmine.berrada@example.com",
+      "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
       "firstName": "Yasmine",
       "lastName": "Berrada",
       "phone": "+212 600 000 032",
@@ -566,6 +572,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe6f",
       "email": "yasmine.berrada@example.com",
+      "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
       "firstName": "Yasmine",
       "lastName": "Berrada",
       "phone": "+212 600 000 032",
@@ -637,6 +644,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe6f",
       "email": "yasmine.berrada@example.com",
+      "emailVerifiedAt": "2026-12-25T10:32:25.312Z",
       "firstName": "Yasmine",
       "lastName": "Berrada",
       "phone": "+212 600 000 032",

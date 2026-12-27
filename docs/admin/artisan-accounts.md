@@ -1,6 +1,6 @@
 # Artisan accounts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -27,6 +27,7 @@ reactivated.
 | `account` | object | no | The person behind the profile |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-delivery.md](email-delivery.md)) |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -69,6 +70,7 @@ reactivated.
   "account": {
     "userId": "6b2e44bc30a1b2a0d4b9fe98",
     "email": "samira.fassi@example.com",
+    "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
     "firstName": "Samira",
     "lastName": "Fassi",
     "phone": "+212 600 000 031",
@@ -151,6 +153,7 @@ Host: api.marocsphere.com
       "account": {
         "userId": "6b2e44bc30a1b2a0d4b9fe98",
         "email": "samira.fassi@example.com",
+        "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
         "firstName": "Samira",
         "lastName": "Fassi",
         "phone": "+212 600 000 031",
@@ -232,6 +235,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
       "email": "samira.fassi@example.com",
+      "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
       "firstName": "Samira",
       "lastName": "Fassi",
       "phone": "+212 600 000 031",
@@ -339,6 +343,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
       "email": "samira.fassi@example.com",
+      "emailVerifiedAt": null,
       "firstName": "Samira",
       "lastName": "Fassi",
       "phone": "+212 600 000 031",
@@ -455,6 +460,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
       "email": "samira.fassi@example.com",
+      "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
       "firstName": "Samira",
       "lastName": "Fassi",
       "phone": "+212 600 000 031",
@@ -544,6 +550,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
       "email": "samira.fassi@example.com",
+      "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
       "firstName": "Samira",
       "lastName": "Fassi",
       "phone": "+212 600 000 031",
@@ -615,6 +622,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
       "email": "samira.fassi@example.com",
+      "emailVerifiedAt": "2026-12-25T10:33:04.401Z",
       "firstName": "Samira",
       "lastName": "Fassi",
       "phone": "+212 600 000 031",

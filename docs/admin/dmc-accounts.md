@@ -1,6 +1,6 @@
 # DMC accounts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -28,6 +28,7 @@ artisan or a guide can be linked to it (`dmcId`).
 | `account` | object | no | The contact person |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Always `null`: a DMC cannot sign in, so it confirms nothing |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -50,6 +51,7 @@ artisan or a guide can be linked to it (`dmcId`).
   "account": {
     "userId": "6b2e449530a1b2a0d4b9fe76",
     "email": "contact@example.com",
+    "emailVerifiedAt": null,
     "firstName": "Rachid",
     "lastName": "Bennani",
     "phone": "+212 600 000 032",
@@ -122,6 +124,7 @@ Host: api.marocsphere.com
       "account": {
         "userId": "6b2e449530a1b2a0d4b9fe76",
         "email": "contact@example.com",
+        "emailVerifiedAt": null,
         "firstName": "Rachid",
         "lastName": "Bennani",
         "phone": "+212 600 000 032",
@@ -195,6 +198,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe76",
       "email": "contact@example.com",
+      "emailVerifiedAt": null,
       "firstName": "Rachid",
       "lastName": "Bennani",
       "phone": "+212 600 000 032",
@@ -285,6 +289,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe76",
       "email": "contact@example.com",
+      "emailVerifiedAt": null,
       "firstName": "Rachid",
       "lastName": "Bennani",
       "phone": "+212 600 000 031",
@@ -381,6 +386,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449530a1b2a0d4b9fe76",
       "email": "contact@example.com",
+      "emailVerifiedAt": null,
       "firstName": "Rachid",
       "lastName": "Bennani",
       "phone": "+212 600 000 032",

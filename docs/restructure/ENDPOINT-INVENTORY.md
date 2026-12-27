@@ -401,6 +401,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
+| **Confirmation of an address**: `POST /api/auth/email-verification/confirm` (the link), `POST /api/account/email-verification` (send again), `PUT /api/admin/accounts/{id}/email-verified` (by hand). Until then seven existing calls answer `403 EMAIL_NOT_VERIFIED` | D-84 | launch plan P1.4 |
 | **Forgotten password**: `POST /api/auth/password-reset` (a link by mail, the same answer without an account), `POST /api/auth/password-reset/confirm` (the new password) | D-83 | launch plan P1.3 |
 | `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
 | Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |

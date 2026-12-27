@@ -1,6 +1,6 @@
 # Booking and paying a session
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -411,6 +411,7 @@ Content-Type: application/json
 | 400 | `VALIDATION_ERROR` | A field is wrong: more people than a session takes, `hours` missing or out of range… | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet: nothing was done | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | Not on the marketplace any more | "This is no longer available" |
 | 409 | `BOOKING_NOT_BOOKABLE` | Its workshop or private tour is switched off | "Not bookable at the moment" |
 | 409 | `BOOKING_SLOT_UNAVAILABLE` | Not an offered time, too soon, or the artisan or guide is busy then | Reload the free times |
