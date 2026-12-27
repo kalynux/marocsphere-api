@@ -69,7 +69,7 @@ _Avoid_: password, token
 ## Protection against abuse
 
 **Rate limit**:
-How many times one account, or one internet address, may do something in a given time. Past it, everything of
+How many times one account, one email address or one internet address may do something in a given time. Past it, everything of
 that kind is refused until the time is over.
 _Avoid_: quota, throttling, ban
 

@@ -1,11 +1,11 @@
 package ma.marocsphere.core.ratelimit;
 
-/** What is limited (D-82), and whether it is counted per internet address or per account. */
+/** What is limited (D-82), and whether it is counted per internet address; else per account, or as its comment says. */
 public enum LimitedAction {
 
 	LOGIN(true),
 	SIGN_UP(true),
-	/** Asking for a password reset link. */
+	/** Asking for password reset links, whatever the email. */
 	PASSWORD_RESET(true),
 	/** Choosing the new password with the link. */
 	PASSWORD_RESET_CONFIRM(true),
@@ -23,7 +23,7 @@ public enum LimitedAction {
 	UPLOAD(false),
 	PASSWORD_CHANGE(false),
 	/** Counted by the service, for one email address, whether an account has it or not. */
-	PASSWORD_RESET_EMAIL(false);
+	PASSWORD_RESET_PER_EMAIL(false);
 
 	private final boolean perAddress;
 

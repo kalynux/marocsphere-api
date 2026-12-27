@@ -16,7 +16,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Counts what one account or one internet address does, and refuses past the limit (launch plan
+ * Counts what one account, one internet address or one email address does, and refuses past the limit (launch plan
  * P1.10, D-82). A period starts at the first call and ends on its own: refused calls never make it
  * longer. The counts are in MongoDB ({@code rate_limits}), so two copies of the API share them, and
  * MongoDB deletes them once their period is over (migration 0018).
@@ -75,7 +75,7 @@ public class RateLimiter {
 			case REVIEW -> limits.reviews();
 			case UPLOAD -> limits.uploads();
 			case PASSWORD_CHANGE -> limits.passwordChange();
-			case PASSWORD_RESET_EMAIL -> limits.passwordResetEmail();
+			case PASSWORD_RESET_PER_EMAIL -> limits.passwordResetEmail();
 		};
 	}
 }

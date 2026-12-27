@@ -156,8 +156,13 @@ public class AuthService {
 			throw new AppException(ErrorCode.AUTH_ROLE_NO_DASHBOARD);
 		}
 		Instant now = Instant.now();
-		mongo.updateFirst(Query.query(Criteria.where("id").is(user.getId())), new Update().set("lastLoginAt", now),
-				User.class);
+		// Only while the password read above is still the account's: one replaced meanwhile opens nothing (D-83).
+		boolean current = mongo.updateFirst(
+				Query.query(Criteria.where("id").is(user.getId()).and("passwordHash").is(user.getPasswordHash())),
+				new Update().set("lastLoginAt", now), User.class).getMatchedCount() > 0;
+		if (!current) {
+			throw new AppException(ErrorCode.AUTH_INVALID_CREDENTIALS);
+		}
 		user.setLastLoginAt(now);
 		return signIn(user, now);
 	}

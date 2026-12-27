@@ -41,6 +41,7 @@ class PasswordChanges {
 	Instant replace(User user, String newPassword) {
 		Instant changedAt = users.setPassword(user, newPassword);
 		mongo.remove(Query.query(Criteria.where("_id").is(user.getId())), PasswordReset.class);
+		// Each change is an event of its own, so its key holds the time.
 		mails.write(user, NewMail.of("password-changed:" + user.getId() + ":" + changedAt.getEpochSecond(),
 				MailTemplate.PASSWORD_CHANGED, links.signInOf(user.getRole())));
 		return changedAt;

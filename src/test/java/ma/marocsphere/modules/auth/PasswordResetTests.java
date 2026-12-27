@@ -4,6 +4,7 @@ import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -16,6 +17,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +30,7 @@ import ma.marocsphere.modules.mail.models.OutboxMail;
 import ma.marocsphere.modules.mail.services.MailSender;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
+import ma.marocsphere.modules.users.services.UserService;
 import ma.marocsphere.support.ApiTest;
 import ma.marocsphere.support.MovingClock;
 import ma.marocsphere.support.TestUsers;
@@ -36,7 +39,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.mongodb.core.mapping.event.AbstractMongoEventListener;
+import org.springframework.data.mongodb.core.mapping.event.BeforeSaveEvent;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -51,6 +57,12 @@ class PasswordResetTests extends ApiTest {
 
 	@Autowired
 	MailSender sender;
+
+	@Autowired
+	UserService userService;
+
+	@Autowired
+	ConfigurableApplicationContext context;
 
 	@BeforeEach
 	void now() {
@@ -164,7 +176,7 @@ class PasswordResetTests extends ApiTest {
 	/** Every link mail of this person, one more request included. */
 	List<OutboxMail> linkMailsFor(User user) throws Exception {
 		linkMailFor(user);
-		return mails(MailTemplate.PASSWORD_RESET);
+		return mails(MailTemplate.PASSWORD_RESET).stream().filter(m -> m.getRecipientUserId().equals(user.getId())).toList();
 	}
 
 	@Test
@@ -226,8 +238,9 @@ class PasswordResetTests extends ApiTest {
 			.andExpect(content().json(unknown, JsonCompareMode.STRICT));
 
 		await().atMost(10, SECONDS).until(() -> !mails(MailTemplate.PASSWORD_RESET).isEmpty());
-		assertThat(mails(MailTemplate.PASSWORD_RESET)).singleElement()
-			.satisfies(m -> assertThat(m.getRecipient()).isEqualTo(amina.getEmail()));
+		// A second more: a mail to one of the others would be written by then.
+		await().during(1, SECONDS).atMost(3, SECONDS).untilAsserted(() -> assertThat(mails(MailTemplate.PASSWORD_RESET))
+			.singleElement().satisfies(m -> assertThat(m.getRecipient()).isEqualTo(amina.getEmail())));
 		ask("not-an-email").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields.email").exists());
 	}
@@ -306,6 +319,75 @@ class PasswordResetTests extends ApiTest {
 			assertThat(m.getRecipientUserId()).isEqualTo(arabic.getId());
 			assertThat(m.getSubject()).isEqualTo("اختر كلمة مرور جديدة لحسابك في MarocSphere");
 		});
+	}
+
+	/**
+	 * A stolen session saves the profile while the owner resets the password: its write, based on what it read
+	 * before the reset, must not bring the old password and the old sessions back.
+	 */
+	@Test
+	void aProfileSavedAtTheSameMomentDoesNotUndoTheReset() throws Exception {
+		User amina = user(Role.CLIENT);
+		String token = tokenIn(linkMailFor(amina));
+		String stolen = TestUsers.bearer(jwt, amina);
+		betweenItsReadAndItsWrite(() -> choose(token, NEW_PASSWORD).andExpect(status().isOk()),
+				() -> call(withJson(put("/api/account/me"), identity("Yasmine")), stolen).andExpect(status().isOk()));
+
+		call(get("/api/account/me"), stolen).andExpect(status().isUnauthorized());
+		login(amina.getEmail(), TestUsers.PASSWORD).andExpect(status().isUnauthorized());
+		login(amina.getEmail(), NEW_PASSWORD).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.user.firstName").value("Yasmine"));
+	}
+
+	@Test
+	void aSuspensionAtTheSameMomentAndTheResetBothStay() throws Exception {
+		User amina = user(Role.CLIENT);
+		String token = tokenIn(linkMailFor(amina));
+		betweenItsReadAndItsWrite(() -> userService.suspend(amina.getId(), "Fraud"),
+				() -> choose(token, NEW_PASSWORD).andExpect(status().isOk()));
+		login(amina.getEmail(), NEW_PASSWORD).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.code").value("AUTH_ACCOUNT_SUSPENDED"));
+
+		User nadia = user(Role.ARTISAN);
+		String hers = tokenIn(linkMailFor(nadia));
+		betweenItsReadAndItsWrite(() -> choose(hers, NEW_PASSWORD).andExpect(status().isOk()),
+				() -> userService.suspend(nadia.getId(), "Fraud"));
+		login(nadia.getEmail(), NEW_PASSWORD).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.code").value("AUTH_ACCOUNT_SUSPENDED"));
+	}
+
+	interface Step {
+
+		void run() throws Exception;
+	}
+
+	/** Runs {@code outer}; once it has read the user and is about to write it, {@code inner} runs from start to end. */
+	void betweenItsReadAndItsWrite(Step inner, Step outer) throws Exception {
+		AtomicBoolean done = new AtomicBoolean();
+		AbstractMongoEventListener<Object> gate = new AbstractMongoEventListener<>() {
+			@Override
+			public void onBeforeSave(BeforeSaveEvent<Object> event) {
+				if (event.getSource() instanceof User && done.compareAndSet(false, true)) {
+					try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+						other.submit(() -> {
+							inner.run();
+							return null;
+						}).get(30, SECONDS);
+					}
+					catch (Exception ex) {
+						throw new IllegalStateException("The other change failed", ex);
+					}
+				}
+			}
+		};
+		context.addApplicationListener(gate);
+		try {
+			outer.run();
+		}
+		finally {
+			context.removeApplicationListener(gate);
+		}
+		assertThat(done).as("the two changes met").isTrue();
 	}
 
 	/** From the profile too: the owner is told, and a link still waiting no longer works. */

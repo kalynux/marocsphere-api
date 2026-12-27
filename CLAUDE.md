@@ -151,9 +151,11 @@ is read, `forget(email)` once it is right (a password reset calls it too). Count
 address. A test about a period moves `support/MovingClock` instead of waiting.
 
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
-with the user read in it: it ends the sessions, cancels a reset link still waiting and writes the mail to the owner. The
+with the user read in it: it ends the sessions, cancels a reset link still waiting and writes the mail to the owner.
+Any other change of a `User` also reads it in the transaction that saves it (`Transactions.writeAgainOnConflict`): a save
+replaces the whole document, so one based on an old read would bring the old password back. The
 staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
-that depends on an account existing answers the same without one, and does the account's part after the answer, as
+that depends on an account existing answers the same without one, and never makes the answer wait for the account's part, as
 `PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
 
 **Account profiles.** Each role with a profile collection has a service implementing

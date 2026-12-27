@@ -250,7 +250,7 @@ public class StaffService {
 		List<String> g = grants.stream().map(Permission::name).toList();
 		List<String> r = revocations.stream().map(Permission::name).toList();
 		access.note("after", Map.of("grants", g, "revocations", r));
-		User saved = users.setPermissions(target, new ArrayList<>(g), new ArrayList<>(r));
+		User saved = users.setPermissions(target.getId(), new ArrayList<>(g), new ArrayList<>(r));
 		return matrixView(saved, true);
 	}
 

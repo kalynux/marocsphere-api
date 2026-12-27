@@ -204,7 +204,7 @@ Example, a staff password that is too short:
   - disable the button while the request is being answered: a double click sends two mails, and only the newest link works;
   - remove the token from the address bar once it is read (`history.replaceState`), and never store or log it;
   - ask for 8 characters at least on the landing site and partner-dash, **12 on admin-dash**;
-  - after the change, go to the sign-in: any session this browser had has ended.
+  - after the change, go to the sign-in, never straight to the account: the reset opens no session, and those of this account have ended. If this browser is signed in to **another** account, that session goes on: sign it out first ([`POST /api/auth/logout`](sign-in-and-account.md#post-apiauthlogout)).
 
 ## What changed for existing screens
 

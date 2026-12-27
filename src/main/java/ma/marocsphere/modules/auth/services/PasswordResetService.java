@@ -14,6 +14,7 @@ import ma.marocsphere.config.AppLinksProperties;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.errors.LogSafe;
 import ma.marocsphere.core.ratelimit.LimitedAction;
 import ma.marocsphere.core.ratelimit.RateLimiter;
 import ma.marocsphere.modules.auth.models.PasswordReset;
@@ -48,8 +49,8 @@ public class PasswordResetService {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 
-	private final UserRepository accounts;
-	private final UserService users;
+	private final UserRepository users;
+	private final UserService userService;
 	private final PasswordChanges changes;
 	private final LoginGuard guard;
 	private final RateLimiter limiter;
@@ -60,11 +61,11 @@ public class PasswordResetService {
 	private final TaskExecutor background;
 	private final Clock clock;
 
-	public PasswordResetService(UserRepository accounts, UserService users, PasswordChanges changes, LoginGuard guard,
+	public PasswordResetService(UserRepository users, UserService userService, PasswordChanges changes, LoginGuard guard,
 			RateLimiter limiter, MailService mails, AppLinksProperties links, MongoTemplate mongo,
 			Transactions transactions, @Qualifier("applicationTaskExecutor") TaskExecutor background, Clock clock) {
-		this.accounts = accounts;
 		this.users = users;
+		this.userService = userService;
 		this.changes = changes;
 		this.guard = guard;
 		this.limiter = limiter;
@@ -78,25 +79,28 @@ public class PasswordResetService {
 
 	/**
 	 * Sends a link to this address, when an account that can sign in has it. The caller learns nothing about
-	 * that, not even from the time the answer takes: everything that depends on the account happens after it.
-	 * If the server stops in between, no mail leaves and the person asks again.
+	 * that, not even from the time the answer takes: it does not wait for what depends on the account.
+	 * If the server stops meanwhile, no mail leaves and the person asks again.
 	 *
 	 * @throws ma.marocsphere.core.ratelimit.RateLimitedException too many requests for this address, account or not
 	 */
 	public void ask(String rawEmail) {
 		String email = User.normaliseEmail(rawEmail);
-		limiter.count(LimitedAction.PASSWORD_RESET_EMAIL, email);
+		limiter.count(LimitedAction.PASSWORD_RESET_PER_EMAIL, email);
 		background.execute(() -> {
 			try {
-				accounts.findByEmail(email).filter(PasswordResetService::mayReset).ifPresent(this::sendLink);
+				// The account is read in the transaction that writes its link, so a change just before is seen.
+				transactions.writeAgainOnConflict(() -> users.findByEmail(email)
+					.filter(PasswordResetService::mayReset)
+					.map(this::writeLink));
 			}
 			catch (RuntimeException ex) {
-				log.error("password reset: a link could not be written", withoutMessage(ex));
+				log.error("password reset: a link could not be written", LogSafe.withoutMessage(ex));
 			}
 		});
 	}
 
-	private void sendLink(User user) {
+	private boolean writeLink(User user) {
 		String token = newToken();
 		Instant now = clock.instant();
 		PasswordReset reset = new PasswordReset(user.getId(), hash(token), now, now.plus(LINK_LIFE));
@@ -105,10 +109,8 @@ public class PasswordResetService {
 			.of("password-reset:" + user.getId() + ":" + new ObjectId(), MailTemplate.PASSWORD_RESET,
 					links.appOf(user.getRole()) + "/reset-password#token=" + token)
 			.expiringAt(reset.expiresAt());
-		transactions.writeAgainOnConflict(() -> {
-			mongo.save(reset);
-			return mails.write(user, mail);
-		});
+		mongo.save(reset);
+		return mails.write(user, mail);
 	}
 
 	/**
@@ -124,7 +126,7 @@ public class PasswordResetService {
 			if (reset == null || !clock.instant().isBefore(reset.expiresAt())) {
 				throw new AppException(ErrorCode.AUTH_RESET_LINK_INVALID);
 			}
-			User user = users.findById(reset.userId())
+			User user = userService.findById(reset.userId())
 				.filter(PasswordResetService::mayReset)
 				.orElseThrow(() -> new AppException(ErrorCode.AUTH_RESET_LINK_INVALID));
 			changes.replace(user, newPassword);
@@ -153,12 +155,5 @@ public class PasswordResetService {
 		catch (NoSuchAlgorithmException ex) {
 			throw new IllegalStateException(ex);
 		}
-	}
-
-	/** Where it happened, without what it says: the message may hold an address. */
-	private static Exception withoutMessage(RuntimeException ex) {
-		Exception safe = new Exception(ex.getClass().getName());
-		safe.setStackTrace(ex.getStackTrace());
-		return safe;
 	}
 }
