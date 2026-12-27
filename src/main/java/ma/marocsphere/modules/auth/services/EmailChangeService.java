@@ -3,6 +3,7 @@ package ma.marocsphere.modules.auth.services;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import ma.marocsphere.config.AppLinksProperties;
@@ -105,7 +106,7 @@ public class EmailChangeService {
 			}
 			MailRecipient before = MailRecipient.of(user);
 			boolean told = isTold(user);
-			User saved = users.changeEmail(user, change.newEmail(), clock.instant());
+			User saved = users.changeEmail(user, change.newEmail(), now());
 			remove(userId);
 			// A reset link still waiting went to the address the account leaves.
 			mongo.remove(Query.query(Criteria.where("_id").is(userId)), PasswordReset.class);
@@ -130,7 +131,7 @@ public class EmailChangeService {
 
 	private EmailChange writeLink(User user, String newEmail) {
 		String token = LinkTokens.create();
-		Instant now = clock.instant();
+		Instant now = now();
 		EmailChange change = new EmailChange(user.getId(), newEmail, LinkTokens.hash(token), now,
 				now.plus(LINK_LIFE));
 		ObjectId request = new ObjectId();
@@ -150,6 +151,11 @@ public class EmailChangeService {
 		}
 		users.runAgainIfChanged(user);
 		return change;
+	}
+
+	/** As MongoDB keeps it, so every answer gives the same time. */
+	private Instant now() {
+		return clock.instant().truncatedTo(ChronoUnit.MILLIS);
 	}
 
 	/** MongoDB deletes an expired change up to a minute late. */
