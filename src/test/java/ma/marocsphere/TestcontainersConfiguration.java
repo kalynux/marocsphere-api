@@ -20,7 +20,10 @@ public class TestcontainersConfiguration {
 	MongoDBContainer mongoDbContainer() {
 		// A replica set, or transactions (sign-up, account closure) are refused.
 		// In memory: every test drops and rebuilds the database, and on a disk that is most of its time.
+		// No history: MongoDB would keep every dropped collection open for minutes, and the whole suite reached
+		// its limit of 65,536 open files.
 		return new MongoDBContainer(DockerImageName.parse("mongo:8.0")).withReplicaSet()
+			.withCommand("--replSet", "docker-rs", "--setParameter", "minSnapshotHistoryWindowInSeconds=0")
 			.withTmpFs(Map.of("/data/db", "rw"));
 	}
 }
