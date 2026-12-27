@@ -17,7 +17,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>Production only: no stand-in. The fake payment provider (D-49, 3.5) and Stripe test keys
  * (3.12, D-67), the fake AI (3.9), the shipping fake, the fake display rates (3.13, D-68) and the
- * fake mailer (P1.1, D-79) are refused, so production cannot start until the DHL account exists (D-49). A preview keeps them,
+ * fake mailer (P1.1, D-79) are refused, so production cannot start until the DHL account exists (D-49); nor does it
+ * start without error tracking (P1.13, D-85). A preview keeps them,
  * and the frontends say so in a banner (D-73, {@code GET /api/public/platform}).
  */
 @Component
@@ -32,10 +33,11 @@ public class ProductionSafetyCheck {
 	private final FxProperties fx;
 	private final EmailProperties email;
 	private final AppLinksProperties links;
+	private final MonitoringProperties monitoring;
 
 	public ProductionSafetyCheck(AppProperties app, AuthCookieProperties cookie, StorageProperties storage,
 			PaymentProperties payments, AiProperties ai, ShippingProperties shipping, FxProperties fx,
-			EmailProperties email, AppLinksProperties links) {
+			EmailProperties email, AppLinksProperties links, MonitoringProperties monitoring) {
 		this.app = app;
 		this.cookie = cookie;
 		this.storage = storage;
@@ -45,6 +47,7 @@ public class ProductionSafetyCheck {
 		this.fx = fx;
 		this.email = email;
 		this.links = links;
+		this.monitoring = monitoring;
 	}
 
 	@PostConstruct
@@ -86,7 +89,7 @@ public class ProductionSafetyCheck {
 				problems.add("STRIPE_SECRET_KEY must be a live key (sk_live_…) in production: a test key takes no money");
 			}
 			if (ai.provider() == AiProperties.Provider.FAKE) {
-				problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
+				problems.add("AI_PROVIDER must be n8n or none in production (the fake assistant answers canned text)");
 			}
 			if (shipping.carrier() == ShippingProperties.Carrier.FAKE) {
 				problems.add("SHIPPING_CARRIER must be dhl in production (the fake books no parcel); DHL comes with its account");
@@ -96,6 +99,9 @@ public class ProductionSafetyCheck {
 			}
 			if (email.provider() == EmailProperties.Provider.FAKE) {
 				problems.add("EMAIL_PROVIDER must be smtp in production (the fake sends no mail)");
+			}
+			if (!monitoring.tracksErrors()) {
+				problems.add("ERROR_TRACKING_DSN must be set in production (nobody would hear of an error)");
 			}
 			if (!email.hasCompany()) {
 				problems.add("EMAIL_COMPANY_NAME and EMAIL_COMPANY_ADDRESS must be set in production (the legal footer "

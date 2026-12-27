@@ -16,6 +16,7 @@ import ma.marocsphere.config.BookingProperties;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.OfferingType;
@@ -379,6 +380,7 @@ public class ReservationService {
 			catch (RuntimeException ex) {
 				// Moved by someone meanwhile, or the payment provider is down: the next run retries.
 				log.warn("booking job skipped {}: {}", r.getReference(), ex.toString());
+				JobRuns.itemFailed(r.getReference(), ex);
 			}
 		}
 		return done;

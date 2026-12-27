@@ -51,6 +51,8 @@ public class RouteLimits implements WebMvcConfigurer {
 
 			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
 
+			entry("POST /api/public/error-reports", LimitedAction.ERROR_REPORT),
+
 			entry("POST /api/client/conversations/{id}/messages", LimitedAction.MESSAGE),
 			entry("POST /api/artisan/conversations/{id}/messages", LimitedAction.MESSAGE),
 			entry("POST /api/guide/conversations/{id}/messages", LimitedAction.MESSAGE),

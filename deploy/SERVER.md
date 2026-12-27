@@ -20,11 +20,12 @@ The owner's choice (Q-5, D-10). What the stacks are allowed to use, by their com
 | api | 768 MB |
 | landing (server rendering) | 384 MB |
 | partner-dash, admin-dash (nginx) | 64 MB each |
-| **total** | **3,328 MB** |
+| errors (GlitchTip) and its database | 640 MB + 384 MB |
+| **total** | **4,352 MB** |
 | *n8n, if it runs on this host later* | *about 1,024 MB* |
 
 Plus the system, Docker, Dokploy and its Traefik: about 1 GB. **8 GB** (wi-mall's class: 2 vCPU,
-8 GB, 100 GB disk) leaves room for n8n and growth; **4 GB** holds today's stacks only. A European
+8 GB, 100 GB disk) leaves room for n8n and growth; **4 GB** is too small for these ceilings. A European
 data centre is closest to both Morocco and the European visitors.
 
 ## 2 · Prepare it
@@ -66,7 +67,7 @@ Then:
 At the launch this bucket is deleted and the production one (`marocsphere-images`) takes the
 custom domain (deploy/README.md, "From preview to production").
 
-## 4 · Dokploy: the four stacks (5.2, 5.3)
+## 4 · Dokploy: the four stacks and the error service (5.2, 5.3)
 
 The images are public: no registry login. The tag is `production`, published from each repo's
 `production` branch (already there; a release is `git checkout production && git merge main &&
@@ -96,6 +97,9 @@ git push`, then the CI and Release runs both green).
    - `marocsphere-admin-dash`: `GHCR_OWNER=kalynux`.
    Deploy each. The landing server reads the API by its alias on `dokploy-network`, so the API
    stack goes first.
+
+3. The error service, `marocsphere-errors`, in **MarocSphere-Backend**: [monitoring/README.md](monitoring/README.md), part 1.
+   The API starts without it in a preview, so it can come last.
 
 Before the DNS moves, every check can already run against the server's IP:
 
@@ -128,6 +132,9 @@ Check once that the API sees each visitor's address: the 31-calls command in
 [README.md](README.md#configuration-two-places), "Limits against abuse". Do it last: your connection
 cannot sign in for 10 minutes afterwards.
 
+Now that the addresses answer, set up Better Stack and check that the alerts arrive:
+[monitoring/README.md](monitoring/README.md), parts 2 and 3.
+
 Then sign in to `https://admin.marocsphere.com` with your email, and walk through the preview:
 an artisan and a guide created from admin, a product with a photo from the partner space, a
 client signing up, buying and booking on the site (nothing is charged), the banner on every
@@ -144,5 +151,5 @@ Only once 5.5 passes. **Not reversible, and no snapshot is kept (D-15).**
 
 ## Later: the launch
 
-When Stripe, DHL (and its client in the API) and the n8n workflows exist:
+When Stripe and DHL (and its client in the API) exist, with the n8n workflows or without them (`AI_PROVIDER=none`):
 deploy/README.md, "From preview to production".

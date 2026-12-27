@@ -13,6 +13,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [password-reset.md](password-reset.md) | Forgotten password: the link by email, then a new password |
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
+| [error-reports.md](error-reports.md) | Telling the team of an unexpected error of the app, without the person seeing it |
 | [client-accounts.md](client-accounts.md) | Clients: list, create, change, suspend, close |
 | [artisan-accounts.md](artisan-accounts.md) | Artisans: list, create, change, suspend, close |
 | [guide-accounts.md](guide-accounts.md) | Guides: list, create, change, certify, suspend, close |

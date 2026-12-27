@@ -20,6 +20,7 @@ import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.cart.services.CartService;
@@ -415,6 +416,7 @@ public class OrderService {
 			catch (RuntimeException ex) {
 				// The payment provider is down, or the client is paying right now: the next run retries.
 				log.warn("checkout job skipped {}: {}", checkoutId, ex.toString());
+				JobRuns.itemFailed(checkoutId, ex);
 			}
 		}
 		return done;
@@ -454,6 +456,7 @@ public class OrderService {
 			}
 			catch (RuntimeException ex) {
 				log.warn("order job skipped {}: {}", o.getReference(), ex.toString());
+				JobRuns.itemFailed(o.getReference(), ex);
 			}
 		}
 		return done;

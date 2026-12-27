@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.fx.models.FxRates;
 import ma.marocsphere.modules.fx.sources.FxRateSource;
 import org.slf4j.Logger;
@@ -81,6 +82,7 @@ public class FxService {
 		}
 		catch (RuntimeException ex) {
 			log.warn("could not fetch the display rates from {}: {}", s.name(), ex.toString());
+			JobRuns.itemFailed("rates", ex);
 			return false;
 		}
 	}

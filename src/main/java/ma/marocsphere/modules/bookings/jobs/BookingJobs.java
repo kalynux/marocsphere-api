@@ -2,6 +2,8 @@ package ma.marocsphere.modules.bookings.jobs;
 
 import java.time.Clock;
 
+import ma.marocsphere.core.jobs.Job;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.bookings.services.ReservationService;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
@@ -20,10 +22,12 @@ public class BookingJobs {
 	private static final Logger log = LoggerFactory.getLogger(BookingJobs.class);
 
 	private final ReservationService reservations;
+	private final JobRuns runs;
 	private final Clock clock;
 
-	public BookingJobs(ReservationService reservations, Clock clock) {
+	public BookingJobs(ReservationService reservations, JobRuns runs, Clock clock) {
 		this.reservations = reservations;
+		this.runs = runs;
 		this.clock = clock;
 	}
 
@@ -31,21 +35,24 @@ public class BookingJobs {
 	@Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT1M")
 	@SchedulerLock(name = "bookings-expire-unpaid", lockAtMostFor = "PT4M")
 	public void expireUnpaid() {
-		report("expired unpaid", reservations.expireUnpaid(clock.instant()));
+		runs.run(Job.BOOKINGS_EXPIRE_UNPAID,
+				() -> report("expired unpaid", reservations.expireUnpaid(clock.instant())));
 	}
 
 	/** Every 5 minutes: bookings the provider did not answer release the card. */
 	@Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT2M")
 	@SchedulerLock(name = "bookings-expire-unconfirmed", lockAtMostFor = "PT4M")
 	public void expireUnconfirmed() {
-		report("expired unconfirmed", reservations.expireUnconfirmed(clock.instant()));
+		runs.run(Job.BOOKINGS_EXPIRE_UNCONFIRMED,
+				() -> report("expired unconfirmed", reservations.expireUnconfirmed(clock.instant())));
 	}
 
 	/** Every hour: confirmed sessions long over are completed. */
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT3M")
 	@SchedulerLock(name = "bookings-auto-complete", lockAtMostFor = "PT30M")
 	public void autoComplete() {
-		report("auto-completed", reservations.autoComplete(clock.instant()));
+		runs.run(Job.BOOKINGS_AUTO_COMPLETE,
+				() -> report("auto-completed", reservations.autoComplete(clock.instant())));
 	}
 
 	private static void report(String what, int count) {

@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import ma.marocsphere.config.PaymentProperties;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
@@ -111,7 +112,7 @@ public class EarningService {
 			recordBooking(r);
 		}
 		catch (RuntimeException ex) {
-			log.error("could not record the earning of {} (the hourly job retries): {}", r.getReference(), ex.toString());
+			log.warn("could not record the earning of {} (the hourly job retries): {}", r.getReference(), ex.toString());
 		}
 	}
 
@@ -139,7 +140,7 @@ public class EarningService {
 			recordOrder(o);
 		}
 		catch (RuntimeException ex) {
-			log.error("could not record the earning of {} (the hourly job retries): {}", o.getReference(), ex.toString());
+			log.warn("could not record the earning of {} (the hourly job retries): {}", o.getReference(), ex.toString());
 		}
 	}
 
@@ -358,7 +359,8 @@ public class EarningService {
 					made += recordBooking(r) ? 1 : 0;
 				}
 				catch (RuntimeException ex) {
-					log.error("could not record the earning of {}: {}", r.getReference(), ex.toString());
+					log.warn("could not record the earning of {}: {}", r.getReference(), ex.toString());
+					JobRuns.itemFailed(r.getReference(), ex);
 				}
 			}
 		}
@@ -368,7 +370,8 @@ public class EarningService {
 					made += recordOrder(o) ? 1 : 0;
 				}
 				catch (RuntimeException ex) {
-					log.error("could not record the earning of {}: {}", o.getReference(), ex.toString());
+					log.warn("could not record the earning of {}: {}", o.getReference(), ex.toString());
+					JobRuns.itemFailed(o.getReference(), ex);
 				}
 			}
 		}

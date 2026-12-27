@@ -8,11 +8,14 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.DisconnectedClientHelper;
 
 /**
  * Gives every request an id, before anything else runs (including security).
@@ -28,6 +31,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestIdFilter extends OncePerRequestFilter {
+
+	private static final Logger log = LoggerFactory.getLogger(RequestIdFilter.class);
 
 	public static final String HEADER = "X-Request-Id";
 	public static final String ATTRIBUTE = RequestIdFilter.class.getName() + ".requestId";
@@ -49,6 +54,15 @@ public class RequestIdFilter extends OncePerRequestFilter {
 		MDC.put("requestId", id);
 		try {
 			chain.doFilter(request, response);
+		}
+		catch (Exception ex) {
+			// Thrown before any controller (security reads the database). Logged here, while the id is known:
+			// the server itself would log it after this filter, without it.
+			if (response.isCommitted() || DisconnectedClientHelper.isClientDisconnectedException(ex)) {
+				throw ex;
+			}
+			log.error("Unexpected error before a controller, on {} {}", request.getMethod(), request.getRequestURI(), ex);
+			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 		}
 		finally {
 			MDC.remove("requestId");

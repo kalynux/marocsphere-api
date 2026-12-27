@@ -17,12 +17,14 @@ import org.springframework.validation.annotation.Validated;
  *   <li>{@code AI_PROVIDER=n8n}: POSTs to {@code AI_ASSISTANT_WEBHOOK_URL} and
  *       {@code AI_PRICING_WEBHOOK_URL}, with {@code AI_WEBHOOK_SECRET} in the
  *       {@code X-Webhook-Secret} header (n8n's Header Auth checks it).</li>
+ *   <li>{@code AI_PROVIDER=none}: both are off (launch plan P1.14, D-77). Their routes answer
+ *       {@code 503 ASSISTANT_DISABLED} / {@code PRICING_DISABLED}, and the apps hide them. Allowed in production.</li>
  * </ul>
  */
 @Validated
 @ConfigurationProperties("marocsphere.ai")
 public record AiProperties(
-		@NotNull(message = "AI_PROVIDER must be fake or n8n") Provider provider,
+		@NotNull(message = "AI_PROVIDER must be fake, n8n or none") Provider provider,
 		String assistantWebhookUrl,
 		String pricingWebhookUrl,
 		String webhookSecret,
@@ -35,7 +37,7 @@ public record AiProperties(
 	public static final int MIN_SECRET_LENGTH = 32;
 
 	public enum Provider {
-		FAKE, N8N
+		FAKE, N8N, NONE
 	}
 
 	@AssertTrue(message = "AI_PROVIDER=n8n needs AI_ASSISTANT_WEBHOOK_URL and AI_PRICING_WEBHOOK_URL (http:// or https://)")
@@ -48,9 +50,14 @@ public record AiProperties(
 		return provider != Provider.N8N || (webhookSecret != null && webhookSecret.length() >= MIN_SECRET_LENGTH);
 	}
 
-	@AssertTrue(message = "AI_HEALTH_URL must start with http:// or https://")
+	@AssertTrue(message = "AI_HEALTH_URL must start with http:// or https://, or be left out")
 	public boolean isHealthUrlHttp() {
-		return healthUrl == null || healthUrl.isBlank() || http(healthUrl);
+		return provider != Provider.N8N || !hasHealthUrl() || http(healthUrl);
+	}
+
+	/** Neither the assistant nor the price predictions exist on this deployment. */
+	public boolean isOff() {
+		return provider == Provider.NONE;
 	}
 
 	public boolean hasHealthUrl() {

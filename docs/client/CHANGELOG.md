@@ -8,6 +8,10 @@ change.
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
 | 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |
+| 2026-12-27 | P1.13 | error-reports.md | New document: each app reports its unexpected errors to `POST /api/public/error-reports` | no |
+| 2026-12-27 | P1.13 | basics.md | Limits of the error reports | no |
+| 2026-12-27 | P1.14 | assistant.md | The assistant can be off: hide it when `disabled` holds `ASSISTANT`; its routes then answer `503 ASSISTANT_DISABLED`. Until the site does it, the client's home shows an assistant that never answers while it is off | no |
+| 2026-12-27 | P1.14 | basics.md | `GET /api/public/platform` has a new list, `disabled`: what the owner turned off, for the app to hide. The section is now called "What this deployment runs" | no |
 | 2026-12-27 | P1.4 | email-verification.md | New document: a new account confirms its address with a link by mail. Page `/verify-email` to build, **online before this version of the API**, and a banner | no |
 | 2026-12-27 | P1.4 | bookings.md, cart-and-checkout.md, messages.md | Booking, paying, starting a conversation and sending a message answer `403 EMAIL_NOT_VERIFIED` until the address is confirmed | yes, handle the new error and offer "Send again" |
 | 2026-12-27 | P1.4 | sign-in-and-account.md, sign-up.md, my-addresses.md | New field `emailVerifiedAt` in the account | no |

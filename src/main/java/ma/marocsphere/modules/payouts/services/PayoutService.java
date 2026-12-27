@@ -15,6 +15,8 @@ import java.util.Set;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.jobs.Job;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.payouts.events.PayoutEvents;
 import ma.marocsphere.modules.payouts.models.Earning;
@@ -65,11 +67,12 @@ public class PayoutService {
 	private final Beneficiaries beneficiaries;
 	private final ApplicationEventPublisher events;
 	private final Transactions transactions;
+	private final JobRuns runs;
 	private final Clock clock;
 
 	public PayoutService(PayoutRepository payouts, MongoTemplate mongo, EarningService earnings,
 			PayoutAccountService accounts, Beneficiaries beneficiaries, ApplicationEventPublisher events,
-			Transactions transactions, Clock clock) {
+			Transactions transactions, JobRuns runs, Clock clock) {
 		this.payouts = payouts;
 		this.mongo = mongo;
 		this.earnings = earnings;
@@ -77,6 +80,7 @@ public class PayoutService {
 		this.beneficiaries = beneficiaries;
 		this.events = events;
 		this.transactions = transactions;
+		this.runs = runs;
 		this.clock = clock;
 	}
 
@@ -153,7 +157,13 @@ public class PayoutService {
 			catch (AppException ex) {
 				skipped.add(new Skip(first.getBeneficiaryType(), first.getBeneficiaryId(), first.getBeneficiaryUserId(),
 						amount, ex.code().name()));
+				// No bank account, nothing due: 409, so no failure of the job. Anything else is.
+				JobRuns.itemFailed(first.getBeneficiaryType() + " " + first.getBeneficiaryId(), ex);
 			}
+		}
+		if (adminUserId != null) {
+			// Staff did the job of the 1st or the 15th: it is no longer late.
+			runs.succeeded(Job.PAYOUTS_PREPARE);
 		}
 		return new Run(created, skipped);
 	}

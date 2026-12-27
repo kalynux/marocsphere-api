@@ -74,7 +74,7 @@ class ProductionSafetyCheckTests {
 	static ProductionSafetyCheck check(String env, String domain, boolean secure, StorageProperties storage,
 			PaymentProperties payments, AiProperties ai, FxProperties fx) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(domain, secure), storage,
-				payments == null ? STRIPE_LIVE : payments, ai, FAKE_SHIPPING, fx, GMAIL, HTTPS_LINKS);
+				payments == null ? STRIPE_LIVE : payments, ai, FAKE_SHIPPING, fx, GMAIL, HTTPS_LINKS, TRACKING);
 	}
 
 	static final EmailProperties GMAIL = email(EmailProperties.Provider.SMTP, EmailProperties.Security.STARTTLS, "user",
@@ -101,9 +101,35 @@ class ProductionSafetyCheckTests {
 						Duration.ofSeconds(30)));
 	}
 
+	static final MonitoringProperties TRACKING = new MonitoringProperties("http://key@example.com:8000/1", "");
+
+	static final MonitoringProperties NO_TRACKING = new MonitoringProperties("", "");
+
+	@Test
+	void productionNeverStartsWithoutErrorTracking() {
+		assertThatThrownBy(() -> new ProductionSafetyCheck(new AppProperties("production"),
+				new AuthCookieProperties(".marocsphere.com", true), R2, STRIPE_LIVE, N8N, FAKE_SHIPPING, FX_URL, GMAIL,
+				HTTPS_LINKS, NO_TRACKING).check())
+			.hasMessageContaining("ERROR_TRACKING_DSN must be set in production");
+	}
+
+	@Test
+	void theMonitoringSettingsAreChecked() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			var validator = factory.getValidator();
+			assertThat(validator.validate(TRACKING)).isEmpty();
+			assertThat(validator.validate(NO_TRACKING)).isEmpty();
+			assertThat(validator.validate(new MonitoringProperties("http://example.com:8000/1", "uptime.example.com")))
+				.extracting(v -> v.getMessage())
+				.containsExactlyInAnyOrder("ERROR_TRACKING_DSN must look like http://key@host/1, or be left out",
+						"MONITORING_HEARTBEAT_URL must be an http(s) address, or be left out");
+		}
+		assertThat(TRACKING.errorsHealth()).hasToString("http://example.com:8000/_health/full/");
+	}
+
 	static ProductionSafetyCheck checkMail(String env, EmailProperties email, AppLinksProperties links) {
 		return new ProductionSafetyCheck(new AppProperties(env), new AuthCookieProperties(".marocsphere.com", true), R2,
-				STRIPE_LIVE, N8N, FAKE_SHIPPING, FX_URL, email, links);
+				STRIPE_LIVE, N8N, FAKE_SHIPPING, FX_URL, email, links, TRACKING);
 	}
 
 	@Test
@@ -212,15 +238,36 @@ class ProductionSafetyCheckTests {
 			.hasMessageContaining("AI_PROVIDER");
 	}
 
+	/** Without the AI (D-77), only what is missing for everybody still blocks the start: the carrier. */
+	@Test
+	void productionAllowsNoAi() {
+		assertThatThrownBy(
+				() -> check("production", ".marocsphere.com", true, R2, null, ai(AiProperties.Provider.NONE)).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("Unsafe production configuration: SHIPPING_CARRIER must be dhl in production (the fake books no "
+					+ "parcel); DHL comes with its account");
+	}
+
+	/** With {@code AI_PROVIDER=none} the webhooks, the secret and the health address are not read, wrong or not. */
+	@Test
+	void noAiIgnoresTheSettingsOfN8n() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			assertThat(factory.getValidator()
+				.validate(new AiProperties(AiProperties.Provider.NONE, "x", "x", "x", "x", Duration.ofSeconds(5),
+						Duration.ofSeconds(60), Duration.ofSeconds(30))))
+				.isEmpty();
+		}
+	}
+
 	/** A preview is hosted like production but keeps every stand-in (D-73). */
 	@Test
 	void previewAllowsTheStandInsButNotLocalHosting() {
 		assertThatCode(() -> new ProductionSafetyCheck(new AppProperties("preview"),
 				new AuthCookieProperties(".marocsphere.com", true), R2, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL,
-				HTTPS_LINKS).check())
+				HTTPS_LINKS, NO_TRACKING).check())
 			.doesNotThrowAnyException();
 		assertThatThrownBy(() -> new ProductionSafetyCheck(new AppProperties("preview"), new AuthCookieProperties("", false),
-				LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS).check())
+				LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS, NO_TRACKING).check())
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageStartingWith("Unsafe preview configuration: ")
 			.hasMessageContaining("AUTH_COOKIE_SECURE must be true in preview")
@@ -250,7 +297,8 @@ class ProductionSafetyCheckTests {
 	@Test
 	void otherEnvironmentsMayUseALocalCookie() {
 		assertThatCode(() -> new ProductionSafetyCheck(new AppProperties("development"),
-				new AuthCookieProperties(null, false), LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS)
+				new AuthCookieProperties(null, false), LOCAL, FAKE, FAKE_AI, FAKE_SHIPPING, FX_FAKE, FAKE_EMAIL, LOCAL_LINKS,
+				NO_TRACKING)
 			.check())
 			.doesNotThrowAnyException();
 	}

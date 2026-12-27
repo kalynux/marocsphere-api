@@ -148,9 +148,11 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Confirming the address with the link | 30 in 10 minutes | internet address |
 | Asking to [change the address](change-of-email.md), wrong passwords included | 5 an hour | account |
 | Using the link that changes it | counted with the confirmations above | internet address |
+| [Error reports](error-reports.md) of the app | 20 in 10 minutes | internet address |
+| The same, everybody together | 500 an hour | the whole platform |
 
 The calls the site's own server makes over the private network are not counted, so a server page never
-shows a limit; the calls of the visitor's browser are.
+shows a limit (only its error reports are, in the 500 an hour); the calls of the visitor's browser are.
 
 Past the limit the answer is `429 RATE_LIMITED`, with the seconds to wait in
 `details.retryAfterSeconds` and in the `Retry-After` header:
@@ -201,19 +203,25 @@ document says which.
   (`Africa/Casablanca`). The part after the seconds may be absent or have up to nine digits: read
   a time with the language's own parser, never by cutting the text. A plain date (`"2026-12-22"`) is a calendar day: never shift it.
 
-## The "test site" banner
+## What this deployment runs
 
 `GET /api/public/platform` (anyone, no sign-in). Call it once when the app starts:
 
 ```json
-{ "success": true, "data": { "environment": "preview", "simulated": ["PAYMENTS", "SHIPPING", "ASSISTANT", "EXCHANGE_RATES"] } }
+{ "success": true, "data": { "environment": "preview", "simulated": ["PAYMENTS", "SHIPPING", "ASSISTANT", "EXCHANGE_RATES"], "disabled": [] } }
 ```
 
 | Field | Meaning |
 |---|---|
 | `environment` | `development`, `test`, `preview` or `production` |
 | `simulated` | The stand-ins in use: `PAYMENTS` (nothing is charged), `SHIPPING` (nothing is shipped), `ASSISTANT` (canned answers), `EXCHANGE_RATES` (made-up EUR and USD rates). Always empty in production |
+| `disabled` | What the owner turned off: `ASSISTANT` (the client's AI assistant), `PRICE_PREDICTIONS` (the predicted prices staff read). Empty when everything runs; both or none today. Production may have some |
 
-While `simulated` holds `PAYMENTS` or `SHIPPING`, show on every page a banner saying that this is
+**The "test site" banner.** While `simulated` holds `PAYMENTS` or `SHIPPING`, show on every page a banner saying that this is
 a test site where nothing is charged, shipped or paid out. If the call fails, show nothing and do
 not retry.
+
+**What is turned off.** Hide everything that leads to a function named in `disabled`: its page, its menu entry,
+its buttons. Its routes answer `503` with a code of their own (`ASSISTANT_DISABLED`, `PRICING_DISABLED`): trying again
+changes nothing, so never offer it. Ignore a name you do not know. If the call fails, show the function as usual: its
+own error says that it is off.
