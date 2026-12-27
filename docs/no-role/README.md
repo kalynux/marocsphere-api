@@ -7,7 +7,7 @@ These endpoints serve another machine, or a developer's own computer. No app use
 |---|---|---|
 | `POST /api/webhooks/stripe` | Stripe | [stripe/README.md](stripe/README.md) |
 | `GET /api/health/live` | Docker | [below](#health-checks) |
-| `GET /api/health/ready` | whoever watches the server | [below](#health-checks) |
+| `GET /api/health/ready` | Better Stack, every 3 minutes ([monitoring](../../deploy/monitoring/README.md)) | [below](#health-checks) |
 | `GET /api/public/files/{*key}` | a browser, in development only | [below](#development-files) |
 
 The three n8n calls go the other way (the API calls n8n): [../n8n/N8N-CONTRACT.md](../n8n/N8N-CONTRACT.md).

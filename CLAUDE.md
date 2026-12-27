@@ -16,10 +16,10 @@ Each working session ends with a line in the plan's Progress log.
 src/main/java/ma/marocsphere/
 ├── MarocSphereApplication.java   main(); `migrate …` / `seed …` / `admin …` run a command instead of the API
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
-│               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
+│               SecurityErrorHandlers, ErrorEnvelopeController, HealthController, ErrorReportController (P1.13)
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties, MonitoringProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
 │   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
@@ -31,6 +31,10 @@ src/main/java/ma/marocsphere/
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Transactions (a change and its mails, saved together), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
+│   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
+│   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
+│   │               PersonalData (what is masked) (P1.13)
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
 │   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
@@ -78,7 +82,8 @@ src/main/java/ma/marocsphere/
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
-deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
+deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
+          monitoring/ (GlitchTip stack, uptime checks, what to do when an alert arrives)
 docs/     client/ (landing) · partner/ (partner-dash) · admin/ (admin-dash): one folder per frontend developer ·
           no-role/ (Stripe webhook, health checks) · n8n/ (the workflows' contract) ·
           restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
@@ -157,6 +162,13 @@ replaces the whole document, so one based on an old read would bring the old pas
 staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
 that depends on an account existing answers the same without one, and never makes the answer wait for the account's part, as
 `PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
+
+**Errors and jobs that warn the owner** (P1.13, D-85). `log.error` sends an alert: use it only for what a person must look
+at, `log.warn` otherwise. Its message is a constant with `{}` for the values (GlitchTip groups by it), and holds ids and
+references, never a name, an email or an address: `PersonalData` masks what has a shape, and a name has none. A scheduled method takes its
+lock, then only calls `JobRuns.run(Job.X, …)`; a new job is a `Job` constant with its patience. A loop that skips an item and goes on
+logs a `warn` and calls `JobRuns.itemFailed(reference, ex)`: the run then counts as failed. Only GlitchTip and Better Stack receive
+anything, through `ErrorTracking`; an event never carries a request's content, a header, an account or an address.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

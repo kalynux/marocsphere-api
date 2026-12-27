@@ -82,3 +82,26 @@ _Avoid_: recovery code, magic link (it signs nobody in), activation link
 The time during which nobody can sign in to an account, its owner included, after several wrong passwords in
 a row. It grows with each wrong password and ends by itself.
 _Avoid_: lockout, blocked account, suspended (a staff decision)
+
+## Monitoring
+
+**Alert**:
+A message to the owner, by mail and in Slack, that something needs a person. Not a **Notification** (to a user, in an app).
+_Avoid_: warning, alarm
+
+**Problem**:
+Errors with the same cause, counted together. It alerts once, and again only if it returns after being marked
+resolved.
+_Avoid_: issue (a GitHub issue), incident (the site is down), bug
+
+**Error report**:
+What an app tells the platform about an unexpected error of its own. It says nothing about the visitor.
+_Avoid_: crash report, bug report, feedback
+
+**Late job**:
+A background job that has not succeeded for longer than it may. Not a **failed job**, which ran and could not do all of its work.
+_Avoid_: stuck job, dead job
+
+**Sign of life**:
+The regular call that tells the outside watcher that the errors and the jobs are being watched. Its silence is the alert.
+_Avoid_: ping, health check (a question somebody asks the platform)

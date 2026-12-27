@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.13 | error-reports.md | New document: each app reports its unexpected errors to `POST /api/public/error-reports` | no |
+| 2026-12-27 | P1.13 | basics.md | Limits of the error reports | no |
 | 2026-12-27 | P1.3 | password-reset.md | New document: ask for a link by email, choose a new password. Two pages to build, `/reset-password` is the address in the mail | no |
 | 2026-12-27 | P1.3 | sign-in-and-account.md | A new staff password has at least 12 characters (was 8), or `400 VALIDATION_ERROR`; an email tells the person that their password was changed; a password reset ends the wait after wrong passwords | yes, ask for 12 in the password form of the profile |
 | 2026-12-27 | P1.3 | support-agents.md | The first password of a support agent has at least 12 characters (was 8), or `400 VALIDATION_ERROR` | yes, ask for 12 in the form that creates an agent |

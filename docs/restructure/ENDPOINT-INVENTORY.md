@@ -402,6 +402,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
 | **Forgotten password**: `POST /api/auth/password-reset` (a link by mail, the same answer without an account), `POST /api/auth/password-reset/confirm` (the new password) | D-83 | launch plan P1.3 |
+| **Errors of the apps**: `POST /api/public/error-reports` (sent on to the error service, nothing about the visitor) | D-85 | launch plan P1.13 |
 | `PUT /api/account/me` (own identity, every role) and `PUT /api/account/password` (ends the other sessions) | D-51 | 3.2 ✅ |
 | Admin **suspend / reactivate** of clients, artisans, guides (ends the sessions, hides from the marketplace) | D-51 | 3.2 ✅ |
 | Client **delivery addresses** (`/api/client/addresses`, one default, at most 10) | ADR-002 D-5 | 3.2 ✅ |
