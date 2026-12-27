@@ -12,7 +12,8 @@ accounts are confirmed when they are created; a DMC gets no link and needs nothi
 
 **Receiving no mail.** When MarocSphere sends a mail and the mail server answers that the address does not exist, the account is
 **marked**: no mail is sent to that address any more, password and order mails included. Notifications
-in the apps continue. Staff see the mark on the account's page, and can remove it once the problem is solved.
+in the apps continue. Staff see the mark on the account's page, and can remove it once the problem is solved. The person can
+also give another address themselves ([change-of-email.md](change-of-email.md)): the mark goes with the old one.
 
 A full mailbox never marks an address: the mail is tried again for about a day. A mail server that is away
 does not either: the mail waits for it, two days at most.

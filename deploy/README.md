@@ -128,6 +128,9 @@ settings mean, and what production needs:
   they open the link of a mail, which leads to `/verify-email` on `SITE_URL` or `PARTNER_URL`: **deploy the landing site
   and partner-dash that have this page before this version of the API**. Where `EMAIL_ALLOW_LIST` applies (a preview), only
   its addresses receive the link: staff confirm the other testers by hand, on the account's page in admin-dash.
+- **Change of the email address (launch plan P1.5, D-86).** The mail leads to `/change-email` on `SITE_URL`, `PARTNER_URL` or
+  `ADMIN_URL`: **deploy the three apps that have this page before this version of the API**. Where `EMAIL_ALLOW_LIST` applies (a
+  preview), the new address must be on the list too, or its link never arrives.
 - **Limits against abuse (launch plan P1.10, D-82).** The `RATE_LIMIT_*` and `LOGIN_*` lines keep their
   `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, password resets, address confirmations, the public lists
   and the stop link are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:

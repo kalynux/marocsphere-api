@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
+| 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
+| 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |
 | 2026-12-27 | P1.13 | error-reports.md | New document: each app reports its unexpected errors to `POST /api/public/error-reports` | no |
 | 2026-12-27 | P1.13 | basics.md | Limits of the error reports | no |
 | 2026-12-27 | P1.14 | assistant.md | The assistant can be off: hide it when `disabled` holds `ASSISTANT`; its routes then answer `503 ASSISTANT_DISABLED`. Until the site does it, the client's home shows an assistant that never answers while it is off | no |

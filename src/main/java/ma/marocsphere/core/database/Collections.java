@@ -159,6 +159,9 @@ public final class Collections {
 	/** The links sent to confirm an address, and the address each was sent to (launch plan P1.4, D-84). TTL index. */
 	public static final String EMAIL_VERIFICATIONS = "email_verifications";
 
+	/** The change of address each account may have waiting, and its link (launch plan P1.5, D-86). TTL index. */
+	public static final String EMAIL_CHANGES = "email_changes";
+
 	private Collections() {
 	}
 }

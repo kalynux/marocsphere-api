@@ -40,8 +40,9 @@ import org.springframework.validation.annotation.Validated;
  * Confirmation of an address (P1.4, D-84):
  * <ul>
  *   <li>{@code RATE_LIMIT_EMAIL_LINK} (3/1h) per account: the mail sent again;</li>
- *   <li>{@code RATE_LIMIT_EMAIL_CONFIRM} (30/10m) per internet address: the link.</li>
+ *   <li>{@code RATE_LIMIT_EMAIL_CONFIRM} (30/10m) per internet address: the link, and the one of a change.</li>
  * </ul>
+ * Change of an address (P1.5, D-86): {@code RATE_LIMIT_EMAIL_CHANGE} (5/1h) per account, wrong passwords included.
  *
  * @param loginDelay the wait after wrong passwords on one account
  */
@@ -62,6 +63,7 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_EMAIL " + Limit.EXPECTED) Limit passwordResetEmail,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_CONFIRM " + Limit.EXPECTED) Limit passwordResetConfirm,
 		@NotNull(message = "RATE_LIMIT_EMAIL_LINK " + Limit.EXPECTED) Limit emailLink,
+		@NotNull(message = "RATE_LIMIT_EMAIL_CHANGE " + Limit.EXPECTED) Limit emailChange,
 		@NotNull(message = "RATE_LIMIT_EMAIL_CONFIRM " + Limit.EXPECTED) Limit emailConfirm,
 		@NotNull(message = "RATE_LIMIT_ERROR_REPORTS " + Limit.EXPECTED) Limit errorReports,
 		@NotNull(message = "RATE_LIMIT_ERROR_REPORTS_TOTAL " + Limit.EXPECTED) Limit errorReportsTotal,

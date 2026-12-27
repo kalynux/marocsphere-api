@@ -19,8 +19,8 @@ the address changes; its account keeps working and receives every **Notification
 _Avoid_: bounced account, blocked account, invalid user
 
 **Confirmed address**:
-An account's email address that its owner has proved is theirs, by a **Confirmation link**, a **Reset link**, or the word of
-staff. Without one a person cannot pay, book, write to a partner or publish. In the code: `emailVerifiedAt`.
+An account's email address that its owner has proved is theirs, by a **Confirmation link**, a **Reset link**, the link of
+a **Change of address**, or the word of staff. Without one a person cannot pay, book, write to a partner or publish. In the code: `emailVerifiedAt`.
 _Avoid_: verified account, verified partner (staff check those), certified (a guide), activated
 
 **Confirmation link**:
@@ -87,6 +87,11 @@ _Avoid_: quota, throttling, ban
 The link a person receives by **Mail** to choose a new password after forgetting theirs. It works once, for one
 hour, and only the newest one of an account works.
 _Avoid_: recovery code, magic link (it signs nobody in), activation link
+
+**Change of address**:
+The replacement of an account's email address by another one, asked with the password. It waits until its link, sent to the
+new address, is used; one waits at a time, for one hour. The new address is then a **Confirmed address**.
+_Avoid_: email update, address verification (see **Confirmation link**), delivery address (where a parcel goes)
 
 **Login delay**:
 The time during which nobody can sign in to an account, its owner included, after several wrong passwords in

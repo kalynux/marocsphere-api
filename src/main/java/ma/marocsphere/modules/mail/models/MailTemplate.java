@@ -19,6 +19,13 @@ public enum MailTemplate {
 	/** The link that confirms the address of an account, good for 48 hours (D-84). */
 	EMAIL_VERIFICATION("emailVerification"),
 
+	/** To a new address: the link that makes it the account's, good for one hour (D-86). */
+	EMAIL_CHANGE("emailChange"),
+	/** To the address the account has: another one was asked for. Never says which. */
+	EMAIL_CHANGE_ASKED("emailChangeAsked"),
+	/** To the address the account had: it was replaced. Never says by which. */
+	EMAIL_CHANGED("emailChanged"),
+
 	/** The link that replaces a forgotten password, good for one hour (D-83). */
 	PASSWORD_RESET("passwordReset"),
 

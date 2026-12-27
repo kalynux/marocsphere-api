@@ -116,7 +116,7 @@ Sets the new password with the link's token.
 | Who may call it | Anyone who has the link |
 | Authentication | None: the token is the proof |
 | Rate limit | 30 tries in 10 minutes per internet address ([basics.md](basics.md#limits)) |
-| Side effects | Every session of the account ends, on every device; the [wait after wrong passwords](sign-in-and-account.md#after-wrong-passwords) ends; the link stops working; a mail tells the person; their address counts as [confirmed](email-verification.md). No session is opened and no cookie is set |
+| Side effects | Every session of the account ends, on every device; the [wait after wrong passwords](sign-in-and-account.md#after-wrong-passwords) ends; the link stops working; a [change of address](change-of-email.md) still waiting is cancelled; a mail tells the person; their address counts as [confirmed](email-verification.md). No session is opened and no cookie is set |
 
 **Body** (`application/json`)
 

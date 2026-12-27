@@ -7,7 +7,8 @@
 
 A person signs in with their email and password, on any of the three apps: one session is shared by
 all of them. They can change their name, phone, nationality and language, and their password. Changing
-the password ends their sessions on every other device. The email cannot be changed here. A forgotten
+the password ends their sessions on every other device. The email is changed
+with a link: [change-of-email.md](change-of-email.md). A forgotten
 password: [password-reset.md](password-reset.md).
 
 **Screens that need it:** sign-in page, app start-up, account or settings page, sign-out button.
@@ -278,7 +279,7 @@ Changes my details. It replaces all of them: a field left out is cleared, and a 
 | Who may call it | Anyone signed in |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | None. An `email` sent here is ignored |
+| Side effects | None. An `email` sent here is ignored: [change-of-email.md](change-of-email.md) |
 
 **Body** (`application/json`)
 
@@ -350,7 +351,7 @@ Changes my password.
 | Who may call it | Anyone signed in |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | 10 tries an hour per account, whatever the answer ([basics.md](basics.md#limits)) |
-| Side effects | Ends every other session of the account and sets a new cookie for this browser; cancels a [password reset](password-reset.md) link still waiting; an email tells the person that their password was changed |
+| Side effects | Ends every other session of the account and sets a new cookie for this browser; cancels a [password reset](password-reset.md) link and a [change of address](change-of-email.md) still waiting; an email tells the person that their password was changed |
 
 **Body** (`application/json`)
 

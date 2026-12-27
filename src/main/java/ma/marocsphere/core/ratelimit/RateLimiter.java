@@ -78,6 +78,7 @@ public class RateLimiter {
 			case UPLOAD -> limits.uploads();
 			case PASSWORD_CHANGE -> limits.passwordChange();
 			case EMAIL_LINK -> limits.emailLink();
+			case EMAIL_CHANGE -> limits.emailChange();
 			case EMAIL_CONFIRM -> limits.emailConfirm();
 			case PASSWORD_RESET_PER_EMAIL -> limits.passwordResetEmail();
 		};

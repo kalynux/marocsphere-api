@@ -46,7 +46,8 @@ src/main/java/ma/marocsphere/
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
     │                   LoginGuard: the login delay, the mail to the account's owner (P1.10);
     │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password;
-    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4)
+    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4);
+    │                   EmailChangeService: the change of an address, its link, the change that waits (P1.5)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged and AccountCreated, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
@@ -158,7 +159,7 @@ is read, `forget(email)` once it is right (a password reset calls it too). Count
 address. A test about a period moves `support/MovingClock` instead of waiting.
 
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
-with the user read in it: it ends the sessions, cancels a reset link still waiting and writes the mail to the owner.
+with the user read in it: it ends the sessions, cancels a reset link and a change of address still waiting and writes the mail to the owner.
 Any other change of a `User` also reads it in the transaction that saves it (`Transactions.writeAgainOnConflict`): a save
 replaces the whole document, so one based on an old read would bring the old password back. The
 staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
@@ -168,9 +169,14 @@ that depends on an account existing answers the same without one, and never make
 **Confirmed addresses** (P1.4, D-84). What an unconfirmed account may not do is one line per route in
 `VerifiedEmailRoutes.ROUTES`; a rule that depends on the body calls `UserService.requireConfirmedEmail` in its service (the
 private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the link, for the address it was sent to),
-`confirmEmailByHand` (staff), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
+`confirmEmailByHand` (staff), `changeEmail` (P1.5), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
 through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
 `TestUsers` accounts are confirmed.
+
+**Change of address** (P1.5, D-86). The address of an account is replaced only through `EmailChangeService` (the link, used by the
+signed-in account that asked), which calls `UserService.changeEmail`. What was sent to the old address and gives access must stop
+working there: a new kind of link by mail is cancelled in `EmailChangeService.confirm` too, and the transaction that writes such a
+link ends with `UserService.runAgainIfChanged`, or one asked at the very moment of the change would survive it.
 
 **Errors and jobs that warn the owner** (P1.13, D-85). `log.error` sends an alert: use it only for what a person must look
 at, `log.warn` otherwise. Its message is a constant with `{}` for the values (it says which errors are one problem, with the exception's class and

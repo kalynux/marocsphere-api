@@ -147,6 +147,8 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Choosing the new password with the link | 30 in 10 minutes | internet address |
 | Sending the link that [confirms the address](email-verification.md) again | 3 an hour | account |
 | Confirming the address with the link | 30 in 10 minutes | internet address |
+| Asking to [change the address](change-of-email.md), wrong passwords included | 5 an hour | account |
+| Using the link that changes it | counted with the confirmations above | internet address |
 | [Error reports](error-reports.md) of the app | 20 in 10 minutes | internet address |
 | The same, everybody together | 500 an hour | the whole platform |
 
