@@ -20,7 +20,7 @@ the newest link works.
 |---|---|---|
 | The change is asked | the new address | The button that confirms, to `/change-email` in the app of the account's role |
 | The change is asked | the old address | A new address was requested; if it was not you, choose a new password. The button opens the profile |
-| The address has changed | the old address | It was changed; if it was not you, write to us |
+| The address has changed | the old address | It was changed; if it was not you, reply to the mail. The button opens the sign-in page |
 
 The mails to the old address never say the new one. They are not sent when the old address was never
 [confirmed](email-verification.md), because it may belong to somebody else, or when the mail server said that it does not exist.

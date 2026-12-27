@@ -163,14 +163,14 @@ that depends on an account existing answers the same without one, and never make
 **Confirmed addresses** (P1.4, D-84). What an unconfirmed account may not do is one line per route in
 `VerifiedEmailRoutes.ROUTES`; a rule that depends on the body calls `UserService.requireConfirmedEmail` in its service (the
 private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the link, for the address it was sent to),
-`confirmEmailByHand` (staff), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
+`confirmEmailByHand` (staff), `changeEmail` (P1.5), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
 through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
 `TestUsers` accounts are confirmed.
 
 **Change of address** (P1.5, D-86). The address of an account is replaced only through `EmailChangeService` (the link, used by the
 signed-in account that asked), which calls `UserService.changeEmail`. What was sent to the old address and gives access must stop
-working there: a new kind of link by mail is cancelled in `EmailChangeService.confirm` too. An address is read from `users`
-when it is needed, never copied into another collection.
+working there: a new kind of link by mail is cancelled in `EmailChangeService.confirm` too, and the transaction that writes such a
+link ends with `UserService.runAgainIfChanged`, or one asked at the very moment of the change would survive it.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

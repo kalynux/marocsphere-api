@@ -105,7 +105,10 @@ public class PasswordResetService {
 		// This link replaces the one before it: a mail that has not left yet with that one is of no use.
 		mails.withdrawStartingWith(eventsOfUser, user.getId());
 		mongo.save(reset);
-		return mails.write(user, mail);
+		boolean written = mails.write(user, mail);
+		// Its address may be changing now: no link may reach the old one after that (D-86).
+		userService.runAgainIfChanged(user);
+		return written;
 	}
 
 	/**

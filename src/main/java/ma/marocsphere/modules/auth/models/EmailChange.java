@@ -14,10 +14,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param userId the account, and the document's id
  * @param newEmail where the link was sent
  * @param tokenHash the SHA-256 of the link's token: the token itself is only in the mail
- * @param passwordChangedAt the account's, when the change was asked: once it differs, the password that
- * allowed the change is no longer the account's
  */
 @Document(Collections.EMAIL_CHANGES)
-public record EmailChange(@Id String userId, String newEmail, String tokenHash, Instant passwordChangedAt,
-		Instant createdAt, Instant expiresAt) {
+public record EmailChange(@Id String userId, String newEmail, String tokenHash, Instant createdAt,
+		Instant expiresAt) {
 }

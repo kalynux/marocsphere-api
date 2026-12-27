@@ -72,7 +72,7 @@ Confirms the address with the link's token.
 |---|---|
 | Who may call it | Anyone who has the link, signed in or not |
 | Authentication | None: the token is the proof |
-| Rate limit | 30 tries in 10 minutes per internet address ([basics.md](basics.md#limits)) |
+| Rate limit | 30 tries in 10 minutes per internet address, together with the link of a [change of address](change-of-email.md) ([basics.md](basics.md#limits)) |
 | Side effects | The address is confirmed: what waited for it works at once. No session is opened and no cookie is set |
 
 **Body** (`application/json`)
@@ -162,7 +162,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
-| 409 | `EMAIL_UNDELIVERABLE` | The mail server said that this address does not exist: no mail can be sent to it | "This address does not receive mail: check it, and write to support", with a link to the support chat, which stays open |
+| 409 | `EMAIL_UNDELIVERABLE` | The mail server said that this address does not exist: no mail can be sent to it | "This address does not receive mail". It is mistyped: a link to the [change of address](change-of-email.md). It is right: a link to the support chat, which stays open |
 | 429 | `RATE_LIMITED` | More than 3 in an hour: no mail was sent | "Try again in 42 minutes", from `details.retryAfterSeconds`, and "look in your spam folder" |
 
 **Paging and sorting:** not a list.

@@ -3,7 +3,6 @@ package ma.marocsphere.modules.auth.services;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Objects;
 import java.util.Optional;
 
 import ma.marocsphere.config.AppLinksProperties;
@@ -74,15 +73,22 @@ public class EmailChangeService {
 	}
 
 	public Waiting waiting(String userId) {
-		User user = users.requireById(userId);
 		return Optional.ofNullable(mongo.findById(userId, EmailChange.class))
-			.filter(change -> isGood(change, user))
+			.filter(this::isGood)
 			.map(EmailChangeService::view)
 			.orElse(Waiting.NONE);
 	}
 
 	/** Its link stops working, and its mail does not leave if it still waits. Without a change, does nothing. */
 	public void cancel(String userId) {
+		transactions.writeAgainOnConflict(() -> {
+			remove(userId);
+			return null;
+		});
+	}
+
+	/** The same, in the transaction of the caller. */
+	void remove(String userId) {
 		mongo.remove(Query.query(Criteria.where("_id").is(userId)), EmailChange.class);
 		mails.withdrawStartingWith(linksOf(userId), userId);
 	}
@@ -94,13 +100,13 @@ public class EmailChangeService {
 		User changed = transactions.writeAgainOnConflict(() -> {
 			User user = users.requireById(userId);
 			EmailChange change = mongo.findById(userId, EmailChange.class);
-			if (change == null || !change.tokenHash().equals(tokenHash) || !isGood(change, user)) {
+			if (change == null || !change.tokenHash().equals(tokenHash) || !isGood(change)) {
 				throw new AppException(ErrorCode.AUTH_EMAIL_LINK_INVALID);
 			}
 			MailRecipient before = MailRecipient.of(user);
 			boolean told = isTold(user);
 			User saved = users.changeEmail(user, change.newEmail(), clock.instant());
-			cancel(userId);
+			remove(userId);
 			// A reset link still waiting went to the address the account leaves.
 			mongo.remove(Query.query(Criteria.where("_id").is(userId)), PasswordReset.class);
 			mails.withdrawStartingWith(PasswordResetService.linksOf(userId), userId);
@@ -118,15 +124,15 @@ public class EmailChangeService {
 	public void onAccountEnabledChanged(AccountEnabledChanged event) {
 		if (!event.enabled()
 				&& users.findById(event.userId()).map(User::getStatus).orElse(null) == UserStatus.CLOSED) {
-			cancel(event.userId());
+			remove(event.userId());
 		}
 	}
 
 	private EmailChange writeLink(User user, String newEmail) {
 		String token = LinkTokens.create();
 		Instant now = clock.instant();
-		EmailChange change = new EmailChange(user.getId(), newEmail, LinkTokens.hash(token), user.getPasswordChangedAt(),
-				now, now.plus(LINK_LIFE));
+		EmailChange change = new EmailChange(user.getId(), newEmail, LinkTokens.hash(token), now,
+				now.plus(LINK_LIFE));
 		ObjectId request = new ObjectId();
 		// This link replaces the one before it: a mail that has not left yet with that one is of no use.
 		mails.withdrawStartingWith(linksOf(user.getId()), user.getId());
@@ -142,13 +148,13 @@ public class EmailChangeService {
 			mails.write(user, NewMail.of("email-change-asked:" + user.getId() + ":" + request,
 					MailTemplate.EMAIL_CHANGE_ASKED, links.profileOf(user.getRole())));
 		}
+		users.runAgainIfChanged(user);
 		return change;
 	}
 
-	/** MongoDB deletes an expired change up to a minute late, and one may be saved just after a new password. */
-	private boolean isGood(EmailChange change, User user) {
-		return clock.instant().isBefore(change.expiresAt())
-				&& Objects.equals(change.passwordChangedAt(), user.getPasswordChangedAt());
+	/** MongoDB deletes an expired change up to a minute late. */
+	private boolean isGood(EmailChange change) {
+		return clock.instant().isBefore(change.expiresAt());
 	}
 
 	private static boolean isTold(User user) {

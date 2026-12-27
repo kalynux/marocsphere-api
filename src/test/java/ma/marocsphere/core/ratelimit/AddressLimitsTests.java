@@ -118,6 +118,13 @@ class AddressLimitsTests extends ApiTest {
 		}
 		from(VISITOR, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isTooManyRequests());
 		from(OTHER, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isBadRequest());
+		// The link that changes an address is counted with them (P1.5).
+		String bearer = TestUsers.bearer(jwt, user(Role.CLIENT));
+		String change = "/api/account/email/confirm";
+		from(VISITOR, withJson(post(change), "{\"token\":\"a-guess\"}").header("Authorization", bearer))
+			.andExpect(status().isTooManyRequests());
+		from(OTHER, withJson(post(change), "{\"token\":\"a-guess\"}").header("Authorization", bearer))
+			.andExpect(status().isBadRequest());
 		clock.forward(Duration.ofMinutes(10));
 		from(VISITOR, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isBadRequest());
 	}

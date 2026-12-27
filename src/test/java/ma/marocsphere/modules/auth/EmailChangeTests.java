@@ -11,12 +11,16 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.jayway.jsonpath.JsonPath;
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
@@ -38,7 +42,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.mongodb.core.mapping.event.AbstractMongoEventListener;
+import org.springframework.data.mongodb.core.mapping.event.BeforeSaveEvent;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** The change of an account's address, from the request to the link (launch plan P1.5, D-86). */
@@ -58,6 +66,9 @@ class EmailChangeTests extends ApiTest {
 
 	@Autowired
 	UserService accounts;
+
+	@Autowired
+	ConfigurableApplicationContext context;
 
 	@BeforeEach
 	void now() {
@@ -119,12 +130,14 @@ class EmailChangeTests extends ApiTest {
 			.andExpect(jsonPath("$.data.expiresAt").isEmpty());
 	}
 
-	/** The answers' statuses of calls made at the same moment. */
-	static List<Integer> together(List<Callable<ResultActions>> calls) throws Exception {
-		List<Integer> answers = new ArrayList<>();
+	/** What calls made at the same moment answer: the error code, or "OK". */
+	static List<String> together(List<Callable<ResultActions>> calls) throws Exception {
+		List<String> answers = new ArrayList<>();
 		try (ExecutorService devices = Executors.newFixedThreadPool(calls.size())) {
 			for (Future<ResultActions> answer : devices.invokeAll(calls)) {
-				answers.add(answer.get().andReturn().getResponse().getStatus());
+				MockHttpServletResponse response = answer.get().andReturn().getResponse();
+				answers.add(response.getStatus() == 200 ? "OK"
+						: JsonPath.read(response.getContentAsString(), "$.error.code"));
 			}
 		}
 		return answers;
@@ -133,7 +146,8 @@ class EmailChangeTests extends ApiTest {
 	@ParameterizedTest
 	@CsvSource({ "CLIENT, https://www.example.test", "ARTISAN, https://partner.example.test",
 			"GUIDE, https://partner.example.test", "SUPPORT, https://admin.example.test",
-			"ADMIN_DATA, https://admin.example.test", "SUPER_ADMIN, https://admin.example.test" })
+			"ADMIN_DATA, https://admin.example.test", "ADMIN, https://admin.example.test",
+			"SUPER_ADMIN, https://admin.example.test", "DEVELOPER, https://admin.example.test" })
 	void theAddressChangesOnlyAfterTheLink(Role role, String app) throws Exception {
 		User person = user(role);
 		String old = person.getEmail();
@@ -233,7 +247,8 @@ class EmailChangeTests extends ApiTest {
 		ask(karim, NEW).andExpect(status().isOk());
 		String his = linkSentTo(NEW);
 
-		assertThat(together(List.of(() -> use(amina, hers), () -> use(karim, his)))).containsExactlyInAnyOrder(200, 409);
+		assertThat(together(List.of(() -> use(amina, hers), () -> use(karim, his))))
+			.containsExactlyInAnyOrder("OK", "AUTH_EMAIL_TAKEN");
 		assertThat(List.of(emailOf(amina), emailOf(karim))).containsOnlyOnce(NEW);
 	}
 
@@ -243,7 +258,7 @@ class EmailChangeTests extends ApiTest {
 		ask(person, NEW).andExpect(status().isOk());
 		String token = linkSentTo(NEW);
 		assertThat(together(List.of(() -> use(person, token), () -> use(person, token), () -> use(person, token))))
-			.containsExactlyInAnyOrder(200, 400, 400);
+			.containsExactlyInAnyOrder("OK", "AUTH_EMAIL_LINK_INVALID", "AUTH_EMAIL_LINK_INVALID");
 		assertThat(mails(MailTemplate.EMAIL_CHANGED)).hasSize(1);
 		assertThat(emailOf(person)).isEqualTo(NEW);
 	}
@@ -354,18 +369,92 @@ class EmailChangeTests extends ApiTest {
 		assertThat(mails(MailTemplate.EMAIL_CHANGE)).isEmpty();
 	}
 
-	/** The request read the old password just before it was replaced, and is saved just after. */
+	/**
+	 * Something that happens to the account while a request is half-way: it has read the account and is about to
+	 * save this kind of document.
+	 */
+	void justBeforeSaving(Class<?> kind, Callable<?> meanwhile, Callable<?> request) throws Exception {
+		AtomicBoolean first = new AtomicBoolean(true);
+		CountDownLatch done = new CountDownLatch(1);
+		AbstractMongoEventListener<Object> gate = new AbstractMongoEventListener<>() {
+			@Override
+			public void onBeforeSave(BeforeSaveEvent<Object> event) {
+				if (kind.isInstance(event.getSource()) && first.getAndSet(false)) {
+					// On another thread: this one is inside the request's transaction.
+					try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+						other.submit(meanwhile).get(20, TimeUnit.SECONDS);
+					}
+					catch (Exception ex) {
+						throw new IllegalStateException(ex);
+					}
+					done.countDown();
+				}
+			}
+		};
+		context.addApplicationListener(gate);
+		try {
+			request.call();
+			assertThat(done.await(20, TimeUnit.SECONDS)).as("the other call ran half-way").isTrue();
+		}
+		finally {
+			context.removeApplicationListener(gate);
+		}
+	}
+
 	@Test
-	void aChangeAskedWithAPasswordReplacedMeanwhileIsWorthNothing() throws Exception {
+	void aChangeAskedWhileThePasswordIsReplacedIsNotSaved() throws Exception {
+		User person = user(Role.CLIENT);
+		justBeforeSaving(EmailChange.class,
+				() -> putAs(person, "/api/account/password", "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}"
+					.formatted(TestUsers.PASSWORD, NEW_PASSWORD)).andExpect(status().isOk()),
+				() -> ask(person, NEW).andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.error.code").value("AUTH_WRONG_PASSWORD")));
+		assertThat(mongo.findAll(EmailChange.class)).isEmpty();
+		assertThat(mails(MailTemplate.EMAIL_CHANGE)).isEmpty();
+	}
+
+	@Test
+	void aChangeAskedWhileTheAccountClosesLeavesNothing() throws Exception {
+		User person = user(Role.CLIENT);
+		justBeforeSaving(EmailChange.class, () -> {
+			accounts.closeAndAnonymise(person.getId());
+			return null;
+		}, () -> ask(person, NEW).andExpect(status().isBadRequest()));
+		assertThat(mongo.findAll(EmailChange.class)).isEmpty();
+		assertThat(mongo.findAll(OutboxMail.class)).isEmpty();
+	}
+
+	/** Somebody still reads the old mailbox: a reset link must not reach it at the moment of the change. */
+	@Test
+	void aResetLinkAskedWhileTheAddressChangesIsNotSent() throws Exception {
 		User person = user(Role.CLIENT);
 		ask(person, NEW).andExpect(status().isOk());
 		String token = linkSentTo(NEW);
-		accounts.setPassword(users.findById(person.getId()).orElseThrow(), NEW_PASSWORD);
-		assertThat(mongo.findAll(EmailChange.class)).hasSize(1);
+		justBeforeSaving(PasswordReset.class, () -> use(person, token).andExpect(status().isOk()),
+				() -> postAs(null, "/api/auth/password-reset", "{\"email\":\"%s\"}".formatted(person.getEmail()))
+					.andExpect(status().isOk()));
+		await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+			assertThat(mongo.findAll(PasswordReset.class)).isEmpty();
+			assertThat(mails(MailTemplate.PASSWORD_RESET)).isEmpty();
+		});
+		assertThat(emailOf(person)).isEqualTo(NEW);
+	}
 
-		String session = sessionWithNewPassword(person);
-		nothingWaits(call(get(WAITING), session));
-		refused(call(withJson(post(EMAIL + "/confirm"), "{\"token\":\"%s\"}".formatted(token)), session));
+	@Test
+	void aPasswordChosenFromAResetLinkCancelsTheChange() throws Exception {
+		User person = user(Role.CLIENT);
+		ask(person, NEW).andExpect(status().isOk());
+		postAs(null, "/api/auth/password-reset", "{\"email\":\"%s\"}".formatted(person.getEmail()))
+			.andExpect(status().isOk());
+		await().atMost(Duration.ofSeconds(10)).until(() -> mails(MailTemplate.PASSWORD_RESET).size() == 1);
+		Matcher reset = Pattern.compile("#token=([A-Za-z0-9_-]+)")
+			.matcher(mails(MailTemplate.PASSWORD_RESET).getFirst().getText());
+		assertThat(reset.find()).isTrue();
+		postAs(null, "/api/auth/password-reset/confirm",
+				"{\"token\":\"%s\",\"newPassword\":\"%s\"}".formatted(reset.group(1), NEW_PASSWORD))
+			.andExpect(status().isOk());
+		assertThat(mongo.findAll(EmailChange.class)).isEmpty();
+		assertThat(mails(MailTemplate.EMAIL_CHANGE)).isEmpty();
 	}
 
 	@Test
