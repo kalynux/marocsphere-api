@@ -113,7 +113,7 @@ public class GuideService implements AccountProfile {
 		return view(announce(save(guide)));
 	}
 
-	/** ADR-002 D-1. Turning it on needs a price. Currency: MAD (D-39). */
+	/** ADR-002 D-1. Turning it on needs a price and a confirmed address (D-84). Currency: MAD (D-39). */
 	public PrivateTour updatePrivateTour(String userId, GuideDtos.PrivateTourRequest req) {
 		Guide guide = requireOwn(userId);
 		if (req.maxHours() < req.minHours()) {
@@ -121,6 +121,9 @@ public class GuideService implements AccountProfile {
 		}
 		if (req.enabled() && req.pricePerHour() == null) {
 			throw UserService.invalidField("pricePerHour", "A price is required to offer private tours");
+		}
+		if (req.enabled()) {
+			users.requireConfirmedEmail(userId);
 		}
 		PrivateTour tour = new PrivateTour(req.enabled(), req.pricePerHour(), "MAD", req.minHours(), req.maxHours(),
 				req.minNoticeHours());

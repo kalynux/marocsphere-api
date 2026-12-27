@@ -26,6 +26,7 @@ import ma.marocsphere.modules.users.repositories.UserRepository;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import ma.marocsphere.modules.users.events.AccountCreated;
 import ma.marocsphere.modules.users.events.AccountEnabledChanged;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
@@ -157,13 +158,15 @@ public class UserService {
 		user.setPasswordHash(rawPassword == null ? null : passwords.encode(rawPassword));
 		user.setRole(role);
 		user.setStatus(UserStatus.ENABLED);
+		// Whoever creates a staff account knows the address; everyone else confirms theirs (D-84).
+		user.setEmailVerifiedAt(role.isStaff() ? user.getCreatedAt() : null);
 		apply(user, fields);
 		return user;
 	}
 
 	/**
 	 * Inserts the account and runs {@code createProfile} in the same transaction: both exist, or
-	 * neither does.
+	 * neither does. {@link AccountCreated} is told in it.
 	 *
 	 * @throws AppException AUTH_EMAIL_TAKEN when another account has this email
 	 */
@@ -175,6 +178,7 @@ public class UserService {
 			tx.executeWithoutResult(status -> {
 				users.insert(user);
 				createProfile.run();
+				events.publishEvent(new AccountCreated(user.getId()));
 			});
 		}
 		catch (DuplicateKeyException taken) {
@@ -319,6 +323,34 @@ public class UserService {
 			user.setPermissionRevocations(revocations);
 			return users.save(user);
 		});
+	}
+
+	// ── Confirmed addresses (launch plan P1.4, D-84) ─────────────────────────
+
+	/** @throws AppException EMAIL_NOT_VERIFIED while the address is not confirmed */
+	public void requireConfirmedEmail(String userId) {
+		if (requireById(userId).getEmailVerifiedAt() == null) {
+			throw new AppException(ErrorCode.EMAIL_NOT_VERIFIED);
+		}
+	}
+
+	/**
+	 * Confirms this address of an open account. The first date is kept.
+	 *
+	 * @return false when the account is closed, gone, or has another address now
+	 */
+	public boolean confirmEmail(String userId, String email, Instant at) {
+		Criteria account = byEmail(email).and("_id").is(userId).and("status").ne(UserStatus.CLOSED);
+		mongo.updateFirst(Query.query(account).addCriteria(Criteria.where("emailVerifiedAt").is(null)),
+				Update.update("emailVerifiedAt", at), User.class);
+		return mongo.exists(Query.query(account), User.class);
+	}
+
+	/** The same by hand, for whatever address the account has. */
+	public User confirmEmailByHand(String userId, Instant at) {
+		User user = requireOpen(userId);
+		confirmEmail(userId, user.getEmail(), at);
+		return requireOpen(userId);
 	}
 
 	// ── Undeliverable addresses (launch plan P1.1, D-79) ─────────────────────
