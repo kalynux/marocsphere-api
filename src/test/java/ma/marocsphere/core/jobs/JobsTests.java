@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
@@ -238,9 +240,11 @@ class JobsTests extends ApiTest {
 
 	@Test
 	void payoutsAreLateAnHourAfterTheirDayEvenIfTheApiWasDown() {
-		Instant success = Instant.parse("2026-12-15T06:05:00Z");
+		// In Moroccan time: what it is in UTC depends on the age of Java's time zone data.
+		ZoneId morocco = ZoneId.of("Africa/Casablanca");
+		Instant success = LocalDateTime.parse("2026-12-15T07:05").atZone(morocco).toInstant();
 		Instant lateAt = Job.PAYOUTS_PREPARE.lateAt(success);
-		assertThat(lateAt.atZone(java.time.ZoneId.of("Africa/Casablanca")).toLocalDateTime()).hasToString("2027-01-01T08:00");
+		assertThat(lateAt.atZone(morocco).toLocalDateTime()).hasToString("2027-01-01T08:00");
 		assertThat(Job.PAYOUTS_PREPARE.catchesUp()).isFalse();
 	}
 
