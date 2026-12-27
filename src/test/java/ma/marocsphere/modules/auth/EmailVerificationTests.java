@@ -207,7 +207,7 @@ class EmailVerificationTests extends ApiTest {
 	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
 			clients  |
 			artisans | ,"profile":{"craftCategory":"Rugs","city":"Fes"}
-			guides   | ,"profile":{"city":"Fes","languages":["fr"],"available":true}
+			guides   | ,"profile":{"city":"Fes","languages":["fr"]}
 			""")
 	void anAccountCreatedByStaffGetsTheLinkToo(String kind, String profile) throws Exception {
 		User admin = user(Role.SUPER_ADMIN);
