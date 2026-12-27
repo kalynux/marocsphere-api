@@ -94,6 +94,10 @@ settings mean, and what production needs:
   nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
   `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
   in production. Contract: `docs/n8n/N8N-CONTRACT.md`.
+  **Without the workflows (launch plan P1.14, D-77):** `AI_PROVIDER=none`; the webhook addresses, the secret and the
+  health address are then not read. The
+  apps hide the assistant and the price predictions, `/api/public/platform` lists both in `disabled`, and
+  `/api/health/ready` shows `ai: OFF`. To turn them on later: the `n8n` settings above, then deploy again.
 - **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
   any hosted API refuses a mail server without encryption and sign-in. Set:
   - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.
@@ -180,7 +184,7 @@ settings mean, and what production needs:
 
 ## A preview (D-73)
 
-Until Stripe, DHL and the n8n workflows exist, the stack runs as a **preview** on the real
+Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
 1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
@@ -213,12 +217,12 @@ curl -s https://api.marocsphere.com/api/public/platform
 ## From preview to production
 
 When the Stripe account, the DHL account (and its client in this repo) and the n8n workflows
-exist. Nobody depends on the preview's data, so the switch starts from an empty database.
+exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview's data, so the switch starts from an empty database.
 
 1. **Release** the version with the DHL client (`production` branch, below), CI green.
 2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
    the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
-   URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
+   URLs and secret (or `none`), `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
    ignored in production), `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
    session ends either way, since the accounts go. Make a new `DATA_ENCRYPTION_KEY`: nothing is left to read
@@ -232,7 +236,8 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
 5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
 6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
    in `environment.prod.ts` needs the live publishable key and a new image.
-7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]`, the
+7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]` (and, with
+   `AI_PROVIDER=none`, both names in `disabled`), the
    banner is gone from the three apps, a real card payment and a real DHL label go through.
 
 ## Releasing a change

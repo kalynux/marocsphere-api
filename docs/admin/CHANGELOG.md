@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.14 | price-predictions.md | The predictions can be off: hide the page when `disabled` holds `PRICE_PREDICTIONS`; its routes then answer `503 PRICING_DISABLED`. Until the app does it, the page shows an error while they are off | no |
+| 2026-12-27 | P1.14 | basics.md | `GET /api/public/platform` has a new list, `disabled`: what the owner turned off, for the app to hide. The section is now called "What this deployment runs" | no |
 | 2026-12-27 | P1.3 | password-reset.md | New document: ask for a link by email, choose a new password. Two pages to build, `/reset-password` is the address in the mail | no |
 | 2026-12-27 | P1.3 | sign-in-and-account.md | A new staff password has at least 12 characters (was 8), or `400 VALIDATION_ERROR`; an email tells the person that their password was changed; a password reset ends the wait after wrong passwords | yes, ask for 12 in the password form of the profile |
 | 2026-12-27 | P1.3 | support-agents.md | The first password of a support agent has at least 12 characters (was 8), or `400 VALIDATION_ERROR` | yes, ask for 12 in the form that creates an agent |

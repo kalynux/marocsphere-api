@@ -1,13 +1,14 @@
 # The AI assistant
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.14).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 A client asks the MarocSphere assistant about their trip. Every exchange is kept. A reply may carry a
 trip draft that the client saves as an itinerary with one button. Until the real assistant is connected,
-the answers are canned: `simulated` holds `ASSISTANT` ([basics.md](basics.md)).
+the answers are canned: `simulated` holds `ASSISTANT` ([basics.md](basics.md)). The owner can also turn it off:
+`disabled` holds `ASSISTANT`, and the site hides it.
 
 **Screens that need it:** assistant page, floating chat.
 
@@ -18,6 +19,30 @@ the answers are canned: `simulated` holds `ASSISTANT` ([basics.md](basics.md)).
 3. A reply has an `itinerary` → "Save this trip" → [`POST /api/client/assistant/messages/{id}/itinerary`](#post-apiclientassistantmessagesiditinerary) → the itinerary opens ([itineraries.md](itineraries.md)).
 4. They rename → [`PATCH /api/client/assistant/conversations/{id}`](#patch-apiclientassistantconversationsid), or delete → [`DELETE /api/client/assistant/conversations/{id}`](#delete-apiclientassistantconversationsid).
 5. The assistant does not answer (`ASSISTANT_UNAVAILABLE`) → nothing was saved: keep the text in the box.
+
+## When the assistant is off
+
+`disabled` holds `ASSISTANT` in `GET /api/public/platform` ([basics.md](basics.md)). Then:
+
+- hide the chat, the list of conversations and every button that opens them; the rest of the client's home (map,
+  bookings, itineraries) stays;
+- do not call the routes of this page: they all answer `503 ASSISTANT_DISABLED`, reading or deleting an old
+  conversation included. Nothing is deleted: the conversations are back when the assistant is;
+- the itineraries saved from the assistant are ordinary itineraries: they stay ([itineraries.md](itineraries.md)).
+
+Example, `503 ASSISTANT_DISABLED`:
+
+```json
+{
+  "success": false,
+  "requestId": "eb0a6645-e536-4277-a663-14d0fba5a5be",
+  "error": {
+    "code": "ASSISTANT_DISABLED",
+    "message": "The assistant is turned off",
+    "statusCode": 503
+  }
+}
+```
 
 ## Trip drafts
 
@@ -254,6 +279,7 @@ Content-Type: application/json
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | `conversationId` is not one of mine | Start a new conversation with the same text |
 | 503 | `ASSISTANT_UNAVAILABLE` | The assistant failed or took too long: nothing was saved | Keep the text in the box, "Try again" |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -314,6 +340,7 @@ Host: api.marocsphere.com
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** paged; most recently active first.
 
@@ -372,6 +399,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -426,6 +454,7 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the list |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -491,6 +520,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the list |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -536,6 +566,7 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the list |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -614,6 +645,7 @@ Host: api.marocsphere.com
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the list |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 **Paging and sorting:** oldest first. Without a cursor, the latest `limit` messages. Fewer than `limit` messages from `before` means the start is reached. No `meta`.
 
@@ -733,6 +765,7 @@ Host: api.marocsphere.com
 | 404 | `NOT_FOUND` | No such message of mine | A not-found state, with a way back |
 | 409 | `ASSISTANT_NO_ITINERARY` | The message has no trip draft | Hide the button |
 | 409 | `ITINERARY_LIMIT_REACHED` | Already 100 itineraries | Ask to delete some |
+| 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
 Example, `409 ASSISTANT_NO_ITINERARY`:
 
@@ -753,12 +786,13 @@ Example, `409 ASSISTANT_NO_ITINERARY`:
 ## What the frontend must build
 
 - **Screens:** the chat, the list of conversations, the draft under a reply with its "Save" button.
-- **States:** loading, empty, error (with a retry), success; the assistant is writing (up to a minute), no conversation yet.
+- **States:** loading, empty, error (with a retry), success; the assistant is writing (up to a minute), no conversation yet; the assistant is off (nothing of it shows).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`ASSISTANT_NO_ITINERARY`, `ASSISTANT_UNAVAILABLE`, `ITINERARY_LIMIT_REACHED`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`ASSISTANT_DISABLED`, `ASSISTANT_NO_ITINERARY`, `ASSISTANT_UNAVAILABLE`, `ITINERARY_LIMIT_REACHED`), and the texts of the
   screens. Suggested names: `ASSISTANT.ERROR.<CODE>` and `ASSISTANT.<KEY>`.
 - **Rules to respect:** do not send a second message before the reply; when `simulated` holds `ASSISTANT`, say that the answers are examples.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+The client's home shows the assistant all the time today: read `disabled` first, and hide it when it holds `ASSISTANT`.
+Without this change the page keeps working, but shows an assistant that never answers.

@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.14 | basics.md | `GET /api/public/platform` has a new list, `disabled`: what the owner turned off. Nothing of partner-dash is concerned today. The section is now called "What this deployment runs" | no |
 | 2026-12-27 | P1.3 | password-reset.md | New document: ask for a link by email, choose a new password. Two pages to build, `/reset-password` is the address in the mail | no |
 | 2026-12-27 | P1.3 | sign-in-and-account.md | An email tells the person that their password was changed; a password reset ends the wait after wrong passwords | no |
 | 2026-12-27 | P1.3 | basics.md | Limits of the password reset | no |

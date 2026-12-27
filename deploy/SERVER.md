@@ -144,5 +144,5 @@ Only once 5.5 passes. **Not reversible, and no snapshot is kept (D-15).**
 
 ## Later: the launch
 
-When Stripe, DHL (and its client in the API) and the n8n workflows exist:
+When Stripe and DHL (and its client in the API) exist, with the n8n workflows or without them (`AI_PROVIDER=none`):
 deploy/README.md, "From preview to production".
