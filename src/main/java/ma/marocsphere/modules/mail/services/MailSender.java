@@ -9,6 +9,7 @@ import java.util.Optional;
 import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.config.EmailProperties;
 import ma.marocsphere.core.errors.LogSafe;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.mail.mailers.MailFailure;
 import ma.marocsphere.modules.mail.mailers.Mailer;
 import ma.marocsphere.modules.mail.mailers.OutgoingMail;
@@ -162,6 +163,9 @@ public class MailSender {
 			return finish(mail, MailStatus.FAILED, failure.getMessage(), now);
 		}
 		boolean serverUnavailable = failure.kind() == MailFailure.Kind.SERVER_UNAVAILABLE;
+		if (serverUnavailable) {
+			JobRuns.itemFailed("mail " + mail.getId(), failure);
+		}
 		boolean giveUp = serverUnavailable ? now.isAfter(mail.getCreatedAt().plus(LONGEST_WAIT))
 				: mail.getAttempts() > RETRY_AFTER.size();
 		if (giveUp) {

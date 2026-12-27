@@ -2,6 +2,8 @@ package ma.marocsphere.modules.mail.jobs;
 
 import java.time.Clock;
 
+import ma.marocsphere.core.jobs.Job;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.mail.services.MailSender;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
@@ -16,10 +18,12 @@ public class MailJobs {
 	private static final Logger log = LoggerFactory.getLogger(MailJobs.class);
 
 	private final MailSender sender;
+	private final JobRuns runs;
 	private final Clock clock;
 
-	public MailJobs(MailSender sender, Clock clock) {
+	public MailJobs(MailSender sender, JobRuns runs, Clock clock) {
 		this.sender = sender;
+		this.runs = runs;
 		this.clock = clock;
 	}
 
@@ -27,9 +31,11 @@ public class MailJobs {
 	@Scheduled(fixedDelayString = "PT10S", initialDelayString = "PT20S")
 	@SchedulerLock(name = "mail-send", lockAtMostFor = "PT10M")
 	public void send() {
-		int sent = sender.sendDue(clock);
-		if (sent > 0) {
-			log.info("mail: sent {}", sent);
-		}
+		runs.run(Job.MAIL_SEND, () -> {
+			int sent = sender.sendDue(clock);
+			if (sent > 0) {
+				log.info("mail: sent {}", sent);
+			}
+		});
 	}
 }

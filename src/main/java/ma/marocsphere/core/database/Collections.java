@@ -76,6 +76,9 @@ public final class Collections {
 	/** ShedLock's lock per job, so two copies of the API never run the same job at once. */
 	public static final String JOB_LOCKS = "shedlock";
 
+	/** How the runs of each job ended: one document per job (launch plan P1.13, D-85). */
+	public static final String JOB_RUNS = "job_runs";
+
 	// ── Reviews, favorites, notifications (ADR-001 § 10). Owned by 3.6. ──
 
 	/** A client's review of an artisan or guide: one per client and provider (D-56). */

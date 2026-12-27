@@ -1,0 +1,86 @@
+package ma.marocsphere.core.jobs;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.Map;
+
+import ma.marocsphere.core.monitoring.ErrorTracking;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.stereotype.Component;
+
+/**
+ * Warns of a job that has not succeeded in time, then tells Better Stack that somebody is watching (launch plan
+ * P1.13, D-85). The call to Better Stack is left out when this check fails or GlitchTip does not answer: its silence is the
+ * alert.
+ */
+@Component
+@ConditionalOnWebApplication
+public class JobCheck {
+
+	private static final Logger log = LoggerFactory.getLogger(JobCheck.class);
+
+	/** A job that stays late is told again. */
+	static final Duration AGAIN = Duration.ofDays(1);
+
+	private final MongoTemplate mongo;
+	private final ErrorTracking errors;
+	private final Instant startedAt;
+	private final Map<Job, Instant> told = new EnumMap<>(Job.class);
+
+	public JobCheck(MongoTemplate mongo, ErrorTracking errors, Clock clock) {
+		this.mongo = mongo;
+		this.errors = errors;
+		this.startedAt = clock.instant();
+	}
+
+	public synchronized void check(Instant now) {
+		for (Job job : Job.values()) {
+			checkOne(job, now);
+		}
+		if (!errors.answers()) {
+			log.warn("the error service does not answer: no sign of life is sent");
+		}
+		else if (!errors.sendHeartbeat()) {
+			log.warn("the sign of life could not be sent");
+		}
+	}
+
+	private void checkOne(Job job, Instant now) {
+		JobRun run = mongo.findAndModify(Query.query(Criteria.where("_id").is(job.lock())),
+				new Update().setOnInsert("watchedSince", now), FindAndModifyOptions.options().upsert(true).returnNew(true),
+				JobRun.class);
+		Instant since = run.lastSuccessAt() != null ? run.lastSuccessAt()
+				: run.watchedSince() != null ? run.watchedSince() : startedAt;
+		if (job.catchesUp() && since.isBefore(startedAt)) {
+			since = startedAt;
+		}
+		Instant lateAt = job.lateAt(since);
+		if (now.isBefore(lateAt)) {
+			told.remove(job);
+			return;
+		}
+		Instant last = told.get(job);
+		if (last != null && now.isBefore(last.plus(AGAIN))) {
+			return;
+		}
+		told.put(job, now);
+		MDC.put("job", job.lock());
+		try {
+			log.error("a job is late: last success {}, expected again before {}",
+					run.lastSuccessAt() == null ? "never" : run.lastSuccessAt(), lateAt);
+		}
+		finally {
+			MDC.remove("job");
+		}
+	}
+}

@@ -69,6 +69,8 @@ public class RateLimiter {
 			case PASSWORD_RESET_CONFIRM -> limits.passwordResetConfirm();
 			case PUBLIC_SEARCH -> limits.publicSearch();
 			case EMAIL_STOP -> limits.emailStop();
+			case ERROR_REPORT -> limits.errorReports();
+			case ERROR_REPORT_TOTAL -> limits.errorReportsTotal();
 			case MESSAGE -> limits.messages();
 			case NEW_CONVERSATION -> limits.newConversations();
 			case SUPPORT_REQUEST -> limits.supportRequests();
