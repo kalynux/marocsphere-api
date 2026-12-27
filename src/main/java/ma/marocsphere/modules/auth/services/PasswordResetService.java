@@ -104,11 +104,14 @@ public class PasswordResetService {
 		String token = newToken();
 		Instant now = clock.instant();
 		PasswordReset reset = new PasswordReset(user.getId(), hash(token), now, now.plus(LINK_LIFE));
+		String eventsOfUser = "password-reset:" + user.getId() + ":";
 		// After the #, the token is never sent to a server, so it is in no log of the site that shows the page.
 		NewMail mail = NewMail
-			.of("password-reset:" + user.getId() + ":" + new ObjectId(), MailTemplate.PASSWORD_RESET,
+			.of(eventsOfUser + new ObjectId(), MailTemplate.PASSWORD_RESET,
 					links.appOf(user.getRole()) + "/reset-password#token=" + token)
 			.expiringAt(reset.expiresAt());
+		// This link replaces the one before it: a mail that has not left yet with that one is of no use.
+		mails.withdrawStartingWith(eventsOfUser, user.getId());
 		mongo.save(reset);
 		return mails.write(user, mail);
 	}

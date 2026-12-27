@@ -95,12 +95,12 @@ Example, `429 RATE_LIMITED`:
 ```json
 {
   "success": false,
-  "requestId": "@@REQ429@@",
+  "requestId": "1d636646-7b95-4535-a446-9688177a78ed",
   "error": {
     "code": "RATE_LIMITED",
     "message": "Too many attempts, try again later",
     "statusCode": 429,
-    "details": { "retryAfterSeconds": @@RETRY@@ }
+    "details": { "retryAfterSeconds": 3570 }
   }
 }
 ```
@@ -163,7 +163,7 @@ Example, `400 AUTH_RESET_LINK_INVALID`:
 ```json
 {
   "success": false,
-  "requestId": "@@REQLINK@@",
+  "requestId": "202623df-4577-4150-8519-f3747d2b84d6",
   "error": {
     "code": "AUTH_RESET_LINK_INVALID",
     "message": "This link is no longer valid: ask for a new one",
@@ -177,7 +177,7 @@ Example, a staff password that is too short:
 ```json
 {
   "success": false,
-  "requestId": "@@REQSHORT@@",
+  "requestId": "0b8200b9-9806-49cb-99cf-26943ee4e720",
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Validation failed",

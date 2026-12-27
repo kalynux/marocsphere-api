@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -88,10 +89,10 @@ class PasswordResetTests extends ApiTest {
 
 	/** Asks, and waits for the mail: it is written after the answer. */
 	OutboxMail linkMailFor(User user) throws Exception {
-		int before = mails(MailTemplate.PASSWORD_RESET).size();
+		List<String> before = mails(MailTemplate.PASSWORD_RESET).stream().map(OutboxMail::getId).toList();
 		ask(user.getEmail()).andExpect(status().isOk());
-		await().atMost(10, SECONDS).until(() -> mails(MailTemplate.PASSWORD_RESET).size() > before);
-		return mails(MailTemplate.PASSWORD_RESET).getLast();
+		return await().atMost(10, SECONDS).until(() -> mails(MailTemplate.PASSWORD_RESET).stream()
+			.filter(m -> !before.contains(m.getId())).findFirst(), Optional::isPresent).orElseThrow();
 	}
 
 	static String tokenIn(OutboxMail mail) {
@@ -163,20 +164,12 @@ class PasswordResetTests extends ApiTest {
 	void onlyTheNewestLinkWorks() throws Exception {
 		User amina = user(Role.ARTISAN);
 		String first = tokenIn(linkMailFor(amina));
-		String second = linkMailsFor(amina).stream()
-			.map(PasswordResetTests::tokenIn)
-			.filter(t -> !t.equals(first))
-			.findFirst()
-			.orElseThrow();
+		String second = tokenIn(linkMailFor(amina));
+		assertThat(mails(MailTemplate.PASSWORD_RESET)).as("a mail that has not left yet with a dead link never leaves")
+			.singleElement().satisfies(m -> assertThat(tokenIn(m)).isEqualTo(second));
 		refused(choose(first, NEW_PASSWORD));
 		login(amina.getEmail(), TestUsers.PASSWORD).andExpect(status().isOk());
 		choose(second, NEW_PASSWORD).andExpect(status().isOk());
-	}
-
-	/** Every link mail of this person, one more request included. */
-	List<OutboxMail> linkMailsFor(User user) throws Exception {
-		linkMailFor(user);
-		return mails(MailTemplate.PASSWORD_RESET).stream().filter(m -> m.getRecipientUserId().equals(user.getId())).toList();
 	}
 
 	@Test
@@ -187,8 +180,7 @@ class PasswordResetTests extends ApiTest {
 		clock.forward(Duration.ofHours(1));
 		refused(choose(tokenIn(mail), NEW_PASSWORD));
 
-		String late = linkMailsFor(amina).stream().map(PasswordResetTests::tokenIn)
-			.filter(t -> !t.equals(tokenIn(mail))).findFirst().orElseThrow();
+		String late = tokenIn(linkMailFor(amina));
 		clock.forward(Duration.ofMinutes(59));
 		choose(late, NEW_PASSWORD).andExpect(status().isOk());
 	}
@@ -290,7 +282,7 @@ class PasswordResetTests extends ApiTest {
 			clock.forward(Duration.ofMinutes(50));
 			ask(email).andExpect(status().isOk());
 		}
-		await().atMost(10, SECONDS).until(() -> mails(MailTemplate.PASSWORD_RESET).size() == 4);
+		await().atMost(10, SECONDS).until(() -> !mails(MailTemplate.PASSWORD_RESET).isEmpty());
 	}
 
 	@Test
