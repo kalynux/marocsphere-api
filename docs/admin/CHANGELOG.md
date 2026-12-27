@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
+| 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
+| 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |
 | 2026-12-27 | P1.4 | email-verification.md | New document: a new account confirms its address with a link by mail. Nothing to build here: staff accounts are confirmed when they are created | no |
 | 2026-12-27 | P1.4 | email-delivery.md | New button: confirm an address by hand, `PUT /api/admin/accounts/{id}/email-verified` | no |
 | 2026-12-27 | P1.4 | sign-in-and-account.md, client-accounts.md, artisan-accounts.md, guide-accounts.md, dmc-accounts.md, support-agents.md, staff-and-permissions.md | New field `emailVerifiedAt` in the account; a client, artisan or guide created by staff receives a link by mail | no |

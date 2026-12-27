@@ -9,6 +9,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values, staff permissions, uploads |
 | [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
 | [email-verification.md](email-verification.md) | Confirming an email address: the link by mail, what waits for it |
+| [change-of-email.md](change-of-email.md) | Changing the email address: the link to the new one, the change that waits |
 | [password-reset.md](password-reset.md) | Forgotten password: the link by email, then a new password |
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |

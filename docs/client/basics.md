@@ -146,6 +146,8 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Choosing the new password with the link | 30 in 10 minutes | internet address |
 | Sending the link that [confirms the address](email-verification.md) again | 3 an hour | account |
 | Confirming the address with the link | 30 in 10 minutes | internet address |
+| Asking to [change the address](change-of-email.md), wrong passwords included | 5 an hour | account |
+| Using the link that changes it | counted with the confirmations above | internet address |
 
 The calls the site's own server makes over the private network are not counted, so a server page never
 shows a limit; the calls of the visitor's browser are.

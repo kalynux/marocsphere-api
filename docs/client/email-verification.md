@@ -22,6 +22,9 @@ works for **48 hours**. Every link sent works until its own 48 hours end, and op
 
 The support team can also confirm an address by hand, for someone who never receives the mail.
 
+A person who mistyped their address, or whose address receives no mail, gives another one: [change-of-email.md](change-of-email.md).
+The new address is confirmed by its own link.
+
 ## What waits for the confirmation
 
 These calls answer `403 EMAIL_NOT_VERIFIED` while `emailVerifiedAt` is `null`:

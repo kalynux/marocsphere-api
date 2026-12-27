@@ -41,7 +41,8 @@ src/main/java/ma/marocsphere/
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
     │                   LoginGuard: the login delay, the mail to the account's owner (P1.10);
     │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password;
-    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4)
+    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4);
+    │                   EmailChangeService: the change of an address, its link, the change that waits (P1.5)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged and AccountCreated, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
@@ -152,7 +153,7 @@ is read, `forget(email)` once it is right (a password reset calls it too). Count
 address. A test about a period moves `support/MovingClock` instead of waiting.
 
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
-with the user read in it: it ends the sessions, cancels a reset link still waiting and writes the mail to the owner.
+with the user read in it: it ends the sessions, cancels a reset link and a change of address still waiting and writes the mail to the owner.
 Any other change of a `User` also reads it in the transaction that saves it (`Transactions.writeAgainOnConflict`): a save
 replaces the whole document, so one based on an old read would bring the old password back. The
 staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
@@ -165,6 +166,11 @@ private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the 
 `confirmEmailByHand` (staff), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
 through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
 `TestUsers` accounts are confirmed.
+
+**Change of address** (P1.5, D-86). The address of an account is replaced only through `EmailChangeService` (the link, used by the
+signed-in account that asked), which calls `UserService.changeEmail`. What was sent to the old address and gives access must stop
+working there: a new kind of link by mail is cancelled in `EmailChangeService.confirm` too. An address is read from `users`
+when it is needed, never copied into another collection.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

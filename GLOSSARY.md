@@ -88,6 +88,11 @@ The link a person receives by **Mail** to choose a new password after forgetting
 hour, and only the newest one of an account works.
 _Avoid_: recovery code, magic link (it signs nobody in), activation link
 
+**Change of address**:
+The replacement of an account's email address by another one, asked with the password. It waits until its link, sent to the
+new address, is used; one waits at a time, for one hour. The new address is then a **Confirmed address**.
+_Avoid_: email update, address verification (see **Confirmation link**), delivery address (where a parcel goes)
+
 **Login delay**:
 The time during which nobody can sign in to an account, its owner included, after several wrong passwords in
 a row. It grows with each wrong password and ends by itself.

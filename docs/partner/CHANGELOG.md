@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
+| 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
+| 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |
 | 2026-12-27 | P1.4 | email-verification.md | New document: a new account confirms its address with a link by mail. Page `/verify-email` to build, **online before this version of the API**, and a banner | no |
 | 2026-12-27 | P1.4 | my-products.md, my-experiences.md, guide-profile.md | Publishing, and switching the private tour on, answer `403 EMAIL_NOT_VERIFIED` until the address is confirmed | yes, handle the new error and offer "Send again" |
 | 2026-12-27 | P1.4 | sign-in-and-account.md, artisan-profile.md, guide-profile.md | New field `emailVerifiedAt` in the account | no |
