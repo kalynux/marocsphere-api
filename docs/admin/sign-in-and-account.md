@@ -1,6 +1,6 @@
 # Sign-in and my account
 
-> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.3).
+> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -28,6 +28,7 @@ Sign-in, [`GET /api/account/me`](#get-apiaccountme) and [`PUT /api/account/me`](
 |---|---|---|---|
 | `id` | string | no | The account's id |
 | `email` | string | no | Email address, in lower case |
+| `emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-verification.md](email-verification.md)) |
 | `role` | string | no | Decides the app the person goes to ([basics.md](basics.md)). One of `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA`, `SUPER_ADMIN`, `DEVELOPER` |
 | `firstName` | string | no | First name |
 | `lastName` | string | no | Last name |
@@ -41,6 +42,7 @@ Sign-in, [`GET /api/account/me`](#get-apiaccountme) and [`PUT /api/account/me`](
 {
   "id": "6b2e445f30a1b2a0d4b9fdd3",
   "email": "amina.tazi@example.com",
+  "emailVerifiedAt": "2026-12-25T10:31:31.666Z",
   "role": "CLIENT",
   "firstName": "Amina",
   "lastName": "Tazi",
@@ -124,6 +126,7 @@ Content-Type: application/json
     "user": {
       "id": "5eed00010000000000000004",
       "email": "client1@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:28.053Z",
       "role": "CLIENT",
       "firstName": "Sophie",
       "lastName": "Martin",
@@ -245,6 +248,7 @@ Host: api.marocsphere.com
   "data": {
     "id": "6b2e445f30a1b2a0d4b9fdd3",
     "email": "amina.tazi@example.com",
+    "emailVerifiedAt": "2026-12-25T10:31:31.666Z",
     "role": "CLIENT",
     "firstName": "Amina",
     "lastName": "Tazi",
@@ -314,6 +318,7 @@ Content-Type: application/json
   "data": {
     "id": "6b2e445f30a1b2a0d4b9fdd3",
     "email": "amina.tazi@example.com",
+    "emailVerifiedAt": "2026-12-25T10:31:31.666Z",
     "role": "CLIENT",
     "firstName": "Amina",
     "lastName": "Tazi",
@@ -382,6 +387,7 @@ Content-Type: application/json
     "user": {
       "id": "6b2e445f30a1b2a0d4b9fdd3",
       "email": "amina.tazi@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:31.666Z",
       "role": "CLIENT",
       "firstName": "Amina",
       "lastName": "Tazi",

@@ -1,14 +1,8 @@
 package ma.marocsphere.modules.auth.services;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 
 import ma.marocsphere.config.AppLinksProperties;
 import ma.marocsphere.core.database.Transactions;
@@ -46,8 +40,6 @@ public class PasswordResetService {
 	static final Duration LINK_LIFE = Duration.ofHours(1);
 
 	private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
-
-	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private final UserRepository users;
 	private final UserService userService;
@@ -101,9 +93,9 @@ public class PasswordResetService {
 	}
 
 	private boolean writeLink(User user) {
-		String token = newToken();
+		String token = LinkTokens.create();
 		Instant now = clock.instant();
-		PasswordReset reset = new PasswordReset(user.getId(), hash(token), now, now.plus(LINK_LIFE));
+		PasswordReset reset = new PasswordReset(user.getId(), LinkTokens.hash(token), now, now.plus(LINK_LIFE));
 		String eventsOfUser = "password-reset:" + user.getId() + ":";
 		// After the #, the token is never sent to a server, so it is in no log of the site that shows the page.
 		NewMail mail = NewMail
@@ -118,10 +110,10 @@ public class PasswordResetService {
 
 	/**
 	 * Sets the password of the account the link was sent to, and ends its sessions and its wait after wrong
-	 * passwords. A password the rules refuse leaves the link as it is.
+	 * passwords. It also confirms the address. A password the rules refuse leaves the link as it is.
 	 */
 	public void choose(String token, String newPassword) {
-		String tokenHash = hash(token);
+		String tokenHash = LinkTokens.hash(token);
 		// Two uses at once both change the account: one loses, runs again and finds the link gone.
 		String email = transactions.writeAgainOnConflict(() -> {
 			PasswordReset reset = mongo.findOne(Query.query(Criteria.where("tokenHash").is(tokenHash)), PasswordReset.class);
@@ -132,6 +124,10 @@ public class PasswordResetService {
 			User user = userService.findById(reset.userId())
 				.filter(PasswordResetService::mayReset)
 				.orElseThrow(() -> new AppException(ErrorCode.AUTH_RESET_LINK_INVALID));
+			if (user.getEmailVerifiedAt() == null) {
+				// The link was read in this mailbox (D-84). Saved with the password.
+				user.setEmailVerifiedAt(clock.instant());
+			}
 			changes.replace(user, newPassword);
 			return user.getEmail();
 		});
@@ -141,22 +137,5 @@ public class PasswordResetService {
 	/** Every account that can sign in, a suspended one too: its sign-in then says that it is suspended. */
 	private static boolean mayReset(User user) {
 		return user.getStatus() != UserStatus.CLOSED && !AuthService.NO_DASHBOARD.contains(user.getRole());
-	}
-
-	private static String newToken() {
-		byte[] bytes = new byte[32];
-		RANDOM.nextBytes(bytes);
-		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-	}
-
-	/** Not a password's slow hash: the token is 32 random bytes, which nobody can guess. */
-	private static String hash(String token) {
-		try {
-			return HexFormat.of()
-				.formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));
-		}
-		catch (NoSuchAlgorithmException ex) {
-			throw new IllegalStateException(ex);
-		}
 	}
 }

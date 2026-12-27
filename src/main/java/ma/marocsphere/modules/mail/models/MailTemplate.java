@@ -16,6 +16,9 @@ public enum MailTemplate {
 	/** The setup check: {@code java -jar app.jar mail test --to <address>}. */
 	TEST("test"),
 
+	/** The link that confirms the address of an account, good for 48 hours (D-84). */
+	EMAIL_VERIFICATION("emailVerification"),
+
 	/** The link that replaces a forgotten password, good for one hour (D-83). */
 	PASSWORD_RESET("passwordReset"),
 

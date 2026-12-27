@@ -1,6 +1,6 @@
 # The artisan's profile
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -25,6 +25,7 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
 | `account` | object | no | The person behind the profile |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-verification.md](email-verification.md)) |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -67,6 +68,7 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
   "account": {
     "userId": "6b2e445f30a1b2a0d4b9fdd5",
     "email": "nadia.berrada@example.com",
+    "emailVerifiedAt": "2026-12-25T10:31:31.788Z",
     "firstName": "Nadia",
     "lastName": "Berrada",
     "phone": "+212 600 000 021",
@@ -144,6 +146,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "5eed00010000000000000006",
       "email": "artisan1@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:28.053Z",
       "firstName": "Fatima",
       "lastName": "Zahra",
       "phone": null,
@@ -261,6 +264,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e445f30a1b2a0d4b9fdd5",
       "email": "nadia.berrada@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:31.788Z",
       "firstName": "Nadia",
       "lastName": "Berrada",
       "phone": "+212 600 000 021",

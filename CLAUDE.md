@@ -40,9 +40,10 @@ src/main/java/ma/marocsphere/
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
     │                   LoginGuard: the login delay, the mail to the account's owner (P1.10);
-    │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password
+    │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password;
+    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
-    │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
+    │                   events/AccountEnabledChanged and AccountCreated, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
     ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3);
     │                   staff list, hide and show again, events/ProductEvents.Moderated (P1.9)
@@ -157,6 +158,13 @@ replaces the whole document, so one based on an old read would bring the old pas
 staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
 that depends on an account existing answers the same without one, and never makes the answer wait for the account's part, as
 `PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
+
+**Confirmed addresses** (P1.4, D-84). What an unconfirmed account may not do is one line per route in
+`VerifiedEmailRoutes.ROUTES`; a rule that depends on the body calls `UserService.requireConfirmedEmail` in its service (the
+private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the link, for the address it was sent to),
+`confirmEmailByHand` (staff), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
+through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
+`TestUsers` accounts are confirmed.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

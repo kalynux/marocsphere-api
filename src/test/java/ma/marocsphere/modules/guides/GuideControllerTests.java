@@ -39,6 +39,8 @@ class GuideControllerTests extends ApiTest {
 	String[] listedGuide(String email, String city) throws Exception {
 		ResultActions r = create(email, profile(city, "L-1", true), "CERTIFIED").andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.listed").value(true));
+		putAs(admin, "/api/admin/accounts/" + read(r, "$.data.account.userId") + "/email-verified", null)
+			.andExpect(status().isOk());
 		return new String[] { read(r, "$.data.id"), bearerOf(read(r, "$.data.account.userId"), Role.GUIDE) };
 	}
 
@@ -159,6 +161,25 @@ class GuideControllerTests extends ApiTest {
 
 		call(withJson(put("/api/guide/private-tour"), tour(false, 25_000L, 2, 6)), g[1]).andExpect(status().isOk());
 		getAs(null, "/api/public/guides/" + g[0]).andExpect(jsonPath("$.data.privateTour").doesNotExist());
+	}
+
+	@Test
+	void thePrivateTourIsSwitchedOnOnceTheAddressIsConfirmed() throws Exception {
+		ResultActions r = create("g@example.test", profile("Fes", "L-1", true), "CERTIFIED").andExpect(status().isCreated());
+		String userId = read(r, "$.data.account.userId");
+		String guide = bearerOf(userId, Role.GUIDE);
+		call(withJson(put("/api/guide/private-tour"), tour(false, 25_000L, 2, 6)), guide).andExpect(status().isOk());
+		call(withJson(put("/api/guide/private-tour"), tour(true, 25_000L, 2, 6)), guide).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.code").value("EMAIL_NOT_VERIFIED"));
+		call(get("/api/guide/private-tour"), guide).andExpect(jsonPath("$.data.enabled").value(false));
+		putAs(admin, "/api/admin/accounts/" + userId + "/email-verified", null).andExpect(status().isOk());
+		call(withJson(put("/api/guide/private-tour"), tour(true, 25_000L, 2, 6)), guide).andExpect(status().isOk());
+
+		User moved = users.findById(userId).orElseThrow();
+		moved.setEmailVerifiedAt(null);
+		users.save(moved);
+		call(withJson(put("/api/guide/private-tour"), tour(true, 30_000L, 2, 6)), guide)
+			.andExpect(status().isOk());
 	}
 
 	@Test

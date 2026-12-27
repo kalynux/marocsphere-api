@@ -1,6 +1,6 @@
 # Staff and permissions
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -54,7 +54,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | Permission | What it allows | From level | `ADMIN_DATA` | Can be given to |
 |---|---|---|---|---|
 | `ACCOUNTS_VIEW` | See clients, artisans, guides, DMCs | `SUPPORT` | yes | `SUPPORT` |
-| `ACCOUNTS_EDIT` | Create and change them, send mails to their address again | `SUPPORT` | no | `SUPPORT` |
+| `ACCOUNTS_EDIT` | Create and change them, send mails to their address again, confirm it by hand ([email-delivery.md](email-delivery.md)) | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | `SUPPORT` | no | `SUPPORT` |
 | `ACCOUNTS_CLOSE` | Close them for good | `ADMIN` | no | `SUPPORT` |
 | `GUIDES_CERTIFY` | Change a guide's certification | `ADMIN` | no | `SUPPORT` |
@@ -111,6 +111,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `account` | object | no | The person |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed: a staff address is, from the creation of the account |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -132,6 +133,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
   "account": {
     "userId": "6b2e449730a1b2a0d4b9fe90",
     "email": "mehdi.lahlou@example.com",
+    "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
     "firstName": "Mehdi",
     "lastName": "Lahlou",
     "phone": "+212 600 000 031",
@@ -175,6 +177,7 @@ The example is cut to 3 permissions; the answer always holds all of them.
     "account": {
       "userId": "6b2e449730a1b2a0d4b9fe90",
       "email": "mehdi.lahlou@example.com",
+      "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
       "firstName": "Mehdi",
       "lastName": "Lahlou",
       "phone": "+212 600 000 032",
@@ -777,6 +780,7 @@ Host: api.marocsphere.com
       "account": {
         "userId": "6b2e449730a1b2a0d4b9fe90",
         "email": "mehdi.lahlou@example.com",
+        "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
         "firstName": "Mehdi",
         "lastName": "Lahlou",
         "phone": "+212 600 000 031",
@@ -994,6 +998,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449730a1b2a0d4b9fe90",
       "email": "mehdi.lahlou@example.com",
+      "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
       "firstName": "Mehdi",
       "lastName": "Lahlou",
       "phone": "+212 600 000 032",
@@ -1072,6 +1077,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e449730a1b2a0d4b9fe90",
       "email": "mehdi.lahlou@example.com",
+      "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
       "firstName": "Mehdi",
       "lastName": "Lahlou",
       "phone": "+212 600 000 032",
@@ -1157,6 +1163,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "6b2e449730a1b2a0d4b9fe90",
       "email": "mehdi.lahlou@example.com",
+      "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
       "firstName": "Mehdi",
       "lastName": "Lahlou",
       "phone": "+212 600 000 032",
@@ -1270,6 +1277,7 @@ Host: api.marocsphere.com
       "account": {
         "userId": "6b2e449730a1b2a0d4b9fe90",
         "email": "mehdi.lahlou@example.com",
+        "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
         "firstName": "Mehdi",
         "lastName": "Lahlou",
         "phone": "+212 600 000 032",
@@ -1375,6 +1383,7 @@ Content-Type: application/json
       "account": {
         "userId": "6b2e449730a1b2a0d4b9fe90",
         "email": "mehdi.lahlou@example.com",
+        "emailVerifiedAt": "2026-12-25T10:25:27.343Z",
         "firstName": "Mehdi",
         "lastName": "Lahlou",
         "phone": "+212 600 000 032",
