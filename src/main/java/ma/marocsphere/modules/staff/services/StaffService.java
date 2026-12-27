@@ -114,10 +114,6 @@ public class StaffService {
 		}
 		access.require(role == Role.SUPER_ADMIN ? Permission.SUPER_ADMIN_STAFF_CREATE
 				: needed(role, Action.EDIT).orElseThrow());
-		if (req.account().password() == null || req.account().password().length() < UserService.ADMIN_PASSWORD_MIN) {
-			throw UserService.invalidField("account.password",
-					"A staff password is at least " + UserService.ADMIN_PASSWORD_MIN + " characters");
-		}
 		User user = users.newUserByAdmin(req.account(), role);
 		users.insertWithProfile(user, () -> {
 		});

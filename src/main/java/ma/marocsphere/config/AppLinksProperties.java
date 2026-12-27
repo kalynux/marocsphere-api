@@ -37,6 +37,11 @@ public record AppLinksProperties(
 		return app.equals(site) ? app + "/account/profile" : app + "/profile";
 	}
 
+	/** The sign-in page of that app. */
+	public String signInOf(Role role) {
+		return appOf(role) + "/login";
+	}
+
 	public boolean isHttps() {
 		return site.startsWith("https://") && partner.startsWith("https://") && admin.startsWith("https://");
 	}

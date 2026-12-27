@@ -121,6 +121,9 @@ marocsphere:
   limits:
     login: ${RATE_LIMIT_LOGIN:30/10m}
     sign-up: ${RATE_LIMIT_SIGN_UP:10/1h}
+    password-reset: ${RATE_LIMIT_PASSWORD_RESET:10/1h}
+    password-reset-email: ${RATE_LIMIT_PASSWORD_RESET_EMAIL:3/1h}
+    password-reset-confirm: ${RATE_LIMIT_PASSWORD_RESET_CONFIRM:30/10m}
     public-search: ${RATE_LIMIT_PUBLIC_SEARCH:300/1m}
     email-stop: ${RATE_LIMIT_EMAIL_STOP:30/10m}
     messages: ${RATE_LIMIT_MESSAGES:20/1m}

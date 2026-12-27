@@ -48,8 +48,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class UserService {
 
-	/** Minimum for the main admin's password; sign-up's minimum is 8 (see {@code RegisterRequest}). */
-	public static final int ADMIN_PASSWORD_MIN = 12;
+	/** Minimum for every staff password, whichever way it is set (D-83); everyone else's is 8 (see {@code RegisterRequest}). */
+	public static final int STAFF_PASSWORD_MIN = 12;
 
 	private final UserRepository users;
 	/** Looked up lazily: the profile services also depend on this one. */
@@ -189,6 +189,9 @@ public class UserService {
 		if (signsIn && (fields.password() == null || fields.password().isBlank())) {
 			throw invalidField("account.password", "Password is required");
 		}
+		if (signsIn) {
+			requireLongEnough(role, fields.password(), "account.password");
+		}
 		return newUser(User.normaliseEmail(fields.email()), signsIn ? fields.password() : null, role,
 				fields.identity());
 	}
@@ -275,6 +278,7 @@ public class UserService {
 	 * @return when the change counts from: issue the new session's token at this time
 	 */
 	public Instant setPassword(User user, String rawPassword) {
+		requireLongEnough(user.getRole(), rawPassword, "newPassword");
 		if (!PasswordConfig.fitsBcrypt(rawPassword)) {
 			throw invalidField("newPassword", "Password must be at most 72 bytes");
 		}
@@ -283,6 +287,13 @@ public class UserService {
 		user.setPasswordChangedAt(changedAt);
 		users.save(user);
 		return changedAt;
+	}
+
+	/** The staff minimum; the 8 characters of everyone are checked on the request bodies. */
+	private static void requireLongEnough(Role role, String rawPassword, String field) {
+		if (role.isStaff() && rawPassword.length() < STAFF_PASSWORD_MIN) {
+			throw invalidField(field, "A staff password is at least " + STAFF_PASSWORD_MIN + " characters");
+		}
 	}
 
 	public boolean passwordMatches(User user, String rawPassword) {
@@ -373,7 +384,7 @@ public class UserService {
 		if (normalised == null || !normalised.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
 			return MainAdminResult.EMAIL_INVALID;
 		}
-		if (password == null || password.length() < ADMIN_PASSWORD_MIN) {
+		if (password == null || password.length() < STAFF_PASSWORD_MIN) {
 			return MainAdminResult.PASSWORD_TOO_SHORT;
 		}
 		if (!PasswordConfig.fitsBcrypt(password)) {

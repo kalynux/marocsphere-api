@@ -27,6 +27,8 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("POST /api/auth/login", LimitedAction.LOGIN),
 			entry("POST /api/auth/register", LimitedAction.SIGN_UP),
 			entry("PUT /api/account/password", LimitedAction.PASSWORD_CHANGE),
+			entry("POST /api/auth/password-reset", LimitedAction.PASSWORD_RESET),
+			entry("POST /api/auth/password-reset/confirm", LimitedAction.PASSWORD_RESET_CONFIRM),
 
 			entry("GET /api/public/products", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/experiences", LimitedAction.PUBLIC_SEARCH),

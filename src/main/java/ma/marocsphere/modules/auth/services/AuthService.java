@@ -6,6 +6,7 @@ import java.util.Set;
 import ma.marocsphere.core.auth.JwtService;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.auth.TokenBlacklistService;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
@@ -59,6 +60,8 @@ public class AuthService {
 	private final TokenBlacklistService blacklist;
 	private final MongoTemplate mongo;
 	private final LoginGuard guard;
+	private final PasswordChanges changes;
+	private final Transactions transactions;
 
 	/**
 	 * Compared against when the email is unknown, so an unknown email takes as long as a wrong
@@ -69,7 +72,7 @@ public class AuthService {
 	public AuthService(UserRepository users, UserService userService, ClientService clients, ArtisanService artisans,
 			GuideService guides, CooperativeService cooperatives, PasswordEncoder passwords, JwtService jwt,
 			JwtDecoder jwtDecoder, TokenBlacklistService blacklist, MongoTemplate mongo,
-			LoginGuard guard) {
+			LoginGuard guard, PasswordChanges changes, Transactions transactions) {
 		this.users = users;
 		this.userService = userService;
 		this.clients = clients;
@@ -82,6 +85,8 @@ public class AuthService {
 		this.blacklist = blacklist;
 		this.mongo = mongo;
 		this.guard = guard;
+		this.changes = changes;
+		this.transactions = transactions;
 		this.dummyHash = passwords.encode("not-a-real-password-" + new ObjectId());
 	}
 
@@ -179,15 +184,17 @@ public class AuthService {
 
 	/**
 	 * Checks the current password, sets the new one, and ends every session opened before (the
-	 * token check refuses tokens older than {@code passwordChangedAt}). Returns a fresh session
-	 * for this device.
+	 * token check refuses tokens older than {@code passwordChangedAt}). A mail tells the account's
+	 * owner (D-83). Returns a fresh session for this device.
 	 */
 	public Session changePassword(String userId, String currentPassword, String newPassword) {
-		User user = userService.requireById(userId);
-		if (!userService.passwordMatches(user, currentPassword)) {
-			throw new AppException(ErrorCode.AUTH_WRONG_PASSWORD);
-		}
-		return signIn(user, userService.setPassword(user, newPassword));
+		return transactions.writeAgainOnConflict(() -> {
+			User user = userService.requireById(userId);
+			if (!userService.passwordMatches(user, currentPassword)) {
+				throw new AppException(ErrorCode.AUTH_WRONG_PASSWORD);
+			}
+			return signIn(user, changes.replace(user, newPassword));
+		});
 	}
 
 	/**

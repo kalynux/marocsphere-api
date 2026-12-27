@@ -59,6 +59,10 @@ class SupportAgentAdminTests extends ApiTest {
 				{"account":{"email":"nopass@example.test","firstName":"A","lastName":"B"}}""")
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields['account.password']").exists());
+		postAs(user(Role.ADMIN), PATH, """
+				{"account":{"email":"short@example.test","password":"eleven-char","firstName":"A","lastName":"B"}}""")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields['account.password']").value("A staff password is at least 12 characters"));
 		User agent = user(Role.SUPPORT);
 		getAs(agent, PATH).andExpect(status().isOk());
 		postAs(agent, PATH, """

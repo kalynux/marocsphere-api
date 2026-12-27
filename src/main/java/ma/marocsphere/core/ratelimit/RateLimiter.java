@@ -39,7 +39,7 @@ public class RateLimiter {
 	/**
 	 * Counts one more. Not inside a transaction: the count must stay when the change is undone.
 	 *
-	 * @param who the account's id, or the internet address
+	 * @param who the account's id, the internet address, or the email address
 	 * @throws RateLimitedException past the limit
 	 */
 	public void count(LimitedAction action, String who) {
@@ -65,6 +65,8 @@ public class RateLimiter {
 		return switch (action) {
 			case LOGIN -> limits.login();
 			case SIGN_UP -> limits.signUp();
+			case PASSWORD_RESET -> limits.passwordReset();
+			case PASSWORD_RESET_CONFIRM -> limits.passwordResetConfirm();
 			case PUBLIC_SEARCH -> limits.publicSearch();
 			case EMAIL_STOP -> limits.emailStop();
 			case MESSAGE -> limits.messages();
@@ -73,6 +75,7 @@ public class RateLimiter {
 			case REVIEW -> limits.reviews();
 			case UPLOAD -> limits.uploads();
 			case PASSWORD_CHANGE -> limits.passwordChange();
+			case PASSWORD_RESET_EMAIL -> limits.passwordResetEmail();
 		};
 	}
 }
