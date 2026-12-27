@@ -229,7 +229,7 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
 2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
    the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
    URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
-   ignored in production), `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
+   ignored in production), `FX_PROVIDER=url` or `none`, `ERROR_TRACKING_DSN` if the preview ran without it; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
    session ends either way, since the accounts go. Make a new `DATA_ENCRYPTION_KEY`: nothing is left to read
    with the old one.

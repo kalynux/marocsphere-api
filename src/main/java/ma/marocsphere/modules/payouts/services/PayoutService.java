@@ -157,6 +157,8 @@ public class PayoutService {
 			catch (AppException ex) {
 				skipped.add(new Skip(first.getBeneficiaryType(), first.getBeneficiaryId(), first.getBeneficiaryUserId(),
 						amount, ex.code().name()));
+				// No bank account, nothing due: 409, so no failure of the job. Anything else is.
+				JobRuns.itemFailed(first.getBeneficiaryType() + " " + first.getBeneficiaryId(), ex);
 			}
 		}
 		if (adminUserId != null) {

@@ -18,6 +18,7 @@ import ma.marocsphere.support.ApiTest;
 import ma.marocsphere.support.MovingClock;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -118,6 +119,36 @@ class JobsTests extends ApiTest {
 	}
 
 	@Test
+	void anErrorOfTheProgramItselfIsAFailureToo(CapturedOutput output) {
+		runs.run(Job.MAIL_SEND, () -> {
+			throw new NoClassDefFoundError("missing");
+		});
+		assertThat(of(Job.MAIL_SEND).lastFailureAt()).isEqualTo(clock.instant());
+		assertThat(output).contains("a job stopped on an error");
+	}
+
+	@Test
+	void aRunThatOnlyWaitsForAServiceIsNoSuccess() {
+		runs.run(Job.MAIL_SEND, JobRuns::onlyWaiting);
+		assertThat(of(Job.MAIL_SEND).lastSuccessAt()).isNull();
+		assertThat(of(Job.MAIL_SEND).lastFailureAt()).isNull();
+	}
+
+	/** The failure was told already: "late" is for a job that no longer runs to its end. */
+	@Test
+	void aJobThatKeepsFailingIsNotLateAsWell(CapturedOutput output) {
+		JobCheck check = new JobCheck(mongo, errors, clock);
+		allSucceed();
+		clock.forward(Duration.ofMinutes(25));
+		runs.run(Job.MAIL_SEND, () -> JobRuns.itemFailed("mail 1", new IllegalStateException("server away")));
+		check.check(clock.instant());
+		assertThat(output).doesNotContain("a job is late");
+		clock.forward(Duration.ofMinutes(21));
+		check.check(clock.instant());
+		assertThat(output).contains("a job is late");
+	}
+
+	@Test
 	void anItemSomebodyChangedMeanwhileIsNoFailure() {
 		runs.run(Job.BOOKINGS_EXPIRE_UNPAID, () -> {
 			JobRuns.itemFailed("BK-1", new AppException(ErrorCode.CONFLICT));
@@ -137,9 +168,16 @@ class JobsTests extends ApiTest {
 		mongo.getCollection(Collections.ORDERS)
 			.insertOne(new Document("status", "TO_SHIP").append("reference", "OR-X").append("shipBy", past));
 		mongo.getCollection(Collections.SHIPMENTS).insertOne(new Document("status", "IN_TRANSIT").append("trackingNumber", "T-X"));
+		// Owed to an artisan who does not exist.
+		mongo.getCollection(Collections.EARNINGS)
+			.insertOne(new Document("status", "RELEASED").append("beneficiaryType", "ARTISAN")
+				.append("beneficiaryId", new ObjectId())
+				.append("currency", "MAD")
+				.append("net", 100L));
 
 		Map<String, Runnable> scheduled = scheduled();
-		for (Job job : new Job[] { Job.BOOKINGS_EXPIRE_UNPAID, Job.ORDERS_CANCEL_UNSHIPPED, Job.SHIPMENTS_TRACK }) {
+		for (Job job : new Job[] { Job.BOOKINGS_EXPIRE_UNPAID, Job.ORDERS_CANCEL_UNSHIPPED, Job.SHIPMENTS_TRACK,
+				Job.PAYOUTS_PREPARE }) {
 			scheduled.get(job.lock()).run();
 			assertThat(of(job).lastFailureAt()).as(job.lock()).isEqualTo(clock.instant());
 			assertThat(of(job).lastSuccessAt()).as(job.lock()).isNull();
@@ -156,7 +194,7 @@ class JobsTests extends ApiTest {
 
 	@Test
 	void aJobWithoutSuccessForTooLongIsToldOnceADayUntilItWorksAgain(CapturedOutput output) {
-		String late = "a job is late: last success ";
+		String late = "a job is late: last ended ";
 		JobCheck check = new JobCheck(mongo, errors, clock);
 		allSucceed();
 
@@ -184,7 +222,7 @@ class JobsTests extends ApiTest {
 		check.check(clock.instant());
 		clock.forward(Duration.ofDays(1));
 		check.check(clock.instant());
-		assertThat(output).contains("a job is late: last success never");
+		assertThat(output).contains("a job is late: last ended never");
 	}
 
 	@Test
@@ -194,7 +232,7 @@ class JobsTests extends ApiTest {
 		JobCheck afterTheStart = new JobCheck(mongo, errors, clock);
 		afterTheStart.check(clock.instant());
 		// Ten hours can hold a payout day, which does not come back by itself.
-		assertThat(output.toString().replaceAll("(?m)^.*last success .*expected again before \\d{4}-\\d{2}-(01|15)T.*$", ""))
+		assertThat(output.toString().replaceAll("(?m)^.*last ended .*expected again before \\d{4}-\\d{2}-(01|15)T.*$", ""))
 			.doesNotContain("a job is late");
 	}
 

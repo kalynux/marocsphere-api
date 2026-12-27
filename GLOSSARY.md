@@ -99,7 +99,8 @@ What an app tells the platform about an unexpected error of its own. It says not
 _Avoid_: crash report, bug report, feedback
 
 **Late job**:
-A background job that has not succeeded for longer than it may. Not a **failed job**, which ran and could not do all of its work.
+A background job that has not run to its end for longer than it may. Not a **failed job**, which ran and could not do all of
+its work.
 _Avoid_: stuck job, dead job
 
 **Sign of life**:

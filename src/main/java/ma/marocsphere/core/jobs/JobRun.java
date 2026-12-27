@@ -9,9 +9,19 @@ import org.springframework.data.mongodb.core.mapping.Document;
 /**
  * What is known of a job's runs: one document per job (D-85).
  *
- * @param watchedSince when a check first looked for it: what "late" counts from until its first success
+ * <p>The last start is for whoever looks in the database.
+ *
+ * @param watchedSince when a check first looked for it: what "late" counts from until it first ended
  */
 @Document(Collections.JOB_RUNS)
 public record JobRun(@Id String job, Instant watchedSince, Instant lastStartedAt, Instant lastSuccessAt,
 		Instant lastFailureAt) {
+
+	/** When a run last went to its end, well or not; null if none did. A failure was told by the run itself. */
+	Instant lastEndedAt() {
+		if (lastSuccessAt == null || lastFailureAt == null) {
+			return lastSuccessAt == null ? lastFailureAt : lastSuccessAt;
+		}
+		return lastSuccessAt.isAfter(lastFailureAt) ? lastSuccessAt : lastFailureAt;
+	}
 }

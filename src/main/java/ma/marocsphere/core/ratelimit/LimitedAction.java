@@ -15,7 +15,7 @@ public enum LimitedAction {
 	EMAIL_STOP(true),
 	/** The errors the apps report. */
 	ERROR_REPORT(true),
-	/** Counted by the controller, for everybody together: one bug on a busy page must not flood the error service. */
+	/** Counted by the controller, for everybody together: one problem on a busy page must not flood the error service. */
 	ERROR_REPORT_TOTAL(false),
 	/** Messages to artisans, guides, clients and support, all together. */
 	MESSAGE(false),

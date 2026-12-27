@@ -22,6 +22,7 @@ public class MonitoringStandIn {
 	public final List<String> events = new CopyOnWriteArrayList<>();
 	public final AtomicInteger heartbeats = new AtomicInteger();
 	public volatile boolean healthy = true;
+	public volatile boolean acceptsKey = true;
 
 	public MonitoringStandIn() {
 		try {
@@ -35,8 +36,12 @@ public class MonitoringStandIn {
 			if ("gzip".equals(exchange.getRequestHeaders().getFirst("Content-Encoding"))) {
 				body = new GZIPInputStream(new ByteArrayInputStream(body)).readAllBytes();
 			}
-			events.add(new String(body, StandardCharsets.UTF_8));
-			answer(exchange, 200);
+			String text = new String(body, StandardCharsets.UTF_8);
+			// GlitchTip 7.0.3: 200 for an empty envelope, 403 for a key or a project it does not know.
+			if (acceptsKey && !text.strip().equals("{}")) {
+				events.add(text);
+			}
+			answer(exchange, acceptsKey ? 200 : 403);
 		});
 		server.createContext("/_health/full/", exchange -> answer(exchange, healthy ? 200 : 503));
 		server.createContext("/heartbeat", exchange -> {
@@ -65,5 +70,6 @@ public class MonitoringStandIn {
 		events.clear();
 		heartbeats.set(0);
 		healthy = true;
+		acceptsKey = true;
 	}
 }

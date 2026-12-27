@@ -164,10 +164,12 @@ that depends on an account existing answers the same without one, and never make
 `PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
 
 **Errors and jobs that warn the owner** (P1.13, D-85). `log.error` sends an alert: use it only for what a person must look
-at, `log.warn` otherwise. Its message is a constant with `{}` for the values (GlitchTip groups by it), and holds ids and
+at, `log.warn` otherwise. Its message is a constant with `{}` for the values (it says which errors are one problem, with the exception's class and
+place), and holds ids and
 references, never a name, an email or an address: `PersonalData` masks what has a shape, and a name has none. A scheduled method takes its
 lock, then only calls `JobRuns.run(Job.X, …)`; a new job is a `Job` constant with its patience. A loop that skips an item and goes on
-logs a `warn` and calls `JobRuns.itemFailed(reference, ex)`: the run then counts as failed. Only GlitchTip and Better Stack receive
+logs a `warn` and calls `JobRuns.itemFailed(reference, ex)`: the run then counts as failed. A run that does nothing because a service is away calls
+`JobRuns.onlyWaiting()`. Only GlitchTip and Better Stack receive
 anything, through `ErrorTracking`; an event never carries a request's content, a header, an account or an address.
 
 **Account profiles.** Each role with a profile collection has a service implementing

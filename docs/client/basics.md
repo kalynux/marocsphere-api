@@ -148,7 +148,7 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | The same, everybody together | 500 an hour | the whole platform |
 
 The calls the site's own server makes over the private network are not counted, so a server page never
-shows a limit; the calls of the visitor's browser are.
+shows a limit (only its error reports are, in the 500 an hour); the calls of the visitor's browser are.
 
 Past the limit the answer is `429 RATE_LIMITED`, with the seconds to wait in
 `details.retryAfterSeconds` and in the `Retry-After` header:

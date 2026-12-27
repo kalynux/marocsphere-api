@@ -33,6 +33,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.util.DisconnectedClientHelper;
 
 /**
  * Turns every exception thrown inside a controller into the error envelope — the Java version
@@ -145,6 +146,11 @@ public class GlobalExceptionHandler {
 			ErrorCode code = er.getStatusCode().value() == HttpStatus.NOT_FOUND.value() ? ErrorCode.NOT_FOUND
 					: ErrorCode.REQUEST_MALFORMED;
 			return errors.entity(request, code);
+		}
+		if (DisconnectedClientHelper.isClientDisconnectedException(ex)) {
+			// The visitor left before the end of the answer: nobody to answer, nothing to repair.
+			log.debug("client gone on {} {}", request.getMethod(), request.getRequestURI());
+			return null;
 		}
 		log.error("Unexpected error on {} {}", request.getMethod(), request.getRequestURI(), ex);
 		return errors.entity(request, ErrorCode.INTERNAL_SERVER_ERROR);

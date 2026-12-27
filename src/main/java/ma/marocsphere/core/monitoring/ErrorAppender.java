@@ -52,9 +52,25 @@ class ErrorAppender extends AppenderBase<ILoggingEvent> {
 			String day = LocalDate.ofInstant(line.getInstant(), ZoneOffset.UTC).toString();
 			event.setFingerprints(List.of(line.getLoggerName(), line.getMessage(), job, day));
 		}
-		else if (event.getThrowable() == null) {
-			event.setFingerprints(List.of(line.getLoggerName(), line.getMessage()));
+		else {
+			event.setFingerprints(List.of(line.getLoggerName(), line.getMessage(), cause(event.getThrowable())));
 		}
 		Sentry.captureEvent(event);
+	}
+
+	/** What failed and where in our code, without the words: they name one record. */
+	private static String cause(Throwable error) {
+		StringBuilder text = new StringBuilder();
+		String place = "";
+		int depth = 0;
+		for (Throwable t = error; t != null && depth < 10; t = t.getCause(), depth++) {
+			text.append(t.getClass().getName()).append(' ');
+			for (StackTraceElement call : t.getStackTrace()) {
+				if (place.isEmpty() && call.getClassName().startsWith("ma.marocsphere.")) {
+					place = call.getClassName() + "." + call.getMethodName();
+				}
+			}
+		}
+		return text + place;
 	}
 }

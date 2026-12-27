@@ -42,6 +42,12 @@ class TestEndpoints {
 		throw new IllegalStateException("internal detail that must not leak");
 	}
 
+	/** What Spring throws when the visitor has left before the answer. */
+	@GetMapping("/api/public/_test/left")
+	ApiResponse<Void> left() throws java.io.IOException {
+		throw new java.io.IOException("Broken pipe");
+	}
+
 	@GetMapping("/api/client/_test/me")
 	ApiResponse<Map<String, String>> me(@AuthenticationPrincipal Jwt jwt) {
 		return ApiResponse.ok(Map.of("userId", jwt.getSubject(), "role", jwt.getClaimAsString("role")));

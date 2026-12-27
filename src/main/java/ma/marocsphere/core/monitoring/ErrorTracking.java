@@ -31,6 +31,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnWebApplication
 public class ErrorTracking {
 
+	private static final org.slf4j.Logger log = LoggerFactory.getLogger(ErrorTracking.class);
+
 	private static final Duration ANSWERS_WITHIN = Duration.ofSeconds(10);
 
 	private final MonitoringProperties monitoring;
@@ -77,9 +79,19 @@ public class ErrorTracking {
 		}
 	}
 
-	/** Whether the error service works now. Without one, there is nothing to wait for. */
+	/**
+	 * Whether the error service works now and takes what we send: it accepts an empty message, and refuses it when the
+	 * key or the project is wrong. Without an error service there is nothing to wait for, unless a sign of life is
+	 * expected: it would say that somebody watches.
+	 */
 	public boolean answers() {
-		return !monitoring.tracksErrors() || get(monitoring.errorsHealth());
+		if (!monitoring.tracksErrors()) {
+			return !monitoring.hasHeartbeat();
+		}
+		return get(monitoring.errorsHealth()) && call(HttpRequest.newBuilder(monitoring.errorsIntake())
+			.header("Content-Type", "application/x-sentry-envelope")
+			.header("X-Sentry-Auth", "Sentry sentry_version=7, sentry_key=" + monitoring.errorsKey())
+			.POST(HttpRequest.BodyPublishers.ofString("{}\n")));
 	}
 
 	/** Tells Better Stack that errors and jobs are being watched. True when it took the call, or none is expected. */
@@ -88,11 +100,20 @@ public class ErrorTracking {
 	}
 
 	private boolean get(URI address) {
+		return call(HttpRequest.newBuilder(address).GET());
+	}
+
+	private boolean call(HttpRequest.Builder builder) {
+		HttpRequest request = builder.timeout(ANSWERS_WITHIN).build();
 		try {
-			HttpRequest request = HttpRequest.newBuilder(address).timeout(ANSWERS_WITHIN).GET().build();
-			return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode() / 100 == 2;
+			int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+			if (status / 100 != 2) {
+				log.warn("{} answered {}", request.uri().getHost(), status);
+			}
+			return status / 100 == 2;
 		}
 		catch (IOException ex) {
+			log.warn("no answer from {}: {}", request.uri().getHost(), ex.toString());
 			return false;
 		}
 		catch (InterruptedException ex) {
@@ -107,6 +128,9 @@ public class ErrorTracking {
 		Message message = event.getMessage();
 		if (message != null) {
 			message.setFormatted(PersonalData.mask(message.getFormatted()));
+		}
+		if (event.getFingerprints() != null) {
+			event.setFingerprints(event.getFingerprints().stream().map(PersonalData::mask).toList());
 		}
 		if (event.getExceptions() != null) {
 			for (SentryException exception : event.getExceptions()) {

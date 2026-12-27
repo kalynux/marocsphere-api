@@ -83,6 +83,7 @@ public class MailSender {
 	public int sendDue(Clock clock) {
 		Instant start = clock.instant();
 		if (start.isBefore(pausedUntil)) {
+			JobRuns.onlyWaiting();
 			return 0;
 		}
 		int sent = 0;

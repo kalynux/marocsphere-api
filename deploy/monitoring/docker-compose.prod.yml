@@ -61,7 +61,7 @@ services:
       SECRET_KEY: ${ERRORS_SECRET_KEY:?set ERRORS_SECRET_KEY}
       # The address you open it at, http://<tailscale address>:8000. The links in the alerts use it.
       GLITCHTIP_DOMAIN: ${ERRORS_URL:?set ERRORS_URL}
-      # The same mail account as the API (smtp://user:password@host:port, special characters encoded).
+      # The same mail account as the API (smtp+tls://user:password@host:587, special characters encoded).
       EMAIL_URL: ${ERRORS_EMAIL_URL:?set ERRORS_EMAIL_URL}
       DEFAULT_FROM_EMAIL: ${ERRORS_EMAIL_FROM:?set ERRORS_EMAIL_FROM}
       # Closed once the first account exists.

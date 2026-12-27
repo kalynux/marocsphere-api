@@ -67,7 +67,7 @@ Then:
 At the launch this bucket is deleted and the production one (`marocsphere-images`) takes the
 custom domain (deploy/README.md, "From preview to production").
 
-## 4 · Dokploy: the four stacks (5.2, 5.3)
+## 4 · Dokploy: the four stacks and the error service (5.2, 5.3)
 
 The images are public: no registry login. The tag is `production`, published from each repo's
 `production` branch (already there; a release is `git checkout production && git merge main &&

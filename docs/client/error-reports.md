@@ -33,7 +33,7 @@ Reports one unexpected error.
 |---|---|
 | Who may call it | Anyone, signed in or not |
 | Authentication | None. A session sent with it is ignored |
-| Rate limit | 20 in 10 minutes per internet address, and 500 an hour for everybody together, then `429 RATE_LIMITED` with `Retry-After` |
+| Rate limit | 20 in 10 minutes per internet address, and 500 an hour for everybody together, then `429 RATE_LIMITED` with `Retry-After`. The reports of the landing site's own server count only in the 500 |
 | Side effects | The team is warned of a problem it does not know yet |
 
 **Body** (`application/json`)

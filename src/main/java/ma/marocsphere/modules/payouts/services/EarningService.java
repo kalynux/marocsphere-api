@@ -112,7 +112,7 @@ public class EarningService {
 			recordBooking(r);
 		}
 		catch (RuntimeException ex) {
-			log.error("could not record the earning of {} (the hourly job retries): {}", r.getReference(), ex.toString());
+			log.warn("could not record the earning of {} (the hourly job retries): {}", r.getReference(), ex.toString());
 		}
 	}
 
@@ -140,7 +140,7 @@ public class EarningService {
 			recordOrder(o);
 		}
 		catch (RuntimeException ex) {
-			log.error("could not record the earning of {} (the hourly job retries): {}", o.getReference(), ex.toString());
+			log.warn("could not record the earning of {} (the hourly job retries): {}", o.getReference(), ex.toString());
 		}
 	}
 

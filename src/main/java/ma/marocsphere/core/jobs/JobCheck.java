@@ -19,7 +19,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 /**
- * Warns of a job that has not succeeded in time, then tells Better Stack that somebody is watching (launch plan
+ * Warns of a job that did not run to its end in time (one that failed has told so itself), then tells Better Stack that somebody is watching (launch plan
  * P1.13, D-85). The call to Better Stack is left out when this check fails or GlitchTip does not answer: its silence is the
  * alert.
  */
@@ -44,22 +44,24 @@ public class JobCheck {
 	}
 
 	public synchronized void check(Instant now) {
+		boolean canTell = errors.answers();
 		for (Job job : Job.values()) {
-			checkOne(job, now);
+			checkOne(job, now, canTell);
 		}
-		if (!errors.answers()) {
-			log.warn("the error service does not answer: no sign of life is sent");
+		if (!canTell) {
+			log.warn("the error service does not take our errors: no sign of life is sent");
 		}
 		else if (!errors.sendHeartbeat()) {
 			log.warn("the sign of life could not be sent");
 		}
 	}
 
-	private void checkOne(Job job, Instant now) {
+	/** @param canTell when false, a late job is only told once the error service is back */
+	private void checkOne(Job job, Instant now, boolean canTell) {
 		JobRun run = mongo.findAndModify(Query.query(Criteria.where("_id").is(job.lock())),
 				new Update().setOnInsert("watchedSince", now), FindAndModifyOptions.options().upsert(true).returnNew(true),
 				JobRun.class);
-		Instant since = run.lastSuccessAt() != null ? run.lastSuccessAt()
+		Instant since = run.lastEndedAt() != null ? run.lastEndedAt()
 				: run.watchedSince() != null ? run.watchedSince() : startedAt;
 		if (job.catchesUp() && since.isBefore(startedAt)) {
 			since = startedAt;
@@ -70,14 +72,14 @@ public class JobCheck {
 			return;
 		}
 		Instant last = told.get(job);
-		if (last != null && now.isBefore(last.plus(AGAIN))) {
+		if (!canTell || last != null && now.isBefore(last.plus(AGAIN))) {
 			return;
 		}
 		told.put(job, now);
 		MDC.put("job", job.lock());
 		try {
-			log.error("a job is late: last success {}, expected again before {}",
-					run.lastSuccessAt() == null ? "never" : run.lastSuccessAt(), lateAt);
+			log.error("a job is late: last ended {}, expected again before {}",
+					run.lastEndedAt() == null ? "never" : run.lastEndedAt(), lateAt);
 		}
 		finally {
 			MDC.remove("job");

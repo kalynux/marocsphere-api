@@ -43,7 +43,9 @@ public class JobRuns {
 			record(job, "lastStartedAt");
 			work.run();
 			if (failures.count == 0) {
-				succeeded(job);
+				if (!failures.onlyWaiting) {
+					succeeded(job);
+				}
 			}
 			else {
 				record(job, "lastFailureAt");
@@ -51,7 +53,7 @@ public class JobRuns {
 						failures.why);
 			}
 		}
-		catch (RuntimeException ex) {
+		catch (RuntimeException | Error ex) {
 			// Told before it is recorded: the database may be what failed.
 			log.error("a job stopped on an error", ex);
 			record(job, "lastFailureAt");
@@ -84,6 +86,14 @@ public class JobRuns {
 		}
 	}
 
+	/** Called when the run does nothing because a service is away: that is no success, and it was told already. */
+	public static void onlyWaiting() {
+		Failures failures = CURRENT.get();
+		if (failures != null) {
+			failures.onlyWaiting = true;
+		}
+	}
+
 	private static boolean changedMeanwhile(Exception ex) {
 		return ex instanceof OptimisticLockingFailureException
 				|| ex instanceof AppException app && app.code().status() == HttpStatus.CONFLICT;
@@ -98,6 +108,7 @@ public class JobRuns {
 	private static final class Failures {
 
 		private int count;
+		private boolean onlyWaiting;
 		private String first;
 		private String why;
 	}

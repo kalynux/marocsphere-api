@@ -32,8 +32,22 @@ public record MonitoringProperties(
 
 	/** The address GlitchTip answers on when it and its database work. */
 	public URI errorsHealth() {
+		return onErrorService("/_health/full/");
+	}
+
+	/** The address our errors are sent to. */
+	public URI errorsIntake() {
+		return onErrorService("/api" + URI.create(errorsDsn).getPath() + "/envelope/");
+	}
+
+	/** What proves that an error comes from us. */
+	public String errorsKey() {
+		return URI.create(errorsDsn).getUserInfo();
+	}
+
+	private URI onErrorService(String path) {
 		URI dsn = URI.create(errorsDsn);
 		String port = dsn.getPort() < 0 ? "" : ":" + dsn.getPort();
-		return URI.create(dsn.getScheme() + "://" + dsn.getHost() + port + "/_health/full/");
+		return URI.create(dsn.getScheme() + "://" + dsn.getHost() + port + path);
 	}
 }

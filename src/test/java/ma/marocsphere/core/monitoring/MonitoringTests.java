@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 
+import ma.marocsphere.api.RequestIdFilter;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.jobs.Job;
 import ma.marocsphere.core.jobs.JobCheck;
@@ -18,11 +19,17 @@ import ma.marocsphere.support.MonitoringStandIn;
 import ma.marocsphere.support.MovingClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -31,6 +38,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @Import(MovingClock.Config.class)
 // The link to the error service belongs to the whole process: closed before other tests run.
 @DirtiesContext
+@ExtendWith(OutputCaptureExtension.class)
 class MonitoringTests extends ApiTest {
 
 	static final MonitoringStandIn SERVICE = new MonitoringStandIn();
@@ -50,11 +58,15 @@ class MonitoringTests extends ApiTest {
 	JobCheck check;
 
 	@Autowired
+	ErrorTracking errors;
+
+	@Autowired
 	MovingClock clock;
 
 	@BeforeEach
 	void empty() {
 		SERVICE.reset();
+		clock.reset();
 	}
 
 	private static String onlyEvent() {
@@ -82,10 +94,51 @@ class MonitoringTests extends ApiTest {
 			.doesNotContain("amina", "secret-cookie", "ms_session", "User-Agent");
 	}
 
+	/** The sentence is also what groups the errors: it leaves twice. */
+	@Test
+	void aSentenceBuiltByALibraryIsMaskedEverywhere() {
+		LoggerFactory.getLogger("some.library").error("no answer for amina@example.com");
+		assertThat(onlyEvent()).contains("no answer for [email]").doesNotContain("amina");
+	}
+
+	@Test
+	void anErrorOfAnAppIsInTheLogToo(CapturedOutput output) throws Exception {
+		postAs(null, "/api/public/error-reports", report("PARTNER")).andExpect(status().isOk());
+		assertThat(output).contains("PARTNER").contains("no title for [email]").contains("req-42").doesNotContain("amina@");
+	}
+
+	/** Security reads the database before any controller: what fails there is logged with the requestId too. */
+	@Test
+	void anErrorBeforeTheControllersArrivesWithItsRequestId() throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/account/me");
+		request.addHeader("X-Request-Id", "req-9");
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		new RequestIdFilter().doFilter(request, response, (req, res) -> {
+			throw new IllegalStateException("no database");
+		});
+		assertThat(response.getStatus()).isEqualTo(500);
+		assertThat(onlyEvent()).contains("\"requestId\":\"req-9\"", "no database");
+	}
+
+	@Test
+	void theSameErrorOnAnotherRecordIsTheSameProblem() throws Exception {
+		var log = LoggerFactory.getLogger("some.service");
+		for (String id : new String[] { "64f0c2a19be3d1a2b3c4d5e6", "64f0c2a19be3d1a2b3c4d5e7" }) {
+			log.error("failed on {}", id, new IllegalStateException("payment " + id + " is FAILED"));
+		}
+		await().atMost(Duration.ofSeconds(10)).until(() -> SERVICE.events.size() == 2);
+		assertThat(SERVICE.events.stream().map(MonitoringTests::fingerprint).distinct()).hasSize(1);
+	}
+
+	private static String fingerprint(String event) {
+		return event.replaceAll("(?s).*(\"fingerprint\":\\[[^\\]]*\\]).*", "$1");
+	}
+
 	@Test
 	void whatACallerDidWrongIsNoError() throws Exception {
 		mvc.perform(get("/api/public/_test/conflict")).andExpect(status().isConflict());
 		getAs(null, "/api/client/_test/me").andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/public/_test/left"));
 		runs.run(Job.MAIL_SEND, () -> {
 			throw new IllegalStateException("the last one sent");
 		});
@@ -150,5 +203,25 @@ class MonitoringTests extends ApiTest {
 		SERVICE.healthy = false;
 		check.check(clock.instant());
 		assertThat(SERVICE.heartbeats).hasValue(1);
+
+		// It works, but refuses what we send.
+		SERVICE.healthy = true;
+		SERVICE.acceptsKey = false;
+		check.check(clock.instant());
+		assertThat(SERVICE.heartbeats).hasValue(1);
+	}
+
+	@Test
+	void aLateJobIsToldOnceTheErrorServiceIsBack() {
+		JobCheck check = new JobCheck(mongo, errors, clock);
+		check.check(clock.instant());
+		clock.forward(Duration.ofDays(1));
+		SERVICE.healthy = false;
+		check.check(clock.instant());
+
+		SERVICE.reset();
+		check.check(clock.instant());
+		await().atMost(Duration.ofSeconds(10))
+			.untilAsserted(() -> assertThat(SERVICE.events).anySatisfy(e -> assertThat(e).contains("a job is late", "\"job\":\"mail-send\"")));
 	}
 }
