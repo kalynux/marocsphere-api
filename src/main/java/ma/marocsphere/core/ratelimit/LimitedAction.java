@@ -15,6 +15,10 @@ public enum LimitedAction {
 	PUBLIC_SEARCH(true),
 	/** The link of a mail that stops a kind of mail. */
 	EMAIL_STOP(true),
+	/** The errors the apps report. */
+	ERROR_REPORT(true),
+	/** Counted by the controller, for everybody together: one problem on a busy page must not flood the error service. */
+	ERROR_REPORT_TOTAL(false),
 	/** Messages to artisans, guides, clients and support, all together. */
 	MESSAGE(false),
 	/** Counted by the service, only when a conversation is really created. */

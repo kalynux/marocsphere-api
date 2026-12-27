@@ -157,6 +157,10 @@ public enum ErrorCode {
 	/** Saving a trip from an assistant reply that has no itinerary draft. */
 	ASSISTANT_NO_ITINERARY(HttpStatus.CONFLICT, "This reply has no itinerary to save"),
 	PRICING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Price predictions are unavailable, try again"),
+	/** Turned off on this deployment ({@code AI_PROVIDER=none}, D-77): trying again changes nothing. */
+	ASSISTANT_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is turned off"),
+	/** Turned off with the assistant (D-77). */
+	PRICING_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "Price predictions are turned off"),
 
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),

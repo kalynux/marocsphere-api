@@ -29,6 +29,7 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 | `.github/workflows/ci.yml` | Tests and image build on every push. Publishes nothing. |
 | `.env.example` | Every variable the API reads, with the preview's values. The server's copy is a Dokploy File Mount. |
 | `deploy/rehearsal/` | The server's setup on a laptop: the four stacks, Traefik, an R2 stand-in, the checks ([README](rehearsal/README.md)). |
+| `deploy/monitoring/` | The error service (GlitchTip), a stack of its own, the uptime checks, and what to do when an alert arrives ([README](monitoring/README.md)). |
 
 ## Configuration: two places
 
@@ -94,6 +95,10 @@ settings mean, and what production needs:
   nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
   `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
   in production. Contract: `docs/n8n/N8N-CONTRACT.md`.
+  **Without the workflows (launch plan P1.14, D-77):** `AI_PROVIDER=none`; the webhook addresses, the secret and the
+  health address are then not read. The
+  apps hide the assistant and the price predictions, `/api/public/platform` lists both in `disabled`, and
+  `/api/health/ready` shows `ai: OFF`. To turn them on later: the `n8n` settings above, then deploy again.
 - **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
   any hosted API refuses a mail server without encryption and sign-in. Set:
   - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.
@@ -139,6 +144,15 @@ settings mean, and what production needs:
     for i in $(seq 31); do curl -s -o /dev/null -w '%{http_code}\n' -X POST \
       -H 'Content-Type: application/json' -d '{}' https://api.marocsphere.com/api/auth/login; done
     ```
+- **Monitoring (launch plan P1.13, D-85).** Set up once with [monitoring/README.md](monitoring/README.md), which gives both
+  addresses. They are secrets.
+  - `ERROR_TRACKING_DSN`: where unexpected errors and failed or late jobs go. **Production refuses to start without it.** A
+    preview starts, and its errors are then only in the log.
+  - `MONITORING_HEARTBEAT_URL`: Better Stack's heartbeat. The API starts without it and does not say so: nobody would hear
+    that the jobs or the error service stopped.
+  - `LOG_FORMAT=logstash`: one JSON object per log line, with its `requestId`. Find a request with
+    `docker logs <api container> 2>&1 | grep '<requestId>'`.
+  - `RATE_LIMIT_ERROR_REPORTS` and `RATE_LIMIT_ERROR_REPORTS_TOTAL` keep their `.env.example` defaults.
 - `JOBS_ENABLED=true` (the default): the mails are sent, the booking and earnings jobs run (payouts are prepared on the
   1st and the 15th at 07:00 Morocco time), and two API copies never run the same job at once (a
   lock in the `shedlock` collection).
@@ -184,7 +198,7 @@ settings mean, and what production needs:
 
 ## A preview (D-73)
 
-Until Stripe, DHL and the n8n workflows exist, the stack runs as a **preview** on the real
+Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
 1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
@@ -217,13 +231,13 @@ curl -s https://api.marocsphere.com/api/public/platform
 ## From preview to production
 
 When the Stripe account, the DHL account (and its client in this repo) and the n8n workflows
-exist. Nobody depends on the preview's data, so the switch starts from an empty database.
+exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview's data, so the switch starts from an empty database.
 
 1. **Release** the version with the DHL client (`production` branch, below), CI green.
 2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
    the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
-   URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
-   ignored in production), `FX_PROVIDER=url` or `none`; the R2 settings of the production bucket
+   URLs and secret (or `none`), `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
+   ignored in production), `FX_PROVIDER=url` or `none`, `ERROR_TRACKING_DSN` if the preview ran without it; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
    session ends either way, since the accounts go. Make a new `DATA_ENCRYPTION_KEY`: nothing is left to read
    with the old one.
@@ -236,8 +250,10 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
 5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
 6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
    in `environment.prod.ts` needs the live publishable key and a new image.
-7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]`, the
+7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]` (and, with
+   `AI_PROVIDER=none`, both names in `disabled`), the
    banner is gone from the three apps, a real card payment and a real DHL label go through.
+8. **Better Stack:** add the check of the Stripe webhook ([monitoring/README.md](monitoring/README.md), 2).
 
 ## Releasing a change
 

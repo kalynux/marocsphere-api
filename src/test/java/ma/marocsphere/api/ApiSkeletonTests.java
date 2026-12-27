@@ -264,6 +264,7 @@ class ApiSkeletonTests {
 			.andExpect(jsonPath("$.data.simulated[0]").value("PAYMENTS"))
 			.andExpect(jsonPath("$.data.simulated[1]").value("SHIPPING"))
 			.andExpect(jsonPath("$.data.simulated[2]").value("ASSISTANT"))
-			.andExpect(jsonPath("$.data.simulated[3]").value("EXCHANGE_RATES"));
+			.andExpect(jsonPath("$.data.simulated[3]").value("EXCHANGE_RATES"))
+			.andExpect(jsonPath("$.data.disabled").isEmpty());
 	}
 }

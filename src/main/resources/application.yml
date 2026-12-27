@@ -128,6 +128,8 @@ marocsphere:
     email-confirm: ${RATE_LIMIT_EMAIL_CONFIRM:30/10m}
     public-search: ${RATE_LIMIT_PUBLIC_SEARCH:300/1m}
     email-stop: ${RATE_LIMIT_EMAIL_STOP:30/10m}
+    error-reports: ${RATE_LIMIT_ERROR_REPORTS:20/10m}
+    error-reports-total: ${RATE_LIMIT_ERROR_REPORTS_TOTAL:500/1h}
     messages: ${RATE_LIMIT_MESSAGES:20/1m}
     new-conversations: ${RATE_LIMIT_NEW_CONVERSATIONS:30/1h}
     support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5/1h}
@@ -140,9 +142,17 @@ marocsphere:
       alert-after: ${LOGIN_ALERT_AFTER:10}
   jobs:
     enabled: ${JOBS_ENABLED:true}
+  # Errors to GlitchTip, sign of life to Better Stack (launch plan P1.13, D-85)
+  monitoring:
+    errors-dsn: ${ERROR_TRACKING_DSN:}
+    heartbeat-url: ${MONITORING_HEARTBEAT_URL:}
 
 logging:
   pattern:
     # The request id on every line, so a user's error report can be found in the logs.
     correlation: "[%X{requestId:-}] "
   include-application-name: false
+  # LOG_FORMAT=logstash writes one JSON object per line, the request id included; empty is plain text.
+  structured:
+    format:
+      console: ${LOG_FORMAT:}

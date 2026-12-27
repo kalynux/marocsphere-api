@@ -3,6 +3,8 @@ package ma.marocsphere.config;
 import java.time.Clock;
 
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.jobs.JobCheck;
+import ma.marocsphere.core.jobs.JobCheckTimer;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.mongo.MongoLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
@@ -38,6 +40,12 @@ public class JobsConfig {
 		@Bean
 		LockProvider lockProvider(MongoTemplate mongo) {
 			return new MongoLockProvider(mongo.getCollection(Collections.JOB_LOCKS));
+		}
+
+		/** Warns of a job that is late (launch plan P1.13, D-85). */
+		@Bean
+		JobCheckTimer jobCheckTimer(JobCheck check, Clock clock) {
+			return new JobCheckTimer(check, clock);
 		}
 	}
 }

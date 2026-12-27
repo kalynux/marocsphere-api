@@ -11,6 +11,7 @@ import java.util.Set;
 import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.shipping.carriers.ShippingCarrier;
 import ma.marocsphere.modules.shipping.events.ShippingEvents;
 import ma.marocsphere.modules.shipping.models.Shipment;
@@ -177,6 +178,7 @@ public class ShipmentService {
 			}
 			catch (RuntimeException ex) {
 				log.warn("tracking skipped {}: {}", s.getTrackingNumber(), ex.toString());
+				JobRuns.itemFailed(s.getId(), ex);
 			}
 		}
 		return done;

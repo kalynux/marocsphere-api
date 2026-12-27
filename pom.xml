@@ -20,6 +20,7 @@
 		<java.version>21</java.version>
 		<aws-sdk.version>2.61.5</aws-sdk.version>
 		<shedlock.version>7.13.0</shedlock.version>
+		<sentry.version>8.69.1</sentry.version>
 	</properties>
 
 	<dependencyManagement>
@@ -99,6 +100,14 @@
 			<groupId>net.javacrumbs.shedlock</groupId>
 			<artifactId>shedlock-provider-mongo</artifactId>
 			<version>${shedlock.version}</version>
+		</dependency>
+
+		<!-- Errors to GlitchTip, which reads the protocol of Sentry's library (launch plan P1.13, D-85). The core
+		     only: the Spring and Logback add-ons would collect more than we want to send. -->
+		<dependency>
+			<groupId>io.sentry</groupId>
+			<artifactId>sentry</artifactId>
+			<version>${sentry.version}</version>
 		</dependency>
 
 		<!-- Tests -->

@@ -12,6 +12,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [password-reset.md](password-reset.md) | Forgotten password: the link by email, then a new password |
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
+| [error-reports.md](error-reports.md) | Telling the team of an unexpected error of the app, without the person seeing it |
 | [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
 | [platform-review.md](platform-review.md) | My review of MarocSphere itself |
 | [sign-up.md](sign-up.md) | Creating a client, artisan or guide account, with the cooperative search |

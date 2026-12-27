@@ -536,6 +536,7 @@ D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
 |---|---|---|
 | `token_blacklist` | revoked JWT ids (Step 1) | TTL on `expiresAt` (M0001, exists) |
 | `schema_migrations` | the migration ledger (Step 1) | — |
+| `job_runs` | how each background job last went (P1.13, D-85); `_id` = the name of its lock: `watchedSince`, `lastStartedAt?`, `lastSuccessAt?`, `lastFailureAt?` | — |
 | `email_verifications` | the links that confirm an address (P1.4, D-84), several per account: `userId` (→ `users`), `email` (where it was sent: the link proves that address only), `tokenHash` (SHA-256), `createdAt`, `expiresAt`; deleted when the account closes | unique on `tokenHash`, `userId`, TTL on `expiresAt` (`0020-email-verifications`) |
 | `password_resets` | the one link an account may use now to replace a forgotten password (P1.3, D-83); `_id` = the user's id, so a new request replaces it: `tokenHash` (SHA-256; the token itself is only in the mail, erased from `mail_outbox` once it left), `createdAt`, `expiresAt` | unique on `tokenHash`, TTL on `expiresAt` (`0019-password-resets`) |
 | `rate_limits` | one count per limited action and visitor, account or email address (P1.10, D-82): `count`, `expiresAt` (the end of the period) | TTL on `expiresAt` (`0018-rate-limits`) |

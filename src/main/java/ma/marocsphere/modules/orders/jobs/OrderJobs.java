@@ -2,6 +2,8 @@ package ma.marocsphere.modules.orders.jobs;
 
 import java.time.Clock;
 
+import ma.marocsphere.core.jobs.Job;
+import ma.marocsphere.core.jobs.JobRuns;
 import ma.marocsphere.modules.orders.services.OrderService;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
@@ -16,10 +18,12 @@ public class OrderJobs {
 	private static final Logger log = LoggerFactory.getLogger(OrderJobs.class);
 
 	private final OrderService orders;
+	private final JobRuns runs;
 	private final Clock clock;
 
-	public OrderJobs(OrderService orders, Clock clock) {
+	public OrderJobs(OrderService orders, JobRuns runs, Clock clock) {
 		this.orders = orders;
+		this.runs = runs;
 		this.clock = clock;
 	}
 
@@ -27,19 +31,23 @@ public class OrderJobs {
 	@Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT2M")
 	@SchedulerLock(name = "orders-expire-unpaid", lockAtMostFor = "PT4M")
 	public void expireUnpaid() {
-		int done = orders.expireUnpaid(clock.instant());
-		if (done > 0) {
-			log.info("orders: cancelled {} not paid in time", done);
-		}
+		runs.run(Job.ORDERS_EXPIRE_UNPAID, () -> {
+			int done = orders.expireUnpaid(clock.instant());
+			if (done > 0) {
+				log.info("orders: cancelled {} not paid in time", done);
+			}
+		});
 	}
 
 	/** Every hour: paid orders not shipped by their deadline are cancelled and refunded. */
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")
 	@SchedulerLock(name = "orders-cancel-unshipped", lockAtMostFor = "PT30M")
 	public void cancelUnshipped() {
-		int done = orders.cancelUnshipped(clock.instant());
-		if (done > 0) {
-			log.warn("orders: cancelled {} not shipped in time", done);
-		}
+		runs.run(Job.ORDERS_CANCEL_UNSHIPPED, () -> {
+			int done = orders.cancelUnshipped(clock.instant());
+			if (done > 0) {
+				log.warn("orders: cancelled {} not shipped in time", done);
+			}
+		});
 	}
 }

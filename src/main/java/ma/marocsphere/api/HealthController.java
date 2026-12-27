@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  *       cause restarts, so the database is deliberately not checked here.</li>
  *   <li>{@code /api/health/ready}: can this instance serve traffic? Pings MongoDB. 503 when it
  *       cannot. Used by deploy checks and monitoring. Also says whether the AI workflows answer
- *       ({@code checks.ai}: UP, DOWN, FAKE or NOT_CHECKED without {@code AI_HEALTH_URL}), for
+ *       ({@code checks.ai}: UP, DOWN, FAKE, NOT_CHECKED without {@code AI_HEALTH_URL}, or OFF), for
  *       information only: the platform works without the assistant, so this never fails.</li>
  * </ul>
  */

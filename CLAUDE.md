@@ -16,12 +16,13 @@ Each working session ends with a line in the plan's Progress log.
 src/main/java/ma/marocsphere/
 ├── MarocSphereApplication.java   main(); `migrate …` / `seed …` / `admin …` run a command instead of the API
 ├── api/        HTTP plumbing: SecurityConfig, RequestIdFilter, GlobalExceptionHandler,
-│               SecurityErrorHandlers, ErrorEnvelopeController, HealthController
+│               SecurityErrorHandlers, ErrorEnvelopeController, HealthController, ErrorReportController (P1.13)
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties, MonitoringProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
-│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
+│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9);
+│   │               NoAiClient and AiOffRoutes: both turned off (P1.14)
 │   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
 │   │               Fingerprints (P1.10)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
@@ -31,6 +32,10 @@ src/main/java/ma/marocsphere/
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
 │   ├── database/   Collections (names), Transactions (a change and its mails, saved together), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
+│   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
+│   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
+│   │               PersonalData (what is masked) (P1.13)
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
 │   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
@@ -79,7 +84,8 @@ src/main/java/ma/marocsphere/
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
-deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback)
+deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
+          monitoring/ (GlitchTip stack, uptime checks, what to do when an alert arrives)
 docs/     client/ (landing) · partner/ (partner-dash) · admin/ (admin-dash): one folder per frontend developer ·
           no-role/ (Stripe webhook, health checks) · n8n/ (the workflows' contract) ·
           restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
@@ -166,6 +172,15 @@ private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the 
 through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
 `TestUsers` accounts are confirmed.
 
+**Errors and jobs that warn the owner** (P1.13, D-85). `log.error` sends an alert: use it only for what a person must look
+at, `log.warn` otherwise. Its message is a constant with `{}` for the values (it says which errors are one problem, with the exception's class and
+place), and holds ids and
+references, never a name, an email or an address: `PersonalData` masks what has a shape, and a name has none. A scheduled method takes its
+lock, then only calls `JobRuns.run(Job.X, …)`; a new job is a `Job` constant with its patience. A loop that skips an item and goes on
+logs a `warn` and calls `JobRuns.itemFailed(reference, ex)`: the run then counts as failed. A run that does nothing because a service is away calls
+`JobRuns.onlyWaiting()`. Only GlitchTip and Better Stack receive
+anything, through `ErrorTracking`; an event never carries a request's content, a header, an account or an address.
+
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:
 artisans and guides keep an `accountEnabled` copy for the marketplace) and on close
@@ -250,7 +265,11 @@ is kept without that check. Views look targets up in one call per kind (current 
 availability, landmark coordinates). A closed client's itineraries are deleted.
 
 **AI: assistant and pricing** (3.9, D-62, D-63). Both are n8n workflows behind `core/ai/AiClient`
-(`AI_PROVIDER=fake` or `n8n`; the fake is refused in production). The wire format is
+(`AI_PROVIDER=fake`, `n8n` or `none`; the fake is refused in production). With `none` (P1.14, D-77)
+`AiOffRoutes` answers `503 ASSISTANT_DISABLED` / `PRICING_DISABLED` for every route under their two prefixes, and
+`/api/public/platform` lists them in `disabled`: a new route that needs the AI goes under one of these prefixes, or
+gets its line there. A code that says "turned off on purpose" goes in `GlobalExceptionHandler.TURNED_OFF`, or each
+call logs an error. The wire format is
 `docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the
