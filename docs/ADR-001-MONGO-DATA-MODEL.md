@@ -141,7 +141,7 @@ collection **`audit_log`** records every successful staff change: `at`, `actorUs
 `{actorUserId: 1, at: -1, _id: -1}`, `{targetId: 1, at: -1, _id: -1}`. Never deleted.
 
 *As built (P1.4, D-84):* `emailVerifiedAt?`, when the person proved that the address is theirs; removed by a new
-address. Set at creation for staff; never for a DMC. The links are in `email_verifications` (table at the end).
+address. Set at creation for staff; a DMC gets no link. The links are in `email_verifications` (table at the end).
 
 *As built (P1.1, D-79):* `emailUndeliverableAt?` and `emailUndeliverableReason?`
 (`ADDRESS_REFUSED`), set together when the mail server says the address does not exist, removed

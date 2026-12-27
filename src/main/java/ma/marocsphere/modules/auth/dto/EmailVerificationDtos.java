@@ -17,6 +17,6 @@ public final class EmailVerificationDtos {
 	}
 
 	/** @param emailVerifiedAt null: a new link was written; else the address is confirmed and no mail leaves */
-	public record Sent(Instant emailVerifiedAt) {
+	public record State(Instant emailVerifiedAt) {
 	}
 }

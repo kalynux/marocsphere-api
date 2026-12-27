@@ -122,7 +122,8 @@ public class GuideService implements AccountProfile {
 		if (req.enabled() && req.pricePerHour() == null) {
 			throw UserService.invalidField("pricePerHour", "A price is required to offer private tours");
 		}
-		if (req.enabled()) {
+		boolean switchedOn = req.enabled() && (guide.getPrivateTour() == null || !guide.getPrivateTour().enabled());
+		if (switchedOn) {
 			users.requireConfirmedEmail(userId);
 		}
 		PrivateTour tour = new PrivateTour(req.enabled(), req.pricePerHour(), "MAD", req.minHours(), req.maxHours(),

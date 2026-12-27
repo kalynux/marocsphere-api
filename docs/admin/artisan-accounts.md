@@ -273,7 +273,7 @@ Creates a artisan: the account and its profile.
 | Who may call it | Staff with the permission `ACCOUNTS_EDIT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | The person can sign in with this password at once |
+| Side effects | The person can sign in with this password at once, and receives a link by mail to [confirm the address](email-verification.md) |
 
 **Body** (`application/json`)
 

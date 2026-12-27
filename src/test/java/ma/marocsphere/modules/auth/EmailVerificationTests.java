@@ -203,10 +203,16 @@ class EmailVerificationTests extends ApiTest {
 		refused(confirm(token));
 	}
 
-	@Test
-	void anAccountCreatedByStaffGetsTheLinkToo() throws Exception {
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			clients  |
+			artisans | ,"profile":{"craftCategory":"Rugs","city":"Fes"}
+			guides   | ,"profile":{"city":"Fes","languages":["fr"],"available":true}
+			""")
+	void anAccountCreatedByStaffGetsTheLinkToo(String kind, String profile) throws Exception {
 		User admin = user(Role.SUPER_ADMIN);
-		postAs(admin, "/api/admin/clients", "{\"account\":" + newAccount("made@example.test") + "}")
+		postAs(admin, "/api/admin/" + kind, "{\"account\":" + newAccount("made@example.test")
+				+ (profile == null ? "" : profile) + "}")
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.account.emailVerifiedAt").isEmpty());
 		User made = users.findByEmail("made@example.test").orElseThrow();

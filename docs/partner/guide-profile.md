@@ -460,7 +460,7 @@ Content-Type: application/json
 | 400 | `VALIDATION_ERROR` | A field is wrong: `pricePerHour` missing while `enabled`, `maxHours` below `minHours` | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
-| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet, and `enabled` is `true`: nothing was saved. With `enabled: false` the price and the hours are saved | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet, and the call switches the tour on: nothing was saved. With `enabled: false` the price and the hours are saved, and a tour that is on already can be changed | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 

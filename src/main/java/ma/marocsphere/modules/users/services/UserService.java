@@ -175,10 +175,11 @@ public class UserService {
 			throw new AppException(ErrorCode.AUTH_EMAIL_TAKEN);
 		}
 		try {
-			tx.executeWithoutResult(status -> {
+			transactions.write(() -> {
 				users.insert(user);
 				createProfile.run();
 				events.publishEvent(new AccountCreated(user.getId()));
+				return null;
 			});
 		}
 		catch (DuplicateKeyException taken) {

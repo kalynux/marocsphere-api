@@ -8,7 +8,7 @@
 **Confirmed or not.** A client, an artisan or a guide confirms their address with a link by mail; until then they
 cannot pay, book, write to a partner or publish ([email-verification.md](email-verification.md)). Staff see on the
 account's page whether it is done, and can confirm the address **by hand** for someone who never receives the mail. Staff
-accounts are confirmed when they are created; a DMC never is, and needs nothing.
+accounts are confirmed when they are created; a DMC gets no link and needs nothing.
 
 **Receiving no mail.** When MarocSphere sends a mail and the mail server answers that the address does not exist, the account is
 **marked**: no mail is sent to that address any more, password and order mails included. Notifications

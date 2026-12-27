@@ -130,7 +130,7 @@ Creates the account and its profile, and signs the person in.
 | Who may call it | Anyone, signed in or not |
 | Authentication | None |
 | Rate limit | 10 sign-ups an hour per internet address, refused ones included ([basics.md](basics.md#limits)) |
-| Side effects | Sets the `ms_session` cookie; may create the cooperative named in `artisan.cooperativeName` |
+| Side effects | Sets the `ms_session` cookie; a mail with a link to [confirm the address](email-verification.md); may create the cooperative named in `artisan.cooperativeName` |
 
 **Body** (`application/json`)
 

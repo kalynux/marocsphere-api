@@ -18,7 +18,7 @@ works for **48 hours**. Every link sent works until its own 48 hours end, and op
 | `CLIENT`, `ARTISAN`, `GUIDE`, by sign-up or created by staff | with the link of the mail |
 | the same, after a [password reset](password-reset.md) | at once: the reset link came to that address |
 | every staff role | when the account is created: nothing to do |
-| `DMC` | never, and no mail: these accounts cannot sign in |
+| `DMC` | no mail and nothing to do: these accounts cannot sign in |
 
 The support team can also confirm an address by hand, for someone who never receives the mail.
 
@@ -34,7 +34,7 @@ These calls answer `403 EMAIL_NOT_VERIFIED` while `emailVerifiedAt` is `null`:
 | Client | `POST /api/client/conversations/{id}/messages` | Sending a message to an artisan or a guide |
 | Artisan | `POST /api/artisan/products/{id}/publish` | Publishing a product |
 | Guide | `POST /api/guide/experiences/{id}/publish` | Publishing an experience |
-| Guide | `PUT /api/guide/private-tour` with `enabled: true` | Offering the private tour |
+| Guide | `PUT /api/guide/private-tour` when it switches the tour on (`enabled` from `false` to `true`) | Offering the private tour |
 
 Everything else works: browsing, favorites, the cart and the price of the delivery, the profile and addresses, drafts and
 their photos, opening hours, reading conversations, a partner's answers to clients, and the support chat.
@@ -178,8 +178,8 @@ Host: api.marocsphere.com
 }
 ```
 
-Nothing was saved, charged or sent. It comes before the checks of the call itself, so a form with a wrong field
-answers it too.
+Nothing was saved, charged or sent. It comes before the checks of the fields, so a form with a wrong field
+answers it too; only for the private tour are the fields checked first.
 
 ## What the frontend must build
 

@@ -174,6 +174,12 @@ class GuideControllerTests extends ApiTest {
 		call(get("/api/guide/private-tour"), guide).andExpect(jsonPath("$.data.enabled").value(false));
 		putAs(admin, "/api/admin/accounts/" + userId + "/email-verified", null).andExpect(status().isOk());
 		call(withJson(put("/api/guide/private-tour"), tour(true, 25_000L, 2, 6)), guide).andExpect(status().isOk());
+
+		User moved = users.findById(userId).orElseThrow();
+		moved.setEmailVerifiedAt(null);
+		users.save(moved);
+		call(withJson(put("/api/guide/private-tour"), tour(true, 30_000L, 2, 6)), guide)
+			.andExpect(status().isOk());
 	}
 
 	@Test

@@ -28,7 +28,7 @@ artisan or a guide can be linked to it (`dmcId`).
 | `account` | object | no | The contact person |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
-| `account.emailVerifiedAt` | string (UTC time) | yes | Always `null`: a DMC cannot sign in, so it confirms nothing |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Usually `null`: a DMC cannot sign in, so it receives no link and nothing waits for it. Do not show it |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
