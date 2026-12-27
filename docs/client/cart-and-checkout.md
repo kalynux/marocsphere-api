@@ -1,6 +1,6 @@
 # Cart and checkout
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -1065,6 +1065,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet: nothing was done | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | No such quote of mine | Ask for a new quote |
 | 409 | `CHECKOUT_QUOTE_EXPIRED` | The quote is older than 15 minutes | Ask for a new quote and show the new total |
 | 409 | `CHECKOUT_QUOTE_STALE` | The cart, a price or a product changed since the quote | Ask for a new quote and show the new total |

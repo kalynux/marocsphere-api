@@ -108,4 +108,53 @@ class AccountEmailTests extends ApiTest {
 			.andExpect(jsonPath("$.data.account.emailUndeliverableAt").value("2026-12-20T10:00:00Z"))
 			.andExpect(jsonPath("$.data.account.emailUndeliverableReason").value("ADDRESS_REFUSED"));
 	}
+
+	// ── The address confirmed by hand (launch plan P1.4, D-84) ───────────────
+
+	static String confirmPath(String userId) {
+		return "/api/admin/accounts/" + userId + "/email-verified";
+	}
+
+	User unconfirmed(Role role) {
+		User u = user(role);
+		u.setEmailVerifiedAt(null);
+		return users.save(u);
+	}
+
+	boolean isConfirmed(User u) {
+		return users.findById(u.getId()).orElseThrow().getEmailVerifiedAt() != null;
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Role.class, names = { "CLIENT", "ARTISAN", "GUIDE" })
+	void whoeverMayEditTheAccountConfirmsTheAddress(Role role) throws Exception {
+		User target = unconfirmed(role);
+		User agent = user(Role.SUPPORT);
+		String since = read(putAs(agent, confirmPath(target.getId()), null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.userId").value(target.getId()))
+			.andExpect(jsonPath("$.data.emailVerifiedAt").isNotEmpty()), "$.data.emailVerifiedAt");
+		assertThat(audit.findAll()).anySatisfy(e -> {
+			assertThat(e.getActorUserId()).isEqualTo(agent.getId());
+			assertThat(e.getRoute()).contains("email-verified");
+			assertThat(e.getTargetId()).isEqualTo(target.getId());
+		});
+		putAs(agent, confirmPath(target.getId()), null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.emailVerifiedAt").value(since));
+	}
+
+	@Test
+	void nobodyElseConfirmsAnAddressByHand() throws Exception {
+		User target = unconfirmed(Role.CLIENT);
+		putAs(null, confirmPath(target.getId()), null).andExpect(status().isUnauthorized());
+		putAs(target, confirmPath(target.getId()), null).andExpect(status().isForbidden());
+		putAs(user(Role.ADMIN_DATA), confirmPath(target.getId()), null).andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.error.details.permission").value("ACCOUNTS_EDIT"));
+		assertThat(isConfirmed(target)).isFalse();
+
+		User support = user(Role.SUPPORT);
+		putAs(support, confirmPath(new ObjectId().toHexString()), null).andExpect(status().isNotFound());
+		accounts.closeAndAnonymise(target.getId());
+		putAs(support, confirmPath(target.getId()), null).andExpect(jsonPath("$.error.code").value("ACCOUNT_CLOSED"));
+		assertThat(isConfirmed(target)).isFalse();
+	}
 }

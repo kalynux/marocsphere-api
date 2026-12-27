@@ -14,6 +14,7 @@ public class AiConfig {
 		return switch (props.provider()) {
 			case FAKE -> new FakeAiClient(json);
 			case N8N -> new N8nAiClient(props, json);
+			case NONE -> new NoAiClient();
 		};
 	}
 }

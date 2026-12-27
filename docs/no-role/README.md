@@ -25,7 +25,7 @@ Both are open to anyone and take no parameter.
 { "success": true, "data": { "status": "UP", "checks": { "mongo": "UP", "ai": "FAKE" } } }
 ```
 
-`checks.ai` is for information: `UP`, `DOWN`, `FAKE` (the stand-in is used) or `NOT_CHECKED` (no `AI_HEALTH_URL`). It never makes the check fail.
+`checks.ai` is for information: `UP`, `DOWN`, `FAKE` (the stand-in is used), `NOT_CHECKED` (no `AI_HEALTH_URL`) or `OFF` (`AI_PROVIDER=none`). It never makes the check fail.
 
 ## Development files
 

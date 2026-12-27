@@ -1,7 +1,8 @@
 # n8n workflows: the contract
 
 Step 3.9, D-62. For whoever builds the **assistant** and **pricing** workflows in n8n. The API
-calls each workflow once per request, by webhook, and waits for the answer.
+calls each workflow once per request, by webhook, and waits for the answer. Until both workflows exist, the platform
+can run without them: `AI_PROVIDER=none` calls nothing (D-77).
 
 ## Setup
 

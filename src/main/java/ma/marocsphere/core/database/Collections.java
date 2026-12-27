@@ -156,6 +156,9 @@ public final class Collections {
 	/** The one link each account may use now to replace a forgotten password (launch plan P1.3, D-83). TTL index. */
 	public static final String PASSWORD_RESETS = "password_resets";
 
+	/** The links sent to confirm an address, and the address each was sent to (launch plan P1.4, D-84). TTL index. */
+	public static final String EMAIL_VERIFICATIONS = "email_verifications";
+
 	private Collections() {
 	}
 }

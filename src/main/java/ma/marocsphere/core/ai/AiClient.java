@@ -8,14 +8,14 @@ import tools.jackson.databind.JsonNode;
 /**
  * What the platform asks of its AI services (3.9, D-62): the client assistant and the admin price
  * predictions. n8n workflows answer them ({@link N8nAiClient}); until they exist the fake does
- * ({@link FakeAiClient}). The wire format is {@code docs/n8n/N8N-CONTRACT.md}.
+ * ({@link FakeAiClient}), and {@link NoAiClient} stands where both are off. The wire format is {@code docs/n8n/N8N-CONTRACT.md}.
  *
  * <p>Each call answers or throws {@link Unavailable}: the services turn that into
  * {@code ASSISTANT_UNAVAILABLE} / {@code PRICING_UNAVAILABLE}.
  */
 public interface AiClient {
 
-	/** {@code fake} or {@code n8n}. */
+	/** {@code fake}, {@code n8n} or {@code none}. */
 	String name();
 
 	AssistantReply assistant(AssistantRequest request);
@@ -61,7 +61,7 @@ public interface AiClient {
 	}
 
 	enum Health {
-		UP, DOWN, FAKE, NOT_CHECKED
+		UP, DOWN, FAKE, NOT_CHECKED, OFF
 	}
 
 	/** The AI side could not be reached, failed, or answered something unreadable. */

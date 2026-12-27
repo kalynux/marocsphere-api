@@ -9,6 +9,8 @@ public enum LimitedAction {
 	PASSWORD_RESET(true),
 	/** Choosing the new password with the link. */
 	PASSWORD_RESET_CONFIRM(true),
+	/** Opening the link that confirms an address. */
+	EMAIL_CONFIRM(true),
 	/** The public lists, searches and booking slots, all together. */
 	PUBLIC_SEARCH(true),
 	/** The link of a mail that stops a kind of mail. */
@@ -26,6 +28,8 @@ public enum LimitedAction {
 	REVIEW(false),
 	UPLOAD(false),
 	PASSWORD_CHANGE(false),
+	/** Asking for the link that confirms an address again. */
+	EMAIL_LINK(false),
 	/** Counted by the service, for one email address, whether an account has it or not. */
 	PASSWORD_RESET_PER_EMAIL(false);
 

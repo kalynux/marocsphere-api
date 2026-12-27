@@ -119,7 +119,7 @@ services:
     # Literal values, APP_ENV aside: a ${...} here is filled from the stack's Environment tab,
     # never from the env file, so a setting meant for the API must go in the env file instead.
     environment:
-      # production, or preview while Stripe, DHL and the n8n workflows do not exist yet (D-73):
+      # production, or preview while Stripe and DHL do not exist yet (D-73):
       # hosted the same way, with the stand-ins and a "test site" banner in every app. Set
       # APP_ENV=preview in the Environment tab for that; left out, it is production.
       APP_ENV: ${APP_ENV:-production}

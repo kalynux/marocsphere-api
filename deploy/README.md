@@ -95,6 +95,10 @@ settings mean, and what production needs:
   nodes check with Header Auth on `X-Webhook-Secret`). Optional: `AI_HEALTH_URL` (n8n's
   `/healthz`), shown in `/api/health/ready` but never failing it. The app refuses `AI_PROVIDER=fake`
   in production. Contract: `docs/n8n/N8N-CONTRACT.md`.
+  **Without the workflows (launch plan P1.14, D-77):** `AI_PROVIDER=none`; the webhook addresses, the secret and the
+  health address are then not read. The
+  apps hide the assistant and the price predictions, `/api/public/platform` lists both in `disabled`, and
+  `/api/health/ready` shows `ai: OFF`. To turn them on later: the `n8n` settings above, then deploy again.
 - **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
   any hosted API refuses a mail server without encryption and sign-in. Set:
   - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.
@@ -120,8 +124,12 @@ settings mean, and what production needs:
   `SITE_URL/stop-emails`: **deploy the landing site that has this page before this version of the API**, or the
   link opens a "page not found". The link is signed with a key made from `JWT_SECRET`: after a new secret, the
   links of older mails stop working (people still have the switches in their profile).
+- **Confirmation of addresses (launch plan P1.4, D-84).** A new person cannot pay, book, write to a partner or publish before
+  they open the link of a mail, which leads to `/verify-email` on `SITE_URL` or `PARTNER_URL`: **deploy the landing site
+  and partner-dash that have this page before this version of the API**. Where `EMAIL_ALLOW_LIST` applies (a preview), only
+  its addresses receive the link: staff confirm the other testers by hand, on the account's page in admin-dash.
 - **Limits against abuse (launch plan P1.10, D-82).** The `RATE_LIMIT_*` and `LOGIN_*` lines keep their
-  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, password resets, the public lists
+  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, password resets, address confirmations, the public lists
   and the stop link are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:
   - The names stay **DNS only** at Cloudflare. If one is ever proxied, every visitor arrives with one of
     Cloudflare's addresses and they share one limit: change how the API reads the address first.
@@ -190,7 +198,7 @@ settings mean, and what production needs:
 
 ## A preview (D-73)
 
-Until Stripe, DHL and the n8n workflows exist, the stack runs as a **preview** on the real
+Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
 1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
@@ -223,12 +231,12 @@ curl -s https://api.marocsphere.com/api/public/platform
 ## From preview to production
 
 When the Stripe account, the DHL account (and its client in this repo) and the n8n workflows
-exist. Nobody depends on the preview's data, so the switch starts from an empty database.
+exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview's data, so the switch starts from an empty database.
 
 1. **Release** the version with the DHL client (`production` branch, below), CI green.
 2. **File Mount:** the real settings from "Configuration" above: `PAYMENT_PROVIDER=stripe` with
    the live keys, `SHIPPING_CARRIER=dhl` with its keys, `AI_PROVIDER=n8n` with the webhook
-   URLs and secret, `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
+   URLs and secret (or `none`), `EMAIL_PROVIDER=smtp` with the company's name and address (`EMAIL_ALLOW_LIST` is
    ignored in production), `FX_PROVIDER=url` or `none`, `ERROR_TRACKING_DSN` if the preview ran without it; the R2 settings of the production bucket
    (`marocsphere-images`, its own token). Keep `JWT_SECRET` or make a new one: every preview
    session ends either way, since the accounts go. Make a new `DATA_ENCRYPTION_KEY`: nothing is left to read
@@ -242,7 +250,8 @@ exist. Nobody depends on the preview's data, so the switch starts from an empty 
 5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
 6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
    in `environment.prod.ts` needs the live publishable key and a new image.
-7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]`, the
+7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]` (and, with
+   `AI_PROVIDER=none`, both names in `disabled`), the
    banner is gone from the three apps, a real card payment and a real DHL label go through.
 8. **Better Stack:** add the check of the Stripe webhook ([monitoring/README.md](monitoring/README.md), 2).
 

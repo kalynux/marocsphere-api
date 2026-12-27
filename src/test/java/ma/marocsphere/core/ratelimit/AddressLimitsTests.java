@@ -111,6 +111,18 @@ class AddressLimitsTests extends ApiTest {
 	}
 
 	@Test
+	void thirtyConfirmationLinksInTenMinutes() throws Exception {
+		String use = "/api/auth/email-verification/confirm";
+		for (int i = 0; i < 30; i++) {
+			from(VISITOR, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isBadRequest());
+		}
+		from(VISITOR, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isTooManyRequests());
+		from(OTHER, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isBadRequest());
+		clock.forward(Duration.ofMinutes(10));
+		from(VISITOR, withJson(post(use), "{\"token\":\"a-guess\"}")).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void threeHundredPublicSearchesAMinuteAllListsTogether() throws Exception {
 		useUpPublic(VISITOR);
 		from(VISITOR, get(PRODUCTS)).andExpect(status().isTooManyRequests());

@@ -238,6 +238,27 @@ class ProductionSafetyCheckTests {
 			.hasMessageContaining("AI_PROVIDER");
 	}
 
+	/** Without the AI (D-77), only what is missing for everybody still blocks the start: the carrier. */
+	@Test
+	void productionAllowsNoAi() {
+		assertThatThrownBy(
+				() -> check("production", ".marocsphere.com", true, R2, null, ai(AiProperties.Provider.NONE)).check())
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("Unsafe production configuration: SHIPPING_CARRIER must be dhl in production (the fake books no "
+					+ "parcel); DHL comes with its account");
+	}
+
+	/** With {@code AI_PROVIDER=none} the webhooks, the secret and the health address are not read, wrong or not. */
+	@Test
+	void noAiIgnoresTheSettingsOfN8n() {
+		try (var factory = Validation.buildDefaultValidatorFactory()) {
+			assertThat(factory.getValidator()
+				.validate(new AiProperties(AiProperties.Provider.NONE, "x", "x", "x", "x", Duration.ofSeconds(5),
+						Duration.ofSeconds(60), Duration.ofSeconds(30))))
+				.isEmpty();
+		}
+	}
+
 	/** A preview is hosted like production but keeps every stand-in (D-73). */
 	@Test
 	void previewAllowsTheStandInsButNotLocalHosting() {

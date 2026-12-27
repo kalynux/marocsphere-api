@@ -18,6 +18,16 @@ An account's email address that a mail server said does not exist. It gets no **
 the address changes; its account keeps working and receives every **Notification**.
 _Avoid_: bounced account, blocked account, invalid user
 
+**Confirmed address**:
+An account's email address that its owner has proved is theirs, by a **Confirmation link**, a **Reset link**, or the word of
+staff. Without one a person cannot pay, book, write to a partner or publish. In the code: `emailVerifiedAt`.
+_Avoid_: verified account, verified partner (staff check those), certified (a guide), activated
+
+**Confirmation link**:
+The link a new account receives by **Mail** to make its address a **Confirmed address**. It works for 48 hours,
+and each one sent works until its own end.
+_Avoid_: activation link, magic link (it signs nobody in)
+
 **Held mail**:
 A **Mail** that a test environment keeps instead of sending, because its recipient is not on the list of
 people who may receive one.

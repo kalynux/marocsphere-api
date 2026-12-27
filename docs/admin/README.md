@@ -8,6 +8,7 @@ with its fields, answers and errors, and what the app must build. Start with
 |---|---|
 | [basics.md](basics.md) | Read first: addresses, sign-in, the response and error format, paging, values, staff permissions, uploads |
 | [sign-in-and-account.md](sign-in-and-account.md) | Sign in and out, who is signed in, my name, phone, language and password |
+| [email-verification.md](email-verification.md) | Confirming an email address: the link by mail, what waits for it |
 | [password-reset.md](password-reset.md) | Forgotten password: the link by email, then a new password |
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
@@ -16,7 +17,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [artisan-accounts.md](artisan-accounts.md) | Artisans: list, create, change, suspend, close |
 | [guide-accounts.md](guide-accounts.md) | Guides: list, create, change, certify, suspend, close |
 | [dmc-accounts.md](dmc-accounts.md) | DMCs (local agencies): list, create, change, close |
-| [email-delivery.md](email-delivery.md) | Addresses that receive no mail: see the mark, remove it |
+| [email-delivery.md](email-delivery.md) | Email addresses: confirm one by hand; see and remove the mark of one that receives no mail |
 | [support-agents.md](support-agents.md) | Support agents: list, create, change, suspend, close |
 | [support-inbox.md](support-inbox.md) | The support team's shared inbox: answer, close |
 | [staff-and-permissions.md](staff-and-permissions.md) | Staff accounts, levels, permissions; what the signed-in person may do |

@@ -21,7 +21,8 @@ src/main/java/ma/marocsphere/
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
 │               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties, MonitoringProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
-│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
+│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9);
+│   │               NoAiClient and AiOffRoutes: both turned off (P1.14)
 │   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
 │   │               Fingerprints (P1.10)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
@@ -44,9 +45,10 @@ src/main/java/ma/marocsphere/
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
     │                   LoginGuard: the login delay, the mail to the account's owner (P1.10);
-    │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password
+    │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password;
+    │                   EmailVerificationService: the confirmation link, VerifiedEmailRoutes: what waits for it (P1.4)
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
-    │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
+    │                   events/AccountEnabledChanged and AccountCreated, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
     ├── catalog/        products (sale and workshop options), images, sustainability/ (engine, totals) (3.3);
     │                   staff list, hide and show again, events/ProductEvents.Moderated (P1.9)
@@ -163,6 +165,13 @@ staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`
 that depends on an account existing answers the same without one, and never makes the answer wait for the account's part, as
 `PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
 
+**Confirmed addresses** (P1.4, D-84). What an unconfirmed account may not do is one line per route in
+`VerifiedEmailRoutes.ROUTES`; a rule that depends on the body calls `UserService.requireConfirmedEmail` in its service (the
+private tour). `emailVerifiedAt` is set only by `UserService.confirmEmail` (the link, for the address it was sent to),
+`confirmEmailByHand` (staff), a password reset, and at creation for staff; `User.setEmail` removes it. An account is inserted
+through `insertWithProfile`, which tells `AccountCreated` in its transaction: the link is written there. In tests,
+`TestUsers` accounts are confirmed.
+
 **Errors and jobs that warn the owner** (P1.13, D-85). `log.error` sends an alert: use it only for what a person must look
 at, `log.warn` otherwise. Its message is a constant with `{}` for the values (it says which errors are one problem, with the exception's class and
 place), and holds ids and
@@ -256,7 +265,11 @@ is kept without that check. Views look targets up in one call per kind (current 
 availability, landmark coordinates). A closed client's itineraries are deleted.
 
 **AI: assistant and pricing** (3.9, D-62, D-63). Both are n8n workflows behind `core/ai/AiClient`
-(`AI_PROVIDER=fake` or `n8n`; the fake is refused in production). The wire format is
+(`AI_PROVIDER=fake`, `n8n` or `none`; the fake is refused in production). With `none` (P1.14, D-77)
+`AiOffRoutes` answers `503 ASSISTANT_DISABLED` / `PRICING_DISABLED` for every route under their two prefixes, and
+`/api/public/platform` lists them in `disabled`: a new route that needs the AI goes under one of these prefixes, or
+gets its line there. A code that says "turned off on purpose" goes in `GlobalExceptionHandler.TURNED_OFF`, or each
+call logs an error. The wire format is
 `docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the

@@ -124,6 +124,8 @@ marocsphere:
     password-reset: ${RATE_LIMIT_PASSWORD_RESET:10/1h}
     password-reset-email: ${RATE_LIMIT_PASSWORD_RESET_EMAIL:3/1h}
     password-reset-confirm: ${RATE_LIMIT_PASSWORD_RESET_CONFIRM:30/10m}
+    email-link: ${RATE_LIMIT_EMAIL_LINK:3/1h}
+    email-confirm: ${RATE_LIMIT_EMAIL_CONFIRM:30/10m}
     public-search: ${RATE_LIMIT_PUBLIC_SEARCH:300/1m}
     email-stop: ${RATE_LIMIT_EMAIL_STOP:30/10m}
     error-reports: ${RATE_LIMIT_ERROR_REPORTS:20/10m}

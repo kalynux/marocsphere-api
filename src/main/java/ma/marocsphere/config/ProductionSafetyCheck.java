@@ -89,7 +89,7 @@ public class ProductionSafetyCheck {
 				problems.add("STRIPE_SECRET_KEY must be a live key (sk_live_…) in production: a test key takes no money");
 			}
 			if (ai.provider() == AiProperties.Provider.FAKE) {
-				problems.add("AI_PROVIDER must be n8n in production (the fake assistant answers canned text)");
+				problems.add("AI_PROVIDER must be n8n or none in production (the fake assistant answers canned text)");
 			}
 			if (shipping.carrier() == ShippingProperties.Carrier.FAKE) {
 				problems.add("SHIPPING_CARRIER must be dhl in production (the fake books no parcel); DHL comes with its account");

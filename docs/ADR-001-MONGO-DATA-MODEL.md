@@ -140,6 +140,9 @@ collection **`audit_log`** records every successful staff change: `at`, `actorUs
 `details?`. Indexes (migration `0011-staff-audit`): `{at: -1, _id: -1}`,
 `{actorUserId: 1, at: -1, _id: -1}`, `{targetId: 1, at: -1, _id: -1}`. Never deleted.
 
+*As built (P1.4, D-84):* `emailVerifiedAt?`, when the person proved that the address is theirs; removed by a new
+address. Set at creation for staff; a DMC gets no link. The links are in `email_verifications` (table at the end).
+
 *As built (P1.1, D-79):* `emailUndeliverableAt?` and `emailUndeliverableReason?`
 (`ADDRESS_REFUSED`), set together when the mail server says the address does not exist, removed
 by staff or by a new address. A new collection **`mail_outbox`** holds the mails to send, one per
@@ -534,6 +537,7 @@ D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
 | `token_blacklist` | revoked JWT ids (Step 1) | TTL on `expiresAt` (M0001, exists) |
 | `schema_migrations` | the migration ledger (Step 1) | — |
 | `job_runs` | how each background job last went (P1.13, D-85); `_id` = the name of its lock: `watchedSince`, `lastStartedAt?`, `lastSuccessAt?`, `lastFailureAt?` | — |
+| `email_verifications` | the links that confirm an address (P1.4, D-84), several per account: `userId` (→ `users`), `email` (where it was sent: the link proves that address only), `tokenHash` (SHA-256), `createdAt`, `expiresAt`; deleted when the account closes | unique on `tokenHash`, `userId`, TTL on `expiresAt` (`0020-email-verifications`) |
 | `password_resets` | the one link an account may use now to replace a forgotten password (P1.3, D-83); `_id` = the user's id, so a new request replaces it: `tokenHash` (SHA-256; the token itself is only in the mail, erased from `mail_outbox` once it left), `createdAt`, `expiresAt` | unique on `tokenHash`, TTL on `expiresAt` (`0019-password-resets`) |
 | `rate_limits` | one count per limited action and visitor, account or email address (P1.10, D-82): `count`, `expiresAt` (the end of the period) | TTL on `expiresAt` (`0018-rate-limits`) |
 | `login_attempts` | the wrong passwords in a row on one email, with or without an account (P1.10, D-82): `wrong`, `lastWrongAt`, `waitUntil?`, `alertedAt?` (the last mail to the owner), `expiresAt`, `version` | TTL on `expiresAt` (`0018-rate-limits`) |

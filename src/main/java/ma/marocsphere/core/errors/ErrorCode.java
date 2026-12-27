@@ -51,6 +51,13 @@ public enum ErrorCode {
 	/** A password reset link that was used, replaced by a newer one, has expired, or never existed (P1.3). */
 	AUTH_RESET_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: ask for a new one"),
 
+	/** An address confirmation link that has expired or never existed, or of an address the account left (P1.4). */
+	AUTH_EMAIL_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: ask for a new one"),
+	/** The account must confirm its address first (P1.4, {@code VerifiedEmailRoutes}). */
+	EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "Confirm your email address first: open the link we sent you"),
+	/** No link can be sent: the mail server said this address does not exist (P1.4, D-79). */
+	EMAIL_UNDELIVERABLE(HttpStatus.CONFLICT, "This email address does not receive mail: contact support"),
+
 	// ── Accounts (users) ───────────────────────────────────────────────────────
 	ACCOUNT_CLOSED(HttpStatus.CONFLICT, "This account is closed"),
 
@@ -150,6 +157,10 @@ public enum ErrorCode {
 	/** Saving a trip from an assistant reply that has no itinerary draft. */
 	ASSISTANT_NO_ITINERARY(HttpStatus.CONFLICT, "This reply has no itinerary to save"),
 	PRICING_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Price predictions are unavailable, try again"),
+	/** Turned off on this deployment ({@code AI_PROVIDER=none}, D-77): trying again changes nothing. */
+	ASSISTANT_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is turned off"),
+	/** Turned off with the assistant (D-77). */
+	PRICING_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "Price predictions are turned off"),
 
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
