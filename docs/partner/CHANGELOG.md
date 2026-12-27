@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-27 | P1.3 | password-reset.md | New document: ask for a link by email, choose a new password. Two pages to build, `/reset-password` is the address in the mail | no |
+| 2026-12-27 | P1.3 | sign-in-and-account.md | An email tells the person that their password was changed; a password reset ends the wait after wrong passwords | no |
+| 2026-12-27 | P1.3 | basics.md | Limits of the password reset | no |
 | 2026-12-26 | P1.2 | email-preferences.md | New document: two switches for the emails about reviews and messages, and the link of a mail that switches one off | no |
 | 2026-12-26 | P1.2 | notifications.md | Which kinds also send an email, the email of a client who cancels and is refunded, and the pages their buttons open; corrected: a support agent does receive `MESSAGE_RECEIVED` | no |
 | 2026-12-26 | P1.2 | basics.md | "Limits": the link that stops a kind of email, 30 in 10 minutes per internet address | no |

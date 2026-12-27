@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.PasswordConfig;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.users.dto.AccountFields;
@@ -44,12 +45,15 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Accounts: create (with their profile), read, edit, suspend, close and anonymise (D-38), and the
  * main admin (D-33). Every change of status goes through here, so the profiles stay in step
  * ({@link AccountProfile#onAccountEnabledChanged}).
+ *
+ * <p>A save replaces the whole user, so a change reads it in the transaction that saves it, and runs again when
+ * another change won: otherwise it would bring back what it had read, such as a password replaced meanwhile (D-83).
  */
 @Service
 public class UserService {
 
-	/** Minimum for the main admin's password; sign-up's minimum is 8 (see {@code RegisterRequest}). */
-	public static final int ADMIN_PASSWORD_MIN = 12;
+	/** Minimum for every staff password, whichever way it is set (D-83); everyone else's is 8 (see {@code RegisterRequest}). */
+	public static final int STAFF_PASSWORD_MIN = 12;
 
 	private final UserRepository users;
 	/** Looked up lazily: the profile services also depend on this one. */
@@ -57,17 +61,20 @@ public class UserService {
 	private final PasswordEncoder passwords;
 	private final MongoTemplate mongo;
 	private final TransactionTemplate tx;
+	private final Transactions transactions;
 
 	private final ApplicationEventPublisher events;
 
 	public UserService(UserRepository users, ObjectProvider<AccountProfile> profiles, PasswordEncoder passwords,
-			MongoTemplate mongo, PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
+			MongoTemplate mongo, PlatformTransactionManager transactionManager, Transactions transactions,
+			ApplicationEventPublisher events) {
 		this.events = events;
 		this.users = users;
 		this.profiles = profiles;
 		this.passwords = passwords;
 		this.mongo = mongo;
 		this.tx = new TransactionTemplate(transactionManager);
+		this.transactions = transactions;
 	}
 
 	// ── Read ─────────────────────────────────────────────────────────────────
@@ -189,6 +196,9 @@ public class UserService {
 		if (signsIn && (fields.password() == null || fields.password().isBlank())) {
 			throw invalidField("account.password", "Password is required");
 		}
+		if (signsIn) {
+			requireLongEnough(role, fields.password(), "account.password");
+		}
 		return newUser(User.normaliseEmail(fields.email()), signsIn ? fields.password() : null, role,
 				fields.identity());
 	}
@@ -197,18 +207,20 @@ public class UserService {
 
 	/** Replaces the identity fields (names, phone, nationality, language). */
 	public User updateIdentity(String userId, AccountFields fields) {
-		User user = requireOpen(userId);
-		apply(user, fields);
-		return users.save(user);
+		return transactions.writeAgainOnConflict(() -> {
+			User user = requireOpen(userId);
+			apply(user, fields);
+			return users.save(user);
+		});
 	}
 
 	/** Suspends the account: its sessions end at once and its public profile is hidden. */
 	public User suspend(String userId, String reason) {
-		User user = requireOpen(userId);
-		user.setStatus(UserStatus.SUSPENDED);
-		user.setSuspendedAt(Instant.now());
-		user.setSuspendedReason(reason == null || reason.isBlank() ? null : reason.trim());
-		return tx.execute(status -> {
+		return transactions.writeAgainOnConflict(() -> {
+			User user = requireOpen(userId);
+			user.setStatus(UserStatus.SUSPENDED);
+			user.setSuspendedAt(Instant.now());
+			user.setSuspendedReason(reason == null || reason.isBlank() ? null : reason.trim());
 			User saved = users.save(user);
 			profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, false));
 			events.publishEvent(new AccountEnabledChanged(userId, user.getRole(), false));
@@ -217,11 +229,11 @@ public class UserService {
 	}
 
 	public User reactivate(String userId) {
-		User user = requireOpen(userId);
-		user.setStatus(UserStatus.ENABLED);
-		user.setSuspendedAt(null);
-		user.setSuspendedReason(null);
-		return tx.execute(status -> {
+		return transactions.writeAgainOnConflict(() -> {
+			User user = requireOpen(userId);
+			user.setStatus(UserStatus.ENABLED);
+			user.setSuspendedAt(null);
+			user.setSuspendedReason(null);
 			User saved = users.save(user);
 			profileOf(user.getRole()).ifPresent(p -> p.onAccountEnabledChanged(userId, true));
 			events.publishEvent(new AccountEnabledChanged(userId, user.getRole(), true));
@@ -272,9 +284,12 @@ public class UserService {
 	 * <em>next</em> second: every token issued so far is older, including one issued earlier in
 	 * this same second. The new session must be issued at the returned instant.
 	 *
+	 * <p>Call it in a transaction, with the user read in it (see {@code PasswordChanges}).
+	 *
 	 * @return when the change counts from: issue the new session's token at this time
 	 */
 	public Instant setPassword(User user, String rawPassword) {
+		requireLongEnough(user.getRole(), rawPassword, "newPassword");
 		if (!PasswordConfig.fitsBcrypt(rawPassword)) {
 			throw invalidField("newPassword", "Password must be at most 72 bytes");
 		}
@@ -285,15 +300,25 @@ public class UserService {
 		return changedAt;
 	}
 
+	/** The staff minimum; the 8 characters of everyone are checked on the request bodies. */
+	private static void requireLongEnough(Role role, String rawPassword, String field) {
+		if (role.isStaff() && rawPassword.length() < STAFF_PASSWORD_MIN) {
+			throw invalidField(field, "A staff password is at least " + STAFF_PASSWORD_MIN + " characters");
+		}
+	}
+
 	public boolean passwordMatches(User user, String rawPassword) {
 		return user.getPasswordHash() != null && passwords.matches(rawPassword, user.getPasswordHash());
 	}
 
 	/** A staff member's permission matrix (3.10): only the differences from the level's defaults. */
-	public User setPermissions(User user, List<String> grants, List<String> revocations) {
-		user.setPermissionGrants(grants);
-		user.setPermissionRevocations(revocations);
-		return users.save(user);
+	public User setPermissions(String userId, List<String> grants, List<String> revocations) {
+		return transactions.writeAgainOnConflict(() -> {
+			User user = requireOpen(userId);
+			user.setPermissionGrants(grants);
+			user.setPermissionRevocations(revocations);
+			return users.save(user);
+		});
 	}
 
 	// ── Undeliverable addresses (launch plan P1.1, D-79) ─────────────────────
@@ -373,7 +398,7 @@ public class UserService {
 		if (normalised == null || !normalised.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
 			return MainAdminResult.EMAIL_INVALID;
 		}
-		if (password == null || password.length() < ADMIN_PASSWORD_MIN) {
+		if (password == null || password.length() < STAFF_PASSWORD_MIN) {
 			return MainAdminResult.PASSWORD_TOO_SHORT;
 		}
 		if (!PasswordConfig.fitsBcrypt(password)) {

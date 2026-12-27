@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.config.EmailProperties;
+import ma.marocsphere.core.errors.LogSafe;
 import ma.marocsphere.modules.mail.mailers.MailFailure;
 import ma.marocsphere.modules.mail.mailers.Mailer;
 import ma.marocsphere.modules.mail.mailers.OutgoingMail;
@@ -146,18 +147,11 @@ public class MailSender {
 			return failed(mail, failure, now);
 		}
 		catch (RuntimeException ex) {
-			log.error("mail {} ({}): unexpected error", mail.getId(), mail.getTemplate(), withoutMessage(ex));
+			log.error("mail {} ({}): unexpected error", mail.getId(), mail.getTemplate(), LogSafe.withoutMessage(ex));
 			return failed(mail, new MailFailure(MailFailure.Kind.TRY_LATER, ex.getClass().getSimpleName()), now);
 		}
 		// Outside the try: the mail has left, so a database that fails here must not have it sent again at once.
 		return finish(mail, MailStatus.SENT, null, now);
-	}
-
-	/** Where it happened, without what it says: the message may hold an address. */
-	private static Exception withoutMessage(RuntimeException ex) {
-		Exception safe = new Exception(ex.getClass().getName());
-		safe.setStackTrace(ex.getStackTrace());
-		return safe;
 	}
 
 	private Result failed(OutboxMail mail, MailFailure failure, Instant now) {

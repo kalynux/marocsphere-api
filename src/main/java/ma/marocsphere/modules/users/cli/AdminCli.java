@@ -124,7 +124,7 @@ public final class AdminCli {
 			case EMAIL_INVALID -> System.err.println("the email is not valid");
 			case EMAIL_TAKEN -> System.err.println("another account already uses this email");
 			case PASSWORD_TOO_SHORT -> System.err.println(variable + " must be set, at least "
-					+ UserService.ADMIN_PASSWORD_MIN + " characters");
+					+ UserService.STAFF_PASSWORD_MIN + " characters");
 			case PASSWORD_TOO_LONG -> System.err.println(variable + " must be at most 72 bytes");
 		}
 		return 1;

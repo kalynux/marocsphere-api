@@ -48,6 +48,8 @@ public enum ErrorCode {
 	 * "signed out", and the user is still signed in.
 	 */
 	AUTH_WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "The current password is incorrect"),
+	/** A password reset link that was used, replaced by a newer one, has expired, or never existed (P1.3). */
+	AUTH_RESET_LINK_INVALID(HttpStatus.BAD_REQUEST, "This link is no longer valid: ask for a new one"),
 
 	// ── Accounts (users) ───────────────────────────────────────────────────────
 	ACCOUNT_CLOSED(HttpStatus.CONFLICT, "This account is closed"),

@@ -114,10 +114,6 @@ public class StaffService {
 		}
 		access.require(role == Role.SUPER_ADMIN ? Permission.SUPER_ADMIN_STAFF_CREATE
 				: needed(role, Action.EDIT).orElseThrow());
-		if (req.account().password() == null || req.account().password().length() < UserService.ADMIN_PASSWORD_MIN) {
-			throw UserService.invalidField("account.password",
-					"A staff password is at least " + UserService.ADMIN_PASSWORD_MIN + " characters");
-		}
 		User user = users.newUserByAdmin(req.account(), role);
 		users.insertWithProfile(user, () -> {
 		});
@@ -254,7 +250,7 @@ public class StaffService {
 		List<String> g = grants.stream().map(Permission::name).toList();
 		List<String> r = revocations.stream().map(Permission::name).toList();
 		access.note("after", Map.of("grants", g, "revocations", r));
-		User saved = users.setPermissions(target, new ArrayList<>(g), new ArrayList<>(r));
+		User saved = users.setPermissions(target.getId(), new ArrayList<>(g), new ArrayList<>(r));
 		return matrixView(saved, true);
 	}
 

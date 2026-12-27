@@ -28,6 +28,12 @@ import org.springframework.validation.annotation.Validated;
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>
+ * Forgotten password (P1.3, D-83):
+ * <ul>
+ *   <li>{@code RATE_LIMIT_PASSWORD_RESET_EMAIL} (3/1h) per email address, with or without an account;</li>
+ *   <li>{@code RATE_LIMIT_PASSWORD_RESET} (10/1h) and {@code RATE_LIMIT_PASSWORD_RESET_CONFIRM} (30/10m) per
+ *       internet address.</li>
+ * </ul>
  *
  * @param loginDelay the wait after wrong passwords on one account
  */
@@ -44,6 +50,9 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,
 		@NotNull(message = "RATE_LIMIT_UPLOADS " + Limit.EXPECTED) Limit uploads,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE " + Limit.EXPECTED) Limit passwordChange,
+		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET " + Limit.EXPECTED) Limit passwordReset,
+		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_EMAIL " + Limit.EXPECTED) Limit passwordResetEmail,
+		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_CONFIRM " + Limit.EXPECTED) Limit passwordResetConfirm,
 		@NotNull(message = "LOGIN_FREE_TRIES, LOGIN_WAITS and LOGIN_ALERT_AFTER must be set") @Valid LoginDelay loginDelay) {
 
 	/**

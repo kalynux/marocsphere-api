@@ -39,7 +39,8 @@ src/main/java/ma/marocsphere/
 │   └── text/       NameKey (normalised names for search and uniqueness)
 └── modules/<domain>/   controllers/ services/ repositories/ models/ dto/  (added in Step 3)
     ├── auth/           register, login, logout, PUT /api/account/password; SessionCookies (ms_session);
-    │                   LoginGuard: the login delay, the mail to the account's owner (P1.10)
+    │                   LoginGuard: the login delay, the mail to the account's owner (P1.10);
+    │                   PasswordResetService: the reset link (P1.3), PasswordChanges: what goes with a new password
     ├── users/          User, /api/account/me (GET, PUT), suspend, close + anonymise, AccountProfile,
     │                   events/AccountEnabledChanged, `admin create-main | create-developer` (cli/)
     ├── clients/ artisans/ guides/ cooperatives/ dmcs/   own, public and admin endpoints (3.2)
@@ -144,10 +145,18 @@ password change since the token): suspending or closing an account ends its sess
 `details.retryAfterSeconds` and `Retry-After`. A route is limited by one line in `RouteLimits.ROUTES`; a new
 kind of limit is a `LimitedAction` plus its `RATE_LIMIT_*` setting. An open route that writes, sends a mail
 or searches gets one (not the fake payment, which production refuses). Only new conversations are counted in the messaging services (`RateLimiter.count`,
-outside any transaction), because their route also finds an existing one. The visitor's address comes from
+outside any transaction), because their route also finds an existing one, and reset links, per email. The visitor's address comes from
 `ClientAddress` only. Every password sign-in passes through `LoginGuard`: `countTry` before the password
 is read, `forget(email)` once it is right (a password reset calls it too). Counts hold fingerprints, never an email or an
 address. A test about a period moves `support/MovingClock` instead of waiting.
+
+**Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
+with the user read in it: it ends the sessions, cancels a reset link still waiting and writes the mail to the owner.
+Any other change of a `User` also reads it in the transaction that saves it (`Transactions.writeAgainOnConflict`): a save
+replaces the whole document, so one based on an old read would bring the old password back. The
+staff minimum (12, `UserService.STAFF_PASSWORD_MIN`) is checked in `UserService`, never in a controller. An open route
+that depends on an account existing answers the same without one, and never makes the answer wait for the account's part, as
+`PasswordResetService.ask` does. A token in a mail is stored as its hash and goes after the `#` of the link.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

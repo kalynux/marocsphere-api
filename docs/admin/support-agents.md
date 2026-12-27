@@ -1,6 +1,6 @@
 # Support agents
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -241,7 +241,7 @@ Creates a support agent: the account and its profile.
 |---|---|---|---|---|---|
 | `account` | object | yes | — | — | The person |
 | `account.email` | string | yes | not blank, a valid address, ≤ 254 characters | — | The sign-in email. Upper and lower case are the same |
-| `account.password` | string | yes | 8 to 72 characters; at most 72 bytes | — | The first password: staff choose it and pass it on |
+| `account.password` | string | yes | 12 to 72 characters; at most 72 bytes | — | The first password: staff choose it and pass it on |
 | `account.firstName` | string | yes | not blank, ≤ 80 characters | — | First name |
 | `account.lastName` | string | yes | not blank, ≤ 80 characters | — | Last name |
 | `account.phone` | string | no | ≤ 30 characters | none | Phone number |
@@ -628,4 +628,6 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.
+- Since P1.3 (2026-12-27), the first password has at least 12 characters (it was 8), or `400 VALIDATION_ERROR` on
+  `account.password`: ask for 12 in the form. Passwords already in use keep working.
+- Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

@@ -93,6 +93,24 @@ class AddressLimitsTests extends ApiTest {
 	}
 
 	@Test
+	void tenResetLinksAnHourAndThirtyTriesToUseOneInTenMinutes() throws Exception {
+		String ask = "/api/auth/password-reset";
+		for (int i = 0; i < 10; i++) {
+			from(VISITOR, withJson(post(ask), "{\"email\":\"nobody" + i + "@example.test\"}")).andExpect(status().isOk());
+		}
+		from(VISITOR, withJson(post(ask), "{\"email\":\"nobody10@example.test\"}")).andExpect(status().isTooManyRequests());
+		from(OTHER, withJson(post(ask), "{\"email\":\"nobody10@example.test\"}")).andExpect(status().isOk());
+
+		String use = "{\"token\":\"a-guess\",\"newPassword\":\"a-good-password\"}";
+		for (int i = 0; i < 30; i++) {
+			from(VISITOR, withJson(post(ask + "/confirm"), use)).andExpect(status().isBadRequest());
+		}
+		from(VISITOR, withJson(post(ask + "/confirm"), use)).andExpect(status().isTooManyRequests());
+		clock.forward(Duration.ofMinutes(10));
+		from(VISITOR, withJson(post(ask + "/confirm"), use)).andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void threeHundredPublicSearchesAMinuteAllListsTogether() throws Exception {
 		useUpPublic(VISITOR);
 		from(VISITOR, get(PRODUCTS)).andExpect(status().isTooManyRequests());

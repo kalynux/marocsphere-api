@@ -106,6 +106,20 @@ class AccountControllerTests extends ApiTest {
 	}
 
 	@Test
+	void aStaffPasswordHasAtLeastTwelveCharacters() throws Exception {
+		for (Role role : Role.STAFF) {
+			User member = user(role);
+			putAs(member, "/api/account/password", passwordChange(TestUsers.PASSWORD, "eleven-char"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error.details.fields.newPassword").value("A staff password is at least 12 characters"));
+			putAs(member, "/api/account/password", passwordChange(TestUsers.PASSWORD, "twelve-chars"))
+				.andExpect(status().isOk());
+		}
+		putAs(user(Role.CLIENT), "/api/account/password", passwordChange(TestUsers.PASSWORD, "8-chars!"))
+			.andExpect(status().isOk());
+	}
+
+	@Test
 	void theBearerHeaderStillWinsOverTheCookieAfterAChange() throws Exception {
 		User user = user(Role.CLIENT);
 		String oldBearer = TestUsers.bearer(jwt, user);
