@@ -1,6 +1,6 @@
 # Messages with artisans and guides
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -208,6 +208,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet: nothing was done | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | They are not on the marketplace, and there is no earlier conversation | "You can no longer write to them" |
 | 429 | `RATE_LIMITED` | Too many new conversations | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
@@ -424,6 +425,7 @@ Content-Type: application/json
 | 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet: nothing was done | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | No such conversation of mine | Back to the inbox |
 | 409 | `ACCOUNT_CLOSED` | The other person closed their account | Say so, and hide the box |
 | 429 | `RATE_LIMITED` | Too many messages | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the text in the box |

@@ -61,7 +61,7 @@ A change applies on the person's **next request**, without signing in again.
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `ACCOUNTS_VIEW` | List and open clients, artisans, guides, DMCs | SUPPORT + DATA | SUPPORT |
-| `ACCOUNTS_EDIT` | Create them, edit their identity and profile, send mails to their address again (P1.1) | SUPPORT | SUPPORT |
+| `ACCOUNTS_EDIT` | Create them, edit their identity and profile, send mails to their address again (P1.1), confirm it by hand (P1.4) | SUPPORT | SUPPORT |
 | `ACCOUNTS_SUSPEND` | Suspend and reactivate them | SUPPORT | SUPPORT |
 | `ACCOUNTS_CLOSE` | Close and anonymise them (cannot be undone) | **ADMIN** | SUPPORT |
 | `GUIDES_CERTIFY` | Change a guide's certification (what lets them be listed) | **ADMIN** | SUPPORT |

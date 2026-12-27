@@ -6,6 +6,11 @@ change.
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
 | 2026-12-27 | P1.14 | basics.md | `GET /api/public/platform` has a new list, `disabled`: what the owner turned off. Nothing of partner-dash is concerned today. The section is now called "What this deployment runs" | no |
+| 2026-12-27 | P1.4 | email-verification.md | New document: a new account confirms its address with a link by mail. Page `/verify-email` to build, **online before this version of the API**, and a banner | no |
+| 2026-12-27 | P1.4 | my-products.md, my-experiences.md, guide-profile.md | Publishing, and switching the private tour on, answer `403 EMAIL_NOT_VERIFIED` until the address is confirmed | yes, handle the new error and offer "Send again" |
+| 2026-12-27 | P1.4 | sign-in-and-account.md, artisan-profile.md, guide-profile.md | New field `emailVerifiedAt` in the account | no |
+| 2026-12-27 | P1.4 | password-reset.md | A password reset confirms the address too | no |
+| 2026-12-27 | P1.4 | basics.md | Limits of the confirmation | no |
 | 2026-12-27 | P1.3 | password-reset.md | New document: ask for a link by email, choose a new password. Two pages to build, `/reset-password` is the address in the mail | no |
 | 2026-12-27 | P1.3 | sign-in-and-account.md | An email tells the person that their password was changed; a password reset ends the wait after wrong passwords | no |
 | 2026-12-27 | P1.3 | basics.md | Limits of the password reset | no |

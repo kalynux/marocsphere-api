@@ -1,6 +1,6 @@
 # My profile and delivery addresses
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -88,6 +88,7 @@ Host: api.marocsphere.com
 | `data.account` | object | no | The person behind the profile |
 | `data.account.userId` | string | no | The account's id (not the profile's) |
 | `data.account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `data.account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-verification.md](email-verification.md)) |
 | `data.account.firstName` | string | yes | First name; `null` once the account is closed |
 | `data.account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `data.account.phone` | string | yes | Phone number |
@@ -111,6 +112,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "5eed00010000000000000004",
       "email": "client1@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:28.053Z",
       "firstName": "Sophie",
       "lastName": "Martin",
       "phone": null,

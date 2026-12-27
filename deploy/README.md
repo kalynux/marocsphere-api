@@ -123,8 +123,12 @@ settings mean, and what production needs:
   `SITE_URL/stop-emails`: **deploy the landing site that has this page before this version of the API**, or the
   link opens a "page not found". The link is signed with a key made from `JWT_SECRET`: after a new secret, the
   links of older mails stop working (people still have the switches in their profile).
+- **Confirmation of addresses (launch plan P1.4, D-84).** A new person cannot pay, book, write to a partner or publish before
+  they open the link of a mail, which leads to `/verify-email` on `SITE_URL` or `PARTNER_URL`: **deploy the landing site
+  and partner-dash that have this page before this version of the API**. Where `EMAIL_ALLOW_LIST` applies (a preview), only
+  its addresses receive the link: staff confirm the other testers by hand, on the account's page in admin-dash.
 - **Limits against abuse (launch plan P1.10, D-82).** The `RATE_LIMIT_*` and `LOGIN_*` lines keep their
-  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, password resets, the public lists
+  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, password resets, address confirmations, the public lists
   and the stop link are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:
   - The names stay **DNS only** at Cloudflare. If one is ever proxied, every visitor arrives with one of
     Cloudflare's addresses and they share one limit: change how the API reads the address first.

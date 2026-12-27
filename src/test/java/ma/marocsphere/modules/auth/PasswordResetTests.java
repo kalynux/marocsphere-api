@@ -128,6 +128,15 @@ class PasswordResetTests extends ApiTest {
 		});
 	}
 
+	@Test
+	void choosingThePasswordFromTheMailConfirmsTheAddress() throws Exception {
+		User amina = user(Role.CLIENT);
+		amina.setEmailVerifiedAt(null);
+		users.save(amina);
+		choose(tokenIn(linkMailFor(amina)), NEW_PASSWORD).andExpect(status().isOk());
+		assertThat(users.findById(amina.getId()).orElseThrow().getEmailVerifiedAt()).isEqualTo(clock.instant());
+	}
+
 	static void refused(ResultActions answer) throws Exception {
 		answer.andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("AUTH_RESET_LINK_INVALID"));
 	}

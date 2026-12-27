@@ -1,5 +1,7 @@
 package ma.marocsphere.support;
 
+import java.time.Instant;
+
 import ma.marocsphere.core.auth.JwtService;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.users.models.User;
@@ -19,11 +21,12 @@ public final class TestUsers {
 	private TestUsers() {
 	}
 
-	/** An enabled account with {@link #PASSWORD} and a unique email. */
+	/** An enabled account with {@link #PASSWORD} and a unique, confirmed email. */
 	public static User create(UserRepository users, PasswordEncoder passwords, Role role) {
 		User user = new User();
 		user.setEmail(role.name().toLowerCase() + "-" + new ObjectId() + "@example.test");
 		user.setPasswordHash(passwords.encode(PASSWORD));
+		user.setEmailVerifiedAt(Instant.now());
 		user.setRole(role);
 		user.setStatus(UserStatus.ENABLED);
 		user.setFirstName("Test");

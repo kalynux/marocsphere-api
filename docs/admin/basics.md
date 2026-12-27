@@ -139,6 +139,8 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Asking for a [password reset](password-reset.md) link | 3 an hour | email address, account or not |
 | The same, whatever the email | 10 an hour | internet address |
 | Choosing the new password with the link | 30 in 10 minutes | internet address |
+| Sending the link that [confirms the address](email-verification.md) again | 3 an hour | account |
+| Confirming the address with the link | 30 in 10 minutes | internet address |
 
 Everything else staff do is not limited, answers in the support inbox included.
 

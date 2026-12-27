@@ -1,6 +1,6 @@
 # The guide's profile and private tour
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.1).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -37,6 +37,7 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
 | `account` | object | no | The person behind the profile |
 | `account.userId` | string | no | The account's id (not the profile's) |
 | `account.email` | string | no | Email address; replaced by a placeholder once the account is closed |
+| `account.emailVerifiedAt` | string (UTC time) | yes | Since when this address is confirmed; `null`: not yet, so some actions are refused ([email-verification.md](email-verification.md)) |
 | `account.firstName` | string | yes | First name; `null` once the account is closed |
 | `account.lastName` | string | yes | Last name; `null` once the account is closed |
 | `account.phone` | string | yes | Phone number |
@@ -71,6 +72,7 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
   "account": {
     "userId": "6b2e445f30a1b2a0d4b9fdd8",
     "email": "youssef.alaoui@example.com",
+    "emailVerifiedAt": "2026-12-25T10:31:31.934Z",
     "firstName": "Youssef",
     "lastName": "Alaoui",
     "phone": "+212 600 000 022",
@@ -172,6 +174,7 @@ Host: api.marocsphere.com
     "account": {
       "userId": "5eed00010000000000000009",
       "email": "guide1@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:28.053Z",
       "firstName": "Hassan",
       "lastName": "Idrissi",
       "phone": null,
@@ -276,6 +279,7 @@ Content-Type: application/json
     "account": {
       "userId": "6b2e445f30a1b2a0d4b9fdd8",
       "email": "youssef.alaoui@example.com",
+      "emailVerifiedAt": "2026-12-25T10:31:31.934Z",
       "firstName": "Youssef",
       "lastName": "Alaoui",
       "phone": "+212 600 000 022",
@@ -456,6 +460,7 @@ Content-Type: application/json
 | 400 | `VALIDATION_ERROR` | A field is wrong: `pricePerHour` missing while `enabled`, `maxHours` below `minHours` | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 403 | `EMAIL_NOT_VERIFIED` | The person has not confirmed their email address yet, and the call switches the tour on: nothing was saved. With `enabled: false` the price and the hours are saved, and a tour that is on already can be changed | "Confirm your address first", with "Send again" ([email-verification.md](email-verification.md)) |
 | 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 

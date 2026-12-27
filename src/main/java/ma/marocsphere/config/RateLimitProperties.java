@@ -34,6 +34,11 @@ import org.springframework.validation.annotation.Validated;
  *   <li>{@code RATE_LIMIT_PASSWORD_RESET} (10/1h) and {@code RATE_LIMIT_PASSWORD_RESET_CONFIRM} (30/10m) per
  *       internet address.</li>
  * </ul>
+ * Confirmation of an address (P1.4, D-84):
+ * <ul>
+ *   <li>{@code RATE_LIMIT_EMAIL_LINK} (3/1h) per account: the mail sent again;</li>
+ *   <li>{@code RATE_LIMIT_EMAIL_CONFIRM} (30/10m) per internet address: the link.</li>
+ * </ul>
  *
  * @param loginDelay the wait after wrong passwords on one account
  */
@@ -53,6 +58,8 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET " + Limit.EXPECTED) Limit passwordReset,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_EMAIL " + Limit.EXPECTED) Limit passwordResetEmail,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_CONFIRM " + Limit.EXPECTED) Limit passwordResetConfirm,
+		@NotNull(message = "RATE_LIMIT_EMAIL_LINK " + Limit.EXPECTED) Limit emailLink,
+		@NotNull(message = "RATE_LIMIT_EMAIL_CONFIRM " + Limit.EXPECTED) Limit emailConfirm,
 		@NotNull(message = "LOGIN_FREE_TRIES, LOGIN_WAITS and LOGIN_ALERT_AFTER must be set") @Valid LoginDelay loginDelay) {
 
 	/**

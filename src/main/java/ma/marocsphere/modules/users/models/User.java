@@ -29,6 +29,9 @@ public class User {
 	/** Stored lowercase and trimmed (see {@link #normaliseEmail}). Unique index (M0002). */
 	private String email;
 
+	/** When the person proved that this address is theirs (launch plan P1.4, D-84); null: not yet. */
+	private Instant emailVerifiedAt;
+
 	/** BCrypt. Never serialised into a response. */
 	private String passwordHash;
 
@@ -106,14 +109,23 @@ public class User {
 		return email;
 	}
 
-	/** A new address starts without the "undeliverable" mark of the old one. */
+	/** A new address starts unconfirmed, and without the "undeliverable" mark of the old one. */
 	public void setEmail(String email) {
 		String normalised = normaliseEmail(email);
 		if (!Objects.equals(normalised, this.email)) {
 			this.emailUndeliverableAt = null;
 			this.emailUndeliverableReason = null;
+			this.emailVerifiedAt = null;
 		}
 		this.email = normalised;
+	}
+
+	public Instant getEmailVerifiedAt() {
+		return emailVerifiedAt;
+	}
+
+	public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+		this.emailVerifiedAt = emailVerifiedAt;
 	}
 
 	public Instant getEmailUndeliverableAt() {

@@ -1,5 +1,6 @@
 package ma.marocsphere.core.seed.sets;
 
+import java.util.Date;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
@@ -91,6 +92,7 @@ public class AccountsSeed implements SeedSet {
 			String language, String nationality) {
 		Document doc = new Document("_id", userId(n))
 			.append("email", email)
+			.append("emailVerifiedAt", new Date())
 			.append("passwordHash", ctx.passwordHash())
 			.append("role", role.name())
 			.append("status", "ENABLED")
