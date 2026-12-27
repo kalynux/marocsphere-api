@@ -3,6 +3,7 @@ package ma.marocsphere.api;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -47,6 +48,9 @@ public class GlobalExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+	/** Refused because the owner turned the function off (D-77): nothing failed, so no ERROR line. */
+	private static final Set<ErrorCode> TURNED_OFF = Set.of(ErrorCode.ASSISTANT_DISABLED, ErrorCode.PRICING_DISABLED);
+
 	private final ErrorResponses errors;
 
 	public GlobalExceptionHandler(ErrorResponses errors) {
@@ -63,7 +67,7 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(AppException.class)
 	ResponseEntity<ApiError> app(AppException ex, HttpServletRequest request) {
-		if (ex.code().status().is5xxServerError()) {
+		if (ex.code().status().is5xxServerError() && !TURNED_OFF.contains(ex.code())) {
 			log.error("{} on {} {}", ex.code(), request.getMethod(), request.getRequestURI(), ex);
 		}
 		return errors.entity(request, ex.code(), ex.getMessage(), ex.details());

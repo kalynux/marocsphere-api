@@ -21,7 +21,8 @@ src/main/java/ma/marocsphere/
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
 │               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
-│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9)
+│   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9);
+│   │               NoAiClient and AiOffRoutes: both turned off (P1.14)
 │   ├── ratelimit/  RouteLimits (the limited routes, one line each), RateLimiter (counts in MongoDB), ClientAddress,
 │   │               Fingerprints (P1.10)
 │   ├── responses/  ApiResponse<T>, PageMeta: the success envelope; PageQuery (`page` + `limit`)
@@ -242,7 +243,11 @@ is kept without that check. Views look targets up in one call per kind (current 
 availability, landmark coordinates). A closed client's itineraries are deleted.
 
 **AI: assistant and pricing** (3.9, D-62, D-63). Both are n8n workflows behind `core/ai/AiClient`
-(`AI_PROVIDER=fake` or `n8n`; the fake is refused in production). The wire format is
+(`AI_PROVIDER=fake`, `n8n` or `none`; the fake is refused in production). With `none` (P1.14, D-77)
+`AiOffRoutes` answers `503 ASSISTANT_DISABLED` / `PRICING_DISABLED` for every route under their two prefixes, and
+`/api/public/platform` lists them in `disabled`: a new route that needs the AI goes under one of these prefixes, or
+gets its line there. A code that says "turned off on purpose" goes in `GlobalExceptionHandler.TURNED_OFF`, or each
+call logs an error. The wire format is
 `docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the

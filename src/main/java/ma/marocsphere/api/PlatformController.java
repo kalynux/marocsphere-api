@@ -17,7 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
  * {@code GET /api/public/platform}: what the frontends must tell their visitors about this
  * deployment (D-73). {@code simulated} lists the stand-ins in use (D-49): with {@code PAYMENTS}
  * or {@code SHIPPING} in it, every app shows the "test site: nothing is charged or shipped"
- * banner. Always empty in production, which refuses every stand-in.
+ * banner. Always empty in production, which refuses every stand-in. {@code disabled} lists what the
+ * owner turned off (D-77): the apps hide it. Production may have some.
  */
 @RestController
 @RequestMapping("/api/public/platform")
@@ -27,7 +28,11 @@ public class PlatformController {
 		PAYMENTS, SHIPPING, ASSISTANT, EXCHANGE_RATES
 	}
 
-	public record PlatformView(String environment, List<Simulated> simulated) {
+	public enum Disabled {
+		ASSISTANT, PRICE_PREDICTIONS
+	}
+
+	public record PlatformView(String environment, List<Simulated> simulated, List<Disabled> disabled) {
 	}
 
 	private final PlatformView view;
@@ -47,7 +52,9 @@ public class PlatformController {
 		if (fx.provider() == FxProperties.Provider.FAKE) {
 			simulated.add(Simulated.EXCHANGE_RATES);
 		}
-		this.view = new PlatformView(app.environment(), List.copyOf(simulated));
+		// One setting for both.
+		List<Disabled> disabled = ai.isOff() ? List.of(Disabled.ASSISTANT, Disabled.PRICE_PREDICTIONS) : List.of();
+		this.view = new PlatformView(app.environment(), List.copyOf(simulated), disabled);
 	}
 
 	@GetMapping
