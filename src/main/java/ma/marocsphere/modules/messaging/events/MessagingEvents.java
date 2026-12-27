@@ -18,6 +18,10 @@ public final class MessagingEvents {
 			boolean firstUnread) {
 	}
 
+	/** This person has read everything in the conversation: by opening it, or by answering. */
+	public record Read(String conversationId, String readerUserId) {
+	}
+
 	/** Support closed the conversation. */
 	public record SupportClosed(Conversation conversation) {
 	}

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
@@ -59,6 +60,9 @@ public class User {
 	private Instant emailUndeliverableAt;
 
 	private UndeliverableReason emailUndeliverableReason;
+
+	/** The mails this person switched off (D-78); empty or missing: every mail is sent. */
+	private Set<EmailTopic> emailTopicsOff;
 
 	private Instant suspendedAt;
 
@@ -118,6 +122,15 @@ public class User {
 
 	public UndeliverableReason getEmailUndeliverableReason() {
 		return emailUndeliverableReason;
+	}
+
+	/** Whether they want the mails of this topic. */
+	public boolean receives(EmailTopic topic) {
+		return emailTopicsOff == null || !emailTopicsOff.contains(topic);
+	}
+
+	public void setEmailTopicsOff(Set<EmailTopic> emailTopicsOff) {
+		this.emailTopicsOff = emailTopicsOff;
 	}
 
 	public String getPasswordHash() {

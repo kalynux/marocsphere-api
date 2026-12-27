@@ -95,6 +95,45 @@ class MailTemplatesTests {
 		assertThat(mail.text()).contains("https://www.example.test/stop");
 	}
 
+	@ParameterizedTest
+	@EnumSource(MailTemplate.class)
+	void everyMailFillsAllItsSlotsInEveryLanguage(MailTemplate template) {
+		String[] values = { "V0", "V1", "V2", "V3", "V4", "V5" };
+		for (MailLanguage language : MailLanguage.values()) {
+			RenderedMail mail = RENDERER.render(to("Amina", language),
+					NewMail.of("e:1", template, "https://www.example.test", values));
+			assertThat(mail.subject() + mail.text()).as(template + " in " + language.tag()).doesNotContain("{", "}");
+			assertThat(RENDERER.words(language)).as(template + " in " + language.tag()).containsKey(template.key() + ".button");
+		}
+	}
+
+	@Test
+	void aParagraphWithNothingToSayIsLeftOut() {
+		NewMail noReason = NewMail.of("e:1", MailTemplate.ORDER_CANCELLED_ARTISAN, "https://www.example.test", "MS-O-1",
+				"by the client", "");
+		for (MailLanguage language : MailLanguage.values()) {
+			RenderedMail mail = RENDERER.render(to("Amina", language), noReason);
+			assertThat(mail.text()).as(language.tag()).doesNotContain("\n\n\n");
+			assertThat(mail.html().split("<p style=\"margin:0 0 16px\">")).as(language.tag()).hasSize(4);
+		}
+	}
+
+	@Test
+	void anArabicMailKeepsTheDirectionOfEachLineOfAValue() {
+		String lines = "2 × Tajine\n1 × Bag";
+		String text = RENDERER.render(to(null, MailLanguage.AR),
+				NewMail.of("e:1", MailTemplate.ORDER_TO_SHIP, "https://www.example.test", "MS-O-1", lines, "x"))
+			.text();
+		assertThat(text).contains("\u20682 × Tajine\u2069\n\u20681 × Bag\u2069");
+	}
+
+	@Test
+	void aPhraseIsInTheLanguageAskedFor() {
+		assertThat(RENDERER.phrase(MailLanguage.EN, "line", "2", "Tajine", "700.00 MAD")).isEqualTo("2 × Tajine: 700.00 MAD");
+		assertThat(RENDERER.phrase(MailLanguage.EN, "by.CLIENT")).isEqualTo("by the client");
+		assertThat(RENDERER.phrase(MailLanguage.FR, "by.CLIENT")).isNotEqualTo("by the client");
+	}
+
 	@Test
 	void theBrandSignsWhileTheCompanyIsNotSet() {
 		assertThat(renderer("", null).render(to(null, MailLanguage.FR), TEST).text()).contains("\nMarocSphere\n");

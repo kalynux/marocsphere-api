@@ -35,12 +35,14 @@ import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Turns what bookings, orders and reviews tell into notifications (3.6, D-56). A notification that cannot
- * be written is logged and dropped: it never undoes the booking or the review.
+ * be written is logged and dropped: it never undoes the booking or the review, so it is written once
+ * the change is committed. The mails are {@link MailProducers}'s.
  *
  * <p>Who hears what:
  * <ul>
@@ -94,7 +96,7 @@ public class NotificationProducers {
 		this.guides = guides;
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onReservationMoved(ReservationEvents.Moved event) {
 		try {
 			reservationMoved(event.reservation(), event.from());
@@ -105,7 +107,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onReviewReceived(ReviewEvents.Received event) {
 		Review r = event.review();
 		try {
@@ -120,7 +122,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onMessageSent(MessagingEvents.MessageSent event) {
 		if (event.recipientUserId() == null || !event.firstUnread()) {
 			return;
@@ -147,7 +149,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onSupportClosed(MessagingEvents.SupportClosed event) {
 		Conversation c = event.conversation();
 		try {
@@ -162,7 +164,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onReservationRefunded(ReservationEvents.Refunded event) {
 		Reservation r = event.reservation();
 		try {
@@ -182,7 +184,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderMoved(OrderEvents.Moved event) {
 		Order o = event.order();
 		try {
@@ -258,7 +260,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderRefunded(OrderEvents.Refunded event) {
 		Order o = event.order();
 		if (event.cancellation()) {
@@ -281,7 +283,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onPayoutPaid(PayoutEvents.Paid event) {
 		Payout p = event.payout();
 		try {
@@ -300,7 +302,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onPayoutAccountChanged(PayoutEvents.AccountChanged event) {
 		PayoutAccount a = event.account();
 		try {
@@ -318,7 +320,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onProductModerated(ProductEvents.Moderated event) {
 		Product p = event.product();
 		try {
@@ -330,7 +332,7 @@ public class NotificationProducers {
 		}
 	}
 
-	@EventListener
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onExperienceModerated(ExperienceEvents.Moderated event) {
 		Experience e = event.experience();
 		try {

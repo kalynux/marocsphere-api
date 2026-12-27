@@ -1,5 +1,7 @@
 package ma.marocsphere;
 
+import java.util.Map;
+
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -17,6 +19,8 @@ public class TestcontainersConfiguration {
 	@ServiceConnection
 	MongoDBContainer mongoDbContainer() {
 		// A replica set, or transactions (sign-up, account closure) are refused.
-		return new MongoDBContainer(DockerImageName.parse("mongo:8.0")).withReplicaSet();
+		// In memory: every test drops and rebuilds the database, and on a disk that is most of its time.
+		return new MongoDBContainer(DockerImageName.parse("mongo:8.0")).withReplicaSet()
+			.withTmpFs(Map.of("/data/db", "rw"));
 	}
 }

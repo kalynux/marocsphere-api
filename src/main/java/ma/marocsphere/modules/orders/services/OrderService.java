@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import ma.marocsphere.config.OrderProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.models.Artisan;
@@ -111,11 +112,13 @@ public class OrderService {
 	private final UserService users;
 	private final OrderProperties properties;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public OrderService(OrderRepository orders, MongoTemplate mongo, PaymentService payments, ShipmentService shipments,
 			ProductService products, CartService carts, ClientService clients, ArtisanService artisans,
-			UserService users, OrderProperties properties, ApplicationEventPublisher events, Clock clock) {
+			UserService users, OrderProperties properties, ApplicationEventPublisher events, Transactions transactions,
+			Clock clock) {
 		this.orders = orders;
 		this.mongo = mongo;
 		this.payments = payments;
@@ -127,6 +130,7 @@ public class OrderService {
 		this.users = users;
 		this.properties = properties;
 		this.events = events;
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
@@ -570,7 +574,7 @@ public class OrderService {
 		long amount = refundAmount == null ? o.refundable() : Math.min(refundAmount, o.refundable());
 		o.setCancellationReason(reason);
 		o.setCancelledBy(by.role());
-		Order moved = write(o, OrderStatus.CANCELLED, by, reason);
+		Order moved = write(o, OrderStatus.CANCELLED, by, reason, new OrderEvents.Cancelling(o, amount));
 		long refunded;
 		try {
 			refunded = amount > 0 ? payments.release(moved.getPaymentId(), amount, reason) : 0;
@@ -601,10 +605,13 @@ public class OrderService {
 			o.setPaymentStatus(o.getRefundedAmount() >= o.getTotal() ? OrderPaymentStatus.REFUNDED
 					: OrderPaymentStatus.PARTIALLY_REFUNDED);
 			try {
-				Order saved = orders.save(o);
-				events.publishEvent(new OrderEvents.Refunded(saved, amount, saved.getRefundedAmount(), atProvider,
-						cancellation));
-				return saved;
+				Order refunded = o;
+				return transactions.write(() -> {
+					Order saved = orders.save(refunded);
+					events.publishEvent(new OrderEvents.Refunded(saved, amount, saved.getRefundedAmount(), atProvider,
+							cancellation));
+					return saved;
+				});
 			}
 			catch (OptimisticLockingFailureException ex) {
 				if (attempt == 2) {
@@ -630,21 +637,19 @@ public class OrderService {
 		}
 	}
 
-	/** Writes the move and tells the rest of the app (notifications, earnings). */
+	/** Writes the move and tells the rest of the app (notifications, mails, earnings). */
 	private Order move(Order o, OrderStatus to, Actor by, String reason) {
-		OrderStatus from = o.getStatus();
-		Order saved = write(o, to, by, reason);
-		events.publishEvent(new OrderEvents.Moved(saved, from));
+		Order saved = write(o, to, by, reason, new OrderEvents.Moved(o, o.getStatus()));
 		removeAddressIfClosed(saved);
 		return saved;
 	}
 
-	private Order write(Order o, OrderStatus to, Actor by, String reason) {
+	private Order write(Order o, OrderStatus to, Actor by, String reason, Object event) {
 		List<Order.StatusChange> history = new ArrayList<>(o.getStatusHistory());
 		history.add(new Order.StatusChange(o.getStatus(), to, clock.instant(), by.userId(), by.role(), reason));
 		o.setStatusHistory(history);
 		o.setStatus(to);
-		return save(o);
+		return save(o, event);
 	}
 
 	private void undo(Order moved, OrderStatus from) {
@@ -655,7 +660,7 @@ public class OrderService {
 			moved.setStatus(from);
 			moved.setCancellationReason(null);
 			moved.setCancelledBy(null);
-			save(moved);
+			save(moved, new OrderEvents.CancellationUndone(moved));
 		}
 		catch (RuntimeException ex) {
 			log.error("could not undo the cancellation of {} after a payment failure: {}", moved.getReference(),
@@ -663,9 +668,14 @@ public class OrderService {
 		}
 	}
 
-	private Order save(Order o) {
+	/** Saves the order and tells {@code event} in the same transaction. */
+	private Order save(Order o, Object event) {
 		try {
-			return orders.save(o);
+			return transactions.write(() -> {
+				Order saved = orders.save(o);
+				events.publishEvent(event);
+				return saved;
+			});
 		}
 		catch (OptimisticLockingFailureException ex) {
 			throw new AppException(ErrorCode.CONFLICT, "The order changed meanwhile: reload it and try again");

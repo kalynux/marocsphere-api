@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.bookings.models.ProviderType;
@@ -37,13 +38,15 @@ public class PayoutAccountService {
 	private final PayoutRibs ribs;
 	private final UserService users;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 
 	public PayoutAccountService(PayoutAccountRepository accounts, PayoutRibs ribs, UserService users,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, Transactions transactions) {
 		this.accounts = accounts;
 		this.ribs = ribs;
 		this.users = users;
 		this.events = events;
+		this.transactions = transactions;
 	}
 
 	public Optional<PayoutAccount> find(ProviderType type, String beneficiaryId) {
@@ -81,15 +84,17 @@ public class PayoutAccountService {
 		account.setBankName(req.bankName().strip());
 		account.setRibEncrypted(ribs.encrypt(rib, who.type(), who.id()));
 		account.setRibLast4(Rib.last4(rib));
-		PayoutAccount saved;
+		PayoutAccount changed = account;
 		try {
-			saved = accounts.save(account);
+			return transactions.write(() -> {
+				PayoutAccount saved = accounts.save(changed);
+				events.publishEvent(new PayoutEvents.AccountChanged(saved, first));
+				return saved;
+			});
 		}
 		catch (OptimisticLockingFailureException | DuplicateKeyException ex) {
 			throw new AppException(ErrorCode.CONFLICT, "The payout account changed meanwhile: reload it and try again");
 		}
-		events.publishEvent(new PayoutEvents.AccountChanged(saved, first));
-		return saved;
 	}
 
 	/** A closed artisan's or guide's bank details go (their payouts keep their own copy). */

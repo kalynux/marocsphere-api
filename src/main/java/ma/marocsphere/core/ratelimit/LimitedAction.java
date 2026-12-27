@@ -7,6 +7,8 @@ public enum LimitedAction {
 	SIGN_UP(true),
 	/** The public lists, searches and booking slots, all together. */
 	PUBLIC_SEARCH(true),
+	/** The link of a mail that stops a kind of mail. */
+	EMAIL_STOP(true),
 	/** Messages to artisans, guides, clients and support, all together. */
 	MESSAGE(false),
 	/** Counted by the service, only when a conversation is really created. */

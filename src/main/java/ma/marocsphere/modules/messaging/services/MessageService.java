@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.messaging.events.MessagingEvents;
@@ -44,20 +45,23 @@ public class MessageService {
 	private final MongoTemplate mongo;
 	private final UserService users;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public MessageService(MessageRepository messages, MongoTemplate mongo, UserService users,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Transactions transactions, Clock clock) {
 		this.messages = messages;
 		this.mongo = mongo;
 		this.users = users;
 		this.events = events;
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
 	/**
-	 * Saves the message, then moves the conversation's summary: the sender's side has read
-	 * everything, the other side has one more unread.
+	 * Saves the message and moves the conversation's summary, in one transaction: the sender's side
+	 * has read everything, the other side has one more unread. Two messages sent at the same moment
+	 * are both kept, one after the other.
 	 */
 	public Message send(Conversation c, Side side, Role role, String userId, String body) {
 		String text = body == null ? "" : body.strip();
@@ -68,20 +72,24 @@ public class MessageService {
 			throw UserService.invalidField("body", "A message has at most " + BODY_MAX + " characters");
 		}
 		Instant now = clock.instant();
-		Message saved = messages.insert(new Message(c.getId(), side, role, userId, text, now));
 		Update update = new Update().set("lastActivityAt", now)
 			.set("lastMessageAt", now)
 			.set("lastMessagePreview", preview(text))
 			.set("lastMessageSide", side)
 			.set("unread." + side, 0)
 			.inc("unread." + side.other(), 1);
-		Conversation before = mongo.findAndModify(Query.query(Criteria.where("_id").is(c.getId())), update,
-				FindAndModifyOptions.options().returnNew(false), Conversation.class);
-		Conversation was = before == null ? c : before;
-		Conversation after = mongo.findById(c.getId(), Conversation.class);
-		events.publishEvent(new MessagingEvents.MessageSent(after == null ? was : after, saved,
-				was.userOf(side.other()), was.unreadOf(side.other()) == 0));
-		return saved;
+		Message sent = transactions.writeAgainOnConflict(() -> {
+			Message saved = messages.insert(new Message(c.getId(), side, role, userId, text, now));
+			Conversation before = mongo.findAndModify(Query.query(Criteria.where("_id").is(c.getId())), update,
+					FindAndModifyOptions.options().returnNew(false), Conversation.class);
+			Conversation was = before == null ? c : before;
+			Conversation after = mongo.findById(c.getId(), Conversation.class);
+			events.publishEvent(new MessagingEvents.MessageSent(after == null ? was : after, saved,
+					was.userOf(side.other()), was.unreadOf(side.other()) == 0));
+			return saved;
+		});
+		events.publishEvent(new MessagingEvents.Read(c.getId(), userId));
+		return sent;
 	}
 
 	/** Refuses to write to someone whose account is closed: no one would read it. */
@@ -132,6 +140,9 @@ public class MessageService {
 		mongo.updateFirst(Query.query(Criteria.where("_id").is(c.getId())), Update.update("unread." + side, 0),
 				Conversation.class);
 		c.getUnread().put(side, 0);
+		if (c.userOf(side) != null) {
+			events.publishEvent(new MessagingEvents.Read(c.getId(), c.userOf(side)));
+		}
 	}
 
 	private Message cursor(Conversation c, String id, String field) {

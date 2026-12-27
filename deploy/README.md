@@ -115,9 +115,13 @@ settings mean, and what production needs:
   to spam more easily, and a strict DMARC policy on `marocsphere.com` would block them), and send more than
   its daily limit (past it the mails wait and leave once Google lifts it; one older than two days is given up). Another mail server only changes these
   settings.
+- **The stop link of the mails (launch plan P1.2, D-78).** Mails about reviews and messages end with a link to
+  `SITE_URL/stop-emails`: **deploy the landing site that has this page before this version of the API**, or the
+  link opens a "page not found". The link is signed with a key made from `JWT_SECRET`: after a new secret, the
+  links of older mails stop working (people still have the switches in their profile).
 - **Limits against abuse (launch plan P1.10, D-82).** The `RATE_LIMIT_*` and `LOGIN_*` lines keep their
-  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up and the public lists
-  are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:
+  `.env.example` defaults; a limit is written `calls/time` (`30/10m`). Login, sign-up, the public lists
+  and the stop link are counted per internet address, which the API reads from what Traefik adds to `X-Forwarded-For`:
   - The names stay **DNS only** at Cloudflare. If one is ever proxied, every visitor arrives with one of
     Cloudflare's addresses and they share one limit: change how the API reads the address first.
   - A request with no public address is not counted: the landing site's own server over

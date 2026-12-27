@@ -8,9 +8,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.Optional;
 import java.util.Set;
 
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.bookings.models.ProviderType;
@@ -34,8 +36,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Payouts (3.12, D-67). The team makes the transfer from the bank (no payout provider yet):
@@ -64,19 +64,19 @@ public class PayoutService {
 	private final PayoutAccountService accounts;
 	private final Beneficiaries beneficiaries;
 	private final ApplicationEventPublisher events;
-	private final TransactionTemplate tx;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public PayoutService(PayoutRepository payouts, MongoTemplate mongo, EarningService earnings,
 			PayoutAccountService accounts, Beneficiaries beneficiaries, ApplicationEventPublisher events,
-			PlatformTransactionManager transactionManager, Clock clock) {
+			Transactions transactions, Clock clock) {
 		this.payouts = payouts;
 		this.mongo = mongo;
 		this.earnings = earnings;
 		this.accounts = accounts;
 		this.beneficiaries = beneficiaries;
 		this.events = events;
-		this.tx = new TransactionTemplate(transactionManager);
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
@@ -109,7 +109,7 @@ public class PayoutService {
 		for (int attempt = 0;; attempt++) {
 			p.setReference(reference());
 			try {
-				return tx.execute(status -> {
+				return transactions.write(() -> {
 					Query q = Query.query(Criteria.where("_id").in(p.getEarningIds()).and("status")
 						.is(EarningStatus.RELEASED).and("payoutId").is(null));
 					long locked = mongo.updateMulti(q, lockUpdate(p.getId()), Earning.class).getModifiedCount();
@@ -123,6 +123,9 @@ public class PayoutService {
 				if (attempt >= 4) {
 					throw ex;
 				}
+			}
+			catch (OptimisticLockingFailureException ex) {
+				throw new AppException(ErrorCode.CONFLICT, "The earnings changed meanwhile: try again");
 			}
 		}
 	}
@@ -193,15 +196,14 @@ public class PayoutService {
 		p.setBankReference(bankReference.strip());
 		p.setPaidAt(now);
 		p.setClosedBy(adminUserId);
-		Payout saved = tx.execute(status -> {
-			Payout written = save(p);
+		return close(() -> {
+			Payout written = payouts.save(p);
 			mongo.updateMulti(Query.query(Criteria.where("payoutId").is(id)), new Update()
 				.set("status", EarningStatus.PAID).set("paidAt", now).set("updatedAt", now).inc("version", 1),
 					Earning.class);
+			events.publishEvent(new PayoutEvents.Paid(written));
 			return written;
 		});
-		events.publishEvent(new PayoutEvents.Paid(saved));
-		return saved;
 	}
 
 	/** The transfer did not go through: its earnings return to the next payout. */
@@ -212,8 +214,8 @@ public class PayoutService {
 		p.setFailureReason(reason.strip());
 		p.setFailedAt(now);
 		p.setClosedBy(adminUserId);
-		return tx.execute(status -> {
-			Payout written = save(p);
+		return close(() -> {
+			Payout written = payouts.save(p);
 			mongo.updateMulti(Query.query(Criteria.where("payoutId").is(id)),
 					new Update().unset("payoutId").set("updatedAt", now).inc("version", 1), Earning.class);
 			return written;
@@ -256,9 +258,10 @@ public class PayoutService {
 		return p;
 	}
 
-	private Payout save(Payout p) {
+	/** The payout and its earnings, in one transaction. */
+	private Payout close(Supplier<Payout> change) {
 		try {
-			return payouts.save(p);
+			return transactions.write(change);
 		}
 		catch (OptimisticLockingFailureException ex) {
 			throw new AppException(ErrorCode.CONFLICT, "The payout changed meanwhile: reload it and try again");

@@ -30,7 +30,7 @@ src/main/java/ma/marocsphere/
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
 │   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
-│   ├── database/   Collections (names), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── database/   Collections (names), Transactions (a change and its mails, saved together), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
 │   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
@@ -59,7 +59,8 @@ src/main/java/ma/marocsphere/
     ├── fx/             display rates MAD → EUR / USD: sources (fake, url), daily refresh, public endpoint (3.13)
     ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
-    ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6)
+    ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6);
+    │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
@@ -71,7 +72,8 @@ src/main/java/ma/marocsphere/
     │                   payouts, jobs/ (release, 1st/15th) (3.12)
     ├── pricing/        admin price predictions month by month; PricingCatalog (the model's lists) (3.9)
     ├── mail/           emails (launch plan P1.1): MailService (outbox), MailSender (job, retries), mailers/ (fake, SMTP),
-    │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`)
+    │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`);
+    │                   EmailPreferences (the two switches), StopLinks (P1.2)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
@@ -129,8 +131,10 @@ audited automatically (`audit_log`); add context with `StaffAccess.note(key, val
   (ADR-001 D-1). A property named `id` inside an embedded value needs `@Field(name = "id")`,
   or Spring Data reads and writes it as `_id`.
 - Writes that must succeed together go in one transaction (`TransactionTemplate` on the
-  `MongoTransactionManager`). Not around an insert that may hit a unique index on purpose:
-  in a transaction the duplicate-key error aborts everything.
+  `MongoTransactionManager`). A change whose event writes a mail goes through `core.database.Transactions`:
+  `write` turns MongoDB's write conflict into `OptimisticLockingFailureException` (→ `CONFLICT`),
+  `writeAgainOnConflict` is for an atomic update that may simply run again. No transaction around an insert that may hit a
+  unique index on purpose: the duplicate-key error aborts everything.
 
 **Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
 also read, and wins. Every authenticated request also checks the user (exists, ENABLED, no
@@ -204,7 +208,8 @@ turns a stale write into `CONFLICT`. Notifications are written only by `Notifica
 from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`,
 `ProductEvents.Moderated`, `ExperienceEvents.Moderated`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
-A booking move is published only once final (in `moveThenPay`, after the payment call).
+A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
+the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
 
@@ -246,6 +251,15 @@ three `messages_*.properties` (write ’, never a plain '); links come from `App
 erased once the mail is sent or given up. An address the server says does not exist is marked on `users`
 (`emailUndeliverableAt`) and gets nothing more until staff clear it. Outside production, `EMAIL_ALLOW_LIST`
 decides who may get mail. Never log an address or a mail's text. Production refuses `EMAIL_PROVIDER=fake`.
+
+**Mails of events** (P1.2, D-78). `MailProducers` listens `BEFORE_COMMIT`: the publisher saves and tells in **one**
+transaction, and an event told outside one writes no mail. A move that calls the payment provider tells
+`Moving` / `Cancelling` in the saving transaction (its mail is held), then `Moved` once the provider agreed (released), or
+`MoveUndone` / `CancellationUndone` with the undo (withdrawn). An event that can happen twice on one document
+puts what differs in its key (the total refunded, the `version`). A mail that may be switched off gets an `EmailTopic` on
+its `MailTemplate`, and nothing else: `MailService` checks the switch and adds the stop link. Amounts and dates in a
+mail go through `MailFormats`; words that depend on the case are `phrase.*` lines. A mail's link must be a
+page that exists in the app of its reader.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:
@@ -310,7 +324,8 @@ Tests start a real MongoDB with Testcontainers (`TestcontainersConfiguration`), 
 A token is only accepted for a real, enabled account: create one with `support/TestUsers`.
 API tests extend `support/ApiTest`: it empties and migrates the database before each test and
 has `getAs` / `postAs` / `putAs` / `deleteAs(user, …)` helpers (`null` = anonymous). The test Mongo is a
-replica set, like production, so transactions work.
+replica set, like production, so transactions work; it keeps its data in memory. `support/Mailbox` reads the
+mails written to someone.
 Each module adds its own tests:
 - a controller test with MockMvc, covering each role and the 401/403 cases;
 - a service test for the business rules.

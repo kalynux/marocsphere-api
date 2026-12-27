@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.images.GalleryImage;
@@ -49,15 +50,18 @@ public class ExperienceService {
 	private final ImageGallery gallery;
 	private final MongoTemplate mongo;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 	private final Clock clock;
 
 	public ExperienceService(ExperienceRepository experiences, GuideService guides, ImageGallery gallery,
-			MongoTemplate mongo, ApplicationEventPublisher events, Clock clock) {
+			MongoTemplate mongo, ApplicationEventPublisher events, Transactions transactions,
+			Clock clock) {
 		this.experiences = experiences;
 		this.guides = guides;
 		this.gallery = gallery;
 		this.mongo = mongo;
 		this.events = events;
+		this.transactions = transactions;
 		this.clock = clock;
 	}
 
@@ -274,9 +278,16 @@ public class ExperienceService {
 	}
 
 	private Experience moderated(Experience experience) {
-		Experience saved = save(experience);
-		events.publishEvent(new ExperienceEvents.Moderated(saved));
-		return saved;
+		try {
+			return transactions.write(() -> {
+				Experience saved = experiences.save(experience);
+				events.publishEvent(new ExperienceEvents.Moderated(saved));
+				return saved;
+			});
+		}
+		catch (OptimisticLockingFailureException ex) {
+			throw changedMeanwhile();
+		}
 	}
 
 	private Experience requireNotDeleted(String id) {
@@ -294,8 +305,12 @@ public class ExperienceService {
 			return experiences.save(experience);
 		}
 		catch (OptimisticLockingFailureException ex) {
-			throw new AppException(ErrorCode.CONFLICT, "The experience changed meanwhile: reload it and try again");
+			throw changedMeanwhile();
 		}
+	}
+
+	private static AppException changedMeanwhile() {
+		return new AppException(ErrorCode.CONFLICT, "The experience changed meanwhile: reload it and try again");
 	}
 
 	/** On the marketplace: published, not deleted, not hidden by staff, its guide listed (lists, statistics). */

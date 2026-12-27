@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import ma.marocsphere.config.BookingProperties;
+import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
@@ -96,11 +97,12 @@ public class ReservationService {
 	private final BookingProperties properties;
 	private final Clock clock;
 	private final ApplicationEventPublisher events;
+	private final Transactions transactions;
 
 	public ReservationService(ReservationRepository repository, MongoTemplate mongo,
 			PaymentService payments, ClientService clients,
 			ArtisanService artisans, GuideService guides, ExperienceService experiences, BookingProperties properties,
-			Clock clock, ApplicationEventPublisher events) {
+			Clock clock, ApplicationEventPublisher events, Transactions transactions) {
 		this.repository = repository;
 		this.mongo = mongo;
 		this.payments = payments;
@@ -111,6 +113,7 @@ public class ReservationService {
 		this.properties = properties;
 		this.clock = clock;
 		this.events = events;
+		this.transactions = transactions;
 	}
 
 	// ── Reading ──────────────────────────────────────────────────────────────
@@ -272,8 +275,12 @@ public class ReservationService {
 		for (int attempt = 0;; attempt++) {
 			r.setRefundAmount((r.getRefundAmount() == null ? 0 : r.getRefundAmount()) + refunded);
 			try {
-				Reservation saved = repository.save(r);
-				events.publishEvent(new ReservationEvents.Refunded(saved, refunded, p.getAmountRefunded() + refunded));
+				Reservation refund = r;
+				Reservation saved = transactions.write(() -> {
+					Reservation written = repository.save(refund);
+					events.publishEvent(new ReservationEvents.Refunded(written, refunded, p.getAmountRefunded() + refunded));
+					return written;
+				});
 				log.info("booking {} refunded {} by {}", saved.getReference(), refunded, adminUserId);
 				return saved;
 			}
@@ -425,7 +432,7 @@ public class ReservationService {
 
 	Reservation attachPayment(Reservation r, String paymentId) {
 		r.setPaymentId(paymentId);
-		return save(r);
+		return save(r, null);
 	}
 
 	/** The payment could not even start: the booking frees its time at once. */
@@ -454,30 +461,24 @@ public class ReservationService {
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
-	/** Writes the move and tells the rest of the app (notifications). */
+	/** Writes the move and tells the rest of the app (notifications, mails, earnings). */
 	private Reservation move(Reservation r, ReservationStatus to, Actor by, String reason) {
-		ReservationStatus from = r.getStatus();
-		return moved(write(r, to, by, reason), from);
+		return write(r, to, by, reason, new ReservationEvents.Moved(r, r.getStatus()));
 	}
 
-	private Reservation moved(Reservation r, ReservationStatus from) {
-		events.publishEvent(new ReservationEvents.Moved(r, from));
-		return r;
-	}
-
-	private Reservation write(Reservation r, ReservationStatus to, Actor by, String reason) {
+	private Reservation write(Reservation r, ReservationStatus to, Actor by, String reason, Object event) {
 		List<Reservation.StatusChange> history = new ArrayList<>(r.getStatusHistory());
 		history.add(new Reservation.StatusChange(r.getStatus(), to, clock.instant(), by.userId(), by.role(), reason));
 		r.setStatusHistory(history);
 		r.setStatus(to);
-		return save(r);
+		return save(r, event);
 	}
 
 	/** Writes the move, then calls the payment provider; undoes the move if that call fails. */
 	private Reservation moveThenPay(Reservation r, ReservationStatus to, Actor by, String reason,
 			Consumer<Reservation> pay) {
 		ReservationStatus from = r.getStatus();
-		Reservation moved = write(r, to, by, reason);
+		Reservation moved = write(r, to, by, reason, new ReservationEvents.Moving(r, from));
 		try {
 			pay.accept(moved);
 		}
@@ -495,7 +496,7 @@ public class ReservationService {
 				if (to == ReservationStatus.REJECTED) {
 					moved.setRejectionReason(null);
 				}
-				save(moved);
+				save(moved, new ReservationEvents.MoveUndone(moved, to));
 			}
 			catch (RuntimeException undo) {
 				log.error("could not undo {} → {} on {} after a payment failure: {}", from, to, moved.getReference(),
@@ -503,7 +504,8 @@ public class ReservationService {
 			}
 			throw ex;
 		}
-		return moved(moved, from);
+		events.publishEvent(new ReservationEvents.Moved(moved, from));
+		return moved;
 	}
 
 	/** A completed experience counts in its {@code bookingsCount}; a no-show does not. */
@@ -519,9 +521,16 @@ public class ReservationService {
 		}
 	}
 
-	private Reservation save(Reservation r) {
+	/** Saves the booking and tells {@code event} in the same transaction; null tells nothing. */
+	private Reservation save(Reservation r, Object event) {
 		try {
-			return repository.save(r);
+			return transactions.write(() -> {
+				Reservation saved = repository.save(r);
+				if (event != null) {
+					events.publishEvent(event);
+				}
+				return saved;
+			});
 		}
 		catch (OptimisticLockingFailureException ex) {
 			throw new AppException(ErrorCode.CONFLICT, "The booking changed meanwhile: reload it and try again");
