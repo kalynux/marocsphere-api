@@ -1,13 +1,14 @@
 # Sign-in and my account
 
-> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: every app: the landing site (clients, visitors), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 A person signs in with their email and password, on any of the three apps: one session is shared by
 all of them. They can change their name, phone, nationality and language, and their password. Changing
-the password ends their sessions on every other device. The email cannot be changed here.
+the password ends their sessions on every other device. The email cannot be changed here. A forgotten
+password: [password-reset.md](password-reset.md).
 
 **Screens that need it:** sign-in page, app start-up, account or settings page, sign-out button.
 
@@ -63,7 +64,7 @@ right password too**:
 
 - The wrong password that starts a wait still answers `401 AUTH_INVALID_CREDENTIALS`; the next try gets the `429`.
 - Tries refused during the wait never make it longer. They do count towards the 30 tries in 10 minutes of the internet address.
-- A successful sign-in, or 24 hours without a wrong password, sets the count back to zero.
+- A successful sign-in, a [password reset](password-reset.md), or 24 hours without a wrong password, sets the count back to zero.
 - An email without account waits the same way: a `429` does not mean that the account exists, so never say so.
 - At the 10th wrong password in a row, the account's owner gets an email, once a day at most.
 - People already signed in are not affected.
@@ -344,14 +345,14 @@ Changes my password.
 | Who may call it | Anyone signed in |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | 10 tries an hour per account, whatever the answer ([basics.md](basics.md#limits)) |
-| Side effects | Ends every other session of the account and sets a new cookie for this browser |
+| Side effects | Ends every other session of the account and sets a new cookie for this browser; cancels a [password reset](password-reset.md) link still waiting; an email tells the person that their password was changed |
 
 **Body** (`application/json`)
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
 | `currentPassword` | string | yes | not blank, ≤ 200 characters | — | The password in use now |
-| `newPassword` | string | yes | not blank, 8 to 72 characters; at most 72 bytes (an accented letter counts 2) | — | The new password |
+| `newPassword` | string | yes | not blank, 8 to 72 characters, **at least 12 for staff**; at most 72 bytes (an accented letter counts 2) | — | The new password |
 
 **Example request**
 
@@ -433,4 +434,5 @@ Example, `400 AUTH_WRONG_PASSWORD`:
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- 2026-12-27 (P1.3): a new **staff** password has at least 12 characters (it was 8): admin-dash asks for 12 in its
+  password form. Nothing changes for clients, artisans and guides.

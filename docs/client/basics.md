@@ -141,6 +141,9 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Opening a new support conversation | 5 an hour | account |
 | Writing reviews | 10 an hour | account |
 | Changing the password | 10 an hour | account |
+| Asking for a [password reset](password-reset.md) link | 3 an hour | email address, account or not |
+| The same, whatever the email | 10 an hour | internet address |
+| Choosing the new password with the link | 30 in 10 minutes | internet address |
 
 The calls the site's own server makes over the private network are not counted, so a server page never
 shows a limit; the calls of the visitor's browser are.

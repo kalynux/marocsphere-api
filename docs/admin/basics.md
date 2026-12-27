@@ -136,6 +136,9 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | The two public lists this app reads (cooperative search, landmark zones) | 300 a minute, together with every public list of the site | internet address |
 | Stopping a kind of email from the link of a mail (only the landing site calls it) | 30 in 10 minutes | internet address |
 | Changing the password | 10 an hour | account |
+| Asking for a [password reset](password-reset.md) link | 3 an hour | email address, account or not |
+| The same, whatever the email | 10 an hour | internet address |
+| Choosing the new password with the link | 30 in 10 minutes | internet address |
 
 Everything else staff do is not limited, answers in the support inbox included.
 

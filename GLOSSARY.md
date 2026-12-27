@@ -73,6 +73,11 @@ How many times one account, or one internet address, may do something in a given
 that kind is refused until the time is over.
 _Avoid_: quota, throttling, ban
 
+**Reset link**:
+The link a person receives by **Mail** to choose a new password after forgetting theirs. It works once, for one
+hour, and only the newest one of an account works.
+_Avoid_: recovery code, magic link (it signs nobody in), activation link
+
 **Login delay**:
 The time during which nobody can sign in to an account, its owner included, after several wrong passwords in
 a row. It grows with each wrong password and ends by itself.
