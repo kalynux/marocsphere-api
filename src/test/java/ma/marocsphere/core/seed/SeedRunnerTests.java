@@ -2,6 +2,7 @@ package ma.marocsphere.core.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
@@ -10,12 +11,22 @@ import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.modules.bookings.models.ProviderType;
+import ma.marocsphere.modules.bookings.models.Reservation;
+import ma.marocsphere.modules.bookings.models.ReservationStatus;
+import ma.marocsphere.modules.bookings.services.ReservationService;
+import ma.marocsphere.modules.orders.services.OrderService;
+import ma.marocsphere.modules.payouts.models.Earning;
+import ma.marocsphere.modules.payouts.models.EarningStatus;
+import ma.marocsphere.modules.payouts.models.Payout;
+import ma.marocsphere.modules.payouts.services.EarningService;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -36,6 +47,15 @@ class SeedRunnerTests {
 	@Autowired
 	List<SeedSet> sets;
 
+	@Autowired
+	ReservationService reservations;
+
+	@Autowired
+	OrderService orders;
+
+	@Autowired
+	EarningService earningService;
+
 	@BeforeEach
 	void cleanDatabase() {
 		mongo.getDb().drop();
@@ -53,7 +73,7 @@ class SeedRunnerTests {
 		assertThat(result.sets()).extracting(SeedRunner.SetReport::id)
 			.containsExactly("01-cooperatives", "02-accounts", "03-landmarks", "04-products",
 					"05-experiences", "06-availability", "07-feedback", "08-messaging", "09-itineraries", "10-assistant",
-					"11-cart", "12-payout-accounts", "13-preview-catalogue");
+					"11-cart", "12-payout-accounts", "13-preview-catalogue", "14-partner-activity");
 		List<String> roles = mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>());
 		assertThat(roles).containsExactlyInAnyOrderElementsOf(Arrays.stream(Role.values()).map(Role::name).toList());
 		assertThat(count(Collections.USERS)).isEqualTo(13);
@@ -76,6 +96,7 @@ class SeedRunnerTests {
 		assertThat(count(Collections.ASSISTANT_MESSAGES)).isEqualTo(4);
 		assertThat(count(Collections.CARTS)).isEqualTo(1);
 		assertThat(count(Collections.PAYOUT_ACCOUNTS)).isEqualTo(2);
+		assertThat(count(Collections.RESERVATIONS)).as("only a preview has partner activity").isZero();
 	}
 
 	@Test
@@ -181,6 +202,51 @@ class SeedRunnerTests {
 		assertThat(count(Collections.ARTISANS)).isEqualTo(3 + 10);
 		assertThat(count(Collections.PRODUCTS)).isEqualTo(6 + 16);
 		assertThat(count(Collections.AVAILABILITY_RULES)).isEqualTo(7 + 16 + 29);
+	}
+
+	/** What the guides and artisans of a preview see, read back through the services their dashboard calls. */
+	@Test
+	void aPreviewsPartnersHaveBookingsOrdersEarningsAndReviews() {
+		SeedRunner preview = new SeedRunner(sets, mongo, new AppProperties("preview"));
+		assertThat(preview.run(false, true, PASSWORD).ok()).isTrue();
+		String guide1 = SeedIds.of(SeedIds.USERS, 9).toHexString();
+		String artisan1 = SeedIds.of(SeedIds.USERS, 6).toHexString();
+		PageRequest all = PageRequest.of(0, 50);
+
+		List<Reservation> bookings = reservations.providerPage(ProviderType.GUIDE, guide1, ReservationService.Filter.none(), all).getContent();
+		assertThat(bookings).hasSize(10).allSatisfy(r -> {
+			assertThat(r.getVersion()).isNotNull();
+			assertThat(r.getSnapshot().title()).isNotBlank();
+			assertThat(r.getStartAt()).isBefore(r.getEndAt());
+			assertThat(r.getCreatedAt()).isBefore(r.getStartAt());
+		});
+		assertThat(bookings).filteredOn(r -> r.getStatus() == ReservationStatus.AWAITING_CONFIRMATION).hasSize(2);
+		assertThat(reservations.providerPage(ProviderType.ARTISAN, artisan1, ReservationService.Filter.none(), all).getContent()).hasSize(4);
+
+		assertThat(orders.artisanPage(artisan1, null, all).getContent()).hasSize(8)
+			.allSatisfy(o -> assertThat(o.getTotal()).isEqualTo(o.getItemsSubtotal() + o.getShippingFee()));
+
+		// Each partner with an offer has the same rating: invented reviews rank nobody.
+		assertThat(mongo.getCollection(Collections.GUIDES).distinct("ratingAverage", Double.class)
+			.into(new java.util.ArrayList<>())).containsExactly(4.7);
+		Document profile = mongo.getCollection(Collections.ARTISANS)
+			.find(new Document("_id", SeedIds.of(SeedIds.ARTISANS, 1))).first();
+		assertThat(profile.getInteger("ratingCount")).isEqualTo(3);
+
+		// The payout is exactly its earnings, and those point back at it.
+		for (Payout p : mongo.findAll(Payout.class)) {
+			List<Earning> paid = mongo.findAll(Earning.class).stream().filter(e -> p.getId().equals(e.getPayoutId())).toList();
+			assertThat(paid).isNotEmpty().allSatisfy(e -> assertThat(e.getStatus()).isEqualTo(EarningStatus.PAID));
+			assertThat(paid).extracting(Earning::getId).containsExactlyInAnyOrderElementsOf(p.getEarningIds());
+			assertThat(paid.stream().mapToLong(Earning::getNet).sum()).isEqualTo(p.getAmount());
+		}
+		assertThat(count(Collections.PAYOUTS)).isEqualTo(2);
+
+		// The hourly job finds every earning already there, and a second seed changes nothing.
+		long earnings = count(Collections.EARNINGS);
+		assertThat(earningService.catchUp(Instant.now())).isZero();
+		assertThat(count(Collections.EARNINGS)).isEqualTo(earnings);
+		assertThat(preview.run(false, true, PASSWORD).sets()).allSatisfy(r -> assertThat(r.inserted()).as(r.id()).isZero());
 	}
 
 	@Test

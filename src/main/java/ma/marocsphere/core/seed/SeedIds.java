@@ -30,6 +30,13 @@ public final class SeedIds {
 	public static final int ASSISTANT_MESSAGES = 18;
 	public static final int CARTS = 19;
 	public static final int PAYOUT_ACCOUNTS = 20;
+	public static final int RESERVATIONS = 21;
+	public static final int PAYMENTS = 22;
+	public static final int EARNINGS = 23;
+	public static final int PAYOUTS = 24;
+	public static final int REVIEWS = 25;
+	public static final int ORDERS = 26;
+	public static final int CHECKOUTS = 27;
 
 	private SeedIds() {
 	}

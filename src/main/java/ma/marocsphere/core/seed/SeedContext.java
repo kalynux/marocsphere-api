@@ -69,6 +69,11 @@ public final class SeedContext {
 	 * would be) inserted.
 	 */
 	public boolean insertIfAbsent(String collection, Document doc) {
+		return insertIfAbsent(collection, doc, now);
+	}
+
+	/** The same, for something that happened at {@code createdAt}: a past booking, an old review. */
+	public boolean insertIfAbsent(String collection, Document doc, Date createdAt) {
 		Object id = doc.get("_id");
 		if (id == null) {
 			throw new IllegalArgumentException("seed document without _id in " + collection);
@@ -86,8 +91,8 @@ public final class SeedContext {
 		}
 		Document fields = new Document(doc);
 		fields.remove("_id");
-		fields.put("createdAt", now);
-		fields.put("updatedAt", now);
+		fields.put("createdAt", createdAt);
+		fields.put("updatedAt", createdAt);
 		// Upsert with $setOnInsert: if another run inserted it in between, this one is a no-op.
 		UpdateResult result = mongo.getCollection(collection)
 			.updateOne(filter, new Document("$setOnInsert", fields), new UpdateOptions().upsert(true));

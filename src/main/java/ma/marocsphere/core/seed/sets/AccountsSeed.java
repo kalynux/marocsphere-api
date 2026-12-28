@@ -113,7 +113,7 @@ public class AccountsSeed implements SeedSet {
 		ctx.insertIfAbsent(Collections.USERS, doc);
 	}
 
-	private static void client(SeedContext ctx, int n, int user, Document address) {
+	static void client(SeedContext ctx, int n, int user, Document address) {
 		ctx.insertIfAbsent(Collections.CLIENTS, new Document("_id", SeedIds.of(SeedIds.CLIENTS, n))
 			.append("userId", userId(user))
 			.append("addresses", List.of(address)));
@@ -166,7 +166,7 @@ public class AccountsSeed implements SeedSet {
 			.append("ratingCount", 0));
 	}
 
-	private static Document address(String id, String fullName, String phone, String line1, String city,
+	static Document address(String id, String fullName, String phone, String line1, String city,
 			String postalCode, String country) {
 		return new Document("id", new ObjectId(id))
 			.append("fullName", fullName)

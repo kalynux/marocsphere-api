@@ -231,7 +231,7 @@ engines list nothing (its deploy/README.md).
 products, orders, photos. Tell anyone who tries it.
 
 **Simulated data (D-89).** After `migrate up`, `seed --preview` fills the preview with invented places, experiences,
-products and accounts (clients, artisans, guides, a DMC; never staff). They all sign in with `SEED_PASSWORD`, typed for that
+products, bookings, orders, earnings, reviews and accounts (clients, artisans, guides, a DMC; never staff). They all sign in with `SEED_PASSWORD`, typed for that
 one command, 12 characters or more, new and used nowhere else: `docker compose -p <project> run --rm -e SEED_PASSWORD api seed --preview`.
 
 **The AI engine (D-89).** Instead of the canned answers: `COMPOSE_PROFILES=ai` in the Environment tab, the File Mount
