@@ -55,7 +55,7 @@ services:
       traefik.http.middlewares.ms-test-landing-https.redirectscheme.scheme: https
 
   partner-dash:
-    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-partner-dash:${WEB_TAG:-test}
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-partner-dash:${PARTNER_TAG:-${WEB_TAG:-test}}
     pull_policy: always
     command:
       - sh
