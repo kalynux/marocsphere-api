@@ -150,3 +150,8 @@ Critère : les forums et les avis existent dans l'API.
 - [x] Un mot chinois au milieu d'une phrase. Preuve : `test/needs.test.ts`
 - [ ] Darija maladroite (« barcha », « dy », apostrophes) : exemples validés ajoutés aux consignes, à juger avec la vraie IA
 - [x] Proximité inventée entre deux lieux du catalogue (« Médersa Ben Youssef 7daha » pour la Koutoubia, à 1,2 km) : chaque « à côté » est vérifié par le calcul, 800 m au plus. Preuve : `test/nearness.test.ts`
+
+### Langues des voyageurs (priorité du propriétaire, 2026-12-28)
+
+- [x] Allemand, italien, portugais et néerlandais ajoutés au français, à l'anglais et à l'espagnol pour tout ce que le programme écrit et reconnaît. Preuve : `test/languages.test.ts`
+- [ ] Essai avec la vraie IA en cinq langues : `npm run trial`, après accord (environ 25 000 jetons)

@@ -1,5 +1,5 @@
 /**
- * `npm run trial`: five requests of the map and the catalogue, asked in turn to the model of `.env`, with what each one used. About
+ * `npm run trial`: five requests in the languages of travellers, asked in turn to the model of `.env`, with what each one used. About
  * 25,000 tokens. The last lines, after RECORDS, are entries for the training notebook, still to be read by a person.
  */
 import { Boussole } from "../src/boussole.ts";
@@ -12,11 +12,11 @@ import { readMap } from "../src/knowledge/map.ts";
 import type { Entry } from "./notebook.ts";
 
 const ASKED = [
-  "Où changer des euros près de l'hôtel Tazi à Marrakech ?",
-  "Je cherche un restaurant pour ce soir à Fès",
-  "fin nqder nkhrej blil f marrakech, bghit chi blassa fiha lmousi9a",
-  "Je veux absolument voir la place Jemaa el-Fna, c'est comment ?",
-  "Je voudrais rencontrer un artisan qui travaille le cuir à Fès",
+  "Where can I change money near Jemaa el-Fna?",
+  "¿Dónde podemos cenar esta noche en Fez?",
+  "Kann ich als Nicht-Muslim die Koutoubia besichtigen, und was liegt daneben?",
+  "Preparami 2 giorni a Fès, amiamo l'artigianato",
+  "Quel temps fait-il à Marrakech en hiver, et comment s'habiller ?",
 ];
 const config = readConfig({ ...process.env, AI_WEBHOOK_SECRET: "x".repeat(32) });
 const model = brainOf(config);

@@ -11,9 +11,12 @@ const NEAR = new RegExp([
   String.raw`a (?:deux|quelques|2) pas(?: (d(?:e|u|es)\b|d['’]))?`, String.raw`a proximite(?: (d(?:e|u|es)\b|d['’]))?`,
   String.raw`(?:right |just )?next (?:to|door to) (?!(?:it|them)\b)()`, String.raw`(?:right )?next (?:to it|to them|door)`, String.raw`(?:very )?(?:close|near)(?: (to|by)\b(?! it\b))?`,
   String.raw`(?:a few|two) steps(?: (from)\b(?! it\b))?`, String.raw`(?:justo )?al lado(?: (del?)\b)?`, String.raw`(?:muy )?cerca(?: (del?)\b)?`, String.raw`junto (al?)\b`,
+  String.raw`(?:direkt |gleich )?(neben)\b`, String.raw`(?:ganz )?in der nahe(?: (von|des|der)\b)?`, String.raw`(?:direkt |gleich )?nebenan`,
+  String.raw`(?:proprio |molto )?(?:accanto|vicino)(?: (a|al|alla|allo|ai|alle|all['’])(?![\p{L}]))?`, String.raw`a due passi(?: (da|dal|dalla)\b)?`,
+  String.raw`(?:muito |mesmo )?perto(?: (d[aeo]s?)\b)?`, String.raw`ao lado(?: (d[aeo]s?)\b)?`, String.raw`(?:vlak )?(naast)\b`, String.raw`(?:vlak )?(?:dichtbij|in de buurt)(?: (van)\b)?`,
   String.raw`7da(?:h|ha|hom|hum)\b`, String.raw`(7da)\b`, String.raw`9rib[a]?(?: (l|men|mn)\b)?`,
 ].map((p) => `(?<![\\p{L}\\p{N}])(?:${p})(?![\\p{L}\\p{N}])`).join("|"), "giu");
-const NOT = /(?<![\p{L}\p{N}])(?:pas|not|isn't|machi|no esta|no queda|ni)\s+(?:\p{L}+\s+)?$/iu;
+const NOT = /(?<![\p{L}\p{N}])(?:pas|not|isn't|nicht|non|nao|niet|machi|no esta|no queda|ni)\s+(?:\p{L}+\s+)?$/iu;
 
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

@@ -11,7 +11,7 @@ export const Desire = z.object({
     .describe("itinerary: they want a plan, or a change to the plan of the conversation. Whoever says how long they stay, even one day, and asks what to do wants a plan"),
   changesTrip: z.boolean()
     .describe("They want the trip already proposed in the conversation changed or continued, not a new trip"),
-  language: z.enum(["fr", "en", "es", "ar", "darija", "amazigh", "other"]).describe("Language of the last message alone, even when the earlier ones are in another"),
+  language: z.enum(["fr", "en", "es", "de", "it", "pt", "nl", "ar", "darija", "amazigh", "other"]).describe("Language of the last message alone, even when the earlier ones are in another"),
   cities: z.array(z.string()).describe("Moroccan cities or areas concerned, in travel order, French spelling. When the last message names none, the one the traveller spoke of last. Empty if none"),
   openToOtherCities: z.boolean().describe("They would travel beyond these cities (a start point, a tour, no city given)"),
   days: z.number().int().nullable().describe("Length of the trip in days, null if not said. Arriving one day and leaving the next is 2"),

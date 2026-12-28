@@ -23,6 +23,7 @@ test("a false nearness leaves in every language", () => {
   for (const s of [
     "La Médersa Ben Youssef est juste à côté de la Koutoubia.", "La Koutoubia et, tout près, la Médersa Ben Youssef.", "Ben Youssef is a few steps from the Koutoubia.",
     "Ben Youssef está cerca de la Koutoubia.", "Ben Youssef kayna 7da l Koutoubia.", "À deux pas de la Koutoubia, Ben Youssef vous attend.",
+    "Die Médersa Ben Youssef liegt direkt neben der Koutoubia.", "Ben Youssef è a due passi dalla Koutoubia.", "Ben Youssef fica perto da Koutoubia.", "Ben Youssef ligt vlak naast de Koutoubia.",
   ]) assert.equal(left(s), "", s);
   assert.equal(left("Ben Youssef est tout près.", "je suis à la Koutoubia"), "", "next to what they named");
 });
@@ -30,7 +31,7 @@ test("a false nearness leaves in every language", () => {
 test("what is true, denied or unknown stays", () => {
   for (const s of [
     "La Koutoubia est à deux pas de la place Jemaa el-Fna.", "Ben Youssef n'est pas à côté de la Koutoubia.", "La Koutoubia et la Médersa Ben Youssef sont superbes.",
-    "Le Palais El Badi est à côté de la Koutoubia.", "La Koutoubia est dans la médina, à côté des jardins. Ben Youssef est au nord.", "Bab Boujloud est à Fès, près de la Koutoubia des Fassis.",
+    "Ben Youssef liegt nicht in der Nähe der Koutoubia.", "La Koutoubia è vicino alla Place Jemaa el-Fna.", "Le Palais El Badi est à côté de la Koutoubia.", "La Koutoubia est dans la médina, à côté des jardins. Ben Youssef est au nord.", "Bab Boujloud est à Fès, près de la Koutoubia des Fassis.",
     "Après Ben Youssef, voyez la Koutoubia, tout près de la place Jemaa el-Fna.",
   ]) assert.equal(left(s), s);
 });
