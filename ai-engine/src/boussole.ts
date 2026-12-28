@@ -38,9 +38,9 @@ export class Boussole {
       this.catalog.all(),
     ]);
     const desire = continued(read, last);
-    const list = shortlist(items, desire, placesOf(last));
+    const list = shortlist(items, desire, placesOf(last), request.conversationId, message);
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
-    const places = findPlaces(this.map, items, desire, message);
+    const places = findPlaces(this.map, items, desire, message, request.conversationId);
     const quest = await this.brain.traceQuest(
       { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), currentTrip: describeTrip(last, list), today },
       signal, meter);

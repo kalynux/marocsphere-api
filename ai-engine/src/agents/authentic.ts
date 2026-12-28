@@ -1,5 +1,6 @@
 import type { Desire, Quest } from "../brain/brain.ts";
 import type { Item } from "../knowledge/catalog.ts";
+import { rotated } from "./rotate.ts";
 import { cut, nameKey, sentences, townKey } from "../text.ts";
 
 /**
@@ -12,14 +13,18 @@ const PER_CITY = { LANDMARK: 40, EXPERIENCE: 15, ARTISAN: 8, GUIDE: 8 } as const
 const ELSEWHERE = { LANDMARK: 60, EXPERIENCE: 25, ARTISAN: 12, GUIDE: 12 } as const;
 const PREFIX = { LANDMARK: "L", EXPERIENCE: "E", ARTISAN: "A", GUIDE: "G" } as const;
 
-/** The entries worth showing the model: those of the trip under discussion, then the cities asked for first, then elsewhere if they may travel. */
-export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<string> = new Set()): Shortlist {
+/** The entries worth showing the model: those of the trip under discussion, then the cities asked for first, then
+ * elsewhere if they may travel. What they name comes first; the rest takes turns, because the API lists people by rating. */
+export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<string> = new Set(), seed = "", message = ""): Shortlist {
   const asked = [...new Set(desire.cities.map(townKey))].filter(Boolean);
   // "Aït Ben Haddou" is a place of the catalogue, not its city: the city it stands in is wanted then.
   const wanted = [...new Set(asked.flatMap((name) => (name.length < 5 || items.some((i) => townKey(i.city) === name) ? [name]
     : [name, ...items.filter((i) => i.kind === "LANDMARK" && nameKey(i.name).includes(name)).map((i) => townKey(i.city))])))];
   const chosen = items.filter((i) => inTrip.has(i.id));
-  const others = items.filter((i) => !inTrip.has(i.id));
+  const words = nameKey(message);
+  const named = (i: Item) => nameKey(i.name).length > 3 && words.includes(nameKey(i.name));
+  const rest = rotated(items.filter((i) => !inTrip.has(i.id)), (i) => i.id, seed);
+  const others = [...rest.filter(named), ...rest.filter((i) => !named(i))];
   const take = (from: Item[], limits: Record<Item["kind"], number>) => {
     const taken = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0 };
     for (const item of from) if (taken[item.kind]++ < limits[item.kind]) chosen.push(item);

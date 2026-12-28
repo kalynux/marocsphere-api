@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { rotated } from "../agents/rotate.ts";
 import type { Desire } from "../brain/brain.ts";
 import { nameKey, townKey } from "../text.ts";
 import type { Item } from "./catalog.ts";
@@ -19,7 +20,7 @@ export interface MapPlace {
   city: string;
   lat: number;
   lng: number;
-  /** How much the map knows of it, 0 to 5: the only sign that a place is known. */
+  /** How much the map knows of it, 0 to 5. That is fame, not quality: only `npm run exposure` reads it, never a ranking. */
   known: number;
 }
 const Row = z.tuple([z.enum(NEEDS), z.string(), z.string().min(1), z.string(), z.number(), z.number(), z.number()]);
@@ -49,13 +50,13 @@ function anchor(all: MapPlace[], items: Item[], cities: string[], said: string):
   return (best as { at: Point } | null)?.at ?? null;
 }
 
-/** A few places for what they need, in the cities asked for: the nearest to a place they named, else the best known. */
-export function findPlaces(all: MapPlace[], items: Item[], desire: Desire, said: string): Map<string, MapPlace> {
+/** A few places for what they need, in the cities asked for: the nearest to a place they named, else each in its turn. */
+export function findPlaces(all: MapPlace[], items: Item[], desire: Desire, said: string, seed = ""): Map<string, MapPlace> {
   const cities = desire.cities.map(townKey);
-  const found = all.filter((p) => desire.needs.includes(p.need) && cities.includes(townKey(p.city)));
-  if (found.length === 0) return new Map();
+  const wanted = all.filter((p) => desire.needs.includes(p.need) && cities.includes(townKey(p.city)));
+  if (wanted.length === 0) return new Map();
   const at = anchor(all, items, cities, said);
-  found.sort((a, b) => (at ? metres(a, at) - metres(b, at) : b.known - a.known));
+  const found = at ? wanted.sort((a, b) => metres(a, at) - metres(b, at)) : rotated(wanted, (p) => `${p.name} ${p.lat} ${p.lng}`, seed);
   // Each need gets its share: "a restaurant and an exchange office".
   const share = Math.ceil(MAX_SHOWN / desire.needs.length);
   return new Map(desire.needs.flatMap((n) => found.filter((p) => p.need === n).slice(0, share)).slice(0, MAX_SHOWN).map((p, i) => [`P${i + 1}`, p]));

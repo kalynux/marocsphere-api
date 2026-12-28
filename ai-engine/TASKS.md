@@ -128,3 +128,9 @@ Critère : les forums et les avis existent dans l'API.
 - [ ] Essai avec le vrai modèle (`npm run dialogues`)
 - [ ] Lieux vérifiés par le propriétaire : passer dans le catalogue de la plateforme
 - [ ] Les autres villes du Maroc
+
+### Ce qui est montré, et à qui le tour
+
+- [x] Ni la carte ni les artisans et guides ne sont classés par renommée ou par note : chacun son tour, le plus proche ou celui demandé d'abord (2026-12-28). Preuve : `npm run exposure`, `test/rotate.test.ts`
+- [ ] Essai avec le vrai modèle : aide d'abord pour le lieu demandé, puis une alternative
+- [ ] Lieux de la carte peu documentés (17 % ont un site, des horaires ou un article, contre 62 % avant) : la liste vérifiée par le propriétaire doit compenser

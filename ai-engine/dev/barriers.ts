@@ -32,6 +32,11 @@ const BARRIERS: Barrier[] = [
   ["a listing cannot forge a line", "agents/authentic.ts", `s.replace(/[\\s|<>]+/g, " ").trim()`, "s"],
   ["the catalogue shown is limited", "agents/authentic.ts", "if (taken[item.kind]++ < limits[item.kind])", "if (true)"],
   ["a long description is cut", "agents/authentic.ts", "cut(oneLine(i.description), 240)", "oneLine(i.description)"],
+  ["fame never ranks the map", "knowledge/map.ts", "rotated(wanted, (p) => `${p.name} ${p.lat} ${p.lng}`, seed)", "wanted.sort((a, b) => b.known - a.known)"],
+  ["the API's order by rating never ranks people", "agents/authentic.ts", "rotated(items.filter((i) => !inTrip.has(i.id)), (i) => i.id, seed)", "items.filter((i) => !inTrip.has(i.id))"],
+  ["who is asked for by name is shown", "agents/authentic.ts", "[...rest.filter(named), ...rest.filter((i) => !named(i))]", "rest"],
+  ["each conversation has its own turn", "boussole.ts", "placesOf(last), request.conversationId, message)", "placesOf(last), \"\", message)"],
+  ["each conversation has its own turn on the map", "boussole.ts", "desire, message, request.conversationId)", "desire, message)"],
   // The trip
   ["an unknown key leaves", "agents/optimise.ts", "      if (!item) continue;\n", "      if (!item) { planned.push({ stop: { ...stop, title: \"?\" }, item: null }); continue; }\n"],
   ["a place is used once", "agents/optimise.ts", "if (seen.has(item.id)) continue;", ""],

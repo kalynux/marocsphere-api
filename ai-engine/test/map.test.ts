@@ -20,11 +20,15 @@ test("the real file is read, with both cities and what the travellers asked for"
   assert.ok(map.some((p) => p.need === "exchange" && p.city === "Fès"));
 });
 
-test("only the need and the city asked for, the best known first, and few of them", () => {
+test("only the need and the city asked for, never the best known first, and few of them", () => {
   const map = [...Array.from({ length: 30 }, (_, i) => place(i)), place(40, { known: 4 }), place(41, { need: "eat" }), place(42, { city: "Fès", known: 5 })];
   const found = [...findPlaces(map, [], wants, "").values()];
   assert.equal(found.length, 10);
-  assert.equal(found[0]!.name, "Change 40");
+  const first = (seed: string) => [...findPlaces(map, [], wants, "", seed).values()].map((p) => p.name).join();
+  assert.equal(first("a"), first("a"));
+  assert.notEqual(first("a"), first("b"));
+  const seen = new Set(Array.from({ length: 60 }, (_, i) => first(`c${i}`).split(",")).flat());
+  assert.equal(seen.size, 31, "each one gets its turn");
   assert.ok(found.every((p) => p.need === "exchange" && p.city === "Marrakech"));
   assert.equal(findPlaces(map, [], desire(), "").size, 0);
 });
