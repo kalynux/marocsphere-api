@@ -33,6 +33,9 @@ unset MAIN_ADMIN_PASSWORD
 deploy/rehearsal/rehearse.sh check    # every line should say ok
 ```
 
+A line that says `wait` is a header that one of the three apps does not send yet (launch plan P5.1). It counts as a failure only with
+`APP_ENV=production`, where the Content-Security-Policy must also be enforced.
+
 `up` lays each stack out the way Dokploy does (`.work/<app>/code/docker-compose.yml`, its
 Environment tab as `.work/<app>/code/.env`, the API's File Mount as
 `.work/api/files/api/.env`), starts Mongo, runs `migrate up`, starts everything else and creates
