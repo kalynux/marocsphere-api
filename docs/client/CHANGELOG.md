@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P2.7 | platform-review-prompt.md | New document: `GET /api/client/platform-review/prompt` says when to ask a client to review MarocSphere, `POST …/later` puts it off for 14 days. The sign-in page must stop opening the window | no |
+| 2026-12-28 | P2.7 | reviews.md, orders.md | `GET /api/client/reviews` takes `targetType` and `targetId`; closed accounts left the list of who to review. To build: that list in the profile, "Review this artisan" on a delivered order | no |
+| 2026-12-28 | P2.7 | platform-review.md | Corrected: deleting a review that does not exist answers `404 NOT_FOUND`. The API did not change | no |
 | 2026-12-28 | P2.8 | experiences.md, artisans-and-guides.md | New: `GET /api/public/experiences/filters`, `/api/public/artisans/filters` and `/api/public/guides/filters` give the choices of each filter, with the number of results. The city and craft filters ignore accents for artisans and guides too | no |
 | 2026-12-28 | P2.8 | products.md, experiences.md, favorites.md | `ratingAverage` and `ratingCount` are gone from products and experiences (always `0`), and `sort=rating` is refused | yes, remove them; show the artisan's or the guide's rating |
 | 2026-12-28 | P2.8 | products.md, favorites.md | A product's `artisan` has two more fields: `ratingAverage`, `ratingCount` | no |

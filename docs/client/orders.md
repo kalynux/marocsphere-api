@@ -1,6 +1,6 @@
 # My orders
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.7).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -17,7 +17,7 @@ until it is shipped. There are no returns; a damaged or lost parcel is refunded 
 2. One order → [`GET /api/client/orders/{id}`](#get-apiclientordersid) → what was bought, where it goes, the parcel's journey.
 3. Still `AWAITING_PAYMENT` → a "Pay" button to the payment page of its checkout (`checkoutId`), before `paymentDueBy`.
 4. They cancel → [`POST /api/client/orders/{id}/cancel`](#post-apiclientordersidcancel) → "Cancelled and refunded".
-5. `DELIVERED` → invite them to review the artisan ([reviews.md](reviews.md)). A problem with the parcel → contact support ([support-chat.md](support-chat.md)).
+5. `DELIVERED` → "Review this artisan", or "Change my review" when there is one: `GET /api/client/reviews?targetType=ARTISAN&targetId=<artisan.id>` tells which ([reviews.md](reviews.md)). A problem with the parcel → contact support ([support-chat.md](support-chat.md)).
 
 ## Statuses
 
@@ -417,7 +417,8 @@ Example, `409 ORDER_INVALID_STATUS`:
 
 ## What the frontend must build
 
-- **Screens:** the list, one order with the parcel's journey and the cancel action.
+- **Screens:** the list, one order with the parcel's journey and the cancel action, and once it is `DELIVERED` "Review this
+  artisan" ([reviews.md](reviews.md)).
 - **States:** loading, empty, error (with a retry), success; no order yet, waiting for payment, waiting for shipping.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`ORDER_INVALID_STATUS`, `PAYMENT_UNAVAILABLE`), and the texts of the
@@ -426,4 +427,4 @@ Example, `409 ORDER_INVALID_STATUS`:
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+The API of the orders did not change. To build: "Review this artisan" on a delivered order.

@@ -1,6 +1,6 @@
 # My reviews
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.7).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -9,13 +9,16 @@ A client reviews an artisan or a guide after a completed session with them, or, 
 delivered order. One review per artisan or guide: writing again replaces it. Products and experiences
 are not reviewed.
 
-**Screens that need it:** "my reviews", the review form after a session or a delivery.
+**Screens that need it:** "my reviews" with the people left to review, the review form on a completed booking and on a
+delivered order.
 
 ## The flow
 
 1. "My reviews" → [`GET /api/client/reviews/to-write`](#get-apiclientreviewsto-write) suggests who to review, [`GET /api/client/reviews`](#get-apiclientreviews) lists what was written.
 2. The client gives stars and a comment → [`POST /api/client/reviews`](#post-apiclientreviews) → it is public at once.
 3. They delete it → [`DELETE /api/client/reviews/{id}`](#delete-apiclientreviewsid) → the artisan or guide is suggested again.
+
+4. A completed booking or a delivered order opens → [`GET /api/client/reviews?targetType=…&targetId=…`](#get-apiclientreviews) → an empty list: "Review this artisan" (or guide); one review: the form already filled in, "Change my review".
 
 ## My review
 
@@ -51,13 +54,13 @@ are not reviewed.
 | Endpoint | What it does |
 |---|---|
 | [`GET /api/client/reviews/to-write`](#get-apiclientreviewsto-write) | Who I can review and have not yet, the most recent first. |
-| [`GET /api/client/reviews`](#get-apiclientreviews) | My reviews, newest first. |
+| [`GET /api/client/reviews`](#get-apiclientreviews) | My reviews, newest first, or my review of one artisan or guide. |
 | [`POST /api/client/reviews`](#post-apiclientreviews) | Writes my review, or replaces it: `201` the first time, `200` after. |
 | [`DELETE /api/client/reviews/{id}`](#delete-apiclientreviewsid) | Deletes my review. |
 
 ### `GET /api/client/reviews/to-write`
 
-Who I can review and have not yet, the most recent first.
+Who I can review and have not yet, the most recent first. An artisan or a guide whose account is closed is not in it.
 
 | | |
 |---|---|
@@ -80,7 +83,7 @@ Host: api.marocsphere.com
 | `data[].target` | object | no | Who can be reviewed |
 | `data[].target.type` | string | no | `ARTISAN` or `GUIDE` |
 | `data[].target.id` | string | no | Their profile id |
-| `data[].target.name` | string | yes | Name; `null` once their account is closed |
+| `data[].target.name` | string | no | Name |
 | `data[].lastBookingEndAt` | string (UTC time) | no | When the last session ended, or the last order was delivered |
 
 ```json
@@ -106,7 +109,7 @@ Host: api.marocsphere.com
 
 ### `GET /api/client/reviews`
 
-My reviews, newest first.
+My reviews, newest first. With `targetType` and `targetId`, my review of that artisan or guide: one entry, or an empty list.
 
 | | |
 |---|---|
@@ -121,6 +124,8 @@ My reviews, newest first.
 |---|---|---|---|---|---|
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
+| `targetType` | string | with `targetId` | all | `ARTISAN`, `GUIDE` | Only my review of this artisan or guide |
+| `targetId` | string (24 hex characters) | with `targetType` | all | their profile id | Which one: `artisan.id` of an order, `provider.id` of a booking |
 
 **Example request**
 
@@ -159,7 +164,7 @@ Host: api.marocsphere.com
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `VALIDATION_ERROR` | `page` is below 1, or `limit` is not 1 to 100 | A bug in the app: show a generic error |
+| 400 | `VALIDATION_ERROR` | `page` is below 1, `limit` is not 1 to 100, `targetType` or `targetId` comes without the other, or `targetId` is not an id | A bug in the app: show a generic error |
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
@@ -301,7 +306,9 @@ Host: api.marocsphere.com
 
 ## What the frontend must build
 
-- **Screens:** the suggestions, the list, the form with 5 stars and a comment (≤ 2000 characters).
+- **Screens:** in the profile, the people left to review (each opens the form) above the reviews written; on a delivered
+  order, "Review this artisan"; on a completed booking, the same for its artisan or guide; the form with 5 stars and a
+  comment (≤ 2000 characters).
 - **States:** loading, empty, error (with a retry), success; nothing to review yet, review hidden by staff (show `hiddenReason`; editing does not bring it back).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`REVIEW_NOT_ALLOWED`), and the texts of the
@@ -310,4 +317,7 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- `GET /api/client/reviews` takes `targetType` and `targetId`. The booking page can use them instead of loading 100
+  reviews to find one; today's call still works.
+- The people left to review no longer hold closed accounts, so `target.name` is always there.
+- To build: the list in the profile and the button on a delivered order.

@@ -1,6 +1,6 @@
 # Reviewing MarocSphere
 
-> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.7).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -164,7 +164,7 @@ Content-Type: application/json
 
 ### `DELETE /api/account/platform-review`
 
-Deletes my review. It also succeeds when there is none.
+Deletes my review.
 
 | | |
 |---|---|
@@ -196,6 +196,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 404 | `NOT_FOUND` | I have no review | Show the empty form |
 
 **Paging and sorting:** not a list.
 
@@ -210,4 +211,4 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Nothing in the API. Corrected here: deleting a review that does not exist answers `404 NOT_FOUND`.

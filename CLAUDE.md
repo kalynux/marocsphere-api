@@ -65,7 +65,8 @@ src/main/java/ma/marocsphere/
     ├── shipping/       ShippingCarrier (fake until DHL), shipments, private labels, jobs/ (tracking),
     │                   events/ShippingEvents, admin shipments (3.13)
     ├── fx/             display rates MAD → EUR / USD: sources (fake, url), daily refresh, public endpoint (3.13)
-    ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
+    ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6);
+    │                   PlatformReviewPrompts: when to ask a client for one (P2.7)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6);
     │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
@@ -259,6 +260,8 @@ from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, 
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
 the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
+A client is asked to review MarocSphere only when `PlatformReviewPrompts.ask` says so (P2.7, D-89); a new way to lose
+one's platform review goes through `PlatformReviewService.remove`, which counts as "later".
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
 
