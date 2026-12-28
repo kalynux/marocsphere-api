@@ -261,7 +261,8 @@ publishes an event and adds a `NotificationKind`; never rename a kind once a fro
 A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
 the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
 A client is asked to review MarocSphere only when `PlatformReviewPrompts.ask` says so (P2.7, D-89); a new way to lose
-one's platform review goes through `PlatformReviewService.remove`, which counts as "later".
+one's platform review goes through `PlatformReviewService.remove`, which counts as "later". A `Client` has no `version`:
+after its creation, write only the field that changes, never the whole profile.
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
 

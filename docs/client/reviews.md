@@ -17,7 +17,6 @@ delivered order.
 1. "My reviews" → [`GET /api/client/reviews/to-write`](#get-apiclientreviewsto-write) suggests who to review, [`GET /api/client/reviews`](#get-apiclientreviews) lists what was written.
 2. The client gives stars and a comment → [`POST /api/client/reviews`](#post-apiclientreviews) → it is public at once.
 3. They delete it → [`DELETE /api/client/reviews/{id}`](#delete-apiclientreviewsid) → the artisan or guide is suggested again.
-
 4. A completed booking or a delivered order opens → [`GET /api/client/reviews?targetType=…&targetId=…`](#get-apiclientreviews) → an empty list: "Review this artisan" (or guide); one review: the form already filled in, "Change my review".
 
 ## My review
@@ -313,7 +312,8 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`REVIEW_NOT_ALLOWED`), and the texts of the
   screens. Suggested names: `REVIEW.ERROR.<CODE>` and `REVIEW.<KEY>`.
-- **Rules to respect:** show the form already filled in when a review exists.
+- **Rules to respect:** show the form already filled in when a review exists; no review button when the artisan or guide
+  closed their account (`artisan.firstName` of the order, or `provider.name` of the booking, is `null`).
 
 ## What changed for existing screens
 

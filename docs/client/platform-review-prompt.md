@@ -10,7 +10,7 @@ device of the client. A client is asked only when all of this is true:
 
 - they had a completed session, or received an order;
 - they have not reviewed MarocSphere, whatever staff decided about the review;
-- they did not answer "later" in the last 14 days.
+- they did not answer "later" in the last 14 days. The deletion of their review, by them or by the staff, counts as "later" too.
 
 They are asked again every 14 days until they write a review. A new client is never asked. The review itself
 is written with [platform-review.md](platform-review.md).
@@ -64,6 +64,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Nothing: do not open the window |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Nothing: do not open the window |
+| 404 | `NOT_FOUND` | The account has no client profile | Nothing: do not open the window |
 
 **Paging and sorting:** not a list.
 

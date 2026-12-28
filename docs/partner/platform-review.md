@@ -171,7 +171,7 @@ Deletes my review.
 | Who may call it | Anyone signed in |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | It leaves the site |
+| Side effects | It leaves the site. A client is not asked for another one for 14 days |
 
 **Example request**
 
@@ -211,4 +211,4 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing in the API. Corrected here: deleting a review that does not exist answers `404 NOT_FOUND`.
+Deleting my review now also keeps the site from asking a client for another one for 14 days. Corrected here: deleting a review that does not exist answers `404 NOT_FOUND`.

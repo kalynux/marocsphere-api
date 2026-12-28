@@ -7,20 +7,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.clients.models.Client;
+import ma.marocsphere.modules.clients.services.ClientService;
 import ma.marocsphere.modules.orders.OrderApiTest;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
 import ma.marocsphere.support.MovingClock;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.mongodb.core.mapping.event.AbstractMongoEventListener;
+import org.springframework.data.mongodb.core.mapping.event.AfterConvertEvent;
 
-/** When a client is asked to review MarocSphere (P2.7, D-89). After a session: {@link ReviewTests}. */
+/**
+ * When a client is asked to review MarocSphere, and who is left to review after an order (P2.7, D-89).
+ * After a session: {@link ReviewTests}.
+ */
 @Import({ TestcontainersConfiguration.class, MovingClock.Config.class })
 class PlatformReviewPromptTests extends OrderApiTest {
 
@@ -34,7 +46,13 @@ class PlatformReviewPromptTests extends OrderApiTest {
 	MovingClock clock;
 
 	@Autowired
+	ClientService clientService;
+
+	@Autowired
 	UserService userService;
+
+	@Autowired
+	ConfigurableApplicationContext context;
 
 	@BeforeEach
 	void clockAtNow() {
@@ -109,6 +127,37 @@ class PlatformReviewPromptTests extends OrderApiTest {
 		Client saved = clients.findById(clientId).orElseThrow();
 		assertThat(saved.getAddresses()).hasSize(2);
 		assertThat(saved.getPlatformReviewLaterAt()).isEqualTo(clock.instant());
+	}
+
+	/** "Later" is said while an address is being saved: after it read the profile, before it writes it. */
+	@Test
+	void savingAnAddressAtTheSameMomentKeepsLater() throws Exception {
+		AtomicBoolean said = new AtomicBoolean();
+		var laterMeanwhile = new AbstractMongoEventListener<Client>() {
+			@Override
+			public void onAfterConvert(AfterConvertEvent<Client> event) {
+				if (said.compareAndSet(false, true)) {
+					clientService.putOffPlatformReview(client.getId(), clock.instant());
+				}
+			}
+		};
+		context.addApplicationListener(laterMeanwhile);
+		try {
+			postAs(client, "/api/client/addresses", """
+					{"fullName":"Amina Test","phone":"+212600000000","line1":"3 rue Test","city":"Rabat",
+					 "postalCode":"10000","countryCode":"MA"}""").andExpect(status().isCreated());
+		}
+		finally {
+			context.removeApplicationListener(laterMeanwhile);
+		}
+		assertThat(said).isTrue();
+		Client saved = clients.findById(clientId).orElseThrow();
+		assertThat(saved.getAddresses()).hasSize(3);
+		assertThat(saved.getPlatformReviewLaterAt()).isEqualTo(clock.instant());
+		List<Document> stored = mongo.getCollection(Collections.CLIENTS).find(new Document("_id", new ObjectId(clientId)))
+			.first().getList("addresses", Document.class);
+		assertThat(stored).allSatisfy(a -> assertThat(a.get("id")).isInstanceOf(ObjectId.class));
+		assertThat(stored.getLast()).doesNotContainKey("_class");
 	}
 
 	@Test

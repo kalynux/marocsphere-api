@@ -71,8 +71,7 @@ public class ClientService implements AccountProfile {
 	@Override
 	public void anonymise(String userId) {
 		clients.findByUserId(userId).ifPresent(client -> {
-			client.setAddresses(List.of());
-			clients.save(client);
+			saveAddresses(client, List.of());
 		});
 	}
 
@@ -100,8 +99,7 @@ public class ClientService implements AccountProfile {
 			list = withoutDefault(list);
 		}
 		list.add(added);
-		client.setAddresses(list);
-		clients.save(client);
+		saveAddresses(client, list);
 		return added;
 	}
 
@@ -128,8 +126,7 @@ public class ClientService implements AccountProfile {
 			int other = index == 0 ? 1 : 0;
 			list.set(other, withDefault(list.get(other), true));
 		}
-		client.setAddresses(list);
-		clients.save(client);
+		saveAddresses(client, list);
 		return updated;
 	}
 
@@ -141,8 +138,7 @@ public class ClientService implements AccountProfile {
 		if (Boolean.TRUE.equals(removed.isDefault()) && !list.isEmpty()) {
 			list.set(0, withDefault(list.get(0), true));
 		}
-		client.setAddresses(list);
-		clients.save(client);
+		saveAddresses(client, list);
 	}
 
 	// ── Kept by reviews (P2.7) ───────────────────────────────────────────────
@@ -151,7 +147,7 @@ public class ClientService implements AccountProfile {
 	 * The client does not review MarocSphere now. Only this field is written, so an address saved at
 	 * the same moment is kept. Does nothing for an account without a client profile.
 	 */
-	public void platformReviewLater(String userId, Instant now) {
+	public void putOffPlatformReview(String userId, Instant now) {
 		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)),
 				Update.update("platformReviewLaterAt", now), Client.class);
 	}
@@ -184,6 +180,13 @@ public class ClientService implements AccountProfile {
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
+
+	/** Only the addresses are written: a save of the whole profile would undo what changed meanwhile. */
+	private void saveAddresses(Client client, List<Address> list) {
+		client.setAddresses(list);
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(client.getId())),
+				Update.update("addresses", list).currentDate("updatedAt"), Client.class);
+	}
 
 	private static int indexOf(List<Address> list, String addressId) {
 		for (int i = 0; i < list.size(); i++) {

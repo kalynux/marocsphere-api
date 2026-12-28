@@ -46,6 +46,6 @@ public class PlatformReviewPrompts {
 	}
 
 	public void later(String userId) {
-		clients.platformReviewLater(userId, clock.instant());
+		clients.putOffPlatformReview(userId, clock.instant());
 	}
 }

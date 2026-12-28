@@ -149,9 +149,12 @@ public class PlatformReviewService {
 		}
 	}
 
-	/** Counts as "later" (D-89): a client whose review goes is not asked for another one at once. */
+	/**
+	 * Counts as "later" (D-89): a client whose review goes is not asked for another one at once. The date is
+	 * written first: if the deletion then fails, the review is still there and nobody is asked anyway.
+	 */
 	private void remove(PlatformReview review) {
-		clients.platformReviewLater(review.getUserId(), clock.instant());
+		clients.putOffPlatformReview(review.getUserId(), clock.instant());
 		repository.delete(review);
 	}
 

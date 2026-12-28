@@ -418,7 +418,7 @@ Example, `409 ORDER_INVALID_STATUS`:
 ## What the frontend must build
 
 - **Screens:** the list, one order with the parcel's journey and the cancel action, and once it is `DELIVERED` "Review this
-  artisan" ([reviews.md](reviews.md)).
+  artisan" ([reviews.md](reviews.md)), unless `artisan.firstName` is `null` (account closed).
 - **States:** loading, empty, error (with a retry), success; no order yet, waiting for payment, waiting for shipping.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`ORDER_INVALID_STATUS`, `PAYMENT_UNAVAILABLE`), and the texts of the
