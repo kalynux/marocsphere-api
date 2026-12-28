@@ -21,7 +21,7 @@ networks:
 
 services:
   landing:
-    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-landing:${WEB_TAG:-test}
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-landing:${LANDING_TAG:-${WEB_TAG:-test}}
     pull_policy: always
     command:
       - sh
