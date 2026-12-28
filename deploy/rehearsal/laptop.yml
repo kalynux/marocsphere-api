@@ -1,0 +1,8 @@
+# Added to the API's stack by rehearse.sh, never on a server: the stand-in for R2 is on `dokploy-network`, where
+# the real one is on the internet; and PULL=never runs images built on this machine.
+services:
+  api:
+    pull_policy: ${PULL:-always}
+  backup:
+    pull_policy: ${PULL:-always}
+    networks: [internal, dokploy-network]

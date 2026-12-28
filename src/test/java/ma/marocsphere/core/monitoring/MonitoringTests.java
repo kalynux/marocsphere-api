@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Duration;
 
 import ma.marocsphere.api.RequestIdFilter;
+import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.jobs.Job;
 import ma.marocsphere.core.jobs.JobCheck;
@@ -213,7 +214,7 @@ class MonitoringTests extends ApiTest {
 
 	@Test
 	void aLateJobIsToldOnceTheErrorServiceIsBack() {
-		JobCheck check = new JobCheck(mongo, errors, clock);
+		JobCheck check = new JobCheck(mongo, errors, clock, new AppProperties("test"));
 		check.check(clock.instant());
 		clock.forward(Duration.ofDays(1));
 		SERVICE.healthy = false;

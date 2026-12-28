@@ -1,0 +1,15 @@
+# Added by `rehearse.sh drill` to a second copy of the API's stack, the one a backup is restored into. It must not take
+# the first one's place: no address at Traefik, no name on the shared network, a port of its own. Its jobs are off, as
+# after a real restore.
+services:
+  api:
+    pull_policy: ${PULL:-always}
+    environment:
+      JOBS_ENABLED: "false"
+    ports: ["127.0.0.1:18080:8080"]
+    labels:
+      traefik.enable: "false"
+    networks: !override [internal]
+  backup:
+    pull_policy: ${PULL:-always}
+    networks: [internal, dokploy-network]

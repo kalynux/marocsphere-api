@@ -1,5 +1,7 @@
-# Release — builds the image and pushes it to GitHub Container Registry (GHCR).
+# Release — builds the two images (the API, and its database's backup, deploy/backup) and pushes them to GitHub Container Registry (GHCR).
 # The VPS never builds: Dokploy only pulls the finished image (same model as wi-mall).
+#
+# The backup's image is `marocsphere-backup`, with the same tags.
 #
 #   branch `main`        → ghcr.io/<owner>/marocsphere-api:test        + :sha-xxxxxxx
 #   branch `production`  → ghcr.io/<owner>/marocsphere-api:production  + :latest + :sha-xxxxxxx
@@ -28,6 +30,12 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: marocsphere-api, context: ., target: runtime, variable: API_TAG }
+          - { name: marocsphere-backup, context: deploy/backup, target: '', variable: BACKUP_TAG }
     steps:
       - uses: actions/checkout@v5
 
@@ -42,7 +50,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/marocsphere-api
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/production' }}
             type=raw,value=production,enable=${{ github.ref == 'refs/heads/production' }}
@@ -52,19 +60,19 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: .
-          target: runtime
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
           # amd64 only: the VPS is x86.
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
       - name: Deployable tag
         run: |
           echo "Built from $GITHUB_REF_NAME. Pin this in the Dokploy environment:" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
-          echo "API_TAG=sha-$(git rev-parse --short HEAD)" >> $GITHUB_STEP_SUMMARY
+          echo "${{ matrix.variable }}=sha-$(git rev-parse --short HEAD)" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY

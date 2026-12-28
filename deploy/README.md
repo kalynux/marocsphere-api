@@ -15,8 +15,8 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 | Serves | `https://api.marocsphere.com` (`API_HOST`) |
 | Dokploy project | `MarocSphere-Backend` |
 | Dokploy stack | `marocsphere-api` (type: Compose, source: **Raw**) |
-| Services | `api` ×1 · `mongo` (single-member `rs0`) · `mongo-init` (one-shot) |
-| Image | `ghcr.io/kalynux/marocsphere-api` |
+| Services | `api` ×1 · `mongo` (single-member `rs0`) · `mongo-init` (one-shot) · `backup` (awake once a day) |
+| Images | `ghcr.io/kalynux/marocsphere-api` · `ghcr.io/kalynux/marocsphere-backup` |
 | Release branch | `production` → `:production` + `:latest` + `:sha-xxxxxxx` (`main` → `:test`) |
 
 ## Files
@@ -25,7 +25,8 @@ stand-ins for Stripe, DHL and the n8n assistant, and a "test site" banner in eve
 |---|---|
 | `deploy/docker-compose.prod.yml` | The stack. This is the source of truth: re-paste it into Dokploy after every change. |
 | `Dockerfile` | `builder` + `runtime`. The runtime image also runs the migrations. |
-| `.github/workflows/release.yml` | Builds and pushes the image. Deploys nothing. |
+| `deploy/backup/` | The image that makes and restores the backups, and its settings (`.env.example`). See [Backups](#backups). |
+| `.github/workflows/release.yml` | Builds and pushes the two images. Deploys nothing. |
 | `.github/workflows/ci.yml` | Tests and image build on every push. Publishes nothing. |
 | `.env.example` | Every variable the API reads, with the preview's values. The server's copy is a Dokploy File Mount. |
 | `deploy/rehearsal/` | The server's setup on a laptop: the four stacks, Traefik, an R2 stand-in, the checks ([README](rehearsal/README.md)). |
@@ -163,18 +164,22 @@ settings mean, and what production needs:
   (passed to one command only, see "First deploy").
 - `APP_ENV`, `PORT` and `MONGO_URI` are set by the compose file. You don't need to add them.
 
+**The backup's settings** go in a second File Mount, `backup/.env`: [Backups](#backups).
+
 **The stack's wiring.** These go in the Dokploy **Environment** tab. The app never reads them.
 
 | Variable | Value |
 |---|---|
 | `GHCR_OWNER` | `kalynux` |
 | `API_TAG` | `production`, or `sha-xxxxxxx` to pin a build |
+| `BACKUP_TAG` | left out, or `sha-xxxxxxx` to pin the backup's image |
 | `API_HOST` | `api.marocsphere.com` |
 | `BIND_ADDR` | `127.0.0.1`, or the host's Tailscale IP to reach Mongo from your laptop |
 
 ## First deploy
 
-1. Paste the compose file into the stack. Add the File Mount and the Environment values.
+1. Paste the compose file into the stack. Add the two File Mounts (`api/.env`, and `backup/.env`: [Backups](#backups)) and the
+   Environment values.
 2. **Deploy**, without `--build`.
 3. Migrations: `docker compose -p <project> run --rm api migrate up`, then run `migrate status`
    and check that it shows nothing pending.
@@ -197,7 +202,7 @@ settings mean, and what production needs:
    through the API. If one is really needed in production, the same way with
    `DEVELOPER_PASSWORD` and `admin create-developer --email <email> --allow-production`; without
    the flag the command refuses when `APP_ENV` is `production` or `preview`.
-5. Verify (below).
+5. Verify (below), then make a first backup: `docker compose -p <project> run --rm backup now`.
 
 ## A preview (D-73)
 
@@ -215,7 +220,8 @@ addresses: the same compose file, the same images, the same checks, with three d
    other mail is kept in the outbox and never sent; with an empty list, all of them.
    `EMAIL_PROVIDER=fake` is allowed too. The three `*_URL` settings are required.
 3. **R2:** a bucket of its own, `marocsphere-preview`, with its own public address and an API
-   token limited to it: everything uploaded during the preview goes when it ends.
+   token limited to it: everything uploaded during the preview goes when it ends. The preview's backups have theirs too,
+   `marocsphere-preview-backups`.
 
 Every app reads `GET /api/public/platform` and shows a yellow banner on every page: *test site,
 nothing is charged, shipped or paid out*. The landing stack adds `SITE_INDEXING=off` so search
@@ -256,7 +262,10 @@ exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview
 7. **Verify:** `/api/public/platform` shows `"environment":"production","simulated":[]` (and, with
    `AI_PROVIDER=none`, both names in `disabled`), the
    banner is gone from the three apps, a real card payment and a real DHL label go through.
-8. **Better Stack:** add the check of the Stripe webhook ([monitoring/README.md](monitoring/README.md), 2).
+8. **Backups:** a new pair of keys, the bucket `marocsphere-backups` with its rules and its token, in the File Mount
+   `backup/.env` ([Backups](#backups)). **Deploy**, `backup now`, then `backup check latest` with the new private key. Then delete
+   the preview's bucket (its lock rules first) and its token.
+9. **Better Stack:** add the check of the Stripe webhook ([monitoring/README.md](monitoring/README.md), 2).
 
 ## Releasing a change
 
@@ -299,6 +308,109 @@ When `DATA_ENCRYPTION_KEY` may have leaked, or when someone who had it leaves:
 `the RIB of … cannot be read`. Set a new key, then ask each partner to save their bank account
 again. A payout keeps the copy it was made with: once its partner has saved, mark a pending one failed and make
 it again. The RIBs of past payouts cannot be recovered (their last 4 digits stay).
+
+## Backups
+
+Launch plan P1.12, D-87. Every night at `BACKUP_AT` (UTC) the `backup` container copies the whole database, as it was at
+one moment, encrypts the copy and sends it to a bucket of its own. **30 daily and 12 monthly** ones are kept. A crash of the
+server costs at most the last day.
+
+- **Two keys.** The server has the public one, which only locks. The private one opens the backups, and only the owner
+  has it: somebody who breaks into the server cannot read the old backups. **Lost, every backup is useless.**
+- **In it:** every collection, the shipping labels included. **Not in it:** the photos (they are in their own bucket, with no
+  copy), the File Mounts (keep their secrets in the password manager), GlitchTip.
+- **A RIB in a backup is encrypted twice:** a restored stack also needs the `DATA_ENCRYPTION_KEY` of that day.
+- **A closed account** stays in the backups made before, for up to a year.
+- **A failed backup** is tried again every 30 minutes. GlitchTip tells the first failure at once, then once a day; a
+  missing one after 26 hours ([monitoring/README.md](monitoring/README.md)).
+
+### Setting it up (once for the preview, once for production)
+
+1. **The image**, the first time only: GitHub keeps a new image private, and the server then answers `denied` for the
+   whole stack. GitHub → your packages → `marocsphere-backup` → Package settings → Change visibility → Public.
+2. **The keys**, on your own computer:
+
+   ```bash
+   docker run --rm ghcr.io/kalynux/marocsphere-backup:production new-key
+   ```
+
+   Save the line `AGE-SECRET-KEY-…` in the password manager **and** in one other safe place. Never on the server.
+3. **Cloudflare → R2 → Create bucket** `marocsphere-preview-backups` (production: `marocsphere-backups`). No public address. In its
+   **Settings**:
+
+   | Rule | Prefix | Days |
+   |---|---|---|
+   | Object lifecycle rule: delete objects | `daily/` | 30 |
+   | Object lifecycle rule: delete objects | `monthly/` | 365 |
+   | Bucket lock rule: retention | `daily/` | 30 |
+   | Bucket lock rule: retention | `monthly/` | 365 |
+
+   The lifecycle rules delete the old ones: nothing on the server does. The locks refuse to delete or replace one before its time, even with
+   the server's own keys. To delete the bucket, remove its lock rules first.
+4. **R2 → Manage API tokens → Create:** *Object Read & Write*, this bucket only.
+5. **File Mount** `backup/.env`: copy [`backup/.env.example`](backup/.env.example) and fill it in: `BACKUP_PUBLIC_KEY` (the line `age1…`),
+   `BACKUP_R2_ENDPOINT`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `BACKUP_AT`. **Deploy**.
+6. **Prove it:**
+
+   ```bash
+   docker compose -p <project> run --rm backup now
+   docker compose -p <project> run --rm backup list
+   docker compose -p <project> run --rm backup check latest   # asks for the private key, changes nothing
+   ```
+
+   Do the last one again every few months: it is what tells you that the saved key is the right one. On the preview, also do
+   the whole [restore](#restoring-a-backup) once.
+
+`backup now` is also for the minutes before a risky release. A backup made by hand is kept like the others.
+
+### Restoring a backup
+
+The database goes back to the moment of the backup: **everything written since is gone**. While it lasts, nothing warns of a late
+job, and Better Stack says that the sign of life is missing: expected, and a reason to be quick.
+
+1. **On a new server only:** set the stack up again, its File Mounts from the password manager with the same
+   `DATA_ENCRYPTION_KEY`, and **Deploy**. No `migrate up`, no `admin create-main`: both come back with the data.
+2. **File Mount `api/.env`:** `JOBS_ENABLED=false`. A backup holds the mails that were waiting, the bookings and the orders as they were:
+   with the jobs on, the API would act on them before you looked.
+3. **Stop what writes:** `docker compose -p <project> stop api backup`.
+4. **Choose the backup, by its name.** Then, on a server that still has data, keep that data first, even damaged:
+
+   ```bash
+   docker compose -p <project> run --rm backup list    # the times are UTC: take the last one from BEFORE the problem
+   docker compose -p <project> run --rm backup now     # only to keep the current data; not the one to restore
+   ```
+5. **Restore.** It asks for the private key, and opens the whole backup before it changes anything:
+
+   ```bash
+   docker compose -p <project> run --rm backup restore daily/<name>             # refused if people's data is there
+   docker compose -p <project> run --rm backup restore --replace daily/<name>   # deletes that data first
+   ```
+
+   If it says that it stopped half-way, run it again with `--replace`.
+6. **Before the API starts:**
+   - **Its version:** `docker compose -p <project> run --rm api migrate status`. Something pending means that the backup is older than the last
+     release: `migrate up`.
+   - **The encryption key:** `docker compose -p <project> run --rm api payouts encrypt-ribs --dry-run` must not say that a RIB *cannot be
+     read*. If it does, the key of that day is missing ([Changing the encryption key](#changing-the-encryption-key)).
+   - **The mails that were waiting.** Most have left since, and would leave a second time:
+
+     ```bash
+     docker compose -p <project> exec mongo mongosh marocsphere --quiet --eval \
+       'db.mail_outbox.find({ status: "PENDING" }, { template: 1, createdAt: 1, nextAttemptAt: 1 }).toArray()'
+     ```
+
+     When the backup is older than a few minutes, delete them: `db.mail_outbox.deleteMany({ status: "PENDING" })`.
+7. **Deploy** (it starts `api` and `backup`; a new backup is made at once if tonight's is missing) and look, signed in as staff, at what
+   changed outside since the backup:
+   - **Payouts:** one that you paid since is *pending* again. Compare with the bank's statement **before** paying any, and mark it paid.
+   - **Stripe:** its payments and refunds since the backup are not in the database. Compare them with the bookings and orders; Stripe can
+     send again the events of the last days (Developers → Webhooks).
+   - **Accounts:** one created since must sign up again; one closed since is open again: close it again. A password changed since is the old one again.
+   - **After a break-in:** new `JWT_SECRET` (it ends every session), then every other secret of the File Mounts.
+8. **`JOBS_ENABLED=true`, Deploy.** The jobs catch up. Payouts of a 1st or 15th that passed meanwhile are prepared from the admin space.
+
+It was rehearsed: `deploy/rehearsal/rehearse.sh drill` makes a backup, follows these steps on a second, new stack and compares both
+([rehearsal/README.md](rehearsal/README.md)).
 
 ## Rolling back
 

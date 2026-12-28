@@ -7,7 +7,7 @@
 #   Chrome flags in README.md.
 # - r2: a stand-in for Cloudflare R2 (S3Mock speaks the S3 API, as R2 does), reachable by the
 #   API as http://r2:9090 and by browsers as https://images.marocsphere.com/<bucket>/<key>,
-#   where the R2 bucket's custom domain will be.
+#   where the R2 bucket's custom domain will be. It holds the backups' bucket too (P1.12).
 #
 # Never deploy this file: on the server Dokploy runs Traefik, and R2 is Cloudflare's.
 
@@ -39,7 +39,7 @@ services:
   r2:
     image: adobe/s3mock:4.7.0
     environment:
-      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: marocsphere-preview
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: marocsphere-preview,marocsphere-preview-backups
     mem_limit: 512m
     networks:
       dokploy-network:

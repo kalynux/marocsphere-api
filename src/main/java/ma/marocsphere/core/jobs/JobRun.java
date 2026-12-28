@@ -17,7 +17,15 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public record JobRun(@Id String job, Instant watchedSince, Instant lastStartedAt, Instant lastSuccessAt,
 		Instant lastFailureAt) {
 
-	/** When a run last went to its end, well or not; null if none did. A failure was told by the run itself. */
+	/** Whether the last run that ended is one that failed. */
+	boolean lastOneFailed() {
+		return lastFailureAt != null && (lastSuccessAt == null || lastFailureAt.isAfter(lastSuccessAt));
+	}
+
+	/**
+	 * When a run last went to its end, well or not; null if none did. A failure was told by the run itself, or by
+	 * {@link JobCheck} for the backup.
+	 */
 	Instant lastEndedAt() {
 		if (lastSuccessAt == null || lastFailureAt == null) {
 			return lastSuccessAt == null ? lastFailureAt : lastSuccessAt;

@@ -5,7 +5,7 @@ Launch plan P1.13, decision D-85. What warns the owner, by mail and in Slack:
 | What happened | Who notices | Who sends the alert |
 |---|---|---|
 | An unexpected error in the API or in one of the apps | the API reports it (`ERROR` log lines, and `POST /api/public/error-reports` for the apps) | **GlitchTip**, on our server |
-| A job failed, or did not run in time | the API (`JobRuns`, `JobCheck`) | **GlitchTip** |
+| A job failed, or did not run in time; the nightly backup too | the API (`JobRuns`, `JobCheck`) | **GlitchTip** |
 | The API or a site no longer answers | **Better Stack**, from outside | **Better Stack** |
 | GlitchTip or the job check stopped, or GlitchTip refuses our errors | the API stops its signal | **Better Stack** |
 
@@ -83,6 +83,9 @@ Check the terms of the free plan before the launch: it is presented as made for 
 - **`a job is late`:** no run went to its end for too long. The API may have just been down: the frequent jobs catch up by
   themselves. **The payouts of the 1st and the 15th do not**: prepare them from the admin space (Payouts → prepare
   all), which also ends the alert.
+- **`a job outside the API failed`** is the backup. Its log says why (`docker logs <backup container>`): a missing setting, the bucket, the database. It
+  tries again every 30 minutes by itself. Repaired: `backup now` ([../README.md](../README.md#backups)). **`a job is late`** with
+  the job `database-backup`: its container is stopped, or the database is empty.
 
 ## Updating
 

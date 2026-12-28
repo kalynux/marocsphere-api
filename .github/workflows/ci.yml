@@ -2,6 +2,7 @@
 #
 #   1. `./mvnw verify`: compiles and runs every test. The tests start a real MongoDB with
 #      Testcontainers; GitHub's ubuntu runners have Docker, so nothing else is needed.
+#      BackupTests builds the backup's image (deploy/backup) and runs it.
 #   2. Builds the Docker image (not pushed), so a broken Dockerfile fails here, on the
 #      pull request, instead of in release.yml after the merge.
 name: CI

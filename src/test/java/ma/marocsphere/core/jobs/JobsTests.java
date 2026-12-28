@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.TreeMap;
 
+import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.errors.AppException;
@@ -51,6 +52,9 @@ class JobsTests extends ApiTest {
 	@Autowired
 	MovingClock clock;
 
+	@Autowired
+	AppProperties app;
+
 	@BeforeEach
 	void now() {
 		clock.reset();
@@ -85,7 +89,8 @@ class JobsTests extends ApiTest {
 	@Test
 	void everyScheduledJobIsListedAndRecordsItsRun() {
 		Map<String, Runnable> scheduled = scheduled();
-		assertThat(scheduled.keySet()).containsExactlyInAnyOrderElementsOf(Arrays.stream(Job.values()).map(Job::lock).toList());
+		assertThat(scheduled.keySet()).containsExactlyInAnyOrderElementsOf(
+				Arrays.stream(Job.values()).filter(job -> !job.outsideTheApi()).map(Job::lock).toList());
 
 		scheduled.forEach((lock, job) -> {
 			job.run();
@@ -95,7 +100,7 @@ class JobsTests extends ApiTest {
 			assertThat(run.lastSuccessAt()).as(lock).isEqualTo(clock.instant());
 			assertThat(run.lastFailureAt()).as(lock).isNull();
 		});
-		assertThat(mongo.getCollection(Collections.JOB_RUNS).countDocuments()).isEqualTo(Job.values().length);
+		assertThat(mongo.getCollection(Collections.JOB_RUNS).countDocuments()).isEqualTo(scheduled.size());
 	}
 
 	@Test
@@ -139,7 +144,7 @@ class JobsTests extends ApiTest {
 	/** The failure was told already: "late" is for a job that no longer runs to its end. */
 	@Test
 	void aJobThatKeepsFailingIsNotLateAsWell(CapturedOutput output) {
-		JobCheck check = new JobCheck(mongo, errors, clock);
+		JobCheck check = new JobCheck(mongo, errors, clock, app);
 		allSucceed();
 		clock.forward(Duration.ofMinutes(25));
 		runs.run(Job.MAIL_SEND, () -> JobRuns.itemFailed("mail 1", new IllegalStateException("server away")));
@@ -197,7 +202,7 @@ class JobsTests extends ApiTest {
 	@Test
 	void aJobWithoutSuccessForTooLongIsToldOnceADayUntilItWorksAgain(CapturedOutput output) {
 		String late = "a job is late: last ended ";
-		JobCheck check = new JobCheck(mongo, errors, clock);
+		JobCheck check = new JobCheck(mongo, errors, clock, app);
 		allSucceed();
 
 		clock.forward(Duration.ofMinutes(19));
@@ -220,7 +225,7 @@ class JobsTests extends ApiTest {
 
 	@Test
 	void aJobThatNeverRanIsLateToo(CapturedOutput output) {
-		JobCheck check = new JobCheck(mongo, errors, clock);
+		JobCheck check = new JobCheck(mongo, errors, clock, app);
 		check.check(clock.instant());
 		clock.forward(Duration.ofDays(1));
 		check.check(clock.instant());
@@ -231,7 +236,7 @@ class JobsTests extends ApiTest {
 	void afterAStopTheJobsHaveTimeToCatchUp(CapturedOutput output) {
 		allSucceed();
 		clock.forward(Duration.ofHours(10));
-		JobCheck afterTheStart = new JobCheck(mongo, errors, clock);
+		JobCheck afterTheStart = new JobCheck(mongo, errors, clock, app);
 		afterTheStart.check(clock.instant());
 		// Ten hours can hold a payout day, which does not come back by itself.
 		assertThat(output.toString().replaceAll("(?m)^.*last ended .*expected again before \\d{4}-\\d{2}-(01|15)T.*$", ""))
@@ -243,9 +248,8 @@ class JobsTests extends ApiTest {
 		// In Moroccan time: what it is in UTC depends on the age of Java's time zone data.
 		ZoneId morocco = ZoneId.of("Africa/Casablanca");
 		Instant success = LocalDateTime.parse("2026-12-15T07:05").atZone(morocco).toInstant();
-		Instant lateAt = Job.PAYOUTS_PREPARE.lateAt(success);
+		Instant lateAt = Job.PAYOUTS_PREPARE.lateAt(success, success.plus(Duration.ofDays(17)));
 		assertThat(lateAt.atZone(morocco).toLocalDateTime()).hasToString("2027-01-01T08:00");
-		assertThat(Job.PAYOUTS_PREPARE.catchesUp()).isFalse();
 	}
 
 	@Test
@@ -253,5 +257,92 @@ class JobsTests extends ApiTest {
 		postAs(user(Role.SUPER_ADMIN), "/api/admin/payouts/run", null)
 			.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
 		assertThat(of(Job.PAYOUTS_PREPARE).lastSuccessAt()).isEqualTo(clock.instant());
+	}
+
+	/** What a run of the backup container changes in its record (deploy/backup/backup.sh). */
+	private void backup(String moment) {
+		mongo.getCollection(Collections.JOB_RUNS)
+			.updateOne(new Document("_id", "database-backup"),
+					new Document("$set", new Document(moment, java.util.Date.from(clock.instant()))),
+					new com.mongodb.client.model.UpdateOptions().upsert(true));
+	}
+
+	private JobCheck onTheServer() {
+		return new JobCheck(mongo, errors, clock, new AppProperties("preview"));
+	}
+
+	@Test
+	void aBackupThatFailedIsToldAtOnceAndOnceADayUntilOneIsMade(CapturedOutput output) {
+		String failed = "a job outside the API failed at ";
+		allSucceed();
+		JobCheck check = onTheServer();
+		clock.forward(Duration.ofMinutes(1));
+		backup("lastFailureAt");
+		check.check(clock.instant());
+		check.check(clock.instant());
+		assertThat(count(output, failed)).isEqualTo(1);
+		clock.forward(Duration.ofDays(1));
+		check.check(clock.instant());
+		assertThat(count(output, failed)).isEqualTo(2);
+
+		clock.forward(Duration.ofMinutes(30));
+		backup("lastSuccessAt");
+		check.check(clock.instant());
+		assertThat(count(output, failed)).isEqualTo(2);
+		clock.forward(Duration.ofMinutes(30));
+		backup("lastFailureAt");
+		check.check(clock.instant());
+		assertThat(count(output, failed)).isEqualTo(3);
+	}
+
+	/** The API is deployed often: a new start must not give the backup another day. */
+	@Test
+	void aMissingBackupIsLateAfter26HoursEvenIfTheApiJustStarted(CapturedOutput output) {
+		Instant made = clock.instant();
+		backup("lastSuccessAt");
+		String late = "a job is late: last ended " + made;
+		clock.forward(Duration.ofHours(25));
+		onTheServer().check(clock.instant());
+		assertThat(output).doesNotContain(late);
+
+		clock.forward(Duration.ofHours(2));
+		JobCheck check = onTheServer();
+		check.check(clock.instant());
+		// The whole server may have been away: the backup that was missed is being made.
+		assertThat(output).doesNotContain(late);
+		clock.forward(Duration.ofMinutes(61));
+		check.check(clock.instant());
+		assertThat(output).contains(late);
+	}
+
+	@Test
+	void aBackupThatWasNeverSetUpIsLateToo(CapturedOutput output) {
+		JobCheck check = onTheServer();
+		check.check(clock.instant());
+		allSucceedButTheBackup();
+		clock.forward(Duration.ofHours(25));
+		allSucceedButTheBackup();
+		check.check(clock.instant());
+		assertThat(output).doesNotContain("a job is late");
+		clock.forward(Duration.ofHours(1));
+		allSucceedButTheBackup();
+		check.check(clock.instant());
+		assertThat(count(output, "a job is late: last ended never")).isEqualTo(1);
+	}
+
+	/** Nobody makes backups on a laptop. */
+	@Test
+	void backupsAreOnlyExpectedOnAServer(CapturedOutput output) {
+		JobCheck check = new JobCheck(mongo, errors, clock, app);
+		check.check(clock.instant());
+		backup("lastFailureAt");
+		clock.forward(Duration.ofDays(3));
+		allSucceedButTheBackup();
+		check.check(clock.instant());
+		assertThat(output).doesNotContain("a job is late").doesNotContain("a job outside the API failed");
+	}
+
+	private void allSucceedButTheBackup() {
+		Arrays.stream(Job.values()).filter(job -> !job.outsideTheApi()).forEach(runs::succeeded);
 	}
 }
