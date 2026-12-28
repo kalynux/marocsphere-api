@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.text.NameKey;
 import org.springframework.data.annotation.CreatedDate;
@@ -62,6 +63,9 @@ public class Guide {
 	private String dmcId;
 
 	private PrivateTour privateTour = PrivateTour.disabled();
+
+	/** Shown to everyone only when the partner agreed to it. */
+	private VisitPoint visitPoint;
 
 	private double ratingAverage;
 
@@ -194,6 +198,14 @@ public class Guide {
 
 	public void setPrivateTour(PrivateTour privateTour) {
 		this.privateTour = privateTour;
+	}
+
+	public VisitPoint getVisitPoint() {
+		return visitPoint;
+	}
+
+	public void setVisitPoint(VisitPoint visitPoint) {
+		this.visitPoint = visitPoint;
 	}
 
 	public double getRatingAverage() {

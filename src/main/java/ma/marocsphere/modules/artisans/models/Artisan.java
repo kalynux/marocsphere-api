@@ -3,6 +3,7 @@ package ma.marocsphere.modules.artisans.models;
 import java.time.Instant;
 
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.text.NameKey;
 import org.springframework.data.annotation.CreatedDate;
@@ -60,6 +61,9 @@ public class Artisan {
 	private String dmcId;
 
 	private Address pickupAddress;
+
+	/** Shown to everyone only when the partner agreed to it. */
+	private VisitPoint visitPoint;
 
 	private double ratingAverage;
 
@@ -164,6 +168,14 @@ public class Artisan {
 
 	public void setPickupAddress(Address pickupAddress) {
 		this.pickupAddress = pickupAddress;
+	}
+
+	public VisitPoint getVisitPoint() {
+		return visitPoint;
+	}
+
+	public void setVisitPoint(VisitPoint visitPoint) {
+		this.visitPoint = visitPoint;
 	}
 
 	public double getRatingAverage() {

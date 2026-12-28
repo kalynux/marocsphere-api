@@ -45,6 +45,7 @@ const BARRIERS: Barrier[] = [
   ["no other guide is recommended", "boussole.ts", "withoutOtherGuides(withoutStrayScripts(text, desire.language), said)", "withoutStrayScripts(text, desire.language)"],
   ["no Chinese word slips in", "boussole.ts", "withoutStrayScripts(text, desire.language)", "text"],
   ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(shown, items, message)", "shown"],
+  ["a point dropped in another city is not followed", "knowledge/catalog.ts", "(misplaced(i, landmarks) ? { ...i, position: null } : i)", "i"],
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language) }", "read"],
   ["a place without a position is never put on the map", "agents/points.ts", "(i.position\n  ?", "(true\n  ?"],

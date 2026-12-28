@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.artisans.services;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -11,6 +12,8 @@ import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.FilterChoice;
+import ma.marocsphere.core.common.VisitPoint;
+import ma.marocsphere.core.common.VisitPointRequest;
 import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
@@ -98,6 +101,7 @@ public class ArtisanService implements AccountProfile {
 		artisans.findByUserId(userId).ifPresent(artisan -> {
 			artisan.setBio(null);
 			artisan.setPickupAddress(null);
+			artisan.setVisitPoint(null);
 			artisan.setAccountEnabled(false);
 			save(artisan);
 		});
@@ -114,6 +118,16 @@ public class ArtisanService implements AccountProfile {
 		Artisan artisan = requireOwn(userId);
 		applyProfile(artisan, req, userId, "");
 		return view(save(artisan));
+	}
+
+	/**
+	 * Saves where travellers may come, or null to remove it. Apart from the profile, whose form replaces every field:
+	 * a form that does not know the point must not erase it.
+	 */
+	public VisitPoint updateVisitPoint(String userId, VisitPointRequest req) {
+		Artisan artisan = requireOwn(userId);
+		artisan.setVisitPoint(req == null ? null : req.toPoint(artisan.getVisitPoint(), Instant.now()));
+		return save(artisan).getVisitPoint();
 	}
 
 	public ArtisanResponse view(Artisan a) {

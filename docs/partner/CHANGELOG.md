@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | D-92 | artisan-profile.md, guide-profile.md | New: `PUT` and `DELETE /api/artisan/visit-point`, `/api/guide/visit-point`: where travellers may come, shown only if the partner agrees; new field `visitPoint` in the profile | no |
 | 2026-12-28 | P2.8 | my-products.md, my-experiences.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | yes, remove them where a screen shows them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |

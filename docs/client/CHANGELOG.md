@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | D-92 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
 | 2026-12-28 | D-91 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
 | 2026-12-28 | D-91 | basics.md | Limit of the messages to the assistant | no |
 | 2026-12-28 | P2.8 | experiences.md, artisans-and-guides.md | New: `GET /api/public/experiences/filters`, `/api/public/artisans/filters` and `/api/public/guides/filters` give the choices of each filter, with the number of results. The city and craft filters ignore accents for artisans and guides too | no |

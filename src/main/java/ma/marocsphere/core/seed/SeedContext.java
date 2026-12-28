@@ -106,6 +106,17 @@ public final class SeedContext {
 		return didInsert;
 	}
 
+	/** Gives a seeded document a field it does not have yet: one added to the model after a server was seeded. */
+	public void setIfAbsent(String collection, Object id, String field, Object value) {
+		Document filter = new Document("_id", id).append(field, null);
+		if (dryRun) {
+			log.info("would set {} of {} {} if absent", field, collection, id);
+			return;
+		}
+		mongo.getCollection(collection)
+			.updateOne(filter, new Document("$set", new Document(field, value)).append("$inc", new Document("version", 1L)));
+	}
+
 	int inserted() {
 		return inserted;
 	}

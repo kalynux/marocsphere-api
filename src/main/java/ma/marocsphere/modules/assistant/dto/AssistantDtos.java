@@ -6,6 +6,7 @@ import java.util.List;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import ma.marocsphere.core.ai.AiClient;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.modules.assistant.models.AssistantConversation;
 import ma.marocsphere.modules.assistant.models.AssistantMessage;
 import ma.marocsphere.modules.assistant.models.MessageRole;
@@ -46,16 +47,34 @@ public final class AssistantDtos {
 	}
 
 	/**
+	 * A point of the map as it is now. An artisan or a guide decides where travellers may come: their point is read
+	 * from their profile each time, with {@code directions} and {@code hours}, and leaves the old replies with it.
+	 */
+	public record PlaceView(String kind, String refId, String name, String city, double latitude, double longitude,
+			Integer day, boolean verified, String directions, String hours) {
+
+		public static PlaceView of(AiClient.Place p) {
+			return new PlaceView(p.kind(), p.refId(), p.name(), p.city(), p.latitude(), p.longitude(), p.day(),
+					p.verified(), null, null);
+		}
+
+		public static PlaceView of(AiClient.Place p, VisitPoint.Public at) {
+			return new PlaceView(p.kind(), p.refId(), p.name(), p.city(), at.latitude(), at.longitude(), p.day(),
+					p.verified(), at.directions(), at.hours());
+		}
+	}
+
+	/**
 	 * {@code sources}, {@code intent}, {@code itinerary}: replies only. {@code itinerary}: a trip
 	 * draft to save with {@code POST /messages/{id}/itinerary}; {@code savedItineraryId} once saved.
 	 * {@code places}: the points to show on the map, empty when there are none.
 	 */
 	public record MessageView(String id, MessageRole role, String body, List<String> sources, String intent,
-			ItineraryDtos.Request itinerary, List<AiClient.Place> places, String savedItineraryId, Instant createdAt) {
+			ItineraryDtos.Request itinerary, List<PlaceView> places, String savedItineraryId, Instant createdAt) {
 
-		public static MessageView of(AssistantMessage m) {
+		public static MessageView of(AssistantMessage m, List<PlaceView> places) {
 			return new MessageView(m.getId(), m.getRole(), m.getBody(), m.getSources(), m.getIntent(),
-					m.getItinerary(), m.getPlaces(), m.getSavedItineraryId(), m.getCreatedAt());
+					m.getItinerary(), places, m.getSavedItineraryId(), m.getCreatedAt());
 		}
 	}
 

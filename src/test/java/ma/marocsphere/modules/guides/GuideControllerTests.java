@@ -2,6 +2,7 @@ package ma.marocsphere.modules.guides;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -162,6 +163,20 @@ class GuideControllerTests extends ApiTest {
 
 		call(withJson(put("/api/guide/private-tour"), tour(false, 25_000L, 2, 6)), g[1]).andExpect(status().isOk());
 		getAs(null, "/api/public/guides/" + g[0]).andExpect(jsonPath("$.data.privateTour").doesNotExist());
+	}
+
+	@Test
+	void theMeetingPointIsOnTheMapOnlyWhileTheGuideShowsIt() throws Exception {
+		String[] g = listedGuide("g@example.test", "Fes");
+		String point = "{\"latitude\":34.0617,\"longitude\":-4.984,\"directions\":\"By the blue gate\",\"hours\":null,\"shown\":%s}";
+		call(withJson(put("/api/guide/visit-point"), point.formatted(true)), g[1]).andExpect(status().isOk());
+		getAs(null, "/api/public/guides/" + g[0]).andExpect(jsonPath("$.data.visitPoint.latitude").value(34.0617))
+			.andExpect(jsonPath("$.data.visitPoint.directions").value("By the blue gate"));
+		call(withJson(put("/api/guide/visit-point"), point.formatted(false)), g[1]).andExpect(status().isOk());
+		getAs(null, "/api/public/guides/" + g[0]).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
+		call(get("/api/guide/me"), g[1]).andExpect(jsonPath("$.data.visitPoint.latitude").value(34.0617));
+		call(delete("/api/guide/visit-point"), g[1]).andExpect(status().isOk());
+		call(get("/api/guide/me"), g[1]).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
 	}
 
 	@Test

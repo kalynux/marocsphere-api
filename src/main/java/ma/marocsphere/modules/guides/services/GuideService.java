@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.guides.services;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.VisitPoint;
+import ma.marocsphere.core.common.VisitPointRequest;
 import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
@@ -90,6 +93,7 @@ public class GuideService implements AccountProfile {
 		guides.findByUserId(userId).ifPresent(guide -> {
 			guide.setBio(null);
 			guide.setLicenseNumber(null);
+			guide.setVisitPoint(null);
 			guide.setAvailable(false);
 			guide.setAccountEnabled(false);
 			guide.setPrivateTour(withEnabled(guide.getPrivateTour(), false));
@@ -112,6 +116,16 @@ public class GuideService implements AccountProfile {
 		Guide guide = requireOwn(userId);
 		applyProfile(guide, req, false);
 		return view(announce(save(guide)));
+	}
+
+	/**
+	 * Saves where travellers may come, or null to remove it. Apart from the profile, whose form replaces every field:
+	 * a form that does not know the point must not erase it.
+	 */
+	public VisitPoint updateVisitPoint(String userId, VisitPointRequest req) {
+		Guide guide = requireOwn(userId);
+		guide.setVisitPoint(req == null ? null : req.toPoint(guide.getVisitPoint(), Instant.now()));
+		return save(guide).getVisitPoint();
 	}
 
 	/** ADR-002 D-1. Turning it on needs a price and a confirmed address (D-84). Currency: MAD (D-39). */

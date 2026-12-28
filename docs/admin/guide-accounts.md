@@ -67,6 +67,11 @@ without losing the certification.
 | `privateTour.minNoticeHours` | integer | yes | How long before the start a booking must be made, in hours |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come, set by the partner only; `null` when there is none |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there |
+| `visitPoint.shownAt` | string (UTC time) | yes | Since when it is shown to everyone; `null`: only the partner and the admins see it |
 | `createdAt` | string (UTC time) | no | When the profile was created |
 
 ```json
@@ -110,6 +115,7 @@ without losing the certification.
   },
   "ratingAverage": 0,
   "ratingCount": 0,
+  "visitPoint": null,
   "createdAt": "2026-12-25T10:25:25.412Z"
 }
 ```
@@ -204,6 +210,7 @@ Host: api.marocsphere.com
       },
       "ratingAverage": 0,
       "ratingCount": 0,
+  "visitPoint": null,
       "createdAt": "2026-12-25T10:25:25.412Z"
     }
   ],

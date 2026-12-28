@@ -7,7 +7,8 @@ const pointOf = (i: Item, day: number | null): Point[] => (i.position
 
 /**
  * The points of an answer for the site's map: a trip's stops in the order they are followed, each with its day, otherwise the places the
- * reply speaks of. What has no position is left out, never placed by guess: guides, artisans and experiences only have a city today.
+ * reply speaks of. What has no position is left out, never placed by guess: a guide or an artisan
+ * who shows no point, and every experience, which only has a city today.
  */
 export function pointsOf(itinerary: Itinerary | null, used: Item[], told: MapPlace[], items: Item[]): Pick<AssistantResponse, "places"> {
   const byId = new Map(items.map((i) => [`${i.kind} ${i.id}`, i]));

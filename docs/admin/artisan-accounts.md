@@ -62,6 +62,11 @@ reactivated.
 | `dmcId` | string | yes | The DMC (local agency) they work with |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come, set by the partner only; `null` when there is none |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there |
+| `visitPoint.shownAt` | string (UTC time) | yes | Since when it is shown to everyone; `null`: only the partner and the admins see it |
 | `createdAt` | string (UTC time) | no | When the profile was created |
 
 ```json
@@ -94,6 +99,7 @@ reactivated.
   "dmcId": "5eed00050000000000000001",
   "ratingAverage": 0,
   "ratingCount": 0,
+  "visitPoint": null,
   "createdAt": "2026-12-25T10:26:04.506Z"
 }
 ```
@@ -177,6 +183,7 @@ Host: api.marocsphere.com
       "dmcId": "5eed00050000000000000001",
       "ratingAverage": 0,
       "ratingCount": 0,
+  "visitPoint": null,
       "createdAt": "2026-12-25T10:26:04.506Z"
     }
   ],

@@ -4,12 +4,12 @@ import { LISTS } from "../dev/mock-api.ts";
 import { Catalog } from "../src/knowledge/catalog.ts";
 
 /** The API's four lists, changed for one test. `calls` keeps the paths asked. */
-function api(t: TestContext, change: { landmarks?: unknown[]; pages?: number } = {}) {
+function api(t: TestContext, change: { landmarks?: unknown[]; artisans?: unknown[]; pages?: number } = {}) {
   const state = { status: 200, calls: [] as string[] };
   t.mock.method(globalThis, "fetch", async (url: string) => {
     const path = new URL(url).pathname.replace("/api/public/", "");
     state.calls.push(path);
-    const data = path === "landmarks" && change.landmarks ? change.landmarks : LISTS[path];
+    const data = change[path as "landmarks" | "artisans"] ?? LISTS[path];
     return Response.json({ data, meta: { pages: path === "landmarks" ? change.pages ?? 1 : 1 } }, { status: state.status });
   });
   t.mock.method(console, "warn", () => {});
@@ -59,6 +59,28 @@ test("without the API the last copy serves for an hour, not more", async (t) => 
   assert.equal(await catalog.all(), items);
   later(t, 61 * MINUTE);
   await assert.rejects(catalog.all(), /answered 503/);
+});
+
+test("a partner has a point only when the API shows one", async (t) => {
+  api(t);
+  const items = await new Catalog("http://api", MINUTE).all();
+  const at = (kind: string) => items.filter((i) => i.kind === kind).map((i) => i.position);
+  assert.deepEqual(at("ARTISAN"), [null, { lat: 34.066, lng: -4.9716 }, null]);
+  assert.deepEqual(at("GUIDE"), [{ lat: 31.6258, lng: -7.9891 }, null]);
+  assert.deepEqual(at("EXPERIENCE"), [null, null, null], "its meeting point is only text: never guessed from its guide's");
+});
+
+test("a point dropped far from the partner's own city is not followed", async (t) => {
+  const leather = LISTS.artisans![1] as Record<string, unknown>;
+  const { visitPoint: _, ...older } = leather;
+  api(t, { artisans: [
+    { ...leather, visitPoint: { latitude: 31.63, longitude: -7.99 } },
+    { ...leather, visitPoint: { latitude: 33.8, longitude: -4.98 } },
+    { ...leather, city: "Village sans lieu", visitPoint: { latitude: 31.63, longitude: -7.99 } },
+    older,
+  ] });
+  const artisans = (await new Catalog("http://api", MINUTE).all()).filter((i) => i.kind === "ARTISAN");
+  assert.deepEqual(artisans.map((i) => i.position !== null), [false, true, true, false]);
 });
 
 test("at most ten pages of a list are read", async (t) => {

@@ -1,6 +1,8 @@
 package ma.marocsphere.modules.guides.controllers;
 
 import jakarta.validation.Valid;
+import ma.marocsphere.core.common.VisitPoint;
+import ma.marocsphere.core.common.VisitPointRequest;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.modules.guides.dto.GuideDtos;
 import ma.marocsphere.modules.guides.dto.GuideDtos.GuideResponse;
@@ -9,6 +11,7 @@ import ma.marocsphere.modules.guides.services.GuideService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -47,5 +50,18 @@ public class GuideController {
 	public ApiResponse<PrivateTour> updatePrivateTour(@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody GuideDtos.PrivateTourRequest body) {
 		return ApiResponse.ok(guides.updatePrivateTour(jwt.getSubject(), body));
+	}
+
+	/** Replaces the point where travellers may come. Shown to them only with {@code shown: true}. */
+	@PutMapping("/visit-point")
+	public ApiResponse<VisitPoint> updateVisitPoint(@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody VisitPointRequest body) {
+		return ApiResponse.ok(guides.updateVisitPoint(jwt.getSubject(), body));
+	}
+
+	@DeleteMapping("/visit-point")
+	public ApiResponse<Void> removeVisitPoint(@AuthenticationPrincipal Jwt jwt) {
+		guides.updateVisitPoint(jwt.getSubject(), null);
+		return ApiResponse.message("Point removed");
 	}
 }

@@ -10,11 +10,14 @@ import java.util.List;
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.VisitPointRequest;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.bookings.services.ReservationService;
+import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.payouts.models.Earning;
 import ma.marocsphere.modules.payouts.models.EarningStatus;
@@ -56,6 +59,12 @@ class SeedRunnerTests {
 	@Autowired
 	EarningService earningService;
 
+	@Autowired
+	ArtisanService artisans;
+
+	@Autowired
+	GuideService guides;
+
 	@BeforeEach
 	void cleanDatabase() {
 		mongo.getDb().drop();
@@ -73,7 +82,7 @@ class SeedRunnerTests {
 		assertThat(result.sets()).extracting(SeedRunner.SetReport::id)
 			.containsExactly("01-cooperatives", "02-accounts", "03-landmarks", "04-products",
 					"05-experiences", "06-availability", "07-feedback", "08-messaging", "09-itineraries", "10-assistant",
-					"11-cart", "12-payout-accounts", "13-preview-catalogue", "14-partner-activity");
+					"11-cart", "12-payout-accounts", "13-preview-catalogue", "14-partner-activity", "15-visit-points");
 		List<String> roles = mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>());
 		assertThat(roles).containsExactlyInAnyOrderElementsOf(Arrays.stream(Role.values()).map(Role::name).toList());
 		assertThat(count(Collections.USERS)).isEqualTo(13);
@@ -233,6 +242,14 @@ class SeedRunnerTests {
 			.find(new Document("_id", SeedIds.of(SeedIds.ARTISANS, 1))).first();
 		assertThat(profile.getInteger("ratingCount")).isEqualTo(3);
 
+		// Every seeded partner is on the map; a point moved in the dashboard is not put back.
+		assertThat(artisans.requireOwn(artisan1).getVisitPoint().directions()).isNotBlank();
+		assertThat(guides.requireOwn(guide1).getVisitPoint().shownAt()).isNotNull();
+		for (String partners : List.of(Collections.GUIDES, Collections.ARTISANS)) {
+			assertThat(mongo.getCollection(partners).countDocuments(new Document("visitPoint", null))).isZero();
+		}
+		artisans.updateVisitPoint(artisan1, new VisitPointRequest(32.3, -9.23, "Moved", null, false));
+
 		// The payout is exactly its earnings, and those point back at it.
 		for (Payout p : mongo.findAll(Payout.class)) {
 			List<Earning> paid = mongo.findAll(Earning.class).stream().filter(e -> p.getId().equals(e.getPayoutId())).toList();
@@ -247,6 +264,7 @@ class SeedRunnerTests {
 		assertThat(earningService.catchUp(Instant.now())).isZero();
 		assertThat(count(Collections.EARNINGS)).isEqualTo(earnings);
 		assertThat(preview.run(false, true, PASSWORD).sets()).allSatisfy(r -> assertThat(r.inserted()).as(r.id()).isZero());
+		assertThat(artisans.requireOwn(artisan1).getVisitPoint().directions()).isEqualTo("Moved");
 	}
 
 	@Test

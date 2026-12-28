@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LinkedKind } from "../contract.ts";
-import { nameKey } from "../text.ts";
+import { nameKey, townKey } from "../text.ts";
+import { metres } from "./map.ts";
 
 /** Something real of the platform an itinerary may point at. Prices are in centimes of MAD. */
 export interface Item {
@@ -32,6 +33,8 @@ const Experience = z.object({
 const Person = z.object({
   id: z.string(), firstName: text, lastName: text, city: text, bio: text,
   ratingAverage: z.number(), ratingCount: z.number(),
+  /** Only when the person agreed to show it; absent from an older API. */
+  visitPoint: z.object({ latitude: z.number(), longitude: z.number() }).nullish(),
 });
 const Artisan = Person.extend({ craftCategory: z.string() });
 const Guide = Person.extend({
@@ -46,6 +49,16 @@ const MAX_PAGES = 10;
 const CALL_TIMEOUT_MS = 8_000;
 /** How old a copy may be used when the API does not answer. */
 const MAX_STALE_MS = 60 * 60_000;
+
+/** A partner's point further than this from every place of their own city is a slip of the hand. */
+const OWN_CITY_KM = 60;
+
+/** A pin dropped in another city would send travellers there: the workshop stays in the trip, without a point. */
+function misplaced(person: Item, landmarks: Item[]): boolean {
+  const town = landmarks.filter((l) => townKey(l.city) === townKey(person.city));
+  return person.position !== null && town.length > 0
+    && town.every((l) => metres(l.position!, person.position!) > OWN_CITY_KM * 1000);
+}
 
 /**
  * The verified knowledge: only what the platform's public API lists (certified guides, enabled artisans,
@@ -84,7 +97,7 @@ export class Catalog {
       city: p.city ?? "",
       price: null,
       minutes: null,
-      position: null,
+      position: p.visitPoint ? { lat: p.visitPoint.latitude, lng: p.visitPoint.longitude } : null,
       rating: { average: p.ratingAverage, count: p.ratingCount },
     });
     const [landmarks, experiences, artisans, guides] = await Promise.all([
@@ -106,7 +119,8 @@ export class Catalog {
         hourlyPrice: g.privateTour?.pricePerHour ?? null,
       })),
     ]);
-    this.items = [...landmarks, ...experiences, ...artisans, ...guides].filter((i) => i.name && nameKey(i.city));
+    const people = [...artisans, ...guides].map((i) => (misplaced(i, landmarks) ? { ...i, position: null } : i));
+    this.items = [...landmarks, ...experiences, ...people].filter((i) => i.name && nameKey(i.city));
     this.readAt = Date.now();
     return this.items;
   }

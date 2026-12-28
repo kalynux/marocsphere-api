@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import ma.marocsphere.core.common.FilterChoice;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.models.PrivateTour;
@@ -95,6 +96,7 @@ public final class GuideDtos {
 			boolean listed,
 			String dmcId,
 			PrivateTour privateTour,
+			VisitPoint visitPoint,
 			double ratingAverage,
 			int ratingCount,
 			Instant createdAt) {
@@ -103,7 +105,7 @@ public final class GuideDtos {
 			return new GuideResponse(g.getId(), AccountSummary.of(user), g.getBio(), g.getCity(), g.getLanguages(),
 					g.getSpecialties(), g.getYearsOfExperience(), g.getLicenseNumber(), g.getCertificationStatus(),
 					g.getCertificationScore(), g.isAvailable(), g.isListed(), g.getDmcId(), g.getPrivateTour(),
-					g.getRatingAverage(), g.getRatingCount(), g.getCreatedAt());
+					g.getVisitPoint(), g.getRatingAverage(), g.getRatingCount(), g.getCreatedAt());
 		}
 	}
 
@@ -120,7 +122,7 @@ public final class GuideDtos {
 	public record Filters(List<FilterChoice> cities, List<FilterChoice> languages) {
 	}
 
-	/** A guide as the marketplace shows them: certified, never an email, phone or licence number. */
+	/** A guide as the marketplace shows them: certified, never an email, phone or licence number, nor a point they do not show. */
 	public record PublicGuideResponse(
 			String id,
 			String firstName,
@@ -131,6 +133,7 @@ public final class GuideDtos {
 			List<String> specialties,
 			Integer yearsOfExperience,
 			PublicPrivateTour privateTour,
+			VisitPoint.Public visitPoint,
 			double ratingAverage,
 			int ratingCount) {
 
@@ -138,6 +141,7 @@ public final class GuideDtos {
 			return new PublicGuideResponse(g.getId(), user == null ? null : user.getFirstName(),
 					user == null ? null : user.getLastName(), g.getBio(), g.getCity(), g.getLanguages(),
 					g.getSpecialties(), g.getYearsOfExperience(), PublicPrivateTour.of(g.getPrivateTour()),
+					VisitPoint.shown(g.getVisitPoint()),
 					g.getRatingAverage(), g.getRatingCount());
 		}
 	}

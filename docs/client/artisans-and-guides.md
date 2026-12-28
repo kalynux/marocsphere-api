@@ -35,6 +35,10 @@ the best rated first. Contact details are never shown.
 | `exportEligible` | boolean | no | Whether they ship abroad |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come: the workshop. `null` when there is none, or when it is not shown |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there, in the person's own words |
 
 ```json
 {
@@ -47,7 +51,8 @@ the best rated first. Contact details are never shown.
   "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
   "exportEligible": true,
   "ratingAverage": 0,
-  "ratingCount": 0
+  "ratingCount": 0,
+  "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
 }
 ```
 
@@ -71,6 +76,10 @@ the best rated first. Contact details are never shown.
 | `privateTour.minNoticeHours` | integer | no | How long before the start a booking must be made, in hours |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come: the meeting point. `null` when there is none, or when it is not shown |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there, in the person's own words |
 
 ```json
 {
@@ -84,7 +93,8 @@ the best rated first. Contact details are never shown.
   "yearsOfExperience": 12,
   "privateTour": { "pricePerHour": 25000, "currency": "MAD", "minHours": 2, "maxHours": 6, "minNoticeHours": 24 },
   "ratingAverage": 0,
-  "ratingCount": 0
+  "ratingCount": 0,
+  "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
 }
 ```
 
@@ -172,7 +182,8 @@ Host: api.marocsphere.com
       "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
       "exportEligible": true,
       "ratingAverage": 0,
-      "ratingCount": 0
+      "ratingCount": 0,
+      "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
     }
   ],
   "meta": { "total": 1, "page": 1, "limit": 1, "pages": 1 }
@@ -295,7 +306,8 @@ Host: api.marocsphere.com
     "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
     "exportEligible": true,
     "ratingAverage": 0,
-    "ratingCount": 0
+    "ratingCount": 0,
+    "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
   }
 }
 ```
@@ -421,7 +433,8 @@ Host: api.marocsphere.com
         "minNoticeHours": 24
       },
       "ratingAverage": 0,
-      "ratingCount": 0
+      "ratingCount": 0,
+      "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
     }
   ],
   "meta": { "total": 1, "page": 1, "limit": 1, "pages": 1 }
@@ -538,7 +551,8 @@ Host: api.marocsphere.com
     "yearsOfExperience": 12,
     "privateTour": { "pricePerHour": 25000, "currency": "MAD", "minHours": 2, "maxHours": 6, "minNoticeHours": 24 },
     "ratingAverage": 0,
-    "ratingCount": 0
+    "ratingCount": 0,
+    "visitPoint": { "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": null }
   }
 }
 ```

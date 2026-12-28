@@ -98,7 +98,7 @@ The example is a reply with a trip draft.
 | `itinerary.days[].stops[].title` | string | yes | The text of a `NOTE`; a linked stop may have none |
 | `itinerary.days[].stops[].time` | string | yes | `HH:mm` |
 | `itinerary.days[].stops[].note` | string | yes | A note on the stop |
-| `places` | array | no | The points of the reply for the map, in the order to follow: `kind`, `refId`, `name`, `city`, `latitude`, `longitude`, `day` (of the itinerary, from 1, or null), `verified` (false: found on OpenStreetMap, not checked). Empty when there are none |
+| `places` | array | no | The points of the reply for the map, in the order to follow: `kind`, `refId`, `name`, `city`, `latitude`, `longitude`, `day` (of the itinerary, from 1, or null), `verified` (false: found on OpenStreetMap, not checked), `directions` and `hours` (an artisan's or a guide's own words, or null). An artisan's or a guide's point is there only while they show it, in old replies too. Empty when there are none |
 | `savedItineraryId` | string | yes | The itinerary it was last saved as |
 | `createdAt` | string (UTC time) | no | When it was sent |
 

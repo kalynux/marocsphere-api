@@ -19,6 +19,14 @@ test("a trip gives its points day by day, in the order of its stops", async () =
   assert.equal(itinerary?.days[0]?.stops.some((s) => s.kind === "ARTISAN"), true, "in the trip, but nobody knows where the workshop is");
 });
 
+test("a workshop its artisan shows is a stop on the way", async () => {
+  const shop = item(3, { kind: "ARTISAN", name: "Youssef Benali", position: { lat: 31.621, lng: -7.981 } });
+  const days = [{ city: "Marrakech", note: null, stops: [visit("L1"), visit("L2"), visit("A1")] }];
+  const { places } = await new Boussole(says(quest({ itinerary: trip({ days }) }), desire()), { all: async () => [PLACES[0]!, PLACES[1]!, shop] }, [], undefined, MAP)
+    .answer({ requestId: "r", conversationId: "c", clientId: "x", message: "Bonjour", history: [], lastItinerary: null }, AbortSignal.timeout(5_000));
+  assert.deepEqual(places?.map((p) => [p.kind, p.name]), [["LANDMARK", "Palais Bahia"], ["ARTISAN", "Youssef Benali"], ["LANDMARK", "Jardin Majorelle"]]);
+});
+
 test("the places of a reply go on the map, the unverified ones said so", async () => {
   const { places } = await ask({ reply: "Voici.", used: ["L1", "P1"] }, { intent: "question", needs: ["exchange"] });
   assert.deepEqual(places, [

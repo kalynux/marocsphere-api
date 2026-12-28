@@ -60,6 +60,11 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
 | `dmcId` | string | yes | The DMC (local agency) they work with |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come ([visit point](#where-travellers-may-come)); `null` when there is none |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there |
+| `visitPoint.shownAt` | string (UTC time) | yes | Since when it is shown to everyone; `null`: only the partner and the admins see it |
 | `createdAt` | string (UTC time) | no | When the profile was created |
 
 ```json
@@ -102,6 +107,7 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
   "dmcId": null,
   "ratingAverage": 0,
   "ratingCount": 0,
+  "visitPoint": null,
   "createdAt": "2026-12-25T10:24:31.901Z"
 }
 ```
@@ -180,6 +186,7 @@ Host: api.marocsphere.com
     "dmcId": null,
     "ratingAverage": 0,
     "ratingCount": 0,
+  "visitPoint": null,
     "createdAt": "2026-12-25T10:24:28.053Z"
   }
 }
@@ -298,6 +305,7 @@ Content-Type: application/json
     "dmcId": null,
     "ratingAverage": 0,
     "ratingCount": 0,
+  "visitPoint": null,
     "createdAt": "2026-12-25T10:24:31.901Z"
   }
 }
@@ -379,6 +387,50 @@ Example, `400 VALIDATION_ERROR`:
 
 **Paging and sorting:** at most 20 entries, not paged.
 
+## Where travellers may come
+
+`PUT /api/artisan/visit-point` saves the workshop's place on the map (D-92). It has its own routes: `PUT /api/artisan/me` never changes it.
+Called by a signed-in `ARTISAN`, for their own point, with the session cookie.
+
+| Field | Type | Required | Limits | Meaning |
+|---|---|---|---|---|
+| `latitude`, `longitude` | number | yes | in Morocco | The point, in degrees |
+| `directions` | string | no | ≤ 200 characters | How to find the door |
+| `hours` | string | no | ≤ 120 characters | When someone is there |
+| `shown` | boolean | yes | — | `true`: everyone sees the point, on the site's map and in the trips of the assistant |
+
+```http
+PUT /api/artisan/visit-point HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{ "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": "Lundi au samedi, 9h-18h", "shown": true }
+```
+
+**Success: `200 OK`**, the saved point:
+
+```json
+{
+  "success": true,
+  "data": {
+    "latitude": 34.0617,
+    "longitude": -4.984,
+    "directions": "Porte bleue, à côté du four",
+    "hours": "Lundi au samedi, 9h-18h",
+    "shownAt": "2026-12-28T22:10:00Z"
+  }
+}
+```
+
+`DELETE /api/artisan/visit-point` removes it: `200 OK`, `data: null`.
+
+Errors: `400 VALIDATION_ERROR` (a field, or a point outside Morocco), `409 CONFLICT` (the profile changed meanwhile),
+and the shared ones of [basics.md](basics.md).
+
+**What the screen must say:** the point is public once shown, so never a home; `shown` starts off and only the partner
+switches it on. Switched off or removed, the point leaves the site at once, old conversations with the assistant
+included; the assistant forgets it within five minutes.
+
 ## What the frontend must build
 
 - **Screens:** the profile form with the cooperative search and the pick-up address.
@@ -389,5 +441,7 @@ Example, `400 VALIDATION_ERROR`:
 - **Rules to respect:** send back `cooperativeId` when the cooperative did not change, or the artisan becomes independent; send `cooperativeId` or `cooperativeName`, never both.
 
 ## What changed for existing screens
+
+Since D-92 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

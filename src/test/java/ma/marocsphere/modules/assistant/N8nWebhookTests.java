@@ -176,6 +176,30 @@ class N8nWebhookTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data[1].places[1].verified").value(false));
 	}
 
+	/** An old conversation must not keep showing a workshop its artisan took off the map. */
+	@Test
+	void aPartnersPointFollowsTheirProfile() throws Exception {
+		String artisanId = artisans.findByUserId(artisan.getId()).orElseThrow().getId();
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"Two people.","places":[
+				 {"kind":"ARTISAN","refId":"%s","name":"Fatima","city":"Safi","latitude":32.3,"longitude":-9.2,"day":1,"verified":true},
+				 {"kind":"GUIDE","refId":"%s","name":"Hassan","city":"Marrakech","latitude":31.6,"longitude":-7.9,"day":1,"verified":true}]}"""
+			.formatted(artisanId, guideId) });
+		String point = "{\"latitude\":32.3022,\"longitude\":-9.2366,\"directions\":\"Blue door\",\"hours\":\"9-18\",\"shown\":%s}";
+		putAs(artisan, "/api/artisan/visit-point", point.formatted(true)).andExpect(status().isOk());
+
+		// The guide shows no point, whatever the workflow says.
+		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"Who?\"}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.reply.places.length()").value(1))
+			.andExpect(jsonPath("$.data.reply.places[0].latitude").value(32.3022))
+			.andExpect(jsonPath("$.data.reply.places[0].directions").value("Blue door"))
+			.andExpect(jsonPath("$.data.reply.places[0].hours").value("9-18")), "$.data.conversation.id");
+
+		putAs(artisan, "/api/artisan/visit-point", point.formatted(false)).andExpect(status().isOk());
+		getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data[1].places.length()").value(0));
+	}
+
 	@Test
 	void aFailingWorkflowSavesNothing() throws Exception {
 		for (Object[] answer : List.of(new Object[] { 500, "{\"message\":\"boom\"}" }, new Object[] { 200, "not json" },

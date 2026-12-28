@@ -12,11 +12,12 @@ const landmark = (n: number, name: string, category: string, zone: string, latit
   ({ id: id(8, n), name, category, zone, latitude, longitude, entryFee, currency: "MAD", description });
 
 const person = (collection: number, n: number, firstName: string, lastName: string, city: string, bio: string) =>
-  ({ id: id(collection, n), firstName, lastName, city, bio, ratingAverage: 0, ratingCount: 0 });
+  ({ id: id(collection, n), firstName, lastName, city, bio, ratingAverage: 0, ratingCount: 0, visitPoint: null });
 
 const guides = [
   { ...person(4, 1, "Hassan", "Idrissi", "Marrakech", "Guide officiel, médina et cuisine marocaine."),
     languages: ["fr", "en", "ar"], specialties: ["Médina", "Gastronomie"],
+    visitPoint: { latitude: 31.6258, longitude: -7.9891, directions: "Devant la poste", hours: null },
     privateTour: { pricePerHour: 25_000, currency: "MAD", minHours: 2, maxHours: 6, minNoticeHours: 24 } },
   { ...person(4, 2, "Guide", "Deux", "Fès", "Histoire de Fès, artisanat et souks."),
     languages: ["fr", "es"], specialties: ["Histoire", "Artisanat"], privateTour: null },
@@ -45,7 +46,8 @@ export const LISTS: Record<string, unknown[]> = {
   ],
   artisans: [
     { ...person(3, 1, "Fatima", "Zahra", "Safi", "Potière depuis vingt ans, émaux traditionnels de Safi."), craftCategory: "Poterie" },
-    { ...person(3, 2, "Artisan", "Deux", "Fès", "Sacs et babouches en cuir tanné à Chouara."), craftCategory: "Maroquinerie" },
+    { ...person(3, 2, "Artisan", "Deux", "Fès", "Sacs et babouches en cuir tanné à Chouara."), craftCategory: "Maroquinerie",
+      visitPoint: { latitude: 34.066, longitude: -4.9716, directions: "Porte bleue", hours: "9h-18h" } },
     { ...person(3, 3, "Artisan", "Trois", "Taznakht", "Tapis tissés à la main, laine et teintures naturelles."), craftCategory: "Tissage" },
   ],
   guides,

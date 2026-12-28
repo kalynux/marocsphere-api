@@ -3,6 +3,7 @@ package ma.marocsphere.modules.artisans;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -125,6 +126,54 @@ class ArtisanControllerTests extends ApiTest {
 			.andExpect(jsonPath("$.error.details.fields.craftCategory").exists());
 	}
 
+	static String point(double latitude, double longitude, boolean shown) {
+		return "{\"latitude\":%s,\"longitude\":%s,\"directions\":\" Blue door \",\"hours\":\"\",\"shown\":%s}".formatted(latitude,
+				longitude, shown);
+	}
+
+	@Test
+	void theWorkshopIsOnTheMapOnlyWhileTheArtisanShowsIt() throws Exception {
+		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		String bearer = bearerOf(a[1], Role.ARTISAN);
+		String mine = "/api/artisan/visit-point";
+		call(get("/api/artisan/me"), bearer).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
+
+		call(withJson(put(mine), point(34.0660, -4.9716, false)), bearer).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.directions").value("Blue door"))
+			.andExpect(jsonPath("$.data.hours").doesNotExist())
+			.andExpect(jsonPath("$.data.shownAt").doesNotExist());
+		getAs(null, "/api/public/artisans/" + a[0]).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
+
+		String agreed = read(call(withJson(put(mine), point(34.0660, -4.9716, true)), bearer), "$.data.shownAt");
+		assertThat(agreed).isNotBlank();
+		getAs(null, "/api/public/artisans").andExpect(jsonPath("$.data[0].visitPoint.latitude").value(34.0660))
+			.andExpect(jsonPath("$.data[0].visitPoint.directions").value("Blue door"))
+			.andExpect(jsonPath("$.data[0].visitPoint.shownAt").doesNotExist());
+
+		// The profile form does not know the point: it must not erase it.
+		call(withJson(put("/api/artisan/me"), profile("Rugs", "Fes", null)), bearer).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.visitPoint.longitude").value(-4.9716));
+
+		call(withJson(put(mine), point(34.0660, -4.9716, false)), bearer).andExpect(status().isOk());
+		getAs(null, "/api/public/artisans/" + a[0]).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
+		call(delete(mine), bearer).andExpect(status().isOk());
+		call(get("/api/artisan/me"), bearer).andExpect(jsonPath("$.data.visitPoint").doesNotExist());
+	}
+
+	@Test
+	void theWorkshopMustBeInMorocco() throws Exception {
+		String bearer = bearerOf(artisan("nadia@example.test", "Rugs", "Fes")[1], Role.ARTISAN);
+		// Latitude and longitude swapped.
+		call(withJson(put("/api/artisan/visit-point"), point(-4.9716, 34.0660, true)), bearer)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.latitude").exists())
+			.andExpect(jsonPath("$.error.details.fields.longitude").exists());
+		call(withJson(put("/api/artisan/visit-point"), "{\"latitude\":34.0,\"longitude\":-5.0}"), bearer)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.shown").exists());
+		putAs(user(Role.GUIDE), "/api/artisan/visit-point", point(34.0, -5.0, true)).andExpect(status().isForbidden());
+	}
+
 	@Test
 	void onlyArtisansReachTheArtisanArea() throws Exception {
 		getAs(user(Role.CLIENT), "/api/artisan/me").andExpect(status().isForbidden());
@@ -202,10 +251,13 @@ class ArtisanControllerTests extends ApiTest {
 	@Test
 	void aClosedArtisanIsAnonymisedAndHidden() throws Exception {
 		String[] a = artisan("nadia@example.test", "Rugs", "Fes");
+		call(withJson(put("/api/artisan/visit-point"), point(34.0660, -4.9716, true)), bearerOf(a[1], Role.ARTISAN))
+			.andExpect(status().isOk());
 		deleteAs(admin, "/api/admin/artisans/" + a[0]).andExpect(status().isOk());
 		Artisan closed = artisans.findById(a[0]).orElseThrow();
 		assertThat(closed.getBio()).isNull();
 		assertThat(closed.getPickupAddress()).isNull();
+		assertThat(closed.getVisitPoint()).isNull();
 		assertThat(closed.isAccountEnabled()).isFalse();
 		getAs(null, "/api/public/artisans/" + a[0]).andExpect(status().isNotFound());
 		postAs(admin, "/api/admin/artisans/" + a[0] + "/reactivate", null).andExpect(status().isConflict());

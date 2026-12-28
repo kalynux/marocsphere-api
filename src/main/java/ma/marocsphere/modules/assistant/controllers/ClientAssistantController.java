@@ -89,9 +89,7 @@ public class ClientAssistantController {
 			@PathVariable String id, @RequestParam(required = false) String before,
 			@RequestParam(required = false) String after, @RequestParam(required = false) Integer limit) {
 		AssistantConversation c = assistant.own(jwt.getSubject(), id);
-		return ApiResponse.ok(assistant.messages(c, before, after, limit).stream()
-			.map(AssistantDtos.MessageView::of)
-			.toList());
+		return ApiResponse.ok(assistant.views(assistant.messages(c, before, after, limit)));
 	}
 
 	/** Asks the assistant; answers once it has replied (it may take a while). */
@@ -99,8 +97,9 @@ public class ClientAssistantController {
 	public ApiResponse<AssistantDtos.ChatView> chat(@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody AssistantDtos.ChatRequest body) {
 		AssistantService.Exchange e = assistant.chat(jwt.getSubject(), body);
+		List<AssistantDtos.MessageView> said = assistant.views(List.of(e.message(), e.reply()));
 		return ApiResponse.ok(new AssistantDtos.ChatView(AssistantDtos.ConversationView.of(e.conversation()),
-				AssistantDtos.MessageView.of(e.message()), AssistantDtos.MessageView.of(e.reply())));
+				said.getFirst(), said.getLast()));
 	}
 
 	/** Saves a reply's trip draft as an itinerary (marked {@code generatedByAi}). */

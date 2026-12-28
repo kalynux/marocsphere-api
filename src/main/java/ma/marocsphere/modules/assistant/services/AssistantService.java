@@ -1,16 +1,22 @@
 package ma.marocsphere.modules.assistant.services;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import ma.marocsphere.core.ai.AiClient;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.assistant.dto.AssistantDtos;
 import ma.marocsphere.modules.assistant.models.AssistantConversation;
 import ma.marocsphere.modules.assistant.models.AssistantMessage;
@@ -18,6 +24,7 @@ import ma.marocsphere.modules.assistant.models.MessageRole;
 import ma.marocsphere.modules.assistant.repositories.AssistantConversationRepository;
 import ma.marocsphere.modules.assistant.repositories.AssistantMessageRepository;
 import ma.marocsphere.modules.clients.services.ClientService;
+import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 import ma.marocsphere.modules.itineraries.models.Itinerary;
 import ma.marocsphere.modules.itineraries.services.ItineraryService;
@@ -63,6 +70,9 @@ public class AssistantService {
 
 	static final int PREVIEW_MAX = 120;
 
+	/** The points that belong to a person, who may take them back. */
+	private static final Set<String> PARTNER_KINDS = Set.of("ARTISAN", "GUIDE");
+
 	private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
 
 	private final AssistantConversationRepository conversations;
@@ -70,6 +80,8 @@ public class AssistantService {
 	private final ClientService clients;
 	private final ItineraryService itineraries;
 	private final UserService users;
+	private final ArtisanService artisans;
+	private final GuideService guides;
 	private final AiClient ai;
 	private final MongoTemplate mongo;
 	private final ObjectMapper json;
@@ -77,13 +89,15 @@ public class AssistantService {
 	private final TransactionTemplate tx;
 
 	public AssistantService(AssistantConversationRepository conversations, AssistantMessageRepository messages,
-			ClientService clients, ItineraryService itineraries, UserService users, AiClient ai, MongoTemplate mongo,
-			ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
+			ClientService clients, ItineraryService itineraries, UserService users, ArtisanService artisans,
+			GuideService guides, AiClient ai, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
 		this.conversations = conversations;
 		this.messages = messages;
 		this.clients = clients;
 		this.itineraries = itineraries;
 		this.users = users;
+		this.artisans = artisans;
+		this.guides = guides;
 		this.ai = ai;
 		this.mongo = mongo;
 		this.json = json;
@@ -174,6 +188,34 @@ public class AssistantService {
 			throw UserService.invalidField(field, "Not a message of this conversation");
 		}
 		return m;
+	}
+
+	/** The messages as the client sees them: an artisan's or a guide's point only while they show it (D-92). */
+	public List<AssistantDtos.MessageView> views(List<AssistantMessage> list) {
+		Map<String, VisitPoint.Public> shown = new HashMap<>();
+		artisans.publicProfiles(partners(list, "ARTISAN")).forEach((id, a) -> shown.put("ARTISAN " + id, a.visitPoint()));
+		guides.publicProfiles(partners(list, "GUIDE")).forEach((id, g) -> shown.put("GUIDE " + id, g.visitPoint()));
+		return list.stream()
+			.map(m -> AssistantDtos.MessageView.of(m,
+					m.getPlaces().stream().map(p -> placeNow(p, shown)).filter(Objects::nonNull).toList()))
+			.toList();
+	}
+
+	/** Null when it is a partner's point that they no longer show. */
+	private static AssistantDtos.PlaceView placeNow(AiClient.Place p, Map<String, VisitPoint.Public> shown) {
+		if (!PARTNER_KINDS.contains(p.kind())) {
+			return AssistantDtos.PlaceView.of(p);
+		}
+		VisitPoint.Public at = shown.get(p.kind() + " " + p.refId());
+		return at == null ? null : AssistantDtos.PlaceView.of(p, at);
+	}
+
+	private static Set<String> partners(List<AssistantMessage> list, String kind) {
+		return list.stream()
+			.flatMap(m -> m.getPlaces().stream())
+			.filter(p -> kind.equals(p.kind()) && p.refId() != null)
+			.map(AiClient.Place::refId)
+			.collect(Collectors.toSet());
 	}
 
 	// ── Chat ─────────────────────────────────────────────────────────────────

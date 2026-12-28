@@ -64,6 +64,11 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
 | `privateTour` | object | no | The private-tour offer; until it is set, `enabled` is `false` and `pricePerHour` is `null` ([the private tour](#the-private-tour)) |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |
+| `visitPoint` | object | yes | Where travellers may come ([visit point](#where-travellers-may-come)); `null` when there is none |
+| `visitPoint.latitude`, `visitPoint.longitude` | number | no | The point, in degrees |
+| `visitPoint.directions` | string | yes | How to find the door |
+| `visitPoint.hours` | string | yes | When someone is there |
+| `visitPoint.shownAt` | string (UTC time) | yes | Since when it is shown to everyone; `null`: only the partner and the admins see it |
 | `createdAt` | string (UTC time) | no | When the profile was created |
 
 ```json
@@ -107,6 +112,7 @@ marketplace until staff check it: there is no error, the answer shows it. Warn t
   },
   "ratingAverage": 0,
   "ratingCount": 0,
+  "visitPoint": null,
   "createdAt": "2026-12-25T10:24:32.038Z"
 }
 ```
@@ -209,6 +215,7 @@ Host: api.marocsphere.com
     },
     "ratingAverage": 0,
     "ratingCount": 0,
+  "visitPoint": null,
     "createdAt": "2026-12-25T10:24:28.053Z"
   }
 }
@@ -314,6 +321,7 @@ Content-Type: application/json
     },
     "ratingAverage": 0,
     "ratingCount": 0,
+  "visitPoint": null,
     "createdAt": "2026-12-25T10:24:32.038Z"
   }
 }
@@ -466,6 +474,50 @@ Content-Type: application/json
 
 **Paging and sorting:** not a list.
 
+## Where travellers may come
+
+`PUT /api/guide/visit-point` saves the place where the guide meets travellers (D-92). It has its own routes: `PUT /api/guide/me` never changes it.
+Called by a signed-in `GUIDE`, for their own point, with the session cookie.
+
+| Field | Type | Required | Limits | Meaning |
+|---|---|---|---|---|
+| `latitude`, `longitude` | number | yes | in Morocco | The point, in degrees |
+| `directions` | string | no | ≤ 200 characters | How to find the door |
+| `hours` | string | no | ≤ 120 characters | When someone is there |
+| `shown` | boolean | yes | — | `true`: everyone sees the point, on the site's map and in the trips of the assistant |
+
+```http
+PUT /api/guide/visit-point HTTP/1.1
+Host: api.marocsphere.com
+Content-Type: application/json
+
+{ "latitude": 34.0617, "longitude": -4.984, "directions": "Porte bleue, à côté du four", "hours": "Lundi au samedi, 9h-18h", "shown": true }
+```
+
+**Success: `200 OK`**, the saved point:
+
+```json
+{
+  "success": true,
+  "data": {
+    "latitude": 34.0617,
+    "longitude": -4.984,
+    "directions": "Porte bleue, à côté du four",
+    "hours": "Lundi au samedi, 9h-18h",
+    "shownAt": "2026-12-28T22:10:00Z"
+  }
+}
+```
+
+`DELETE /api/guide/visit-point` removes it: `200 OK`, `data: null`.
+
+Errors: `400 VALIDATION_ERROR` (a field, or a point outside Morocco), `409 CONFLICT` (the profile changed meanwhile),
+and the shared ones of [basics.md](basics.md).
+
+**What the screen must say:** the point is public once shown, so never a home; `shown` starts off and only the partner
+switches it on. Switched off or removed, the point leaves the site at once, old conversations with the assistant
+included; the assistant forgets it within five minutes.
+
 ## What the frontend must build
 
 - **Screens:** the profile form with the "available" switch, the private tour form.
@@ -476,5 +528,7 @@ Content-Type: application/json
 - **Rules to respect:** disable the switch while not certified; an offered tour cannot be booked before it has opening hours.
 
 ## What changed for existing screens
+
+Since D-92 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.
