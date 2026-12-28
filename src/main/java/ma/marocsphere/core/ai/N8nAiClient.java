@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import ma.marocsphere.config.AiProperties;
 import org.slf4j.Logger;
@@ -33,6 +34,12 @@ public class N8nAiClient implements AiClient {
 	public static final int MAX_SOURCE_LENGTH = 500;
 
 	public static final int MAX_REPLY_LENGTH = 20_000;
+
+	public static final int MAX_PLACES = 60;
+
+	public static final int MAX_PLACE_NAME = 200;
+
+	private static final Set<String> PLACE_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "MAP");
 
 	private static final Logger log = LoggerFactory.getLogger(N8nAiClient.class);
 
@@ -97,7 +104,39 @@ public class N8nAiClient implements AiClient {
 		}
 		JsonNode itinerary = root.get("itinerary");
 		return new AssistantReply(reply, sources, intent == null || intent.isBlank() ? null : intent,
-				itinerary != null && itinerary.isObject() ? itinerary : null);
+				itinerary != null && itinerary.isObject() ? itinerary : null, places(root.get("places")));
+	}
+
+	/** The readable points only: a wrong one is left out, never the reply. */
+	private static List<Place> places(JsonNode list) {
+		List<Place> out = new ArrayList<>();
+		if (list == null || !list.isArray()) {
+			return out;
+		}
+		for (JsonNode p : list) {
+			String kind = text(p.get("kind"));
+			String name = text(p.get("name"));
+			String refId = text(p.get("refId"));
+			JsonNode latitude = p.get("latitude");
+			JsonNode longitude = p.get("longitude");
+			if (out.size() == MAX_PLACES || kind == null || !PLACE_KINDS.contains(kind) || name == null || name.isBlank()
+					|| (refId != null && refId.length() > 50) || latitude == null || !latitude.isNumber()
+					|| longitude == null || !longitude.isNumber() || Math.abs(latitude.asDouble()) > 90
+					|| Math.abs(longitude.asDouble()) > 180) {
+				continue;
+			}
+			String city = text(p.get("city"));
+			JsonNode day = p.get("day");
+			JsonNode verified = p.get("verified");
+			out.add(new Place(kind, refId, cut(name), city == null ? null : cut(city), latitude.asDouble(),
+					longitude.asDouble(), day != null && day.isInt() && day.asInt() > 0 ? day.asInt() : null,
+					verified != null && verified.isBoolean() && verified.asBoolean()));
+		}
+		return out;
+	}
+
+	private static String cut(String s) {
+		return s.length() > MAX_PLACE_NAME ? s.substring(0, MAX_PLACE_NAME) : s;
 	}
 
 	@Override

@@ -34,7 +34,7 @@ export type LastItinerary = z.infer<typeof LastItinerary>;
 export type AssistantRequest = z.infer<typeof AssistantRequest>;
 
 export const LIMITS = {
-  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20,
+  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20, places: 60,
 } as const;
 
 export type LinkedKind = "LANDMARK" | "EXPERIENCE" | "ARTISAN" | "GUIDE";
@@ -59,9 +59,23 @@ export interface Itinerary {
   notes: string | null;
   days: Day[];
 }
+/** Where a place the answer speaks of stands, for the site's map. */
+export interface Point {
+  /** MAP: a place of OpenStreetMap, which has no `refId` and that nobody verified. */
+  kind: LinkedKind | "MAP";
+  refId?: string;
+  name: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  /** The day of the itinerary, from 1; the points of a day come in the order they are followed. */
+  day: number | null;
+  verified: boolean;
+}
 export interface AssistantResponse {
   reply: string;
   sources: string[];
   intent: string;
   itinerary?: Itinerary;
+  places?: Point[];
 }

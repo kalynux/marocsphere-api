@@ -34,7 +34,7 @@ public class FakeAiClient implements AiClient {
 				+ " earlier messages in this conversation).";
 		String lower = request.message().toLowerCase(Locale.ROOT);
 		boolean trip = lower.contains("itinerary") || lower.contains("itin\u00e9raire") || lower.contains("itineraire");
-		return new AssistantReply(text, List.of("fake"), trip ? "itinerary" : "fake", trip ? draft() : null);
+		return new AssistantReply(text, List.of("fake"), trip ? "itinerary" : "fake", trip ? draft() : null, List.of());
 	}
 
 	private JsonNode draft() {

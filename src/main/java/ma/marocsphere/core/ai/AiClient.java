@@ -41,9 +41,19 @@ public interface AiClient {
 
 	/**
 	 * {@code reply} is never blank. {@code itinerary}: an optional trip draft, in the shape of
-	 * {@code POST /api/client/itineraries}; the assistant module checks it.
+	 * {@code POST /api/client/itineraries}; the assistant module checks it. {@code places}: where the
+	 * places the reply speaks of stand, for the map; empty when there are none.
 	 */
-	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary) {
+	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary, List<Place> places) {
+	}
+
+	/**
+	 * A point of the map. {@code kind}: a stop's kind, or {@code MAP} for a place of OpenStreetMap,
+	 * which has no {@code refId} and is not {@code verified}. {@code day}: the itinerary's day, from 1,
+	 * or null; the points of a day come in the order they are followed.
+	 */
+	record Place(String kind, String refId, String name, String city, double latitude, double longitude, Integer day,
+			boolean verified) {
 	}
 
 	/**

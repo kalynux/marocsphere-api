@@ -153,6 +153,30 @@ class N8nWebhookTests extends BookingApiTest {
 	}
 
 	@Test
+	void thePlacesOfTheReplyAreKeptForTheMap() throws Exception {
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"Two places.","places":[
+				 {"kind":"LANDMARK","refId":"%s","name":"Bahia","city":"Marrakech","latitude":31.6216,"longitude":-7.9821,"day":1,"verified":true},
+				 {"kind":"MAP","name":"Change 1","city":"Marrakech","latitude":31.62,"longitude":-7.98,"day":null},
+				 {"kind":"MAP","name":"Nowhere","latitude":"31","longitude":-7.98},
+				 {"kind":"MAP","name":"Too far","latitude":131.0,"longitude":-7.98},
+				 {"kind":"CASTLE","name":"Unknown","latitude":31.0,"longitude":-7.98}, 7]}"""
+			.formatted("a".repeat(24)) });
+		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"Where?\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.message.places").isEmpty())
+			.andExpect(jsonPath("$.data.reply.places.length()").value(2)), "$.data.conversation.id");
+		getAs(client, "/api/client/assistant/conversations/" + id + "/messages")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data[1].places[0].name").value("Bahia"))
+			.andExpect(jsonPath("$.data[1].places[0].latitude").value(31.6216))
+			.andExpect(jsonPath("$.data[1].places[0].day").value(1))
+			.andExpect(jsonPath("$.data[1].places[0].verified").value(true))
+			.andExpect(jsonPath("$.data[1].places[1].kind").value("MAP"))
+			.andExpect(jsonPath("$.data[1].places[1].verified").value(false));
+	}
+
+	@Test
 	void aFailingWorkflowSavesNothing() throws Exception {
 		for (Object[] answer : List.of(new Object[] { 500, "{\"message\":\"boom\"}" }, new Object[] { 200, "not json" },
 				new Object[] { 200, "{\"reply\":\"  \"}" }, new Object[] { 200, "[1,2]" })) {

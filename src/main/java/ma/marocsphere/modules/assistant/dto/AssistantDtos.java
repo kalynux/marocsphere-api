@@ -5,6 +5,7 @@ import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import ma.marocsphere.core.ai.AiClient;
 import ma.marocsphere.modules.assistant.models.AssistantConversation;
 import ma.marocsphere.modules.assistant.models.AssistantMessage;
 import ma.marocsphere.modules.assistant.models.MessageRole;
@@ -47,13 +48,14 @@ public final class AssistantDtos {
 	/**
 	 * {@code sources}, {@code intent}, {@code itinerary}: replies only. {@code itinerary}: a trip
 	 * draft to save with {@code POST /messages/{id}/itinerary}; {@code savedItineraryId} once saved.
+	 * {@code places}: the points to show on the map, empty when there are none.
 	 */
 	public record MessageView(String id, MessageRole role, String body, List<String> sources, String intent,
-			ItineraryDtos.Request itinerary, String savedItineraryId, Instant createdAt) {
+			ItineraryDtos.Request itinerary, List<AiClient.Place> places, String savedItineraryId, Instant createdAt) {
 
 		public static MessageView of(AssistantMessage m) {
 			return new MessageView(m.getId(), m.getRole(), m.getBody(), m.getSources(), m.getIntent(),
-					m.getItinerary(), m.getSavedItineraryId(), m.getCreatedAt());
+					m.getItinerary(), m.getPlaces(), m.getSavedItineraryId(), m.getCreatedAt());
 		}
 	}
 

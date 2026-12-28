@@ -86,7 +86,7 @@ function landmarkNear(p: MapPlace, items: Item[]): string | null {
 }
 
 const names = (text: string, p: MapPlace) => nameKey(p.name).length > 3 && nameKey(text).includes(nameKey(p.name));
-const MAX_LISTED = 5;
+export const MAX_LISTED = 5;
 
 /**
  * The code itself writes the line of each place: name, kind, landmark nearby. A model adds "live music" or "traditional cooking" from

@@ -47,6 +47,8 @@ const BARRIERS: Barrier[] = [
   ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(shown, items, message)", "shown"],
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language) }", "read"],
+  ["a place without a position is never put on the map", "agents/points.ts", "(i.position\n  ?", "(true\n  ?"],
+  ["an unverified point says so", "agents/points.ts", "day: null, verified: false", "day: null, verified: true"],
   // What is given again
   ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !k.startsWith(\"T\"))", "false"],
   ["only general questions are given again", "knowledge/memory.ts", "key === null || !general ||", "key === null ||"],

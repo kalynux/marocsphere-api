@@ -2,6 +2,7 @@ import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedT
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
+import { pointsOf } from "./agents/points.ts";
 import { withSaidNeeds } from "./agents/needs.ts";
 import { optimise } from "./agents/optimise.ts";
 import { continued, describeTrip, placesOf } from "./agents/revise.ts";
@@ -82,6 +83,7 @@ export class Boussole {
       ])].slice(0, LIMITS.sources),
       intent: trip ? "itinerary" : desire.intent,
       ...(trip ? { itinerary: trip.itinerary } : {}),
+      ...pointsOf(trip?.itinerary ?? null, usedItems({ ...quest, itinerary: null }, list), told, items),
     };
     this.memory.keep(key, answer, desire, quest, now.getTime());
     return answer;

@@ -215,7 +215,7 @@ public class AssistantService {
 			}
 			AssistantMessage question = messages.insert(AssistantMessage.question(conversationId, clientId, text, asked));
 			AssistantMessage reply = messages.insert(AssistantMessage.reply(conversationId, clientId, answer.reply(),
-					answer.sources(), answer.intent(), draft, answered));
+					answer.sources(), answer.intent(), draft, answer.places(), answered));
 			mongo.updateFirst(Query.query(Criteria.where("_id").is(conversationId)),
 					new Update().inc("messageCount", 2)
 						.set("lastActivityAt", answered)

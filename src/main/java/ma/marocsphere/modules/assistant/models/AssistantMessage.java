@@ -3,6 +3,7 @@ package ma.marocsphere.modules.assistant.models;
 import java.time.Instant;
 import java.util.List;
 
+import ma.marocsphere.core.ai.AiClient;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 import org.springframework.data.annotation.Id;
@@ -39,6 +40,9 @@ public class AssistantMessage {
 	/** A trip draft in the shape of {@code POST /api/client/itineraries}, already checked. */
 	private ItineraryDtos.Request itinerary;
 
+	/** Where the places of the reply stand, for the map; absent when there are none. */
+	private List<AiClient.Place> places;
+
 	/** The itinerary last saved from this draft. */
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String savedItineraryId;
@@ -59,7 +63,7 @@ public class AssistantMessage {
 	}
 
 	public static AssistantMessage reply(String conversationId, String clientId, String body, List<String> sources,
-			String intent, ItineraryDtos.Request itinerary, Instant at) {
+			String intent, ItineraryDtos.Request itinerary, List<AiClient.Place> places, Instant at) {
 		AssistantMessage m = new AssistantMessage();
 		m.conversationId = conversationId;
 		m.clientId = clientId;
@@ -68,6 +72,7 @@ public class AssistantMessage {
 		m.sources = sources == null || sources.isEmpty() ? null : List.copyOf(sources);
 		m.intent = intent;
 		m.itinerary = itinerary;
+		m.places = places == null || places.isEmpty() ? null : List.copyOf(places);
 		m.createdAt = at;
 		return m;
 	}
@@ -102,6 +107,10 @@ public class AssistantMessage {
 
 	public ItineraryDtos.Request getItinerary() {
 		return itinerary;
+	}
+
+	public List<AiClient.Place> getPlaces() {
+		return places == null ? List.of() : places;
 	}
 
 	public String getSavedItineraryId() {
