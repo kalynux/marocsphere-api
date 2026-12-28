@@ -41,6 +41,25 @@ the main admin `owner@rehearsal.test` (or `MAIN_ADMIN_EMAIL`). Running `up` agai
 Settings: `TAG=production` runs the `production` images instead of `test` (those of `main`);
 `APP_ENV=production` shows that the API refuses to start with the stand-ins, which is right.
 
+## The restore drill
+
+```bash
+deploy/rehearsal/rehearse.sh drill    # after `up`, or after `up api`, which leaves out the three apps
+```
+
+It makes a backup of the running stack into the R2 stand-in, restores it into a second, empty API stack, and compares: MongoDB's
+checksum of every collection, then the answers of the two APIs (with `MAIN_ADMIN_PASSWORD` set, the staff ones too). The second
+stack is deleted at the end; the first keeps its data. The more you entered by hand before, the more it proves.
+
+`up` makes a pair of keys for the rehearsal (`.work/api/backup-keys.txt`). On a server the private key is never kept there.
+
+`PULL=never` runs images built on this machine under the published names, to try a change before it is released:
+
+```bash
+docker build -t ghcr.io/kalynux/marocsphere-api:local . && docker build -t ghcr.io/kalynux/marocsphere-backup:local deploy/backup
+TAG=local PULL=never deploy/rehearsal/rehearse.sh up api
+```
+
 ## Browse it
 
 Open a separate Chrome, with its own empty profile, that sends the MarocSphere names to your

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 
+import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.monitoring.ErrorTracking;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +20,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 /**
- * Warns of a job that did not run to its end in time (one that failed has told so itself), then tells Better Stack that somebody is watching (launch plan
+ * Warns of a job that did not run to its end in time (one that failed has told so itself, except the backup, which runs
+ * outside the API: P1.12, D-87), then tells Better Stack that somebody is watching (launch plan
  * P1.13, D-85). The call to Better Stack is left out when this check fails or GlitchTip does not answer: its silence is the
  * alert.
  */
@@ -32,21 +34,28 @@ public class JobCheck {
 	/** A job that stays late is told again. */
 	static final Duration AGAIN = Duration.ofDays(1);
 
+	/** After a start, what the backup container has to make up for a night it missed. */
+	static final Duration TO_CATCH_UP = Duration.ofHours(1);
+
 	private final MongoTemplate mongo;
 	private final ErrorTracking errors;
 	private final Instant startedAt;
+	private final boolean onAServer;
 	private final Map<Job, Instant> told = new EnumMap<>(Job.class);
 
-	public JobCheck(MongoTemplate mongo, ErrorTracking errors, Clock clock) {
+	public JobCheck(MongoTemplate mongo, ErrorTracking errors, Clock clock, AppProperties app) {
 		this.mongo = mongo;
 		this.errors = errors;
 		this.startedAt = clock.instant();
+		this.onAServer = app.isHosted();
 	}
 
 	public synchronized void check(Instant now) {
 		boolean canTell = errors.answers();
 		for (Job job : Job.values()) {
-			checkOne(job, now, canTell);
+			if (onAServer || !job.outsideTheApi()) {
+				checkOne(job, now, canTell);
+			}
 		}
 		if (!canTell) {
 			log.warn("the error service does not take our errors: no sign of life is sent");
@@ -61,13 +70,17 @@ public class JobCheck {
 		JobRun run = mongo.findAndModify(Query.query(Criteria.where("_id").is(job.lock())),
 				new Update().setOnInsert("watchedSince", now), FindAndModifyOptions.options().upsert(true).returnNew(true),
 				JobRun.class);
+		boolean failed = job.outsideTheApi() && run.lastOneFailed();
 		Instant since = run.lastEndedAt() != null ? run.lastEndedAt()
 				: run.watchedSince() != null ? run.watchedSince() : startedAt;
 		if (job.catchesUp() && since.isBefore(startedAt)) {
 			since = startedAt;
 		}
 		Instant lateAt = job.lateAt(since);
-		if (now.isBefore(lateAt)) {
+		if (job.outsideTheApi() && lateAt.isBefore(startedAt.plus(TO_CATCH_UP))) {
+			lateAt = startedAt.plus(TO_CATCH_UP);
+		}
+		if (!failed && now.isBefore(lateAt)) {
 			told.remove(job);
 			return;
 		}
@@ -78,8 +91,13 @@ public class JobCheck {
 		told.put(job, now);
 		MDC.put("job", job.lock());
 		try {
-			log.error("a job is late: last ended {}, expected again before {}",
-					run.lastEndedAt() == null ? "never" : run.lastEndedAt(), lateAt);
+			if (failed) {
+				log.error("a job outside the API failed at {}: the log of its container says why", run.lastFailureAt());
+			}
+			else {
+				log.error("a job is late: last ended {}, expected again before {}",
+						run.lastEndedAt() == null ? "never" : run.lastEndedAt(), lateAt);
+			}
 		}
 		finally {
 			MDC.remove("job");

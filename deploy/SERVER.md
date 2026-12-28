@@ -18,10 +18,11 @@ The owner's choice (Q-5, D-10). What the stacks are allowed to use, by their com
 |---|---:|
 | mongo | 2,048 MB |
 | api | 768 MB |
+| backup (asleep but a minute a day) | 384 MB |
 | landing (server rendering) | 384 MB |
 | partner-dash, admin-dash (nginx) | 64 MB each |
 | errors (GlitchTip) and its database | 640 MB + 384 MB |
-| **total** | **4,352 MB** |
+| **total** | **4,736 MB** |
 | *n8n, if it runs on this host later* | *about 1,024 MB* |
 
 Plus the system, Docker, Dokploy and its Traefik: about 1 GB. **8 GB** (wi-mall's class: 2 vCPU,
@@ -67,6 +68,9 @@ Then:
 At the launch this bucket is deleted and the production one (`marocsphere-images`) takes the
 custom domain (deploy/README.md, "From preview to production").
 
+**The backups' bucket** is another one, `marocsphere-preview-backups`, with its own rules, token and pair of keys:
+[README.md](README.md#backups), "Setting it up".
+
 ## 4 · Dokploy: the four stacks and the error service (5.2, 5.3)
 
 The images are public: no registry login. The tag is `production`, published from each repo's
@@ -88,6 +92,8 @@ git push`, then the CI and Release runs both green).
      `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, `FX_PROVIDER=url` with
      `FX_RATES_URL=https://open.er-api.com/v6/latest/MAD`, the emails (`EMAIL_*`, `SMTP_*`, with your own
      address in `EMAIL_ALLOW_LIST`), `SITE_URL`, `PARTNER_URL` and `ADMIN_URL`. No `SEED_PASSWORD`.
+   - **File Mount** `backup/.env`: [`backup/.env.example`](backup/.env.example), filled in at step 3. The image
+     `marocsphere-backup` must have been made public on GitHub, or the whole stack stops on `denied`.
    - **Deploy** (without `--build`), then over SSH `migrate up` and `admin create-main` with
      **your** email (deploy/README.md, "First deploy", steps 3 and 4).
 2. Project **MarocSphere-Frontend** → three Compose services, source **Raw**, each pasting its
@@ -134,6 +140,9 @@ cannot sign in for 10 minutes afterwards.
 
 Now that the addresses answer, set up Better Stack and check that the alerts arrive:
 [monitoring/README.md](monitoring/README.md), parts 2 and 3.
+
+**The first backup, and one restore for real**, while the data is only the preview's: [README.md](README.md#backups), "Prove it", then
+"Restoring a backup" from its first step to its last.
 
 Then sign in to `https://admin.marocsphere.com` with your email, and walk through the preview:
 an artisan and a guide created from admin, a product with a photo from the partner space, a

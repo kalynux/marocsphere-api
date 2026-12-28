@@ -86,6 +86,7 @@ src/main/java/ma/marocsphere/
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
 
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
+          backup/ (the image of the nightly backup and of the restore, P1.12) · rehearsal/ (the server on a laptop, the restore drill) ·
           monitoring/ (GlitchTip stack, uptime checks, what to do when an alert arrives)
 docs/     client/ (landing) · partner/ (partner-dash) · admin/ (admin-dash): one folder per frontend developer ·
           no-role/ (Stripe webhook, health checks) · n8n/ (the workflows' contract) ·
@@ -186,6 +187,11 @@ lock, then only calls `JobRuns.run(Job.X, …)`; a new job is a `Job` constant w
 logs a `warn` and calls `JobRuns.itemFailed(reference, ex)`: the run then counts as failed. A run that does nothing because a service is away calls
 `JobRuns.onlyWaiting()`. Only GlitchTip and Better Stack receive
 anything, through `ErrorTracking`; an event never carries a request's content, a header, an account or an address.
+
+**Backups** (P1.12, D-87). `deploy/backup/backup.sh` runs in a container of its own and writes its runs in `job_runs` under
+`Job.DATABASE_BACKUP`, the one job outside the API: `JobCheck` tells its failures, on a server only. It copies the whole database, so a new collection needs
+nothing. What acts on old data (a mail, a payment, a payout) gets a line in "Restoring a backup" (`deploy/README.md`). A new secret the data
+cannot be read without goes there too. `BackupTests` runs the real image; the whole path is `deploy/rehearsal/rehearse.sh drill`.
 
 **Account profiles.** Each role with a profile collection has a service implementing
 `AccountProfile`; `UserService` calls it on suspend / reactivate (`onAccountEnabledChanged`:

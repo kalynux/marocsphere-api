@@ -1,4 +1,4 @@
-# The PRODUCTION stack: the API + MongoDB on one host. Images are pulled, never built.
+# The PRODUCTION stack: the API + MongoDB and its daily backup on one host. Images are pulled, never built.
 #
 # Pasted into a Dokploy Compose service with source type **Raw** (like wi-mall's stacks),
 # in the Dokploy project `MarocSphere-Backend`. The values it interpolates go in that
@@ -26,7 +26,7 @@
 # 3. EVERY CONTAINER HAS A MEMORY CEILING. Uncapped, mongod's WiredTiger cache takes
 #    (RAM/2 - 1 GB) and never gives it back. `mem_limit` is what plain compose reads;
 #    `deploy.resources.limits` is what Swarm reads. Both are set so neither mode ignores it.
-#    Budget: mongo 2048 + api 768 = 2816 MB of CAPS (not reservations).
+#    Budget: mongo 2048 + api 768 + backup 384 = 3200 MB of CAPS (not reservations).
 #
 # 4. NO TOOLBOX SERVICE (D-30). Migrations are Java classes inside app.jar, so the api
 #    image runs them itself: `run --rm api migrate up`. They never run at start-up.
@@ -174,5 +174,34 @@ services:
       traefik.http.middlewares.marocsphere-api-https.redirectscheme.scheme: https
       traefik.http.middlewares.marocsphere-api-https.redirectscheme.permanent: "true"
 
+  # The copy of the database, away from this server (P1.12, D-87): asleep, and awake once a day at
+  # BACKUP_AT. Here because Mongo is only on this stack's private network. Its settings are a File
+  # Mount of their own, `backup/.env` (deploy/backup/.env.example). Without them the stack still
+  # starts, each try fails, and the API warns the owner once a day. deploy/README.md, "Backups".
+  backup:
+    image: ghcr.io/${GHCR_OWNER}/marocsphere-backup:${BACKUP_TAG:-production}
+    pull_policy: always
+    env_file:
+      - path: ../files/backup/.env
+        required: false
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      DATABASE: marocsphere
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    # It keeps nothing: the MongoDB image declares these two volumes, which would pile up here.
+    tmpfs: [/data/db, /data/configdb]
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    mem_limit: 384m
+    # `internal` to read Mongo; it is a plain bridge, so the bucket is reachable from it too.
+    networks: [internal]
+    logging: *logging
+    restart: unless-stopped
+
 volumes:
   mongo-data:
+

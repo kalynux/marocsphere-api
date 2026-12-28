@@ -118,6 +118,18 @@ A background job that has not run to its end for longer than it may. Not a **fai
 its work.
 _Avoid_: stuck job, dead job
 
+**Backup**:
+A copy of the whole database as it was at one moment, kept outside the server, that only the owner can open.
+_Avoid_: dump, snapshot, archive
+
+**Restore**:
+Putting a backup back in the place of the database. What was written after the backup is lost.
+_Avoid_: rollback (of a version of the platform), recovery
+
+**Restore drill**:
+A restore done on purpose into an empty platform, to prove that the backups can be used.
+_Avoid_: test restore, simulation
+
 **Sign of life**:
 The regular call that tells the outside watcher that the errors and the jobs are being watched. Its silence is the alert.
 _Avoid_: ping, health check (a question somebody asks the platform)
