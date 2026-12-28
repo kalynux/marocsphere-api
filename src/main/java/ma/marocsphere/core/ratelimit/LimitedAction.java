@@ -21,6 +21,8 @@ public enum LimitedAction {
 	ERROR_REPORT_TOTAL(false),
 	/** Messages to artisans, guides, clients and support, all together. */
 	MESSAGE(false),
+	/** Messages to the AI assistant: each one is work for the model, or a cost (D-88). */
+	ASSISTANT(false),
 	/** Counted by the service, only when a conversation is really created. */
 	NEW_CONVERSATION(false),
 	/** Counted by the service, only when a conversation with support is really created. */

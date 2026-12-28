@@ -285,7 +285,7 @@ call logs an error. The wire format is
 `docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the
-database. A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
+database, and the conversation's last trip draft (`lastItinerary`, D-88). A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
 if wrong; saving it goes through `ItineraryService.createGenerated`, which applies the itinerary
 rules. Assistant conversations live in their own collections (`assistant_conversations`,
 `assistant_messages`), not in `conversations`. A closed client's are deleted. `/api/health/ready`

@@ -42,13 +42,29 @@ webhooks reachable only by the API (same Docker network, or the secret over HTTP
   "history": [
     { "role": "user", "content": "Que voir à Marrakech en deux jours ?", "at": "2026-12-01T09:00:00Z" },
     { "role": "assistant", "content": "La place Jemaa el-Fna, la Koutoubia…", "at": "2026-12-01T09:00:04Z" }
-  ]
+  ],
+  "lastItinerary": {
+    "title": "Deux jours à Marrakech",
+    "startDate": "2027-02-01",
+    "notes": null,
+    "days": [
+      {
+        "city": "Marrakech",
+        "note": "La médina.",
+        "stops": [
+          { "kind": "LANDMARK", "refId": "5eed00080000000000000001", "title": null, "time": "10:00", "note": null }
+        ]
+      }
+    ]
+  }
 }
 ```
 
 - `conversationId` is stable for the whole conversation: use it as the memory / session key.
 - `history`: the conversation's last 20 messages, oldest first, **without** `message`. Empty for a
   new conversation.
+- `lastItinerary`: the last trip draft of the conversation, as the workflow answered it, however long ago; `null`
+  when there is none. The history holds texts only: this is what "change day 2" is about (D-88).
 
 **Response**
 

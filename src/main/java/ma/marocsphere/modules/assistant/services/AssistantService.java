@@ -199,7 +199,7 @@ public class AssistantService {
 		AiClient.AssistantReply answer;
 		try {
 			answer = ai.assistant(new AiClient.AssistantRequest(new ObjectId().toHexString(), conversationId, clientId,
-					text, history));
+					text, history, fresh ? null : lastDraft(conversationId)));
 		}
 		catch (AiClient.Unavailable ex) {
 			throw new AppException(ErrorCode.ASSISTANT_UNAVAILABLE, "The assistant could not answer, try again");
@@ -226,6 +226,15 @@ public class AssistantService {
 					Update.update("title", titleFrom(text)), AssistantConversation.class);
 			return new Exchange(reload(conversationId), question, reply);
 		});
+	}
+
+	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-88). */
+	private JsonNode lastDraft(String conversationId) {
+		AssistantMessage m = mongo.findOne(
+				Query.query(Criteria.where("conversationId").is(conversationId).and("itinerary").ne(null))
+					.with(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("_id"))),
+				AssistantMessage.class);
+		return m == null ? null : json.valueToTree(m.getItinerary());
 	}
 
 	/** A reply's trip draft, if it is one the itinerary builder accepts in shape; otherwise none. */

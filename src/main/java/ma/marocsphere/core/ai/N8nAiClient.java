@@ -71,6 +71,7 @@ public class N8nAiClient implements AiClient {
 			turn.put("at", t.at() == null ? null : t.at().toString());
 			return turn;
 		}).toList());
+		body.put("lastItinerary", request.lastItinerary());
 		JsonNode root = post("assistant", props.assistantWebhookUrl(), request.requestId(), body,
 				props.assistantTimeout());
 		String reply = text(root.get("reply"));

@@ -132,6 +132,7 @@ marocsphere:
     error-reports: ${RATE_LIMIT_ERROR_REPORTS:20/10m}
     error-reports-total: ${RATE_LIMIT_ERROR_REPORTS_TOTAL:500/1h}
     messages: ${RATE_LIMIT_MESSAGES:20/1m}
+    assistant: ${RATE_LIMIT_ASSISTANT:10/1m}
     new-conversations: ${RATE_LIMIT_NEW_CONVERSATIONS:30/1h}
     support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5/1h}
     reviews: ${RATE_LIMIT_REVIEWS:10/1h}

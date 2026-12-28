@@ -28,9 +28,11 @@ public interface AiClient {
 	/**
 	 * One client message and the conversation so far (oldest first, without this message).
 	 * {@code clientId} is the client profile's id: no name or email leaves the platform.
+	 * {@code lastItinerary}: the last trip drafted in the conversation, as {@link AssistantReply#itinerary}
+	 * gave it, or null; the history holds texts only.
 	 */
 	record AssistantRequest(String requestId, String conversationId, String clientId, String message,
-			List<Turn> history) {
+			List<Turn> history, JsonNode lastItinerary) {
 	}
 
 	/** {@code role}: {@code user} or {@code assistant}. */

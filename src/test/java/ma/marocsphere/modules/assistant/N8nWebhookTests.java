@@ -110,6 +110,7 @@ class N8nWebhookTests extends BookingApiTest {
 		assertThat((String) JsonPath.read(sent.get("body"), "$.clientId")).isEqualTo(clientId);
 		assertThat((String) JsonPath.read(sent.get("body"), "$.message")).isEqualTo("Ideas for Marrakech?");
 		assertThat((List<?>) JsonPath.read(sent.get("body"), "$.history")).isEmpty();
+		assertThat((Object) JsonPath.read(sent.get("body"), "$.lastItinerary")).isNull();
 		assertThat(sent.get("body")).doesNotContain(client.getEmail());
 
 		// A one-item array (n8n "all incoming items") is read as that item; a draft comes with it.
@@ -125,6 +126,7 @@ class N8nWebhookTests extends BookingApiTest {
 		assertThat((List<String>) JsonPath.read(body, "$.history[*].role")).containsExactly("user", "assistant");
 		assertThat((List<String>) JsonPath.read(body, "$.history[*].content"))
 			.containsExactly("Ideas for Marrakech?", "Visit the Bahia palace.");
+		assertThat((Object) JsonPath.read(body, "$.lastItinerary")).isNull();
 
 		// The draft is saved through the itinerary rules: a stop at no landmark is refused then.
 		String replyId = read(getAs(client, "/api/client/assistant/conversations/" + id + "/messages"), "$.data[3].id");
@@ -138,6 +140,16 @@ class N8nWebhookTests extends BookingApiTest {
 		postAs(client, "/api/client/assistant/chat", "{\"conversationId\":\"" + id + "\",\"message\":\"Again\"}")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.reply.itinerary").doesNotExist());
+
+		// The last draft goes with the next messages, also after a reply without one.
+		for (int i = 0; i < 2; i++) {
+			body = last("/webhook/assistant").get("body");
+			assertThat((String) JsonPath.read(body, "$.lastItinerary.title")).isEqualTo("Two days");
+			assertThat((String) JsonPath.read(body, "$.lastItinerary.days[0].stops[0].refId")).isEqualTo("a".repeat(24));
+			assertThat((String) JsonPath.read(body, "$.lastItinerary.days[0].stops[0].time")).isEqualTo("09:00");
+			postAs(client, "/api/client/assistant/chat", "{\"conversationId\":\"" + id + "\",\"message\":\"Change day 1\"}")
+				.andExpect(status().isOk());
+		}
 	}
 
 	@Test

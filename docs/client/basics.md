@@ -137,6 +137,7 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Public lists, searches and booking slots, all together | 300 a minute | internet address |
 | Stopping a kind of email from the link of a mail | 30 in 10 minutes | internet address |
 | Sending messages, support chat included | 20 a minute | account |
+| Sending messages to the AI [assistant](assistant.md) | 10 a minute | account |
 | Starting a conversation with someone new | 30 an hour | account |
 | Opening a new support conversation | 5 an hour | account |
 | Writing reviews | 10 an hour | account |

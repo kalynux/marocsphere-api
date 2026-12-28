@@ -58,6 +58,8 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("POST /api/guide/conversations/{id}/messages", LimitedAction.MESSAGE),
 			entry("POST /api/account/support/conversations/{id}/messages", LimitedAction.MESSAGE),
 
+			entry("POST /api/client/assistant/chat", LimitedAction.ASSISTANT),
+
 			entry("POST /api/client/reviews", LimitedAction.REVIEW),
 			entry("POST /api/account/platform-review", LimitedAction.REVIEW),
 

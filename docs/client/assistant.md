@@ -49,6 +49,9 @@ Example, `503 ASSISTANT_DISABLED`:
 `itinerary` has the shape the itinerary form sends: a title, days and stops ([itineraries.md](itineraries.md)).
 Saving it follows the same rules, and marks the itinerary `generatedByAi`. Saving again makes another copy.
 
+The assistant knows the last draft of the conversation: the client can write "change day 2", and the reply carries the
+whole trip again, as a new draft. The app sends nothing more.
+
 ## A conversation with the assistant
 
 | Field | Type | Can be null | Meaning |
@@ -205,7 +208,7 @@ Sends a message and waits for the reply, which can take up to a minute.
 |---|---|
 | Who may call it | A signed-in `CLIENT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | None |
+| Rate limit | 10 a minute per account ([basics.md](basics.md#limits)) |
 | Side effects | Saves the message and the reply together; the first message names the conversation (first 80 characters) |
 
 **Body** (`application/json`)
@@ -278,6 +281,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | `conversationId` is not one of mine | Start a new conversation with the same text |
+| 429 | `RATE_LIMITED` | More than 10 messages in a minute: nothing was sent | Keep the text in the box and say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 | 503 | `ASSISTANT_UNAVAILABLE` | The assistant failed or took too long: nothing was saved | Keep the text in the box, "Try again" |
 | 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 

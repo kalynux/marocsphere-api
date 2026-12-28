@@ -25,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
  * <ul>
  *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
  *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
+ *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-88);</li>
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>
@@ -54,6 +55,7 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_PUBLIC_SEARCH " + Limit.EXPECTED) Limit publicSearch,
 		@NotNull(message = "RATE_LIMIT_EMAIL_STOP " + Limit.EXPECTED) Limit emailStop,
 		@NotNull(message = "RATE_LIMIT_MESSAGES " + Limit.EXPECTED) Limit messages,
+		@NotNull(message = "RATE_LIMIT_ASSISTANT " + Limit.EXPECTED) Limit assistant,
 		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS " + Limit.EXPECTED) Limit newConversations,
 		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS " + Limit.EXPECTED) Limit supportRequests,
 		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,

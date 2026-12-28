@@ -99,6 +99,22 @@ class AccountLimitsTests extends ApiTest {
 	}
 
 	@Test
+	void tenMessagesAMinuteToTheAssistantCountedApartFromTheOthers() throws Exception {
+		User client = user(Role.CLIENT);
+		for (int i = 0; i < 20; i++) {
+			postAs(client, messages("/api/client/conversations"), MESSAGE).andExpect(status().isNotFound());
+		}
+		limited(10, Duration.ofMinutes(1), 400, () -> postAs(client, "/api/client/assistant/chat", "{}"));
+		for (int i = 0; i < 9; i++) {
+			postAs(client, "/api/client/assistant/chat", "{}").andExpect(status().isBadRequest());
+		}
+		postAs(client, "/api/client/assistant/chat", "{}").andExpect(status().isTooManyRequests());
+		// Reading goes on.
+		clients.save(new Client(client.getId()));
+		getAs(client, "/api/client/assistant/conversations").andExpect(status().isOk());
+	}
+
+	@Test
 	void supportAgentsAnswerWithoutLimit() throws Exception {
 		User agent = user(Role.SUPPORT);
 		for (int i = 0; i < 25; i++) {
