@@ -1,4 +1,5 @@
 import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
 import { withSaidNeeds } from "./agents/needs.ts";
@@ -46,7 +47,7 @@ export class Boussole {
     const known = this.memory.get(key, now.getTime());
     if (known) return known;
     const read = await (early ?? listen());
-    const desire = withSaidNeeds(continued(read, last), message);
+    const desire = withSaidNeeds(continued({ ...read, language: languageOf(message, read.language) }, last), message);
     const list = shortlist(items, desire, placesOf(last), request.conversationId, message);
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
     const places = findPlaces(this.map, items, desire, message, request.conversationId);

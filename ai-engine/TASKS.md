@@ -154,4 +154,6 @@ Critère : les forums et les avis existent dans l'API.
 ### Langues des voyageurs (priorité du propriétaire, 2026-12-28)
 
 - [x] Allemand, italien, portugais et néerlandais ajoutés au français, à l'anglais et à l'espagnol pour tout ce que le programme écrit et reconnaît. Preuve : `test/languages.test.ts`
-- [ ] Essai avec la vraie IA en cinq langues : `npm run trial`, après accord (environ 25 000 jetons)
+- [x] Essai du propriétaire en cinq langues sur la v0.1.3 : anglais, espagnol, allemand et français compris ; l'italien a reçu du français
+- [x] La langue du message l'emporte quand le modèle se trompe. Preuve : `test/languages.test.ts`
+- [ ] À revoir sur la v0.1.4 : réponses plus courtes, sans parler de « catalogue » ni de « plateforme » (consignes seulement)

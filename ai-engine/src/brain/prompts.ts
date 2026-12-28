@@ -38,7 +38,8 @@ When the traveller wants a plan, fill "itinerary":
 
 When <current_trip> is there, it is the trip you proposed before. If they want it changed, answer with the whole trip again: keep every day, stop and note they did not ask to change, in the same order, and say in the reply what changed. If they only ask about it, answer from it and leave "itinerary" null.
 
-Otherwise leave "itinerary" null and answer in the reply, briefly. Answer the question asked in "restated", first of all, and about the city it concerns. A greeting only opens a conversation. What you already said you do not have, do not say again at length: offer something else from the catalogue. You may describe a season in general (cold nights in the desert, mild days in Marrakech in winter) but never forecast the weather. If the request is not about travelling in Morocco or its culture (a program, homework, another country), do not do it, not even in part: say kindly what you can help with.
+Otherwise leave "itinerary" null and answer in the reply, briefly: 80 words at most, and one or two suggestions, not a list of all there is. Answer the question asked in "restated", first of all, and about the city it concerns. A greeting only opens a conversation. What you already said you do not have, do not say again at length: offer something else from the catalogue. You may describe a season in general (cold nights in the desert, mild days in Marrakech in winter) but never forecast the weather. If the request is not about travelling in Morocco or its culture (a program, homework, another country), do not do it, not even in part: say kindly what you can help with.
+Speak to the traveller as a person who knows Morocco, never about how you work: do not write "the catalogue", "the platform", "the map" or "the list" in any language. Say "I" or "MarocSphere": "I have no verified restaurant in Fès yet, but here are a few addresses".
 Write plain text, without Markdown.
 
 ${DARIJA}
@@ -59,7 +60,7 @@ const SCRIPT = {
 };
 
 /** Without it, a model keeps the language of the earlier turns. */
-const LANGUAGES: Partial<Record<Desire["language"], string>> = { fr: "French", en: "English", es: "Spanish", ar: "standard Arabic", amazigh: "Amazigh" };
+const LANGUAGES: Partial<Record<Desire["language"], string>> = { fr: "French", en: "English", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch", ar: "standard Arabic", amazigh: "Amazigh" };
 
 /** How darija in Latin letters writes the Arabic ones. */
 const LETTERS: Record<string, string> = {
@@ -81,7 +82,8 @@ export function inLatin(message: string): boolean {
 export function questContext({ conversation, desire, catalog, traditions, places, currentTrip, today }: QuestInput): string {
   const script = desire.language === "darija"
     ? `\n${SCRIPT[inLatin(conversation.message) ? "latin" : "arabic"]} Use short sentences and the everyday words of Morocco.`
-    : LANGUAGES[desire.language] ? `\nThe last message is in ${LANGUAGES[desire.language]}: write everything in ${LANGUAGES[desire.language]}, even if the earlier messages are in another language.` : "";
+    : LANGUAGES[desire.language] ? `\nThe last message is in ${LANGUAGES[desire.language]}: write everything in ${LANGUAGES[desire.language]}, even if the earlier messages are in another language.`
+      : `\nWrite everything in the language of the last message, even if the earlier messages are in another one.`;
   const plan = desire.intent === "itinerary" ? `\nThey expect a plan${desire.days ? ` of ${desire.days} day${desire.days > 1 ? "s" : ""}` : ""}: fill "itinerary", even for one day or with few places.` : "";
   return `Today is ${today}.
 What the traveller wants, as understood: ${JSON.stringify(desire)}${plan}${script}

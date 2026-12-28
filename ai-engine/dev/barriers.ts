@@ -41,11 +41,12 @@ const BARRIERS: Barrier[] = [
   ["what to see comes from the catalogue first", "knowledge/map.ts", "here.length > 0 ? desire.needs.filter((n) => n !== \"sight\") : desire.needs", "desire.needs"],
   ["a verified place is not shown as unverified", "knowledge/map.ts", " && !verified.has(nameKey(p.name))", ""],
   ["the map answers even when the model forgets it", "boussole.ts", "named.length > 0 || trip ? named : forgotten(places)", "named"],
-  ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued(read, last), message)", "continued(read, last)"],
+  ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued({ ...read, language: languageOf(message, read.language) }, last), message)", "continued({ ...read, language: languageOf(message, read.language) }, last)"],
   ["no other guide is recommended", "boussole.ts", "withoutOtherGuides(withoutStrayScripts(text, desire.language), said)", "withoutStrayScripts(text, desire.language)"],
   ["no Chinese word slips in", "boussole.ts", "withoutStrayScripts(text, desire.language)", "text"],
   ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(shown, items, message)", "shown"],
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
+  ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language) }", "read"],
   // What is given again
   ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !k.startsWith(\"T\"))", "false"],
   ["only general questions are given again", "knowledge/memory.ts", "key === null || !general ||", "key === null ||"],
