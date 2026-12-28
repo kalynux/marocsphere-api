@@ -34,7 +34,7 @@ public class ExperienceViewer {
 				e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(), e.getMinNoticeHours(),
 				e.getStatus(), e.getPublishedAt(), e.isPublic(), ExperienceRules.publishProblems(e),
 				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()),
-				e.getRatingAverage(), e.getRatingCount(), e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
+				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
 	}
 
 	public ExperienceViews.StaffExperience staff(Experience e) {
@@ -43,8 +43,8 @@ public class ExperienceViewer {
 				e.getNotIncluded(), e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(),
 				e.getMinNoticeHours(), e.getStatus(), e.getPublishedAt(), e.isPublic(), e.isGuideListed(), e.getHiddenAt(),
 				e.getHiddenReason(), e.getHiddenBy(), ExperienceRules.publishProblems(e), gallery.views(e.getImages()),
-				gallery.coverUrl(e.getImages()), guideRefs(List.of(e)).get(e.getGuideId()), e.getRatingAverage(),
-				e.getRatingCount(), e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt(), e.getDeletedAt());
+				gallery.coverUrl(e.getImages()), guideRefs(List.of(e)).get(e.getGuideId()),
+				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt(), e.getDeletedAt());
 	}
 
 	public List<ExperienceViews.StaffExperienceRow> staffRows(List<Experience> list) {
@@ -64,7 +64,7 @@ public class ExperienceViewer {
 				e.getCity(), e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(),
 				e.getNotIncluded(), e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(),
 				e.getMinNoticeHours(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()), guide,
-				e.getRatingAverage(), e.getRatingCount(), e.getBookingsCount(), e.getPublishedAt());
+				e.getBookingsCount(), e.getPublishedAt());
 	}
 
 	public List<ExperienceViews.ExperienceCard> cards(List<Experience> list) {
@@ -72,8 +72,8 @@ public class ExperienceViewer {
 		return list.stream()
 			.map(e -> new ExperienceViews.ExperienceCard(e.getId(), e.getTitle(), e.getCategory(), e.getCity(),
 					gallery.coverUrl(e.getImages()), e.getPricePerPerson(), e.getCurrency(), e.getDurationMinutes(),
-					e.getMaxParticipants(), e.getLanguages(), refs.get(e.getGuideId()), e.getRatingAverage(),
-					e.getRatingCount(), e.getPublishedAt()))
+					e.getMaxParticipants(), e.getLanguages(), refs.get(e.getGuideId()),
+					e.getPublishedAt()))
 			.toList();
 	}
 

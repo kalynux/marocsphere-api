@@ -278,6 +278,47 @@ class ExperienceControllerTests extends ApiTest {
 	}
 
 	@Test
+	void anExperienceHasNoRatingOfItsOwn() throws Exception {
+		String id = published("Medina walk", "CULTURAL", "Marrakech", 30_000);
+		getAs(null, "/api/public/experiences").andExpect(jsonPath("$.data[0].ratingAverage").doesNotExist())
+			.andExpect(jsonPath("$.data[0].guide.ratingAverage").value(0.0));
+		getAs(null, "/api/public/experiences/" + id).andExpect(jsonPath("$.data.ratingAverage").doesNotExist())
+			.andExpect(jsonPath("$.data.guide.ratingCount").value(0));
+		getAs(guide, "/api/guide/experiences/" + id).andExpect(jsonPath("$.data.ratingAverage").doesNotExist());
+		getAs(null, "/api/public/experiences?sort=rating").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.sort").exists());
+	}
+
+	@Test
+	void theFilterChoicesAreWhatVisitorsCanFind() throws Exception {
+		getAs(null, "/api/public/experiences/filters").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.cities", hasSize(0)))
+			.andExpect(jsonPath("$.data.languages", hasSize(0)))
+			.andExpect(jsonPath("$.data.categories", hasSize(0)));
+
+		published("Medina walk", "CULTURAL", "Marrakech", 30_000);
+		published("Cooking class", "CULINARY", "Marrakech", 55_000);
+		published("Tanneries", "CULTURAL", "Fès", 20_000);
+		published("Mellah", "CULTURAL", "Fès", 20_000);
+		published("Bou Inania", "CULTURAL", "FES", 20_000);
+		// Not on the marketplace: a draft, a hidden one, one of a guide who is not certified.
+		create(guide, experience("Draft", "NATURE", "Ifrane", 1000));
+		String hidden = published("Hidden", "WELLNESS", "Agadir", 1000);
+		postAs(user(Role.ADMIN), "/api/admin/experiences/" + hidden + "/hide", "{\"reason\":\"Copied photos\"}")
+			.andExpect(status().isOk());
+		published(anotherGuide(false), experience("Unlisted", "ADVENTURE", "Merzouga", 1000));
+
+		getAs(null, "/api/public/experiences/filters")
+			.andExpect(jsonPath("$.data.cities[*].value", contains("Fès", "Marrakech")))
+			.andExpect(jsonPath("$.data.cities[*].count", contains(3, 2)))
+			.andExpect(jsonPath("$.data.languages[*].value", contains("en", "fr")))
+			.andExpect(jsonPath("$.data.languages[*].count", contains(5, 5)))
+			.andExpect(jsonPath("$.data.categories[*].value", contains("CULINARY", "CULTURAL")))
+			.andExpect(jsonPath("$.data.categories[*].count", contains(1, 4)));
+		getAs(null, "/api/public/experiences?city=Fès").andExpect(jsonPath("$.meta.total").value(3));
+	}
+
+	@Test
 	void aGuidesPublicList() throws Exception {
 		String mine = published("Mine", "CULTURAL", "Marrakech", 1000);
 		User other = anotherGuide(true);

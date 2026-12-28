@@ -1,6 +1,6 @@
 # My products
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -113,8 +113,6 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 | `publishProblems` | string array | no | What is missing to publish it, in English sentences; empty when nothing is. It does not say that MarocSphere hides it: see `hiddenAt` |
 | `hiddenAt` | string (UTC time) | yes | Since when MarocSphere hides it; `null` when it does not |
 | `hiddenReason` | string | yes | Why, as staff wrote it: show it as it is, there is no translation |
-| `ratingAverage` | number | no | Always `0`: products have no rating of their own |
-| `ratingCount` | integer | no | Always `0` |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
 
@@ -209,8 +207,6 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
   "publishProblems": [],
   "hiddenAt": null,
   "hiddenReason": null,
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "createdAt": "2026-12-25T10:24:32.843Z",
   "updatedAt": "2026-12-25T10:24:33.361Z"
 }
@@ -437,8 +433,6 @@ Content-Type: application/json
     "publishProblems": [],
     "hiddenAt": null,
     "hiddenReason": null,
-    "ratingAverage": 0,
-    "ratingCount": 0,
     "createdAt": "2026-12-25T10:24:32.843Z",
     "updatedAt": "2026-12-25T10:24:32.843Z"
   }
@@ -1282,6 +1276,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save; ask before deleting.
 
 ## What changed for existing screens
+
+Since P2.8 (2026-12-28), `ratingAverage` and `ratingCount` are gone: they were always `0`, products have no rating of their own.
 
 Two new fields, `hiddenAt` and `hiddenReason`, and one new error when publishing, `PRODUCT_HIDDEN` (P1.9). Today's
 code keeps working; until the screens show them, a hidden product looks published while visitors do not see it.

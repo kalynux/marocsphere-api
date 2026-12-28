@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.guides;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -211,6 +212,29 @@ class GuideControllerTests extends ApiTest {
 		getAs(null, "/api/public/guides?language=en").andExpect(jsonPath("$.data", hasSize(2)));
 		getAs(null, "/api/public/guides?language=ar").andExpect(jsonPath("$.data", hasSize(0)));
 		getAs(null, "/api/public/guides/" + pending).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void theFilterChoicesAreTheListedGuides() throws Exception {
+		listedGuide("g@example.test", "Fès");
+		listedGuide("h@example.test", "Fès");
+		listedGuide("i@example.test", "fes");
+		// The same language twice is one guide who speaks it.
+		create("d@example.test", profile("Fès", "L-2", true).replace("[\"fr\",\"en\"]", "[\"fr\",\"fr\"]"), "CERTIFIED")
+			.andExpect(status().isCreated());
+		// Not shown to visitors: not certified, not available, suspended.
+		create("p@example.test", profile("Agadir", null, false), null).andExpect(status().isCreated());
+		create("u@example.test", profile("Ifrane", "L-3", false), "CERTIFIED").andExpect(status().isCreated());
+		postAs(admin, "/api/admin/guides/" + listedGuide("s@example.test", "Safi")[0] + "/suspend",
+				"{\"reason\":\"Complaint\"}").andExpect(status().isOk());
+
+		getAs(null, "/api/public/guides/filters").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.cities[*].value", contains("Fès")))
+			.andExpect(jsonPath("$.data.cities[*].count", contains(4)))
+			.andExpect(jsonPath("$.data.languages[*].value", contains("en", "fr")))
+			.andExpect(jsonPath("$.data.languages[*].count", contains(3, 4)));
+		getAs(null, "/api/public/guides?city=Fes").andExpect(jsonPath("$.meta.total").value(4));
+		getAs(null, "/api/public/guides?language=fr").andExpect(jsonPath("$.meta.total").value(4));
 	}
 
 	@Test

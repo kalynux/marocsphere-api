@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
@@ -15,6 +16,7 @@ import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.core.images.ImageGallery;
 import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.experiences.dto.ExperienceRequest;
+import ma.marocsphere.modules.experiences.dto.ExperienceViews;
 import ma.marocsphere.modules.experiences.events.ExperienceEvents;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
@@ -184,6 +186,14 @@ public class ExperienceService {
 		return page(query, pageable);
 	}
 
+	/** What {@link #publicPage} can be filtered by: only values that give a result. */
+	public ExperienceViews.Filters publicFilters() {
+		return new ExperienceViews.Filters(
+				FilterChoices.typed(mongo, Experience.class, publicCriteria(), "city", "cityKey"),
+				FilterChoices.of(mongo, Experience.class, publicCriteria(), "languages"),
+				FilterChoices.of(mongo, Experience.class, publicCriteria(), "category"));
+	}
+
 	/** Those of these experiences that are on the marketplace (favorites, 3.6). */
 	public List<Experience> publicByIds(Collection<String> ids) {
 		List<String> valid = ids.stream().filter(id -> id != null && ObjectId.isValid(id)).distinct().toList();
@@ -334,9 +344,7 @@ public class ExperienceService {
 		e.setTitle(req.title().trim());
 		e.setDescription(ExperienceRules.blankToNull(req.description()));
 		e.setCategory(req.category());
-		String city = ExperienceRules.blankToNull(req.city());
-		e.setCity(city);
-		e.setCityKey(city == null ? null : NameKey.of(city));
+		e.setCity(ExperienceRules.blankToNull(req.city()));
 		e.setMeetingPoint(ExperienceRules.blankToNull(req.meetingPoint()));
 		e.setDurationMinutes(req.durationMinutes());
 		e.setLanguages(req.languages() == null ? List.of() : req.languages().stream().distinct().toList());

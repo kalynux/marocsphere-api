@@ -12,6 +12,7 @@ import ma.marocsphere.modules.catalog.dto.ProductViews;
 import ma.marocsphere.modules.catalog.dto.ProductViews.ArtisanRef;
 import ma.marocsphere.modules.catalog.dto.ProductViews.PublicSale;
 import ma.marocsphere.modules.catalog.dto.ProductViews.PublicWorkshop;
+import ma.marocsphere.modules.catalog.dto.ProductViews.RatedArtisanRef;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.cooperatives.models.Cooperative;
 import ma.marocsphere.modules.cooperatives.services.CooperativeService;
@@ -39,7 +40,7 @@ public class ProductViewer {
 		return new ProductViews.OwnProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.getSale(), p.getWorkshop(), images(p),
 				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p), p.getHiddenAt(),
-				p.getHiddenReason(), p.getRatingAverage(), p.getRatingCount(), p.getCreatedAt(), p.getUpdatedAt());
+				p.getHiddenReason(), p.getCreatedAt(), p.getUpdatedAt());
 	}
 
 	public ProductViews.StaffProduct staff(Product p) {
@@ -47,7 +48,7 @@ public class ProductViewer {
 		return new ProductViews.StaffProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(),
 				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p),
-				p.getSustainability(), ProductRules.publishProblems(p), artisan, p.getRatingAverage(), p.getRatingCount(),
+				p.getSustainability(), ProductRules.publishProblems(p), artisan,
 				p.getCreatedAt(), p.getUpdatedAt(), p.getDeletedAt());
 	}
 
@@ -66,18 +67,18 @@ public class ProductViewer {
 	}
 
 	public ProductViews.PublicProduct publicProduct(Product p) {
-		ArtisanRef artisan = artisanRefs(List.of(p.getArtisanId())).get(p.getArtisanId());
+		RatedArtisanRef artisan = ratedArtisans(List.of(p.getArtisanId())).get(p.getArtisanId());
 		return new ProductViews.PublicProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(),
 				p.getMaterials(), p.getManufacturingProcess(), sale(p), workshop(p), images(p), coverUrl(p),
-				p.getSustainability(), artisan, p.getRatingAverage(), p.getRatingCount(), p.getPublishedAt());
+				p.getSustainability(), artisan, p.getPublishedAt());
 	}
 
 	public List<ProductViews.ProductCard> cards(List<Product> list) {
-		Map<String, ArtisanRef> refs = artisanRefs(list.stream().map(Product::getArtisanId).toList());
+		Map<String, RatedArtisanRef> refs = ratedArtisans(list.stream().map(Product::getArtisanId).toList());
 		return list.stream()
 			.map(p -> new ProductViews.ProductCard(p.getId(), p.getName(), p.getCategory(), coverUrl(p), sale(p),
 					workshop(p), p.getSustainability() == null ? null : p.getSustainability().computed().badge(),
-					refs.get(p.getArtisanId()), p.getRatingAverage(), p.getRatingCount(), p.getPublishedAt()))
+					refs.get(p.getArtisanId()), p.getPublishedAt()))
 			.toList();
 	}
 
@@ -99,6 +100,11 @@ public class ProductViewer {
 
 	/** The short artisan block of the cards, by artisan id (also the cart's groups, 3.11). */
 	public Map<String, ArtisanRef> artisanRefs(Collection<String> artisanIds) {
+		return ratedArtisans(artisanIds).values().stream().collect(java.util.stream.Collectors.toMap(RatedArtisanRef::id,
+				a -> new ArtisanRef(a.id(), a.firstName(), a.lastName(), a.city(), a.cooperativeName())));
+	}
+
+	private Map<String, RatedArtisanRef> ratedArtisans(Collection<String> artisanIds) {
 		Map<String, Artisan> byId = artisans.findByIds(artisanIds);
 		Map<String, User> people = users.findByIds(byId.values().stream().map(Artisan::getUserId).toList());
 		Map<String, Cooperative> coops = cooperatives
@@ -106,8 +112,8 @@ public class ProductViewer {
 		return byId.values().stream().collect(java.util.stream.Collectors.toMap(Artisan::getId, a -> {
 			User u = people.get(a.getUserId());
 			Cooperative c = a.getCooperativeId() == null ? null : coops.get(a.getCooperativeId());
-			return new ArtisanRef(a.getId(), u == null ? null : u.getFirstName(), u == null ? null : u.getLastName(),
-					a.getCity(), c == null ? null : c.getName());
+			return new RatedArtisanRef(a.getId(), u == null ? null : u.getFirstName(), u == null ? null : u.getLastName(),
+					a.getCity(), c == null ? null : c.getName(), a.getRatingAverage(), a.getRatingCount());
 		}));
 	}
 }

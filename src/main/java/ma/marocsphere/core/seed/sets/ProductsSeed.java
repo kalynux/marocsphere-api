@@ -88,9 +88,7 @@ public class ProductsSeed implements SeedSet {
 			.append("category", category.name())
 			.append("materials", materials)
 			.append("manufacturingProcess", process)
-			.append("images", List.of())
-			.append("ratingAverage", 0.0)
-			.append("ratingCount", 0);
+			.append("images", List.of());
 	}
 
 	private static Document sale(long price, int stock, int grams, int l, int w, int h) {

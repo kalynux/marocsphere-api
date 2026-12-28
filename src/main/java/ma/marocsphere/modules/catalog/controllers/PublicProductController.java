@@ -39,7 +39,7 @@ public class PublicProductController {
 	}
 
 	/**
-	 * {@code sort}: {@code newest} (default), {@code price_asc}, {@code price_desc}, {@code rating}.
+	 * {@code sort}: {@code newest} (default), {@code price_asc}, {@code price_desc}.
 	 * With {@code q} and no {@code sort}, the best matches come first.
 	 */
 	@GetMapping("/api/public/products")
@@ -86,9 +86,7 @@ public class PublicProductController {
 			case "newest" -> Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"));
 			case "price_asc" -> Sort.by(Sort.Order.asc(price), Sort.Order.desc("id"));
 			case "price_desc" -> Sort.by(Sort.Order.desc(price), Sort.Order.desc("id"));
-			case "rating" -> Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("ratingCount"),
-					Sort.Order.desc("id"));
-			default -> throw UserService.invalidField("sort", "sort is newest, price_asc, price_desc or rating");
+			default -> throw UserService.invalidField("sort", "sort is newest, price_asc or price_desc");
 		};
 	}
 }

@@ -30,8 +30,8 @@ src/main/java/ma/marocsphere/
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
-│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
-│   ├── database/   Collections (names), Transactions (a change and its mails, saved together), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus, FilterChoice)
+│   ├── database/   Collections (names), Transactions (a change and its mails, saved together), FilterChoices (what a list can be filtered by, P2.8), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
 │   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
 │   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
@@ -211,6 +211,11 @@ Admin lists go through `UserService.page`
 `publicCriteria()`, never on `status`. A hidden listing is refused by `publish`
 (`PRODUCT_HIDDEN`, `EXPERIENCE_HIDDEN`); its owner's views carry the reason, never `hiddenBy`.
 Each decision publishes `ProductEvents.Moderated` / `ExperienceEvents.Moderated`.
+
+**Marketplace filters** (P2.8, D-88). The choices of a public list's filter come from `core/database/FilterChoices`, given the
+criteria of the list itself, or a choice would lead to an empty page. A text that people type is filtered by a `NameKey` stored
+beside it, set by the model's own setter (`Artisan.setCity`). Products and experiences have no rating (D-56): show the
+artisan's or the guide's.
 
 **Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,
 never from another module's collection. A provider gives one session at a time: a booking

@@ -1,6 +1,6 @@
 # Products on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -46,8 +46,8 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
 | `artisan.lastName` | string | yes | Last name; `null` once the account is closed |
 | `artisan.city` | string | yes | City |
 | `artisan.cooperativeName` | string | yes | Their cooperative; `null` when independent |
-| `ratingAverage` | number | no | Always `0`: products have no rating of their own |
-| `ratingCount` | integer | no | Always `0` |
+| `artisan.ratingAverage` | number | no | The artisan's average rating, one decimal; `0` when there is none |
+| `artisan.ratingCount` | integer | no | The artisan's number of reviews |
 | `publishedAt` | string (UTC time) | no | When it went on the marketplace |
 
 ```json
@@ -64,10 +64,10 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
     "firstName": "Fatima",
     "lastName": "Zahra",
     "city": "Safi",
-    "cooperativeName": "Coopérative Poterie de Safi"
+    "cooperativeName": "Coopérative Poterie de Safi",
+    "ratingAverage": 0,
+    "ratingCount": 0
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "publishedAt": "2026-12-01T12:00:00Z"
 }
 ```
@@ -141,8 +141,8 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
 | `artisan.lastName` | string | yes | Last name; `null` once the account is closed |
 | `artisan.city` | string | yes | City |
 | `artisan.cooperativeName` | string | yes | Their cooperative; `null` when independent |
-| `ratingAverage` | number | no | Always `0`: products have no rating of their own |
-| `ratingCount` | integer | no | Always `0` |
+| `artisan.ratingAverage` | number | no | The artisan's average rating, one decimal; `0` when there is none |
+| `artisan.ratingCount` | integer | no | The artisan's number of reviews |
 | `publishedAt` | string (UTC time) | no | When it went on the marketplace |
 
 ```json
@@ -216,10 +216,10 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
     "firstName": "Fatima",
     "lastName": "Zahra",
     "city": "Safi",
-    "cooperativeName": "Coopérative Poterie de Safi"
+    "cooperativeName": "Coopérative Poterie de Safi",
+    "ratingAverage": 0,
+    "ratingCount": 0
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "publishedAt": "2026-12-25T10:24:33.479Z"
 }
 ```
@@ -250,10 +250,10 @@ The published products, as cards.
 |---|---|---|---|---|---|
 | `q` | string | no | none | — | Words in the name or description, any of them |
 | `category` | string (one of) | no | none | `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` | One category |
-| `offering` | string (one of) | no | none | `SALE`, `WORKSHOP` | Only products with that option |
+| `offering` | string (one of) | no | none | `SALE`, `WORKSHOP` | Only products to buy, or only those with a workshop |
 | `minPrice` | integer | no | none | centimes | Lowest price, included |
 | `maxPrice` | integer | no | none | centimes | Highest price, included |
-| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc`, `rating` | Order. With `q` and no `sort`, the best matches come first |
+| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc` | Order. With `q` and no `sort`, the best matches come first |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
 
@@ -288,10 +288,10 @@ Host: api.marocsphere.com
         "firstName": "Fatima",
         "lastName": "Zahra",
         "city": "Safi",
-        "cooperativeName": "Coopérative Poterie de Safi"
+        "cooperativeName": "Coopérative Poterie de Safi",
+        "ratingAverage": 0,
+        "ratingCount": 0
       },
-      "ratingAverage": 0,
-      "ratingCount": 0,
       "publishedAt": "2026-12-01T12:00:00Z"
     }
   ],
@@ -317,12 +317,20 @@ Example, `400 VALIDATION_ERROR`:
     "code": "VALIDATION_ERROR",
     "message": "Validation failed",
     "statusCode": 400,
-    "details": { "fields": { "sort": "sort is newest, price_asc, price_desc or rating" } }
+    "details": { "fields": { "sort": "sort is newest, price_asc or price_desc" } }
   }
 }
 ```
 
-**Paging and sorting:** paged. Prices (filter and sort) are the sale price, or the workshop's price per person with `offering=WORKSHOP`, and keep only products with that option. `rating` has no effect yet: products have no rating, so it lists the most recent first.
+**Paging and sorting:** paged; `meta.total` is the number of results to show.
+
+**Which price is read:**
+
+| `offering` | Price range (`minPrice`, `maxPrice`) | Price sort |
+|---|---|---|
+| `SALE` | The sale price | The sale price |
+| `WORKSHOP` | The workshop's price per person | The workshop's price per person |
+| not sent | Either one: a product is found when its sale price **or** its workshop's price is in the range | The sale price, only products to buy; a price range then reads the sale price too |
 
 ### `GET /api/public/products/{id}`
 
@@ -427,10 +435,10 @@ Host: api.marocsphere.com
       "firstName": "Fatima",
       "lastName": "Zahra",
       "city": "Safi",
-      "cooperativeName": "Coopérative Poterie de Safi"
+      "cooperativeName": "Coopérative Poterie de Safi",
+      "ratingAverage": 0,
+      "ratingCount": 0
     },
-    "ratingAverage": 0,
-    "ratingCount": 0,
     "publishedAt": "2026-12-25T10:24:33.479Z"
   }
 }
@@ -465,7 +473,7 @@ One artisan's published products, as cards.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc`, `rating` | Order |
+| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc` | Order |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
 
@@ -508,10 +516,10 @@ Host: api.marocsphere.com
         "firstName": "Fatima",
         "lastName": "Zahra",
         "city": "Safi",
-        "cooperativeName": "Coopérative Poterie de Safi"
+        "cooperativeName": "Coopérative Poterie de Safi",
+        "ratingAverage": 0,
+        "ratingCount": 0
       },
-      "ratingAverage": 0,
-      "ratingCount": 0,
       "publishedAt": "2026-12-25T10:24:33.479Z"
     }
   ],
@@ -606,9 +614,18 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
   screens, including one text per category, per badge and per sustainability value. Suggested names: `PRODUCT.ERROR.<CODE>` and `PRODUCT.<KEY>`.
-- **Rules to respect:** use the image `url` as it is; show no stars on products; say that a workshop's exact address is given once the booking is confirmed.
+- **Filters:** category, price range, buy or workshop, sort; all in the page's address, with a "clear filters" button and the number of results. Offer the two price sorts only once "buy" or "workshop" is chosen: a sale price and a price per person do not compare.
+- **Rules to respect:** use the image `url` as it is; the stars are the artisan's (`artisan.ratingAverage`): put them beside the artisan's name, never as the product's, and nothing when `artisan.ratingCount` is `0`; when a product has both a sale and a workshop, show both prices; say that a workshop's exact address is given once the booking is confirmed.
 
 ## What changed for existing screens
+
+Since P2.8 (2026-12-28):
+
+- `ratingAverage` and `ratingCount` are gone from the product card and the product page (they were always `0`). Remove
+  them from the cards, the page and its `aggregateRating` (JSON-LD): the artisan's rating is not the product's, so it
+  does not go there. The artisan's own rating is new, in `artisan`.
+- `sort=rating` answers `400 VALIDATION_ERROR`.
+- A price range without `offering` also finds workshops. It used to leave out every product offered only as a workshop.
 
 Since P1.9 (2026-12-26), MarocSphere can hide a product: its page answers the same `404` as a product that is not
 published, and the lists leave it out. Nothing to change in the app.

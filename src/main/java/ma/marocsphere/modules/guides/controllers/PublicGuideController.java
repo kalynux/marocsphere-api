@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
+import ma.marocsphere.modules.guides.dto.GuideDtos;
 import ma.marocsphere.modules.guides.dto.GuideDtos.PublicGuideResponse;
 import ma.marocsphere.modules.guides.services.GuideService;
 import org.springframework.data.domain.Page;
@@ -24,7 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/public/guides")
 public class PublicGuideController {
 
-	static final Sort BEST_FIRST = Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("createdAt"));
+	static final Sort BEST_FIRST = Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("createdAt"),
+			Sort.Order.desc("id"));
 
 	private final GuideService guides;
 
@@ -38,6 +40,12 @@ public class PublicGuideController {
 			@RequestParam(required = false) String language) {
 		Page<PublicGuideResponse> page = guides.publicPage(city, language, paging.pageable(BEST_FIRST));
 		return ApiResponse.page(page.getContent(), PageMeta.from(page));
+	}
+
+	/** The cities and languages to choose from, with the number of guides of each (P2.8). */
+	@GetMapping("/filters")
+	public ApiResponse<GuideDtos.Filters> filters() {
+		return ApiResponse.ok(guides.publicFilters());
 	}
 
 	@GetMapping("/{id}")

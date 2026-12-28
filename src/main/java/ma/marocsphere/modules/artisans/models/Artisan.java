@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.text.NameKey;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -38,9 +39,15 @@ public class Artisan {
 
 	private String craftCategory;
 
+	/** {@code NameKey.of(craftCategory)}, kept by {@link #setCraftCategory}, as {@code cityKey}. */
+	private String craftKey;
+
 	private String bio;
 
 	private String city;
+
+	/** {@code NameKey.of(city)}, kept by {@link #setCity}: the public filter ignores case and accents. */
+	private String cityKey;
 
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String cooperativeId;
@@ -69,8 +76,8 @@ public class Artisan {
 
 	public Artisan(String userId, String craftCategory, String city, String cooperativeId, boolean exportEligible) {
 		this.userId = userId;
-		this.craftCategory = craftCategory;
-		this.city = city;
+		setCraftCategory(craftCategory);
+		setCity(city);
 		setCooperativeId(cooperativeId);
 		this.exportEligible = exportEligible;
 	}
@@ -101,6 +108,7 @@ public class Artisan {
 
 	public void setCraftCategory(String craftCategory) {
 		this.craftCategory = craftCategory;
+		this.craftKey = NameKey.ofNullable(craftCategory);
 	}
 
 	public String getBio() {
@@ -117,6 +125,7 @@ public class Artisan {
 
 	public void setCity(String city) {
 		this.city = city;
+		this.cityKey = NameKey.ofNullable(city);
 	}
 
 	public String getCooperativeId() {
