@@ -48,7 +48,7 @@ public class LandmarksSeed implements SeedSet {
 				"XVe siècle", "La médina bleue du Rif.");
 	}
 
-	private static void landmark(SeedContext ctx, int n, String name, String category, String zone, double lat,
+	static void landmark(SeedContext ctx, int n, String name, String category, String zone, double lat,
 			double lng, long entryFee, boolean unesco, String period, String description) {
 		ctx.insertIfAbsent(Collections.LANDMARKS, new Document("_id", SeedIds.of(SeedIds.LANDMARKS, n))
 			.append("version", 0L)

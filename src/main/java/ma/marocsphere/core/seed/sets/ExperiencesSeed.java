@@ -58,12 +58,12 @@ public class ExperiencesSeed implements SeedSet {
 			.append("status", "DRAFT"));
 	}
 
-	private static void published(SeedContext ctx, int n, Document experience) {
+	static void published(SeedContext ctx, int n, Document experience) {
 		ctx.insertIfAbsent(Collections.EXPERIENCES, experience.append("status", "PUBLISHED")
 			.append("publishedAt", Date.from(PUBLISHED.plusSeconds(n * 3600L))));
 	}
 
-	private static Document base(int n, int guide, String title, ExperienceCategory category, String city,
+	static Document base(int n, int guide, String title, ExperienceCategory category, String city,
 			String meetingPoint, int minutes, List<String> languages, int seats, Long price) {
 		return new Document("_id", SeedIds.of(SeedIds.EXPERIENCES, n))
 			.append("version", 0L)

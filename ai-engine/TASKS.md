@@ -77,7 +77,7 @@ Critère : le site s'ouvre sur internet, avec un catalogue simulé, et l'assista
 - [x] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique (2026-12-28). Preuve : CI, « The image starts and answers »
 - [x] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `seed --preview` (D-89) (2026-12-28). Preuve : `SeedRunnerTests`
 - [x] Site de test sur `preview.marocsphere.com`, à côté du site actuel (D-90) (2026-12-28). Preuve : workflow « Preview web apps »
-- [ ] Simulateur de catalogue plus grand (villes, lieux, expériences, artisans, guides), partagé avec l'entraînement
+- [ ] Catalogue simulé de la préversion : 59 lieux, 18 guides, 33 expériences, 13 artisans, 22 produits (`PreviewCatalogueSeed`). Écrit le 2026-12-28, à cocher quand GitHub l'a testé
 - [ ] Installer le serveur en suivant `deploy/SERVER.md`. Bloqué par : l'achat du serveur, l'accès au domaine et une version publiée par GitHub (utilisateur)
 
 ## Étape 3 : questions et blog

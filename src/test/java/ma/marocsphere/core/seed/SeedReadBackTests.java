@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import ma.marocsphere.TestcontainersConfiguration;
+import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.MigrationRunner;
 import ma.marocsphere.modules.artisans.models.Artisan;
@@ -349,5 +350,18 @@ class SeedReadBackTests {
 		assertThat(session.token()).isNotBlank();
 		assertThat(session.body().user().role()).isEqualTo(Role.ARTISAN);
 		assertThat(session.body().user().profileId()).isNotNull();
+	}
+
+	/** With the unique indexes of the migrations, and every document read by its model. */
+	@Test
+	void thePreviewCatalogueReadsBackToo(@Autowired List<SeedSet> sets) {
+		assertThat(new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, true, PASSWORD).ok()).isTrue();
+
+		assertThat(landmarkRepository.findAll()).hasSize(59);
+		assertThat(guides.findAll()).hasSize(18);
+		assertThat(experiences.findAll()).hasSize(33);
+		assertThat(artisans.findAll()).hasSize(13);
+		assertThat(products.findAll()).hasSize(22);
+		assertThat(availability.findAll()).hasSize(52);
 	}
 }

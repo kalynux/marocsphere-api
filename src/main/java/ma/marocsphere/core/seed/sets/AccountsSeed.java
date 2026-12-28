@@ -97,7 +97,7 @@ public class AccountsSeed implements SeedSet {
 		return SeedIds.of(SeedIds.USERS, n);
 	}
 
-	private static void user(SeedContext ctx, int n, String email, Role role, String firstName, String lastName,
+	static void user(SeedContext ctx, int n, String email, Role role, String firstName, String lastName,
 			String language, String nationality) {
 		Document doc = new Document("_id", userId(n))
 			.append("email", email)
@@ -119,7 +119,7 @@ public class AccountsSeed implements SeedSet {
 			.append("addresses", List.of(address)));
 	}
 
-	private static void artisan(SeedContext ctx, int n, int user, String craft, String bio, String city,
+	static void artisan(SeedContext ctx, int n, int user, String craft, String bio, String city,
 			Integer cooperative, boolean exportEligible, Document pickupAddress) {
 		ctx.insertIfAbsent(Collections.ARTISANS, new Document("_id", SeedIds.of(SeedIds.ARTISANS, n))
 			.append("version", 0L)
@@ -139,7 +139,7 @@ public class AccountsSeed implements SeedSet {
 			.append("ratingCount", 0));
 	}
 
-	private static void guide(SeedContext ctx, int n, int user, String city, String bio, List<String> languages,
+	static void guide(SeedContext ctx, int n, int user, String city, String bio, List<String> languages,
 			List<String> specialties, int years, String license, long pricePerHour) {
 		ctx.insertIfAbsent(Collections.GUIDES, new Document("_id", SeedIds.of(SeedIds.GUIDES, n))
 			.append("version", 0L)
@@ -179,7 +179,7 @@ public class AccountsSeed implements SeedSet {
 			.append("isDefault", true);
 	}
 
-	private static Document pickup(String fullName, String phone, String line1, String city, String postalCode) {
+	static Document pickup(String fullName, String phone, String line1, String city, String postalCode) {
 		return new Document("fullName", fullName)
 			.append("phone", phone)
 			.append("line1", line1)

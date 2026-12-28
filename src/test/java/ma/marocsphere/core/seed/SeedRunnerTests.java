@@ -53,7 +53,7 @@ class SeedRunnerTests {
 		assertThat(result.sets()).extracting(SeedRunner.SetReport::id)
 			.containsExactly("01-cooperatives", "02-accounts", "03-landmarks", "04-products",
 					"05-experiences", "06-availability", "07-feedback", "08-messaging", "09-itineraries", "10-assistant",
-					"11-cart", "12-payout-accounts");
+					"11-cart", "12-payout-accounts", "13-preview-catalogue");
 		List<String> roles = mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>());
 		assertThat(roles).containsExactlyInAnyOrderElementsOf(Arrays.stream(Role.values()).map(Role::name).toList());
 		assertThat(count(Collections.USERS)).isEqualTo(13);
@@ -174,8 +174,13 @@ class SeedRunnerTests {
 		assertThat(mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>()))
 			.containsExactlyInAnyOrder("CLIENT", "ARTISAN", "GUIDE", "DMC");
 		assertThat(count(Collections.SUPPORT_AGENTS)).isZero();
-		assertThat(count(Collections.LANDMARKS)).isEqualTo(10);
-		assertThat(count(Collections.EXPERIENCES)).isEqualTo(4);
+		// The small catalogue, then the preview's own (PreviewCatalogueSeed).
+		assertThat(count(Collections.LANDMARKS)).isEqualTo(10 + 49);
+		assertThat(count(Collections.GUIDES)).isEqualTo(2 + 16);
+		assertThat(count(Collections.EXPERIENCES)).isEqualTo(4 + 29);
+		assertThat(count(Collections.ARTISANS)).isEqualTo(3 + 10);
+		assertThat(count(Collections.PRODUCTS)).isEqualTo(6 + 16);
+		assertThat(count(Collections.AVAILABILITY_RULES)).isEqualTo(7 + 16 + 29);
 	}
 
 	@Test

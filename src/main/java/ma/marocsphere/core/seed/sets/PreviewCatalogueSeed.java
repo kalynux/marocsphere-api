@@ -1,0 +1,333 @@
+package ma.marocsphere.core.seed.sets;
+
+import java.util.List;
+
+import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.seed.SeedContext;
+import ma.marocsphere.core.seed.SeedIds;
+import ma.marocsphere.core.seed.SeedSet;
+import ma.marocsphere.modules.bookings.models.OfferingType;
+import ma.marocsphere.modules.catalog.models.ProductCategory;
+import ma.marocsphere.modules.experiences.models.ExperienceCategory;
+import org.springframework.stereotype.Component;
+
+/**
+ * The larger catalogue of a preview (D-89): enough cities, places, guides, experiences and crafts for the
+ * test site to look alive and for the AI engine to draw real trips. A laptop keeps the small one.
+ *
+ * <p>The places exist; their coordinates and entry fees are APPROXIMATE. The people, their
+ * experiences, their products and every price are invented. Numbers start at 101, after the other sets'.
+ */
+@Component
+public class PreviewCatalogueSeed implements SeedSet {
+
+	static final int FIRST = 101;
+	/** Users 201… are the guides, 301… the artisans. */
+	private static final int GUIDE_USERS = 100;
+	private static final int ARTISAN_USERS = 200;
+
+	record Place(String name, String category, String city, double lat, double lng, int fee, boolean unesco,
+			String period, String description) {
+	}
+
+	record Outing(String title, ExperienceCategory category, int minutes, int seats, int price, String meetingPoint,
+			String description) {
+	}
+
+	record Host(String firstName, String lastName, String city, List<String> languages, List<String> specialties,
+			int years, int pricePerHour, String bio, List<Outing> outings) {
+	}
+
+	record Craft(String name, ProductCategory category, int price, int stock, String material, String description) {
+	}
+
+	record Maker(String firstName, String lastName, String city, String craft, String bio, List<Craft> crafts) {
+	}
+
+	static final List<Place> PLACES = List.of(
+			new Place("Médersa Ben Youssef", "MADRASA", "Marrakech", 31.6320, -7.9860, 50, true, "Saadienne (XVIe s.)",
+					"Ancienne école coranique, cour de zellige et de cèdre sculpté."),
+			new Place("Tombeaux saadiens", "MONUMENT", "Marrakech", 31.6172, -7.9887, 100, true, "Saadienne (XVIe s.)",
+					"Nécropole royale, salle des douze colonnes en marbre."),
+			new Place("Palais El Badi", "PALACE", "Marrakech", 31.6184, -7.9858, 100, true, "Saadienne (XVIe s.)",
+					"Vastes ruines d'un palais d'apparat, cigognes sur les remparts."),
+			new Place("Jardins de la Ménara", "GARDEN", "Marrakech", 31.6133, -8.0217, 0, true, "Almohade (XIIe s.)",
+					"Oliveraie et grand bassin face à l'Atlas."),
+			new Place("Souks de la médina", "SOUK", "Marrakech", 31.6300, -7.9875, 0, true, null,
+					"Ruelles des teinturiers, des ferronniers et des babouches."),
+			new Place("Médersa Bou Inania", "MADRASA", "Fès", 34.0624, -4.9826, 20, true, "Mérinide (XIVe s.)",
+					"Stuc, cèdre et zellige, avec un minaret visible des ruelles."),
+			new Place("Bab Boujloud", "FORTIFICATION", "Fès", 34.0617, -4.9840, 0, true, "XXe siècle",
+					"La porte bleue, entrée de Fès el-Bali."),
+			new Place("Tanneries de Chouara", "SOUK", "Fès", 34.0663, -4.9710, 0, true, "Médiévale",
+					"Cuves de teinture du cuir, vues depuis les terrasses."),
+			new Place("Jardin Jnan Sbil", "GARDEN", "Fès", 34.0600, -4.9880, 0, false, "XIXe siècle",
+					"Allées ombragées, bambous et bassins entre deux médinas."),
+			new Place("Médersa Attarine", "MADRASA", "Fès", 34.0650, -4.9737, 20, true, "Mérinide (XIVe s.)",
+					"Petite médersa raffinée près du souk des épices."),
+			new Place("Kasbah des Oudayas", "KASBAH", "Rabat", 34.0317, -6.8363, 0, true, "Almohade (XIIe s.)",
+					"Ruelles blanches et bleues au-dessus de l'océan, jardin andalou."),
+			new Place("Site du Chellah", "ARCHAEOLOGICAL_SITE", "Rabat", 34.0067, -6.8206, 70, true, "Romaine et mérinide",
+					"Vestiges romains et nécropole mérinide dans un jardin."),
+			new Place("Mausolée Mohammed V", "MONUMENT", "Rabat", 34.0237, -6.8214, 0, true, "XXe siècle",
+					"Marbre blanc et artisanat marocain, en face de la tour Hassan."),
+			new Place("Musée Mohammed VI d'art moderne", "MUSEUM", "Rabat", 34.0157, -6.8337, 40, false, "XXIe siècle",
+					"Art moderne et contemporain, expositions temporaires."),
+			new Place("Ancienne médina", "MEDINA", "Casablanca", 33.6010, -7.6190, 0, false, null,
+					"Petites rues commerçantes entre le port et la ville moderne."),
+			new Place("Quartier des Habous", "SOUK", "Casablanca", 33.5780, -7.6060, 0, false, "XXe siècle",
+					"Arcades, libraires, olives et pâtisseries."),
+			new Place("Corniche d'Aïn Diab", "BEACH", "Casablanca", 33.5940, -7.6700, 0, false, null,
+					"Promenade au bord de l'océan, facile avec des enfants."),
+			new Place("Bab Mansour", "FORTIFICATION", "Meknès", 33.8927, -5.5651, 0, true, "Alaouite (XVIIIe s.)",
+					"Porte monumentale de la ville impériale."),
+			new Place("Mausolée Moulay Ismaïl", "RELIGIOUS_SITE", "Meknès", 33.8900, -5.5625, 0, true,
+					"Alaouite (XVIIIe s.)", "Cours paisibles, ouvertes aux visiteurs."),
+			new Place("Place El Hedim", "SQUARE", "Meknès", 33.8935, -5.5660, 0, true, null,
+					"Grande place animée à l'entrée de la médina."),
+			new Place("Moulay Idriss Zerhoun", "RELIGIOUS_SITE", "Meknès", 34.0540, -5.5210, 0, false,
+					"Idrisside (VIIIe s.)", "Ville sainte accrochée à deux collines, près de Volubilis."),
+			new Place("Skala de la ville", "FORTIFICATION", "Essaouira", 31.5145, -9.7725, 0, true, "XVIIIe siècle",
+					"Rempart et canons face à l'Atlantique."),
+			new Place("Médina d'Essaouira", "MEDINA", "Essaouira", 31.5130, -9.7700, 0, true, "XVIIIe siècle",
+					"Ruelles droites, galeries et ateliers de thuya."),
+			new Place("Port d'Essaouira", "OTHER", "Essaouira", 31.5100, -9.7740, 0, false, "XVIIIe siècle",
+					"Barques bleues, filets et mouettes."),
+			new Place("Plage d'Essaouira", "BEACH", "Essaouira", 31.5040, -9.7640, 0, false, null,
+					"Longue baie de sable, souvent ventée."),
+			new Place("Grottes d'Hercule", "NATURAL_SITE", "Tanger", 35.7600, -5.9393, 60, false, null,
+					"Grotte marine dont l'ouverture rappelle la carte de l'Afrique."),
+			new Place("Cap Spartel", "NATURAL_SITE", "Tanger", 35.7913, -5.9237, 0, false, null,
+					"Là où l'Atlantique rejoint la Méditerranée, avec son phare."),
+			new Place("Kasbah de Tanger", "KASBAH", "Tanger", 35.7888, -5.8130, 0, false, "XVIIe siècle",
+					"Le haut de la médina, vue sur le détroit."),
+			new Place("Grand Socco", "SQUARE", "Tanger", 35.7843, -5.8130, 0, false, null,
+					"Place vivante entre la médina et la ville nouvelle."),
+			new Place("Kasbah de Chefchaouen", "KASBAH", "Chefchaouen", 35.1687, -5.2622, 60, false, "XVe siècle",
+					"Jardin, tour et petit musée au cœur de la ville bleue."),
+			new Place("Source Ras El Maa", "NATURAL_SITE", "Chefchaouen", 35.1710, -5.2560, 0, false, null,
+					"Cascade et lavoirs au bord de la médina."),
+			new Place("Cascades d'Akchour", "NATURAL_SITE", "Chefchaouen", 35.2390, -5.1780, 0, false, null,
+					"Marche le long de la rivière, dans le parc de Talassemtane."),
+			new Place("Kasbah Taourirt", "KASBAH", "Ouarzazate", 30.9202, -6.9003, 20, false, "XIXe siècle",
+					"Ancienne résidence du Glaoui, labyrinthe de pièces en terre."),
+			new Place("Oasis de Fint", "NATURAL_SITE", "Ouarzazate", 30.8670, -6.9500, 0, false, null,
+					"Palmeraie cachée entre des roches noires."),
+			new Place("Gorges du Todgha", "NATURAL_SITE", "Tinghir", 31.5900, -5.5930, 0, false, null,
+					"Hautes falaises de part et d'autre d'une rivière."),
+			new Place("Kasbah d'Agadir Oufella", "KASBAH", "Agadir", 30.4297, -9.6240, 0, false, "XVIe siècle",
+					"Remparts sur la colline, vue sur toute la baie."),
+			new Place("Plage d'Agadir", "BEACH", "Agadir", 30.4140, -9.6060, 0, false, null,
+					"Grande plage de sable et promenade."),
+			new Place("Souk El Had", "SOUK", "Agadir", 30.4110, -9.5780, 0, false, null,
+					"Très grand marché couvert : fruits, épices, artisanat."),
+			new Place("Remparts de Taroudant", "FORTIFICATION", "Taroudant", 30.4720, -8.8770, 0, false,
+					"Saadienne (XVIe s.)", "Murailles ocre autour d'une médina tranquille."),
+			new Place("Médina de Tétouan", "MEDINA", "Tétouan", 35.5710, -5.3660, 0, true, "XVe siècle",
+					"Médina blanche d'influence andalouse."),
+			new Place("Citerne portugaise", "MONUMENT", "El Jadida", 33.2563, -8.5020, 60, true, "XVIe siècle",
+					"Salle voûtée dont l'eau reflète les colonnes."),
+			new Place("Cité portugaise de Mazagan", "FORTIFICATION", "El Jadida", 33.2570, -8.5010, 0, true, "XVIe siècle",
+					"Bastions au-dessus de l'océan."),
+			new Place("Forêt de cèdres d'Ifrane", "NATURAL_SITE", "Ifrane", 33.4300, -5.1700, 0, false, null,
+					"Grands cèdres et singes magots."),
+			new Place("Lac Dayet Aoua", "NATURAL_SITE", "Ifrane", 33.6560, -5.0330, 0, false, null,
+					"Lac de montagne, oiseaux et balades faciles."),
+			new Place("Dunes de l'Erg Chebbi", "NATURAL_SITE", "Merzouga", 31.1500, -3.9700, 0, false, null,
+					"Hautes dunes orangées, surtout belles au lever du soleil."),
+			new Place("Palmeraie du Drâa", "NATURAL_SITE", "Zagora", 30.3300, -5.8380, 0, false, null,
+					"Dattiers, ksour et jardins le long de l'oued."),
+			new Place("Bibliothèque de Tamegroute", "MUSEUM", "Zagora", 30.2600, -5.6800, 20, false, "XVIIe siècle",
+					"Manuscrits anciens d'une zaouïa du désert."),
+			new Place("Colline des Potiers", "SOUK", "Safi", 32.3020, -9.2370, 0, false, null,
+					"Ateliers et fours où l'on façonne la céramique de Safi."),
+			new Place("Château de mer", "FORTIFICATION", "Safi", 32.2985, -9.2440, 0, false, "XVIe siècle",
+					"Forteresse portugaise sur les vagues."));
+
+	static final List<Host> HOSTS = List.of(
+			new Host("Samira", "Ouazzani", "Marrakech", List.of("fr", "en", "es"), List.of("Architecture", "Jardins"), 9, 260,
+					"Palais, jardins et médersas de la ville rouge.", List.of(
+							new Outing("Palais et jardins de Marrakech", ExperienceCategory.HISTORICAL, 180, 8, 320,
+									"Entrée du palais de la Bahia", "Deux palais et un jardin, au calme du matin."),
+							new Outing("Hammam et savoir-faire du soin", ExperienceCategory.WELLNESS, 120, 4, 400,
+									"Fontaine Mouassine", "Savon noir, ghassoul et rituel expliqué."))),
+			new Host("Rachid", "Aït Lahcen", "Marrakech", List.of("fr", "en", "ar"), List.of("Atlas", "Randonnée"), 14, 240,
+					"Guide de montagne, vallées du Haut Atlas.", List.of(
+							new Outing("Journée dans la vallée de l'Ourika", ExperienceCategory.NATURE, 480, 10, 450,
+									"Place de la Liberté", "Villages amazighs, rivière et déjeuner chez l'habitant."),
+							new Outing("Tour des saveurs de rue", ExperienceCategory.CULINARY, 150, 8, 350,
+									"Place Jemaa el-Fna, côté poste", "Dix bouchées salées et sucrées dans la médina."))),
+			new Host("Mehdi", "Berrada", "Fès", List.of("fr", "en", "ar"), List.of("Artisanat", "Gastronomie"), 8, 220,
+					"Ateliers de la médina et cuisine fassie.", List.of(
+							new Outing("Les artisans de Fès", ExperienceCategory.CULTURAL, 180, 8, 300,
+									"Place Seffarine", "Dinandiers, tisserands et potiers au travail."),
+							new Outing("Pastilla et cuisine fassie", ExperienceCategory.CULINARY, 210, 6, 480,
+									"Bab Rcif", "Marché puis cuisine dans une maison de la médina."))),
+			new Host("Imane", "Cherkaoui", "Rabat", List.of("fr", "en", "es"), List.of("Histoire", "Musées"), 6, 210,
+					"La capitale à pied, entre océan et musées.", List.of(
+							new Outing("Rabat, des Oudayas au Chellah", ExperienceCategory.HISTORICAL, 210, 10, 280,
+									"Porte des Oudayas", "Deux mille ans d'histoire en une demi-journée."),
+							new Outing("Street art et cafés de Rabat", ExperienceCategory.CULTURAL, 120, 8, 200,
+									"Gare de Rabat-Ville", "Fresques, galeries et cafés d'artistes."))),
+			new Host("Younes", "El Fassi", "Casablanca", List.of("fr", "en"), List.of("Art déco", "Gastronomie"), 7, 230,
+					"L'architecture et les tables de Casablanca.", List.of(
+							new Outing("Casablanca Art déco", ExperienceCategory.HISTORICAL, 150, 10, 250,
+									"Place Mohammed V", "Façades, cinémas et passages des années 1930."),
+							new Outing("Marché central et déjeuner de la mer", ExperienceCategory.CULINARY, 180, 8, 420,
+									"Entrée du marché central", "Choisir le poisson, puis le partager à table."))),
+			new Host("Hajar", "Lamrani", "Meknès", List.of("fr", "ar"), List.of("Histoire", "Terroir"), 10, 190,
+					"La ville impériale et ses collines.", List.of(
+							new Outing("Meknès impériale", ExperienceCategory.HISTORICAL, 180, 10, 240, "Bab Mansour",
+									"Portes, greniers et mausolée de Moulay Ismaïl."),
+							new Outing("Volubilis et huile d'olive du Zerhoun", ExperienceCategory.CULTURAL, 300, 8, 420,
+									"Place El Hedim", "Ruines romaines puis moulin et dégustation."))),
+			new Host("Zineb", "Bouchra", "Essaouira", List.of("fr", "en", "es"), List.of("Musique gnaoua", "Mer"), 9, 200,
+					"Le vent, la musique et les ateliers de thuya.", List.of(
+							new Outing("Médina et ateliers de thuya", ExperienceCategory.CULTURAL, 150, 10, 220,
+									"Place Moulay Hassan", "Marqueteurs, galeries et remparts."),
+							new Outing("Initiation au surf dans la baie", ExperienceCategory.ADVENTURE, 120, 6, 350,
+									"Plage, côté sud", "Première leçon, matériel compris."),
+							new Outing("Soirée de musique gnaoua", ExperienceCategory.CULTURAL, 120, 12, 260,
+									"Bab Sbaa", "Rencontre avec un maâlem, guembri et qraqeb."))),
+			new Host("Anas", "Temsamani", "Tanger", List.of("fr", "en", "es", "ar"), List.of("Histoire", "Littérature"), 11,
+					220, "La ville du détroit et ses écrivains.", List.of(
+							new Outing("Tanger des écrivains", ExperienceCategory.CULTURAL, 150, 10, 240, "Grand Socco",
+									"Cafés, kasbah et légendes de la ville internationale."),
+							new Outing("Cap Spartel et grottes d'Hercule", ExperienceCategory.NATURE, 210, 8, 320,
+									"Port de Tanger-Ville", "La rencontre des deux mers, en demi-journée."))),
+			new Host("Nour", "Akhrif", "Chefchaouen", List.of("fr", "es", "ar"), List.of("Randonnée", "Photographie"), 5, 180,
+					"La ville bleue et les sentiers du Rif.", List.of(
+							new Outing("Chefchaouen en photos", ExperienceCategory.CULTURAL, 120, 8, 200,
+									"Place Outa el-Hammam", "Les plus belles ruelles, tôt le matin."),
+							new Outing("Randonnée aux cascades d'Akchour", ExperienceCategory.ADVENTURE, 360, 10, 380,
+									"Place Outa el-Hammam", "Rivière, cascades et pique-nique."))),
+			new Host("Lahcen", "Ouarzazi", "Ouarzazate", List.of("fr", "en", "ar"), List.of("Kasbahs", "Cinéma"), 13, 210,
+					"Les kasbahs de terre et la route du cinéma.", List.of(
+							new Outing("Aït-Ben-Haddou au coucher du soleil", ExperienceCategory.HISTORICAL, 180, 10, 300,
+									"Kasbah Taourirt", "Le ksar, son grenier et ses familles."),
+							new Outing("Oasis de Fint et pain cuit au sable", ExperienceCategory.NATURE, 240, 8, 340,
+									"Kasbah Taourirt", "Palmeraie, jardins et goûter au village."))),
+			new Host("Brahim", "Oubassou", "Merzouga", List.of("fr", "en", "es"), List.of("Désert", "Astronomie"), 15, 200,
+					"Né au bord des dunes de l'Erg Chebbi.", List.of(
+							new Outing("Coucher de soleil à dos de dromadaire", ExperienceCategory.ADVENTURE, 150, 10, 350,
+									"Entrée des dunes, Hassilabied", "Balade douce et thé sur la dune."),
+							new Outing("Nuit d'étoiles dans le désert", ExperienceCategory.NATURE, 180, 12, 300,
+									"Entrée des dunes, Hassilabied", "Ciel sans lumière, légendes et constellations."))),
+			new Host("Malika", "Aznag", "Agadir", List.of("fr", "en", "ar"), List.of("Arganier", "Bien-être"), 8, 200,
+					"L'argan, la mer et l'arrière-pays.", List.of(
+							new Outing("L'huile d'argan avec une coopérative", ExperienceCategory.CULTURAL, 180, 10, 250,
+									"Marina d'Agadir", "Casser, moudre, presser : les gestes des femmes de l'arganeraie."),
+							new Outing("Yoga face à l'océan", ExperienceCategory.WELLNESS, 90, 10, 180,
+									"Promenade, côté nord", "Séance douce au lever du jour."))),
+			new Host("Tarik", "Bensouda", "Ifrane", List.of("fr", "en"), List.of("Forêt", "Randonnée"), 7, 200,
+					"Les cèdres et les lacs du Moyen Atlas.", List.of(
+							new Outing("Balade facile dans la cédraie", ExperienceCategory.NATURE, 180, 12, 260,
+									"Lion d'Ifrane", "Cèdres, magots et contes, adaptée aux enfants."))),
+			new Host("Fadma", "Aït Atta", "Tinghir", List.of("fr", "ar"), List.of("Montagne", "Culture amazighe"), 10, 190,
+					"Les gorges et les villages de l'Atlas.", List.of(
+							new Outing("Gorges du Todgha et palmeraie", ExperienceCategory.NATURE, 240, 10, 300,
+									"Entrée des gorges", "Sentier, jardins et thé chez une famille."))),
+			new Host("Salim", "Draoui", "Zagora", List.of("fr", "en", "ar"), List.of("Désert", "Palmeraie"), 9, 180,
+					"La vallée du Drâa et ses ksour.", List.of(
+							new Outing("Palmeraie du Drâa à vélo", ExperienceCategory.ADVENTURE, 180, 8, 260,
+									"Place centrale de Zagora", "Pistes faciles entre dattiers et ksour."))),
+			new Host("Ghita", "Torres", "Tétouan", List.of("fr", "es", "ar"), List.of("Patrimoine andalou"), 6, 180,
+					"La médina blanche et ses écoles d'art.", List.of(
+							new Outing("Tétouan l'andalouse", ExperienceCategory.HISTORICAL, 150, 10, 220,
+									"Place Hassan II", "Portes, souks et maisons andalouses."))));
+
+	static final List<Maker> MAKERS = List.of(
+			new Maker("Abdelkrim", "Nejjar", "Essaouira", "Marqueterie", "Bois de thuya, incrusté à la main.", List.of(
+					new Craft("Boîte en thuya", ProductCategory.WOODWORK, 220, 25, "thuya", "Couvercle incrusté de citronnier."),
+					new Craft("Plateau d'échecs en thuya", ProductCategory.WOODWORK, 780, 6, "thuya", "Cases en thuya et citronnier."))),
+			new Maker("Halima", "Seffar", "Fès", "Dinanderie", "Cuivre et laiton martelés place Seffarine.", List.of(
+					new Craft("Théière en laiton", ProductCategory.METALWORK, 380, 15, "laiton", "Gravée à la main, pour six verres."),
+					new Craft("Lanterne ciselée", ProductCategory.METALWORK, 650, 9, "laiton", "Projette des motifs d'étoiles."))),
+			new Maker("Omar", "Zellaji", "Fès", "Zellige", "Carreaux taillés au marteau, comme autrefois.", List.of(
+					new Craft("Plateau de zellige", ProductCategory.POTTERY_CERAMICS, 540, 10, "terre cuite émaillée",
+							"Étoile à huit branches, montée sur bois."))),
+			new Maker("Naïma", "Haddad", "Marrakech", "Bijouterie", "Argent et motifs amazighs.", List.of(
+					new Craft("Fibule amazighe", ProductCategory.JEWELRY, 460, 14, "argent", "Inspirée des bijoux de l'Atlas."),
+					new Craft("Bracelet gravé", ProductCategory.JEWELRY, 390, 18, "argent", "Gravure géométrique, taille réglable."))),
+			new Maker("Saïd", "Debbagh", "Marrakech", "Maroquinerie", "Cuir cousu à la main près de Bab Debbagh.", List.of(
+					new Craft("Pouf en cuir", ProductCategory.LEATHERWORK, 620, 12, "cuir de chèvre", "Cousu main, vendu sans garnissage."),
+					new Craft("Ceinture tressée", ProductCategory.LEATHERWORK, 190, 30, "cuir de vache", "Boucle en laiton."))),
+			new Maker("Rkia", "Aït Baha", "Agadir", "Tissage", "Laine de l'Anti-Atlas, motifs de famille.", List.of(
+					new Craft("Tapis Aït Baha", ProductCategory.CARPETS_RUGS, 2900, 4, "laine", "Motifs géométriques, teintures végétales."))),
+			new Maker("Hamza", "Chaouni", "Chefchaouen", "Tissage", "Couvertures et mendils du Rif.", List.of(
+					new Craft("Mendil rayé du Rif", ProductCategory.TEXTILES, 240, 22, "coton", "Rayures rouges et blanches traditionnelles."),
+					new Craft("Couverture en laine", ProductCategory.TEXTILES, 680, 8, "laine", "Tissée au métier à bras."))),
+			new Maker("Aïcha", "Slaoui", "Rabat", "Broderie", "Point de Rabat, au fil de soie.", List.of(
+					new Craft("Nappe brodée de Rabat", ProductCategory.TEXTILES, 950, 5, "lin et soie", "Trois mois de broderie."))),
+			new Maker("Mustapha", "Tamegrouti", "Zagora", "Poterie", "Émail vert de Tamegroute, four enterré.", List.of(
+					new Craft("Bol vert de Tamegroute", ProductCategory.POTTERY_CERAMICS, 120, 40, "argile et manganèse",
+							"Chaque vert est unique."),
+					new Craft("Chandelier vert", ProductCategory.POTTERY_CERAMICS, 260, 16, "argile et manganèse",
+							"Trois branches, émail irrégulier."))),
+			new Maker("Latifa", "Bakkali", "Tétouan", "Broderie", "Broderie andalouse de Tétouan.", List.of(
+					new Craft("Coussin brodé andalou", ProductCategory.TEXTILES, 330, 11, "lin", "Fleurs et arabesques colorées."))));
+
+	@Override
+	public String id() {
+		return "13-preview-catalogue";
+	}
+
+	@Override
+	public void apply(SeedContext ctx) {
+		if (ctx.staff()) {
+			return; // a laptop or a test: the small catalogue is enough
+		}
+		int n = FIRST;
+		for (Place p : PLACES) {
+			LandmarksSeed.landmark(ctx, n++, p.name(), p.category(), p.city(), p.lat(), p.lng(), centimes(p.fee()),
+					p.unesco(), p.period(), p.description());
+		}
+		guides(ctx);
+		artisans(ctx);
+	}
+
+	private static void guides(SeedContext ctx) {
+		int guide = FIRST;
+		int experience = FIRST;
+		int rule = FIRST;
+		for (Host h : HOSTS) {
+			AccountsSeed.user(ctx, guide + GUIDE_USERS, "guide" + guide + "@marocsphere.test", Role.GUIDE, h.firstName(),
+					h.lastName(), "fr", null);
+			AccountsSeed.guide(ctx, guide, guide + GUIDE_USERS, h.city(), h.bio(), h.languages(), h.specialties(),
+					h.years(), "GT-TEST-" + guide, centimes(h.pricePerHour()));
+			AvailabilitySeed.rule(ctx, rule++, OfferingType.GUIDE, SeedIds.GUIDES, guide, SeedIds.GUIDES, guide,
+					AvailabilitySeed.windows(List.of(1, 2, 3, 4, 5, 6), "08:00", "18:00"));
+			for (Outing o : h.outings()) {
+				ExperiencesSeed.published(ctx, experience, ExperiencesSeed.base(experience, guide, o.title(), o.category(),
+						h.city(), o.meetingPoint(), o.minutes(), h.languages(), o.seats(), centimes(o.price()))
+					.append("description", o.description()));
+				AvailabilitySeed.rule(ctx, rule++, OfferingType.EXPERIENCE, SeedIds.EXPERIENCES, experience, SeedIds.GUIDES,
+						guide, AvailabilitySeed.windows(List.of(0, 1, 2, 3, 4, 5, 6), "09:00", "18:00"));
+				experience++;
+			}
+			guide++;
+		}
+	}
+
+	private static void artisans(SeedContext ctx) {
+		int artisan = FIRST;
+		int product = FIRST;
+		for (Maker m : MAKERS) {
+			AccountsSeed.user(ctx, artisan + ARTISAN_USERS, "artisan" + artisan + "@marocsphere.test", Role.ARTISAN,
+					m.firstName(), m.lastName(), "fr", null);
+			AccountsSeed.artisan(ctx, artisan, artisan + ARTISAN_USERS, m.craft(), m.bio(), m.city(), null, true,
+					AccountsSeed.pickup(m.firstName() + " " + m.lastName(), "+212 600 000 " + artisan, "Médina", m.city(),
+							"10000"));
+			for (Craft c : m.crafts()) {
+				ProductsSeed.product(ctx, product++, artisan, c.name(), c.description(), c.category(), List.of(c.material()),
+						null, ProductsSeed.sale(centimes(c.price()), c.stock(), 1_000, 30, 20, 15), null, null);
+			}
+			artisan++;
+		}
+	}
+
+	/** Prices above are in dirhams. */
+	private static long centimes(int dirhams) {
+		return dirhams * 100L;
+	}
+}

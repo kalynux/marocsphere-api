@@ -56,7 +56,7 @@ public class AvailabilitySeed implements SeedSet {
 		rule(ctx, 7, OfferingType.GUIDE, SeedIds.GUIDES, 2, SeedIds.GUIDES, 2, guide2);
 	}
 
-	private static void rule(SeedContext ctx, int n, OfferingType type, int offeringGroup, int offering,
+	static void rule(SeedContext ctx, int n, OfferingType type, int offeringGroup, int offering,
 			int providerGroup, int provider, List<Document> weekly) {
 		ctx.insertIfAbsent(Collections.AVAILABILITY_RULES, new Document("_id", SeedIds.of(SeedIds.AVAILABILITY_RULES, n))
 			.append("version", 0L)
@@ -70,7 +70,7 @@ public class AvailabilitySeed implements SeedSet {
 	}
 
 	/** The same windows ({@code start, end, start, end…}) on each of {@code days}. */
-	private static List<Document> windows(List<Integer> days, String... times) {
+	static List<Document> windows(List<Integer> days, String... times) {
 		List<Document> list = new ArrayList<>();
 		for (int day : days) {
 			for (int i = 0; i < times.length; i += 2) {

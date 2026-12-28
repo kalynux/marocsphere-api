@@ -66,7 +66,7 @@ public class ProductsSeed implements SeedSet {
 			.append("sale", new Document("enabled", false).append("price", 9_000L).append("currency", "MAD")));
 	}
 
-	private static void product(SeedContext ctx, int n, int artisan, String name, String description,
+	static void product(SeedContext ctx, int n, int artisan, String name, String description,
 			ProductCategory category, List<String> materials, String process, Document sale, Document workshop,
 			Document sustainability) {
 		ctx.insertIfAbsent(Collections.PRODUCTS, base(n, artisan, name, description, category, materials, process)
@@ -91,7 +91,7 @@ public class ProductsSeed implements SeedSet {
 			.append("images", List.of());
 	}
 
-	private static Document sale(long price, int stock, int grams, int l, int w, int h) {
+	static Document sale(long price, int stock, int grams, int l, int w, int h) {
 		return new Document("enabled", true).append("price", price).append("currency", "MAD").append("stock", stock)
 			.append("weightGrams", grams).append("lengthCm", l).append("widthCm", w).append("heightCm", h);
 	}
