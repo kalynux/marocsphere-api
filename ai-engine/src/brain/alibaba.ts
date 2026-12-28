@@ -17,7 +17,8 @@ export class AlibabaBrain extends LocalBrain {
   protected override request(system: string, name: string, schema: object) {
     return {
       headers: { authorization: `Bearer ${this.key}` },
-      system,
+      // Kept ready for 5 minutes: read again at about a tenth of the price. Below 1 024 tokens, Alibaba ignores the mark.
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       body: {
         // Documented for qwen4-max only; qwen4-35b-a3b follows it too (tried on 2026-12-28). Plain "json_object" ignored the schema.
         response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },

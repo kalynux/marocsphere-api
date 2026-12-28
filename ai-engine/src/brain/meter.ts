@@ -20,6 +20,7 @@ export interface Tokens { input: number; output: number; cacheRead?: number; cac
 export class Meter {
   private input = 0;
   private output = 0;
+  private cached = 0;
   private usd = 0;
   private priced = true;
 
@@ -27,6 +28,7 @@ export class Meter {
   add(model: string | null, { input, output, cacheRead = 0, cacheWrite = 0 }: Tokens): void {
     this.input += input + cacheRead + cacheWrite;
     this.output += output;
+    this.cached += cacheRead;
     const price = model === null ? undefined : PRICES[model];
     if (price) this.usd += (input * price[0] + output * price[1] + cacheRead * price[2] + cacheWrite * price[3]) / 1_000_000;
     else this.priced = false;
@@ -34,6 +36,6 @@ export class Meter {
 
   /** An unknown price is said, never counted as zero. */
   toString(): string {
-    return `in=${this.input} out=${this.output} usd=${this.priced ? this.usd.toFixed(4) : "unknown"}`;
+    return `in=${this.input} out=${this.output}${this.cached ? ` cached=${this.cached}` : ""} usd=${this.priced ? this.usd.toFixed(4) : "unknown"}`;
   }
 }

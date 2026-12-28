@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { rotated } from "../agents/rotate.ts";
 import type { Desire } from "../brain/brain.ts";
-import { nameKey, townKey } from "../text.ts";
+import { nameKey, sentences, townKey } from "../text.ts";
 import type { Item } from "./catalog.ts";
 
 /**
@@ -53,27 +53,55 @@ function anchor(all: MapPlace[], items: Item[], cities: string[], said: string):
 /** A few places for what they need, in the cities asked for: the nearest to a place they named, else each in its turn. */
 export function findPlaces(all: MapPlace[], items: Item[], desire: Desire, said: string, seed = ""): Map<string, MapPlace> {
   const cities = desire.cities.map(townKey);
-  const wanted = all.filter((p) => desire.needs.includes(p.need) && cities.includes(townKey(p.city)));
+  const here = items.filter((i) => i.kind === "LANDMARK" && cities.includes(townKey(i.city)));
+  // What to see comes from the verified catalogue as long as it has something there.
+  const needs = here.length > 0 ? desire.needs.filter((n) => n !== "sight") : desire.needs;
+  const verified = new Set(here.map((i) => nameKey(i.name)));
+  const wanted = all.filter((p) => needs.includes(p.need) && cities.includes(townKey(p.city)) && !verified.has(nameKey(p.name)));
   if (wanted.length === 0) return new Map();
   const at = anchor(all, items, cities, said);
   const found = at ? wanted.sort((a, b) => metres(a, at) - metres(b, at)) : rotated(wanted, (p) => `${p.name} ${p.lat} ${p.lng}`, seed);
   // Each need gets its share: "a restaurant and an exchange office".
-  const share = Math.ceil(MAX_SHOWN / desire.needs.length);
-  return new Map(desire.needs.flatMap((n) => found.filter((p) => p.need === n).slice(0, share)).slice(0, MAX_SHOWN).map((p, i) => [`P${i + 1}`, p]));
+  const share = Math.ceil(MAX_SHOWN / needs.length);
+  return new Map(needs.flatMap((n) => found.filter((p) => p.need === n).slice(0, share)).slice(0, MAX_SHOWN).map((p, i) => [`P${i + 1}`, p]));
 }
 
 /** `key | type | name | city | near ...`: the landmark is the catalogue's, so the model has no distance to guess. */
 export function describePlaces(found: Map<string, MapPlace>, items: Item[]): string {
   const clean = (s: string) => s.replace(/[\s|<>]+/g, " ").trim();
-  const marks = items.flatMap((i) => (i.kind === "LANDMARK" && i.position ? [{ name: i.name, at: i.position }] : []));
   return [...found].map(([key, p]) => {
-    const near = marks.map((m) => ({ ...m, d: metres(m.at, p) })).filter((m) => m.d <= NEARBY).sort((a, b) => a.d - b.d)[0];
-    return [key, clean(p.type), clean(p.name), clean(p.city), ...(near ? [`near ${clean(near.name)}`] : [])].join(" | ");
+    const near = landmarkNear(p, items);
+    return [key, clean(p.type), clean(p.name), clean(p.city), ...(near ? [`near ${clean(near)}`] : [])].join(" | ");
   }).join("\n");
+}
+
+function landmarkNear(p: MapPlace, items: Item[]): string | null {
+  const marks = items.flatMap((i) => (i.kind === "LANDMARK" && i.position ? [{ name: i.name, d: metres(i.position, p) }] : []));
+  return marks.filter((m) => m.d <= NEARBY).sort((a, b) => a.d - b.d)[0]?.name ?? null;
+}
+
+const names = (text: string, p: MapPlace) => nameKey(p.name).length > 3 && nameKey(text).includes(nameKey(p.name));
+const MAX_LISTED = 5;
+
+/**
+ * The code itself writes the line of each place: name, kind, landmark nearby. A model adds "live music" or "traditional cooking" from
+ * nowhere, so its own sentences about them leave.
+ */
+export function withMapList(reply: string, told: MapPlace[], items: Item[], words: { near: (name: string) => string; kinds: Record<string, string> }): string {
+  if (told.length === 0) return reply;
+  const list = told.slice(0, MAX_LISTED).map((p) => {
+    const near = landmarkNear(p, items);
+    const kind = words.kinds[p.type.split(",")[0]!];
+    const facts = [kind, near && words.near(near)].filter(Boolean).join(", ");
+    return `- ${p.name.replace(/\s+/g, " ")}${facts && ` : ${facts}`}`;
+  }).join("\n");
+  const said = sentences(reply);
+  const first = said.findIndex((s) => told.some((p) => names(s, p)));
+  const kept = (part: string[]) => part.filter((s) => !told.some((p) => names(s, p))).join("").trim();
+  return (first < 0 ? [reply, list] : [kept(said.slice(0, first)), list, kept(said.slice(first))]).filter(Boolean).join("\n");
 }
 
 /** The ones the reply speaks of, whether the model listed their key or not. */
 export function toldPlaces(found: Map<string, MapPlace>, used: string[], reply: string): MapPlace[] {
-  const text = nameKey(reply);
-  return [...found].filter(([key, p]) => used.includes(key) || (nameKey(p.name).length > 3 && text.includes(nameKey(p.name)))).map(([, p]) => p);
+  return [...found].filter(([key, p]) => used.includes(key) || names(reply, p)).map(([, p]) => p);
 }

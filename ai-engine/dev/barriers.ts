@@ -37,6 +37,18 @@ const BARRIERS: Barrier[] = [
   ["who is asked for by name is shown", "agents/authentic.ts", "[...rest.filter(named), ...rest.filter((i) => !named(i))]", "rest"],
   ["each conversation has its own turn", "boussole.ts", "placesOf(last), request.conversationId, message)", "placesOf(last), \"\", message)"],
   ["each conversation has its own turn on the map", "boussole.ts", "desire, message, request.conversationId)", "desire, message)"],
+  ["the model never describes a place of the map", "knowledge/map.ts", "part.filter((s) => !told.some((p) => names(s, p)))", "part"],
+  ["what to see comes from the catalogue first", "knowledge/map.ts", "here.length > 0 ? desire.needs.filter((n) => n !== \"sight\") : desire.needs", "desire.needs"],
+  ["a verified place is not shown as unverified", "knowledge/map.ts", " && !verified.has(nameKey(p.name))", ""],
+  // What is given again
+  ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !k.startsWith(\"T\"))", "false"],
+  ["only general questions are given again", "knowledge/memory.ts", "key === null || !general ||", "key === null ||"],
+  ["a conversation is never shared", "knowledge/memory.ts", "history.length > 0 || lastItinerary || ", ""],
+  ["a long message is never shared", "knowledge/memory.ts", " || message.length > MAX_MESSAGE", ""],
+  ["an answer ends with its day", "knowledge/memory.ts", "[asked, today, items]", "[asked, items]"],
+  ["an answer ends with its catalogue", "knowledge/memory.ts", "[asked, today, items]", "[asked, today]"],
+  ["the memory forgets", "knowledge/memory.ts", " || found.until <= now", ""],
+  ["the memory is limited", "knowledge/memory.ts", "if (this.answers.size > this.max)", "if (false)"],
   // The trip
   ["an unknown key leaves", "agents/optimise.ts", "      if (!item) continue;\n", "      if (!item) { planned.push({ stop: { ...stop, title: \"?\" }, item: null }); continue; }\n"],
   ["a place is used once", "agents/optimise.ts", "if (seen.has(item.id)) continue;", ""],

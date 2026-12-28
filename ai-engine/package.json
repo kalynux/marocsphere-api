@@ -13,6 +13,7 @@
     "dialogues": "node --env-file-if-exists=.env dev/dialogues.ts",
     "dev": "node --env-file-if-exists=.env dev/local.ts",
     "chat": "node dev/chat.ts",
+    "trial": "node --env-file-if-exists=.env dev/trial.ts",
     "exposure": "node dev/exposure.ts",
     "import:map": "node dev/import-map.ts",
     "import:traditions": "node dev/import-traditions.ts",

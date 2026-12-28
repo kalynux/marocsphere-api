@@ -49,7 +49,7 @@ test("a map's text cannot forge a line, and only a near landmark is given", () =
 test("the reply may name a place of the map, and the code says it is not verified", async () => {
   const seen: QuestInput[] = [];
   const answer = await ask(answers("Essayez Change 1.", ["P1"], seen), [place(1)]);
-  assert.match(answer.reply, /^Essayez Change 1\.\n\n.*OpenStreetMap.*pas encore vérifiés/);
+  assert.match(answer.reply, /^- Change 1 : bureau de change\n\n.*OpenStreetMap.*pas encore vérifiés/);
   assert.deepEqual(answer.sources, ["OpenStreetMap · Change 1 (Marrakech)"]);
   assert.match(seen[0]!.places, /^P1 \| bureau de change/);
   assert.match((await ask(answers("Essayez Change 1.", []), [place(1)])).reply, /OpenStreetMap/, "even when the model forgot the key");
@@ -58,4 +58,20 @@ test("the reply may name a place of the map, and the code says it is not verifie
 
 test("a place that neither the catalogue nor the map shows still leaves the reply", async () => {
   assert.equal((await ask(answers("Bonjour. Allez au Riad Inventé.", []), [place(1)])).reply, "Bonjour.");
+});
+
+test("the code writes each place's line, and the model's own words about them leave", async () => {
+  const reply = "Voici des adresses :\n- Change 1 : DJ et musique live, ambiance chic.\nLe meilleur est Change 2.\nDites-moi si vous voulez autre chose.";
+  const answer = await ask(answers(reply, ["P1", "P2"]), [place(1), place(2)]);
+  assert.match(answer.reply, /^Voici des adresses :\n- Change [12] : bureau de change\n- Change [12] : bureau de change\nDites-moi si vous voulez autre chose\.\n\n/);
+  assert.match((await ask(answers("Voici une adresse :", ["P1"]), [place(1)])).reply, /^Voici une adresse :\n- Change 1 : bureau de change\n\n/);
+});
+
+test("what the catalogue verifies is not shown again as unverified, and sights come from it first", () => {
+  const known = [item(1, { name: "Jemaa el-Fna" })];
+  const map = [place(1, { need: "sight", name: "Souk X" }), place(2, { name: "Jemaa el-Fna" }), place(3)];
+  const found = (needs: MapPlace["need"][], items = known) => [...findPlaces(map, items, desire({ needs }), "").values()].map((p) => p.name);
+  assert.deepEqual(found(["sight"]), []);
+  assert.deepEqual(found(["sight"], []), ["Souk X"]);
+  assert.deepEqual(found(["exchange"]), ["Change 3"]);
 });

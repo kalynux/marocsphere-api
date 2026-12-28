@@ -7,7 +7,7 @@ const Completion = z.object({
   choices: z.array(z.object({ finish_reason: z.string().nullable(), message: z.object({ content: z.string().nullable() }) })).min(1),
   usage: z.object({
     prompt_tokens: z.number(), completion_tokens: z.number(),
-    prompt_tokens_details: z.object({ cached_tokens: z.number().nullish() }).nullish(),
+    prompt_tokens_details: z.object({ cached_tokens: z.number().nullish(), cache_write_tokens: z.number().nullish() }).nullish(),
   }).nullish(),
 });
 
@@ -31,7 +31,7 @@ export class LocalBrain implements Brain {
   }
 
   /** What differs from one server to another: the headers, and how the answer's format is asked. */
-  protected request(system: string, name: string, schema: object): { headers: Record<string, string>; system: string; body: object } {
+  protected request(system: string, name: string, schema: object): { headers: Record<string, string>; system: unknown; body: object } {
     return {
       headers: {},
       system,
@@ -66,7 +66,8 @@ export class LocalBrain implements Brain {
     if (!res.ok) throw new Error(`The ${this.name} model answered ${res.status}`);
     const { choices: [choice], usage } = Completion.parse(await res.json());
     const cacheRead = usage?.prompt_tokens_details?.cached_tokens ?? 0;
-    meter.add(this.pricedAs(), { input: (usage?.prompt_tokens ?? 0) - cacheRead, output: usage?.completion_tokens ?? 0, cacheRead });
+    const cacheWrite = usage?.prompt_tokens_details?.cache_write_tokens ?? 0;
+    meter.add(this.pricedAs(), { input: (usage?.prompt_tokens ?? 0) - cacheRead - cacheWrite, output: usage?.completion_tokens ?? 0, cacheRead, cacheWrite });
     if (choice!.finish_reason !== "stop") throw new Error(`The ${this.name} model gave no usable answer (${choice!.finish_reason})`);
     return schema.parse(JSON.parse(choice!.message.content ?? ""));
   }

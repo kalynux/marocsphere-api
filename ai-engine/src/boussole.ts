@@ -6,9 +6,10 @@ import { tripFooter, words } from "./agents/words.ts";
 import type { Brain } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { describePlaces, findPlaces, type MapPlace, toldPlaces } from "./knowledge/map.ts";
+import { describePlaces, findPlaces, type MapPlace, toldPlaces, withMapList } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import type { Catalog } from "./knowledge/catalog.ts";
+import { AnswerMemory } from "./knowledge/memory.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
 
 /** La Boussole: listens (A1), gathers what is verified (A4), traces and tells (A2, A5), makes it feasible (A3). */
@@ -18,6 +19,7 @@ export class Boussole {
   private readonly traditions: Tradition[];
   private readonly now: () => Date;
   private readonly map: MapPlace[];
+  private readonly memory = new AnswerMemory();
 
   constructor(brain: Brain, catalog: Pick<Catalog, "all">, traditions: Tradition[] = [], now: () => Date = () => new Date(), map: MapPlace[] = []) {
     this.brain = brain;
@@ -32,11 +34,16 @@ export class Boussole {
     const last = request.lastItinerary ?? null;
     const conversation = { message, history };
     // en-CA writes yyyy-MM-dd.
-    const today = this.now().toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
-    const [read, items] = await Promise.all([
-      this.brain.readDesire(conversation, today, signal, meter),
-      this.catalog.all(),
-    ]);
+    const now = this.now();
+    const today = now.toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
+    const listen = () => this.brain.readDesire(conversation, today, signal, meter);
+    // An answer already given needs no model; when there can be none, the model starts while the catalogue is read.
+    const early = this.memory.shareable(request) ? null : listen();
+    const [items] = await Promise.all([this.catalog.all(), early]);
+    const key = this.memory.key(request, items, today);
+    const known = this.memory.get(key, now.getTime());
+    if (known) return known;
+    const read = await (early ?? listen());
     const desire = continued(read, last);
     const list = shortlist(items, desire, placesOf(last), request.conversationId, message);
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
@@ -58,8 +65,9 @@ export class Boussole {
     }
     if (!reply && !trip) throw new Error("Nothing was left of the reply once checked");
     const told = toldPlaces(places, quest.used, reply);
-    return {
-      reply: [reply, ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
+    const answer: AssistantResponse = {
+      reply: [withMapList(reply, told, items, words(desire.language, inLatin(message))),
+        ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
         ...(trip ? [tripFooter(trip.items, trip.unplaced, desire.language, inLatin(message))] : [])].filter(Boolean).join("\n\n"),
       sources: [...new Set([
         ...[...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list)].map((i) => `MarocSphere · ${i.name} (${i.city})`),
@@ -69,5 +77,7 @@ export class Boussole {
       intent: trip ? "itinerary" : desire.intent,
       ...(trip ? { itinerary: trip.itinerary } : {}),
     };
+    this.memory.keep(key, answer, desire, quest, now.getTime());
+    return answer;
   }
 }

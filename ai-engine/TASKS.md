@@ -134,3 +134,11 @@ Critère : les forums et les avis existent dans l'API.
 - [x] Ni la carte ni les artisans et guides ne sont classés par renommée ou par note : chacun son tour, le plus proche ou celui demandé d'abord (2026-12-28). Preuve : `npm run exposure`, `test/rotate.test.ts`
 - [ ] Essai avec le vrai modèle : aide d'abord pour le lieu demandé, puis une alternative
 - [ ] Lieux de la carte peu documentés (17 % ont un site, des horaires ou un article, contre 62 % avant) : la liste vérifiée par le propriétaire doit compenser
+
+### Mémoires
+
+- [x] Consignes gardées prêtes chez Alibaba : 83 % des jetons lus viennent de cette mémoire dès la 2e question (essai de 5 questions, 2026-12-28)
+- [x] Réponses générales redonnées sans modèle, jamais celles qui citent un lieu. Preuve : `test/memory.test.ts`
+- [x] Carnet d'entraînement dans `dev/`, absent de l'image du service : demandes simulées et corrections du propriétaire seulement. Preuve : `test/notebook.test.ts`
+- [x] Le code écrit lui-même la ligne de chaque lieu de la carte : le modèle inventait « DJ, musique live ». Preuve : `test/map.test.ts`
+- [ ] Mémoire du voyageur (langue, budget, goûts) et son accord pour l'entraînement : côté API, à voir avec son responsable

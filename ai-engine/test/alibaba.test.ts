@@ -30,10 +30,11 @@ test("Qwen at Alibaba is asked with the key, without thinking, and with the enfo
   assert.equal(headers.authorization, "Bearer sk-test");
   assert.equal(body.model, "qwen4-35b-a3b");
   assert.equal(body.enable_thinking, false);
+  assert.deepEqual((body.messages[0]!.content as unknown as object[]).map((c) => ({ ...c, text: "" })), [{ type: "text", text: "", cache_control: { type: "ephemeral" } }]);
   assert.equal((body.response_format as { type: string }).type, "json_schema");
   assert.match(JSON.stringify(body.response_format), /"strict":true.*"changesTrip"/);
   // 500000 x 0.06 + 1000000 x 0.36 + 500000 x 0.003, per million.
-  assert.equal(String(meter), "in=1000000 out=1000000 usd=0.3915");
+  assert.equal(String(meter), "in=1000000 out=1000000 cached=500000 usd=0.3915");
 });
 
 test("an answer that does not follow the schema is refused, and an error never shows the key", async (t) => {

@@ -19,9 +19,9 @@ test("the cost adds every kind of token, over the calls of one answer", async ()
   const brain = claude({ input_tokens: 1_000, output_tokens: 500, cache_read_input_tokens: 10_000, cache_creation_input_tokens: 2_000 });
   await brain.readDesire(...ASKED, meter);
   // 1000 x 4 + 500 x 20 + 10000 x 0.2 + 2000 x 5, per million.
-  assert.equal(String(meter), "in=13000 out=500 usd=0.0260");
+  assert.equal(String(meter), "in=13000 out=500 cached=10000 usd=0.0260");
   await brain.readDesire(...ASKED, meter);
-  assert.equal(String(meter), "in=26000 out=1000 usd=0.0520");
+  assert.equal(String(meter), "in=26000 out=1000 cached=20000 usd=0.0520");
 });
 
 test("an answer that cannot be used is counted too", async () => {

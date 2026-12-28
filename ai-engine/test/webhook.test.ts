@@ -95,7 +95,7 @@ test("too many answers at once are refused before the model is called, and a pla
     traceQuest: (input) => offline.traceQuest(input),
   };
   const url = await engine(held, 5_000, api, 2);
-  const asked = Array.from({ length: 5 }, () => ask(url, request("2 jours à Fès")).then((r) => r.status));
+  const asked = Array.from({ length: 5 }, () => ask(url, { ...request("2 jours à Fès"), history: [{ role: "user", content: "Bonjour" }] }).then((r) => r.status));
   // The refused ones answer while the two others are still held.
   const refused: number[] = [];
   await new Promise<void>((resolve) => asked.forEach((a) => a.then((s) => { if (refused.push(s) === 3) resolve(); })));
@@ -116,7 +116,7 @@ test("a failure gives its place back, and stops the model's call still running",
   // The API's lists fail at once, long before the deadline.
   const url = await engine(waiting, 5_000, "http://127.0.0.1:1", 1);
   for (const n of [1, 2]) {
-    assert.equal((await ask(url, request("Bonjour"))).status, 502);
+    assert.equal((await ask(url, { ...request("Et demain ?"), history: [{ role: "user", content: "Bonjour" }] })).status, 502);
     assert.equal(aborted, n);
   }
 });
