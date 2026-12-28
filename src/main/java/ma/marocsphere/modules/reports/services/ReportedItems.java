@@ -1,9 +1,11 @@
 package ma.marocsphere.modules.reports.services;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import ma.marocsphere.core.auth.Permission;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.models.Artisan;
@@ -58,7 +60,7 @@ public class ReportedItems {
 					throw notFound();
 				}
 				yield new Item(p.getId(), artisans.require(p.getArtisanId()).getUserId(), null,
-						copy(p.getName(), null, p.getDescription(), p.getManufacturingProcess(),
+						copy(p.getName(), null, p.getDescription(), list(p.getMaterials()), p.getManufacturingProcess(),
 								p.getWorkshop() == null ? null : p.getWorkshop().description()));
 			}
 			case EXPERIENCE -> {
@@ -67,7 +69,8 @@ public class ReportedItems {
 					throw notFound();
 				}
 				yield new Item(e.getId(), guides.require(e.getGuideId()).getUserId(), null,
-						copy(e.getTitle(), null, e.getDescription(), e.getProgram()));
+						copy(e.getTitle(), null, e.getDescription(), e.getProgram(), e.getMeetingPoint(),
+								list(e.getIncluded()), list(e.getNotIncluded())));
 			}
 			case ARTISAN -> {
 				Artisan a = artisans.require(id);
@@ -78,7 +81,7 @@ public class ReportedItems {
 			}
 			case GUIDE -> {
 				Guide g = guides.requireListed(id);
-				yield new Item(g.getId(), g.getUserId(), null, copy(null, null, g.getBio()));
+				yield new Item(g.getId(), g.getUserId(), null, copy(null, null, g.getBio(), list(g.getSpecialties())));
 			}
 			case REVIEW -> {
 				Review r = reviews.require(id);
@@ -117,6 +120,15 @@ public class ReportedItems {
 		};
 	}
 
+	/** The one hiding such an item needs everywhere. @throws AppException REPORT_NOT_HIDEABLE */
+	static Permission permissionToHide(ReportItemType type) {
+		return switch (type) {
+			case PRODUCT, EXPERIENCE -> Permission.CATALOG_MODERATE;
+			case REVIEW -> Permission.REVIEWS_MODERATE;
+			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
+		};
+	}
+
 	/** What its owner deleted meanwhile is gone already: nothing to hide. */
 	void hide(ReportCase c, String staffUserId, String reason) {
 		if (stateOf(c) == ItemState.DELETED) {
@@ -126,7 +138,7 @@ public class ReportedItems {
 			case PRODUCT -> products.hide(staffUserId, c.getItemId(), reason);
 			case EXPERIENCE -> experiences.hide(staffUserId, c.getItemId(), reason);
 			case REVIEW -> reviews.hide(staffUserId, c.getItemId(), reason);
-			default -> throw new IllegalStateException("cannot hide " + c.getItemType());
+			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
 		}
 	}
 
@@ -144,6 +156,10 @@ public class ReportedItems {
 			return ItemState.HIDDEN;
 		}
 		return onSite ? ItemState.ON_SITE : ItemState.OFF_SITE;
+	}
+
+	private static String list(List<String> values) {
+		return values == null ? null : String.join(", ", values);
 	}
 
 	private static ReportCase.Copy copy(String title, Integer rating, String... texts) {

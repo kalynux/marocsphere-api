@@ -7,7 +7,7 @@ change.
 |---|---|---|---|---|
 | 2026-12-29 | P3.4 | report-cases.md | New document: the items people reported, `/api/admin/report-cases`: list, one case, the conversation of a reported message, dismiss, hide, suspend. The pages to build | no |
 | 2026-12-29 | P3.4 | staff-and-permissions.md | Three more permissions: `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW` | no |
-| 2026-12-29 | P3.4 | audit-log.md | Each reading of a reported conversation is an entry too, with the method `GET`: give it a sentence | no |
+| 2026-12-29 | P3.4 | audit-log.md | Each reading of a reported message or its conversation is an entry too, with the method `GET`: two sentences to add | no |
 | 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, for clients, artisans and guides only: nothing to build | no |
 | 2026-12-28 | P3.3 | statistics.md | New call: `GET /api/admin/stats/money`, the money of a period in total and per month, what partners are owed, the best sellers. Tiles, a month chart and its table to build on the overview | no |
 | 2026-12-28 | P3.3 | staff-and-permissions.md | `STATS_VIEW` also shows the money of the platform: say so where it is given | no |

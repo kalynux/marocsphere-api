@@ -144,7 +144,6 @@ class ReportTests extends ReportApiTest {
 		assertThat(answers).containsExactlyInAnyOrder(201, 201, 201, 409, 409, 409);
 		assertThat(cases()).hasSize(1);
 		assertThat(cases().getFirst().getList("reports", Document.class)).hasSize(3);
-		assertThat(cases().getFirst().getInteger("reportCount")).isEqualTo(3);
 	}
 
 	@Test

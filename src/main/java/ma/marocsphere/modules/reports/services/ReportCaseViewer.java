@@ -37,7 +37,7 @@ public class ReportCaseViewer {
 			return new ReportDtos.CaseRow(c.getId(), c.getItemType(), c.getItemId(), title(c),
 					new ReportDtos.OwnerRef(c.getOwnerUserId(), owner == null ? null : owner.getRole(),
 							ReviewViewer.fullName(owner), owner == null ? null : owner.getStatus()),
-					c.getReportCount(), c.getReports().stream().map(ReportCase.Report::reason).distinct().toList(),
+					c.getReports().size(), c.getReports().stream().map(ReportCase.Report::reason).distinct().toList(),
 					c.getFirstReportedAt(), c.getLastReportedAt(), c.isOpen(), decision(c));
 		}).toList();
 	}
@@ -47,8 +47,11 @@ public class ReportCaseViewer {
 			.concat(Stream.of(c.getOwnerUserId()), c.getReports().stream().map(ReportCase.Report::reporterUserId))
 			.toList());
 		User owner = people.get(c.getOwnerUserId());
-		boolean withheld = c.getItemType() == ReportItemType.MESSAGE
-				&& !staff.has(Permission.REPORTED_CONVERSATIONS_VIEW);
+		boolean privateText = c.getItemType() == ReportItemType.MESSAGE;
+		boolean withheld = privateText && !staff.has(Permission.REPORTED_CONVERSATIONS_VIEW);
+		if (privateText && !withheld) {
+			staff.requireAudited(Permission.REPORTED_CONVERSATIONS_VIEW);
+		}
 		List<ReportDtos.CopyView> copies = withheld ? List.of()
 				: c.getCopies()
 					.stream()
@@ -58,7 +61,7 @@ public class ReportCaseViewer {
 				new ReportDtos.Owner(c.getOwnerUserId(), owner == null ? null : owner.getRole(),
 						owner == null ? null : users.profileId(owner).orElse(null), ReviewViewer.fullName(owner),
 						owner == null ? null : owner.getEmail(), owner == null ? null : owner.getStatus()),
-				copies, withheld, c.getReportCount(),
+				copies, withheld, c.getReports().size(),
 				c.getReports().stream().map(r -> line(r, people.get(r.reporterUserId()))).toList(),
 				c.getFirstReportedAt(), c.getLastReportedAt(), c.isOpen(), decision(c), c.getErasedAt());
 	}

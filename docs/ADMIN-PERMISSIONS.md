@@ -34,7 +34,7 @@ an ADMIN can be allowed to manage ADMIN_DATA accounts, a SUPPORT never can.
    own permissions. Your own name, phone and password go through `/api/account` like everyone.
 6. **ADMIN_DATA only reads.** No permission that changes something can be given to it.
 7. **Every change by staff is recorded** in the audit log: who, what, on which record, when. So is each reading of a
-   reported conversation (launch plan P3.4).
+   reported message or its conversation (launch plan P3.4).
 
 ## The permission matrix
 
@@ -133,10 +133,10 @@ Hiding a listing stops its owner's sales, so it starts at ADMIN; a senior suppor
 |---|---|---|---|
 | `REPORTS_VIEW` | List and open the reported items, with who reported them and why (`/api/admin/report-cases`) | SUPPORT + DATA | SUPPORT |
 | `REPORTS_HANDLE` | Decide: dismiss, hide the item, suspend the account. Hiding also needs `CATALOG_MODERATE` (a listing) or `REVIEWS_MODERATE` (a review), suspending `ACCOUNTS_SUSPEND` | SUPPORT | SUPPORT |
-| `REPORTED_CONVERSATIONS_VIEW` | Read a reported message and its whole conversation, while the case is open | SUPPORT | SUPPORT |
+| `REPORTED_CONVERSATIONS_VIEW` | Read a reported message (its copy stays in the case for 12 months after the decision) and, while the case is open, its whole conversation | SUPPORT | SUPPORT |
 
 Handling reports is everyday support work; hiding a listing stays with ADMIN, as everywhere. Private messages have a
-permission of their own, which the data team does not have, and each reading is in the audit log.
+permission of their own, which the data team does not have by default, and each reading is in the audit log.
 
 ### Orders and shipping (3.13)
 

@@ -6,7 +6,7 @@
 ## What it does
 
 Every successful change made by staff through admin-dash is written down: who, what, on which record, when. So is each
-reading of the conversation of a reported message ([report-cases.md](report-cases.md)).
+reading of a reported message or its conversation ([report-cases.md](report-cases.md)).
 Refused and failed calls are not. Nothing is ever deleted from it.
 
 **Screens that need it:** audit log page, "history" of a staff member or a record.
@@ -63,7 +63,7 @@ Host: api.marocsphere.com
 | `data[].actor.firstName` | string | yes | First name; `null` once the account is closed |
 | `data[].actor.lastName` | string | yes | Last name; `null` once the account is closed |
 | `data[].actor.email` | string | yes | Email address |
-| `data[].method` | string | no | HTTP method; `GET` only for the reading of a reported conversation |
+| `data[].method` | string | no | HTTP method; `GET` only for the reading of a reported message |
 | `data[].route` | string | no | The route, for example `/api/admin/staff/{id}/suspend` |
 | `data[].targetId` | string | yes | The `{id}` of the route, when it has one |
 | `data[].pathVariables` | object | no | The values in the route's path |
@@ -126,5 +126,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Since P3.4 (2026-12-29), the log also holds entries with the method `GET` and the route
-`/api/admin/report-cases/{id}/messages`: someone read a reported conversation. They need a sentence of their own. Nothing breaks.
+Since P3.4 (2026-12-29), the log also holds entries with the method `GET`: someone read a reported message
+(`/api/admin/report-cases/{id}`) or its conversation (`/api/admin/report-cases/{id}/messages`). They need a sentence each. Nothing breaks.

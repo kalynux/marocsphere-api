@@ -69,8 +69,8 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 | `decision.action` | What was done | What the people who reported are told |
 |---|---|---|
 | `DISMISSED` | Nothing | No problem was found |
-| `HIDDEN` | The item was hidden | Action was taken |
-| `SUSPENDED` | The account of its owner was suspended | Action was taken |
+| `HIDDEN` | The item was hidden, or its owner had deleted it already | Action was taken |
+| `SUSPENDED` | The account of its owner was suspended, or was suspended or closed already | Action was taken |
 
 **What is kept.** Twelve months after the decision, the copies of the item, the notes of the people who reported and the reason of
 the decision are erased, and `erasedAt` is set. Who reported, their `reason` and the decision stay.
@@ -92,7 +92,7 @@ the decision are erased, and `erasedAt` is set. Who reported, their `reason` and
 | `owner.status` | string | yes | `ENABLED`, `SUSPENDED` or `CLOSED` |
 | `copies[]` | array | no | The item's words **as they were reported**, oldest first: one entry for each version that was reported. Empty when there was no text, when `textWithheld` is `true`, or once erased |
 | `copies[].title` | string | yes | Products and experiences: the name |
-| `copies[].text` | string | yes | The description, the presentation, the comment or the message |
+| `copies[].text` | string | yes | The comment, the message, or every text of the page in one, with an empty line between them: a product's description, materials, making and workshop; an experience's description, programme, meeting point, what is included and not; an artisan's or a guide's presentation, and the guide's specialties |
 | `copies[].rating` | integer | yes | Reviews: 1 to 5 |
 | `textWithheld` | boolean | no | `true`: this is a private message and you do not have `REPORTED_CONVERSATIONS_VIEW` |
 | `reportCount` | integer | no | How many people reported it (at most 200) |
@@ -225,7 +225,7 @@ One case with its reports.
 | Who may call it | Staff with the permission `REPORTS_VIEW` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | None |
+| Side effects | For a reported message shown with its text, an entry in the [audit log](audit-log.md) at each call; otherwise none |
 
 **Path parameters**
 
@@ -505,7 +505,7 @@ also where it is shown again.
 | Who may call it | Staff with the permission `REPORTS_HANDLE`, and `CATALOG_MODERATE` for a product or an experience or `REVIEWS_MODERATE` for a review |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | The item leaves the site at once. The artisan or guide of a listing gets a notification and an email **with the reason as typed**; the author of a review reads it in their list of reviews. Everyone who reported it gets `REPORT_DECIDED` with `ACTION_TAKEN`, unless their account is closed; an entry in the audit log. An item its owner deleted meanwhile only has its case closed |
+| Side effects | The item leaves the site at once. The artisan or guide of a listing gets a notification and an email **with the reason as typed**; the author of a review reads it in their list of reviews. Everyone who reported it gets `REPORT_DECIDED` with `ACTION_TAKEN`, unless their account is closed; an entry in the audit log. When its owner deleted the item meanwhile, there is nothing to hide: the case is closed and the people who reported are told the same |
 
 **Path parameters**
 
@@ -628,7 +628,7 @@ where it is reactivated.
 | Who may call it | Staff with the permissions `REPORTS_HANDLE` and `ACCOUNTS_SUSPEND` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | The person is signed out everywhere at once, and what an artisan or a guide sells leaves the marketplace. Everyone who reported the item gets `REPORT_DECIDED` with `ACTION_TAKEN`, unless their account is closed; an entry in the audit log. Other open cases about the same person stay open |
+| Side effects | The person is signed out everywhere at once, and what an artisan or a guide sells leaves the marketplace. Everyone who reported the item gets `REPORT_DECIDED` with `ACTION_TAKEN`, unless their account is closed; an entry in the audit log. An account suspended or closed already stays as it is, with the date and the reason it has: only the case is closed. Other open cases about the same person stay open. **A review stays on the site when its author is suspended**: to remove it, hide it instead, then suspend the client from [their page](client-accounts.md) |
 
 **Path parameters**
 
@@ -715,7 +715,6 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | A permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such case | Back to the list |
-| 409 | `ACCOUNT_CLOSED` | The account is closed for good: the case stays open | Say so, and offer "dismiss" or, when it can be, "hide" |
 | 409 | `REPORT_CASE_DECIDED` | It is decided already | Read the case again and show its decision |
 | 409 | `CONFLICT` | The account changed at the same moment | Let the person try again |
 
@@ -732,10 +731,10 @@ Content-Type: application/json
 - **Translation keys** (admin-dash fr, en): one text per item type, reason, state and action, one per error code of this page
   (`REPORT_CASE_DECIDED`, `REPORT_NOT_HIDEABLE`), and the shared error texts of [basics.md](basics.md). Suggested names:
   `REPORT_CASE.ERROR.<CODE>` and `REPORT_CASE.<KEY>`.
-- **Rules to respect:** load the conversation only when the person asks for it, because each reading is recorded, and say so next to the
-  button. Say next to the reason of "hide" that the author reads it. Ask before suspending. When `copies` differs from the
-  item of today, say that it was changed since.
+- **Rules to respect:** load the conversation only when the person asks for it, and do not reload the page of a message case by itself,
+  because each reading is recorded: say so on the page. Say next to the reason of "hide" that the author reads it. Ask before suspending. Show `copies` next to a
+  link to the item of today, so that staff see what changed; do not compare the two texts in the app.
 
 ## What changed for existing screens
 
-Nothing breaks: this is new. The [audit log](audit-log.md) now also holds readings of a reported conversation, with the method `GET`.
+Nothing breaks: this is new. The [audit log](audit-log.md) now also holds readings of a reported message and its conversation, with the method `GET`.

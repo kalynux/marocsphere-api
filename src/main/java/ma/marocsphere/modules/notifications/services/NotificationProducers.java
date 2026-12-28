@@ -451,18 +451,19 @@ public class NotificationProducers {
 		putIfSet(data, "conversationId", c.getConversationId());
 		String message = acted ? "Merci pour votre signalement : nous avons pris des mesures."
 				: "Merci pour votre signalement : nous n'avons pas trouvé de problème.";
-		try {
-			for (User reporter : users
-				.findByIds(c.getReports().stream().map(ReportCase.Report::reporterUserId).toList())
-				.values()) {
-				if (reporter.getStatus() != UserStatus.CLOSED) {
-					notifications.send(reporter.getId(), NotificationKind.REPORT_DECIDED, "Votre signalement", message,
-							data, c.getItemType().name(), c.getItemId());
-				}
+		for (User reporter : users.findByIds(c.getReports().stream().map(ReportCase.Report::reporterUserId).toList())
+			.values()) {
+			if (reporter.getStatus() == UserStatus.CLOSED) {
+				continue;
 			}
-		}
-		catch (RuntimeException ex) {
-			log.error("could not tell the outcome of the report case {}: {}", c.getId(), ex.toString());
+			try {
+				notifications.send(reporter.getId(), NotificationKind.REPORT_DECIDED, "Votre signalement", message, data,
+						c.getItemType().name(), c.getItemId());
+			}
+			catch (RuntimeException ex) {
+				log.error("could not tell user {} the outcome of the report case {}: {}", reporter.getId(), c.getId(),
+						ex.toString());
+			}
 		}
 	}
 

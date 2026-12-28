@@ -50,6 +50,7 @@ public class AdminReportCaseController {
 		return ApiResponse.page(viewer.rows(page.getContent()), PageMeta.from(page));
 	}
 
+	/** In the audit log when it shows a private message. */
 	@RequiresPermission(Permission.REPORTS_VIEW)
 	@GetMapping("/{id}")
 	public ApiResponse<ReportDtos.CaseView> get(@PathVariable String id) {
@@ -57,7 +58,7 @@ public class AdminReportCaseController {
 	}
 
 	/** Oldest first, as the two people read it. Each call is in the audit log. */
-	@RequiresPermission(value = Permission.REPORTED_CONVERSATIONS_VIEW, auditRead = true)
+	@RequiresPermission(Permission.REPORTED_CONVERSATIONS_VIEW)
 	@GetMapping("/{id}/messages")
 	public ApiResponse<List<ReportDtos.CaseMessage>> messages(@PathVariable String id,
 			@RequestParam(required = false) String before, @RequestParam(required = false) String after,

@@ -74,7 +74,6 @@ public class ReportService {
 		Update update = new Update().setOnInsert("ownerUserId", item.ownerUserId())
 			.setOnInsert("firstReportedAt", report.createdAt())
 			.max("lastReportedAt", report.createdAt())
-			.inc("reportCount", 1)
 			.push("reports", report);
 		if (item.conversationId() != null) {
 			update.setOnInsert("conversationId", item.conversationId());

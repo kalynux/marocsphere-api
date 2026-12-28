@@ -128,7 +128,7 @@ certification), use `@RequiresPermission(inService = true)` and call `StaffAcces
 in the service. A new admin action gets a new `Permission` constant with its default level and
 ceiling, and a row in `docs/ADMIN-PERMISSIONS.md`. Writes made through `/api/admin/**` are
 audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`. A read of private messages is audited too:
-`@RequiresPermission(value = X, auditRead = true)`.
+the service that reads them calls `StaffAccess.requireAudited(X)`.
 
 **"My own data" comes from the token**, never from an id in the URL. Use
 `@AuthenticationPrincipal Jwt jwt`, then `jwt.getSubject()` for the user id, in

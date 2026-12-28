@@ -101,7 +101,7 @@ public class ReportCaseService {
 		return found;
 	}
 
-	/** The conversation around a reported message, while its case is open. Marks nothing as read. */
+	/** The conversation around a reported message, while its case is open. Marks nothing as read; in the audit log. */
 	public List<Message> messages(ReportCase c, String before, String after, Integer limit) {
 		if (c.getItemType() != ReportItemType.MESSAGE) {
 			throw new AppException(ErrorCode.NOT_FOUND, "This case is not about a message");
@@ -110,6 +110,7 @@ public class ReportCaseService {
 			throw new AppException(ErrorCode.REPORT_CASE_DECIDED,
 					"The conversation can only be read while the case is open");
 		}
+		staff.requireAudited(Permission.REPORTED_CONVERSATIONS_VIEW);
 		return conversations.staffRead(c.getConversationId(), before, after, limit);
 	}
 
@@ -123,19 +124,22 @@ public class ReportCaseService {
 	/** Products, experiences and reviews; the author reads {@code reason}. */
 	public ReportCase hide(String staffUserId, String id, String reason) {
 		ReportCase c = require(id);
-		switch (c.getItemType()) {
-			case PRODUCT, EXPERIENCE -> staff.require(Permission.CATALOG_MODERATE);
-			case REVIEW -> staff.require(Permission.REVIEWS_MODERATE);
-			default -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
-		}
+		staff.require(ReportedItems.permissionToHide(c.getItemType()));
 		return decide(staffUserId, c, ReportAction.HIDDEN, reason, () -> items.hide(c, staffUserId, reason.trim()));
 	}
 
-	/** The account of the item's owner; only staff read {@code reason}. */
+	/**
+	 * The account of the item's owner; only staff read {@code reason}. One suspended or closed already stays as it is,
+	 * with its own date and reason: only the case is closed.
+	 */
 	public ReportCase suspend(String staffUserId, String id, String reason) {
 		staff.require(Permission.ACCOUNTS_SUSPEND);
 		ReportCase c = require(id);
-		return decide(staffUserId, c, ReportAction.SUSPENDED, reason, () -> users.suspend(c.getOwnerUserId(), reason));
+		return decide(staffUserId, c, ReportAction.SUSPENDED, reason, () -> {
+			if (users.requireById(c.getOwnerUserId()).isEnabled()) {
+				users.suspend(c.getOwnerUserId(), reason);
+			}
+		});
 	}
 
 	private ReportCase decide(String staffUserId, ReportCase c, ReportAction action, String reason, Runnable effect) {

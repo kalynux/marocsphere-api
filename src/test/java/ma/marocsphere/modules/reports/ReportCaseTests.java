@@ -1,8 +1,10 @@
 package ma.marocsphere.modules.reports;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +18,7 @@ import java.util.concurrent.Future;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.reports.services.ReportCaseService;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
@@ -56,6 +59,7 @@ class ReportCaseTests extends ReportApiTest {
 	void aReportedReviewIsSeenHiddenAndTheReporterIsTold() throws Exception {
 		User author = client();
 		String review = reviewOfTheArtisan(author, "An insult");
+		reviewOfTheArtisan(client(), "Also visible");
 		reported(client, "REVIEW", review);
 
 		decide(support, theCase(), "hide", "Insulting").andExpect(status().isOk())
@@ -65,7 +69,8 @@ class ReportCaseTests extends ReportApiTest {
 			.andExpect(jsonPath("$.data.decision.reason").value("Insulting"))
 			.andExpect(jsonPath("$.data.decision.byUserId").value(support.getId()));
 
-		getAs(null, "/api/public/artisans/" + artisanId() + "/reviews").andExpect(jsonPath("$.data", hasSize(0)));
+		getAs(null, "/api/public/artisans/" + artisanId() + "/reviews").andExpect(jsonPath("$.data[*].comment", contains("Also visible")));
+		assertThat(artisans.findById(artisanId()).orElseThrow().getRatingCount()).as("without the hidden one").isEqualTo(1);
 		getAs(author, "/api/client/reviews").andExpect(jsonPath("$.data[0].hiddenReason").value("Insulting"));
 		assertThat(outcomes(client)).containsExactly("ACTION_TAKEN");
 		getAs(client, "/api/account/notifications").andExpect(jsonPath("$.data[0].data.itemType").value("REVIEW"))
@@ -156,15 +161,37 @@ class ReportCaseTests extends ReportApiTest {
 	}
 
 	@Test
-	void aClosedAccountCannotBeSuspendedAndTheCaseStaysOpen() throws Exception {
+	void suspendingAnAccountClosedMeanwhileOnlyClosesTheCase() throws Exception {
 		reported(client, "GUIDE", guideId);
 		accounts.closeAndAnonymise(guide.getId());
-		String id = theCase();
-		decide(support, id, "suspend", null).andExpect(status().isConflict());
-		getAs(support, CASES + "/" + id).andExpect(jsonPath("$.data.open").value(true))
-			.andExpect(jsonPath("$.data.owner.name").doesNotExist());
-		assertThat(outcomes(client)).isEmpty();
-		decide(support, id, "dismiss", null).andExpect(status().isOk());
+		decide(support, theCase(), "suspend", null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.owner.status").value("CLOSED"))
+			.andExpect(jsonPath("$.data.owner.name").doesNotExist())
+			.andExpect(jsonPath("$.data.decision.action").value("SUSPENDED"));
+		assertThat(outcomes(client)).containsExactly("ACTION_TAKEN");
+	}
+
+	@Test
+	void aSecondCaseAboutTheSamePersonKeepsTheReasonOfTheirSuspension() throws Exception {
+		reported(client, "ARTISAN", artisanId());
+		reported(client, "PRODUCT", productId);
+		String profile = read(getAs(support, CASES + "?itemType=ARTISAN"), "$.data[0].id");
+		String product = read(getAs(support, CASES + "?itemType=PRODUCT"), "$.data[0].id");
+		decide(support, profile, "suspend", "Scam").andExpect(status().isOk());
+		decide(support, product, "suspend", null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.open").value(false));
+		assertThat(users.findById(artisan.getId()).orElseThrow().getSuspendedReason()).isEqualTo("Scam");
+		assertThat(outcomes(client)).hasSize(2);
+	}
+
+	@Test
+	void theCopyHoldsEveryTextVisitorsRead() throws Exception {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(experienceId)),
+				new Update().set("meetingPoint", "Pay me in cash at the gate").set("included", List.of("Tea", "Lunch")),
+				Experience.class);
+		reported(client, "EXPERIENCE", experienceId);
+		getAs(support, CASES + "/" + theCase()).andExpect(jsonPath("$.data.copies[0].text",
+				allOf(containsString("Pay me in cash at the gate"), containsString("Tea, Lunch"))));
 	}
 
 	@Test
@@ -272,15 +299,17 @@ class ReportCaseTests extends ReportApiTest {
 			.andExpect(jsonPath("$.data[1].senderName").value("Test GUIDE"));
 		getAs(support, CASES + "/" + id + "/messages?before=" + message)
 			.andExpect(jsonPath("$.data[*].body", contains("How much?")));
+		getAs(support, CASES + "/" + id).andExpect(jsonPath("$.data.copies[0].text").value("Pay me in cash"));
+		getAs(user(Role.ADMIN_DATA), CASES + "/" + id).andExpect(jsonPath("$.data.textWithheld").value(true));
 		getAs(client, "/api/client/conversations/" + conversation).andExpect(jsonPath("$.data.unread").value(1));
 
 		List<Document> readings = mongo.getCollection(Collections.AUDIT_LOG)
 			.find(new Document("method", "GET"))
 			.into(new ArrayList<>());
-		assertThat(readings).hasSize(2).allSatisfy(e -> {
+		assertThat(readings).as("the page of the case too, not the one without the text").hasSize(3).allSatisfy(e -> {
 			assertThat(e.get("actorUserId")).isEqualTo(new ObjectId(support.getId()));
 			assertThat(e.get("targetId")).isEqualTo(id);
-			assertThat(e.getList("permissions", String.class)).containsExactly("REPORTED_CONVERSATIONS_VIEW");
+			assertThat(e.getList("permissions", String.class)).contains("REPORTED_CONVERSATIONS_VIEW");
 		});
 
 		decide(support, id, "dismiss", null).andExpect(status().isOk());
@@ -292,6 +321,8 @@ class ReportCaseTests extends ReportApiTest {
 	void onlyAReportedMessageHasAConversation() throws Exception {
 		reported(client, "PRODUCT", productId);
 		getAs(support, CASES + "/" + theCase() + "/messages").andExpect(status().isNotFound());
+		getAs(support, CASES + "/" + theCase()).andExpect(status().isOk());
+		assertThat(mongo.getCollection(Collections.AUDIT_LOG).countDocuments()).as("nothing private was read").isZero();
 	}
 
 	@Test

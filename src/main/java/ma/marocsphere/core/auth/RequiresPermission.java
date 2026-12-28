@@ -22,7 +22,4 @@ public @interface RequiresPermission {
 	Permission[] value() default {};
 
 	boolean inService() default false;
-
-	/** A read that goes in the audit log like a write: someone's private messages (P3.4). */
-	boolean auditRead() default false;
 }

@@ -58,8 +58,6 @@ public class ReportCase {
 
 	private Instant lastReportedAt;
 
-	private int reportCount;
-
 	private List<Report> reports;
 
 	/** Each version of the item that was reported, once. */
@@ -100,10 +98,6 @@ public class ReportCase {
 
 	public Instant getLastReportedAt() {
 		return lastReportedAt;
-	}
-
-	public int getReportCount() {
-		return reportCount;
 	}
 
 	public List<Report> getReports() {

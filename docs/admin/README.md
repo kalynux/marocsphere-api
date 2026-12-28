@@ -22,7 +22,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [support-agents.md](support-agents.md) | Support agents: list, create, change, suspend, close |
 | [support-inbox.md](support-inbox.md) | The support team's shared inbox: answer, close |
 | [staff-and-permissions.md](staff-and-permissions.md) | Staff accounts, levels, permissions; what the signed-in person may do |
-| [audit-log.md](audit-log.md) | Who changed what, and who read a reported conversation, and when |
+| [audit-log.md](audit-log.md) | Who changed what, who read a reported message, and when |
 | [cooperatives.md](cooperatives.md) | Cooperatives: list, create, rename, merge, delete |
 | [landmark-management.md](landmark-management.md) | Landmarks: list, create, change, delete, import from a CSV file |
 | [bookings-management.md](bookings-management.md) | Every booking: find, open, cancel, refund |
