@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.guides;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -211,6 +212,21 @@ class GuideControllerTests extends ApiTest {
 		getAs(null, "/api/public/guides?language=en").andExpect(jsonPath("$.data", hasSize(2)));
 		getAs(null, "/api/public/guides?language=ar").andExpect(jsonPath("$.data", hasSize(0)));
 		getAs(null, "/api/public/guides/" + pending).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void theFilterChoicesAreTheListedGuides() throws Exception {
+		listedGuide("g@example.test", "Fès");
+		listedGuide("h@example.test", "Fès");
+		listedGuide("i@example.test", "fes");
+		create("p@example.test", profile("Agadir", null, false), null).andExpect(status().isCreated());
+
+		getAs(null, "/api/public/guides/filters").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.cities[*].value", contains("Fès")))
+			.andExpect(jsonPath("$.data.cities[*].count", contains(3)))
+			.andExpect(jsonPath("$.data.languages[*].value", contains("en", "fr")))
+			.andExpect(jsonPath("$.data.languages[*].count", contains(3, 3)));
+		getAs(null, "/api/public/guides?city=Fes").andExpect(jsonPath("$.meta.total").value(3));
 	}
 
 	@Test

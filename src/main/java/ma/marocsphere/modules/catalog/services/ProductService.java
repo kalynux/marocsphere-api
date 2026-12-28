@@ -149,14 +149,36 @@ public class ProductService {
 	}
 
 	/**
-	 * {@code minPrice}, {@code maxPrice} and a price sort read the sale price, or the price per
-	 * person with {@code offering=WORKSHOP}, and keep only products that have that option.
+	 * With an {@code offering}, only products that have it, and its price: the sale price, or the
+	 * workshop's price per person. Without one, a price range keeps a product when either price is in
+	 * it (D-88); a price sort needs one price for all, so everything then reads the sale price.
 	 */
 	public record PublicFilter(String q, ProductCategory category, String artisanId, Offering offering, Long minPrice,
 			Long maxPrice, boolean priceSorted) {
 
-		Offering pricedOffering() {
-			return offering == Offering.WORKSHOP ? Offering.WORKSHOP : Offering.SALE;
+		/** The one option this filter reads; null: any. */
+		Offering readOffering() {
+			return offering == null && priceSorted ? Offering.SALE : offering;
+		}
+
+		boolean hasPriceRange() {
+			return minPrice != null || maxPrice != null;
+		}
+
+		/** Adds the option, and the price range when there is one. */
+		Criteria withOption(Criteria criteria, Offering option) {
+			Criteria c = criteria.and(option == Offering.WORKSHOP ? "workshop.enabled" : "sale.enabled").is(true);
+			if (!hasPriceRange()) {
+				return c;
+			}
+			c = c.and(priceField(option));
+			if (minPrice != null) {
+				c.gte(minPrice);
+			}
+			if (maxPrice != null) {
+				c.lte(maxPrice);
+			}
+			return c;
 		}
 	}
 
@@ -176,26 +198,12 @@ public class ProductService {
 		if (f.artisanId() != null) {
 			criteria = criteria.and("artisanId").is(f.artisanId());
 		}
-		if (f.offering() == Offering.SALE) {
-			criteria = criteria.and("sale.enabled").is(true);
+		if (f.readOffering() != null) {
+			criteria = f.withOption(criteria, f.readOffering());
 		}
-		if (f.offering() == Offering.WORKSHOP) {
-			criteria = criteria.and("workshop.enabled").is(true);
-		}
-		if (f.minPrice() != null || f.maxPrice() != null || f.priceSorted()) {
-			Offering priced = f.pricedOffering();
-			if (f.offering() == null) {
-				criteria = criteria.and(priced == Offering.SALE ? "sale.enabled" : "workshop.enabled").is(true);
-			}
-			if (f.minPrice() != null || f.maxPrice() != null) {
-				Criteria price = criteria.and(priceField(priced));
-				if (f.minPrice() != null) {
-					price.gte(f.minPrice());
-				}
-				if (f.maxPrice() != null) {
-					price.lte(f.maxPrice());
-				}
-			}
+		else if (f.hasPriceRange()) {
+			criteria = criteria.orOperator(f.withOption(new Criteria(), Offering.SALE),
+					f.withOption(new Criteria(), Offering.WORKSHOP));
 		}
 		Query query;
 		if (f.q() != null && !f.q().isBlank()) {

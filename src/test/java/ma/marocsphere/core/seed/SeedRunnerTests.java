@@ -118,6 +118,7 @@ class SeedRunnerTests {
 		Document artisan = mongo.getCollection(Collections.ARTISANS).find(new Document("_id", SeedIds.of(SeedIds.ARTISANS, 1))).first();
 
 		assertThat(artisan.get("userId")).isEqualTo(SeedIds.of(SeedIds.USERS, 6));
+		assertThat(artisan).as("the public filters read the keys").containsEntry("cityKey", "safi").containsEntry("craftKey", "poterie");
 		assertThat(artisan.get("cooperativeId")).isEqualTo(SeedIds.of(SeedIds.COOPERATIVES, 1));
 		assertThat(mongo.getCollection(Collections.COOPERATIVES).countDocuments(new Document("_id", artisan.get("cooperativeId"))))
 			.isEqualTo(1);

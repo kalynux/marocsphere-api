@@ -79,10 +79,6 @@ public class Experience implements HasGallery {
 
 	private List<GalleryImage> images = new ArrayList<>();
 
-	private double ratingAverage;
-
-	private int ratingCount;
-
 	/** Maintained by bookings (3.5); legacy {@code nombre_reservations}. */
 	private int bookingsCount;
 
@@ -312,14 +308,6 @@ public class Experience implements HasGallery {
 	@Override
 	public void setImages(List<GalleryImage> images) {
 		this.images = images == null ? new ArrayList<>() : new ArrayList<>(images);
-	}
-
-	public double getRatingAverage() {
-		return ratingAverage;
-	}
-
-	public int getRatingCount() {
-		return ratingCount;
 	}
 
 	public int getBookingsCount() {

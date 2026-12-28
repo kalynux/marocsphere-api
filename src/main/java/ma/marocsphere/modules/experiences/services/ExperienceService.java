@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
@@ -15,6 +16,7 @@ import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.core.images.ImageGallery;
 import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.experiences.dto.ExperienceRequest;
+import ma.marocsphere.modules.experiences.dto.ExperienceViews;
 import ma.marocsphere.modules.experiences.events.ExperienceEvents;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
@@ -182,6 +184,14 @@ public class ExperienceService {
 			query = Query.query(criteria);
 		}
 		return page(query, pageable);
+	}
+
+	/** What {@link #publicPage} can be filtered by: only values that give a result. */
+	public ExperienceViews.Filters publicFilters() {
+		return new ExperienceViews.Filters(
+				FilterChoices.typed(mongo, Experience.class, publicCriteria(), "city", "cityKey"),
+				FilterChoices.of(mongo, Experience.class, publicCriteria(), "languages"),
+				FilterChoices.of(mongo, Experience.class, publicCriteria(), "category"));
 	}
 
 	/** Those of these experiences that are on the marketplace (favorites, 3.6). */

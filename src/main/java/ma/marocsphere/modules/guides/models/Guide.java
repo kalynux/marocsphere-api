@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.text.NameKey;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -38,6 +39,9 @@ public class Guide {
 	private String bio;
 
 	private String city;
+
+	/** {@code NameKey.of(city)}, kept by {@link #setCity}: the public filter ignores case and accents. */
+	private String cityKey;
 
 	/** BCP-47 tags. */
 	private List<String> languages = new ArrayList<>();
@@ -74,7 +78,7 @@ public class Guide {
 
 	public Guide(String userId, String city, List<String> languages) {
 		this.userId = userId;
-		this.city = city;
+		setCity(city);
 		setLanguages(languages);
 	}
 
@@ -117,6 +121,7 @@ public class Guide {
 
 	public void setCity(String city) {
 		this.city = city;
+		this.cityKey = city == null ? null : NameKey.of(city);
 	}
 
 	public List<String> getLanguages() {

@@ -36,10 +36,13 @@ public class RouteLimits implements WebMvcConfigurer {
 
 			entry("GET /api/public/products", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/experiences", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/experiences/filters", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/artisans", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/artisans/filters", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/artisans/{id}/products", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/artisans/{id}/reviews", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/guides", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/guides/filters", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/guides/{id}/experiences", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/guides/{id}/reviews", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/platform-reviews", LimitedAction.PUBLIC_SEARCH),

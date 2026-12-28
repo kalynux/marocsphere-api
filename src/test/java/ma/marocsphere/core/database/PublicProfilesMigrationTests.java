@@ -2,9 +2,6 @@ package ma.marocsphere.core.database;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import ma.marocsphere.support.ApiTest;
 import org.bson.Document;
 import org.bson.types.ObjectId;
@@ -12,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
-/** Migration 0003: {@code accountEnabled} filled from the account, and the public-list indexes. */
+/** Migration 0003: {@code accountEnabled} filled from the account. Its indexes were replaced by 0022. */
 class PublicProfilesMigrationTests extends ApiTest {
 
 	static final String ID = "0003-public-profiles";
@@ -65,13 +62,4 @@ class PublicProfilesMigrationTests extends ApiTest {
 		assertThat(migrations.up(false).ok()).as("a re-run is harmless").isTrue();
 	}
 
-	@Test
-	void createsTheMarketplaceIndexes() {
-		assertThat(indexNames(Collections.ARTISANS)).contains("accountEnabled_city");
-		assertThat(indexNames(Collections.GUIDES)).contains("listed_city");
-	}
-
-	List<String> indexNames(String collection) {
-		return mongo.getCollection(collection).listIndexes().map(d -> d.getString("name")).into(new ArrayList<>());
-	}
 }
