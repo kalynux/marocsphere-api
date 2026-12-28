@@ -208,8 +208,9 @@ settings mean, and what production needs:
 ## HTTPS only (HSTS)
 
 Launch plan P5.1, D-95. Traefik adds `Strict-Transport-Security` to every https answer: for that time, a browser opens the
-name with https by itself and lets nobody pass a certificate warning. Each of our names sends its own, from its own stack
-(`HSTS_SECONDS` in the four Environment tabs); nothing covers all the subdomains at once.
+name with https by itself and lets nobody pass a certificate warning. Each name of the four stacks sends its own
+(`HSTS_SECONDS` in the four Environment tabs; an app's works once its compose file has the label); nothing covers all the
+subdomains at once. `images.marocsphere.com` is Cloudflare's and sends none.
 
 - **A browser keeps it.** Removing the setting changes nothing for those who already came. If a name must go back to plain
   http, set `HSTS_SECONDS=0` and press **Deploy** while https still works: each browser forgets it on its next visit. The

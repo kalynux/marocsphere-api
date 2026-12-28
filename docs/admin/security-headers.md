@@ -103,10 +103,19 @@ The pages rendered on the server or at build time hold small inline scripts from
 
 2. `src/server.ts`: in every answer that is HTML, replace each `__CSP_NONCE__` with a new value, and put the same value in the policy.
    The pages made at build time (the home page, the articles) go through the server too, and need it as much.
+   ⚠ Asked by their file name (`/index.html`, `/blogs/<name>/index.html`), they are sent by `express.static` instead, which keeps
+   them out of your code and lets browsers cache them for a day. Leave every address in `.html` to Angular, which answers them all:
 
    ```ts
    const nonce = randomBytes(16).toString('base64'); // from node:crypto, for each answer
    ```
+
+   ```ts
+   const files = express.static(browserDistFolder, { /* … the options that are already there … */ });
+   app.use((req, res, next) => (req.path.endsWith('.html') ? next() : files(req, res, next)));
+   ```
+
+   Check the result: `/`, `/index.html` and an article all carry the policy, and `__CSP_NONCE__` is in none of them.
 
 - **Never the same value twice**, and never a page kept with its value by a cache between the server and the visitor.
 - Remove `Content-Length` and `ETag` when the text changes, or compute them again.
@@ -188,11 +197,14 @@ document.addEventListener('securitypolicyviolation', (e) => {
 });
 ```
 
-- `report` is the function that already sends the app's errors: it adds `app` and `release`, and follows the rules of
-  [error-reports.md](error-reports.md): once per page view, nothing from a developer's computer, never a second try.
+- **Build the error handler of [error-reports.md](error-reports.md) first**: no app has it yet. `report` stands for its function that sends a
+  report: it adds `app` and `release`, and follows the rules of that page: once per page view, nothing from a developer's computer, never a second try.
 - Add the listener before the app starts (`main.ts`), in the browser only.
 - **Visitors' extensions** break the policy without any fault of ours. The filter removes most of them, not all: an alert about an address nobody
   knows is probably one.
+- **What it cannot tell:** what is blocked while the page is still loading, before `main.ts` runs, such as an inline script without its nonce or the
+  dashboards' styles. That breaks every page for everyone, so the console shows it on the preview: open the app there at each release that touches
+  `angular.json`, `index.html` or the policy.
 - It also works while the policy is report-only.
 
 ## When the app needs a new address
@@ -213,9 +225,9 @@ in as a client, an artisan, a guide and an admin, with photos, the map, Stripe's
 
 ## What the frontend must build
 
-- **landing:** the icons in the app; the nonce; the policy, `Permissions-Policy` and the other headers in `src/server.ts`; the label; the report.
+- **landing:** the icons in the app; the nonce, with the `.html` addresses left to Angular; the policy, `Permissions-Policy` and the other headers in `src/server.ts`; the Traefik labels; the error handler, then the report.
 - **partner-dash and admin-dash:** `inlineCritical: false`; the policy and `Permissions-Policy` in `deploy/nginx.conf`, with its comment
-  corrected; the label; the report.
+  corrected; the Traefik labels; the error handler, then the report.
 - **States and translation keys:** none.
 
 ## What changed for existing screens

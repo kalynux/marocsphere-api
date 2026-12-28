@@ -132,8 +132,11 @@ API). Nobody uses it (D-8), so the switch needs no maintenance window.
 4. **⚠ first time:** wait for the certificates (Dokploy → Traefik logs), then:
 
 ```bash
-TARGET=dns deploy/rehearsal/rehearse.sh check   # every line ok (5.5)
+TARGET=dns deploy/rehearsal/rehearse.sh check   # every line ok or wait (5.5)
 ```
+
+A `wait` line is a header that an app does not send yet (launch plan P5.1). It is allowed on a preview only: with
+`APP_ENV=production` in front of the command, as before the launch, it is a failure.
 
 Check once that the API sees each visitor's address: the 31-calls command in
 [README.md](README.md#configuration-two-places), "Limits against abuse". Do it last: your connection

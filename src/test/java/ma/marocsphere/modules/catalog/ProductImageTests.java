@@ -96,7 +96,8 @@ class ProductImageTests extends ApiTest {
 			.andExpect(content().contentType("image/png"))
 			.andExpect(content().bytes(PNG))
 			.andExpect(header().string("X-Content-Type-Options", "nosniff"))
-			.andExpect(header().string("Content-Security-Policy", startsWith("default-src 'none'")));
+			.andExpect(header().string("Content-Security-Policy", startsWith("default-src 'none'")))
+			.andExpect(header().string("Referrer-Policy", "no-referrer"));
 		mvc.perform(get("/api/public/files/products/" + productId + "/missing.png")).andExpect(status().isNotFound());
 
 		// The type comes from the bytes: a JPEG named .png is stored as .jpg.

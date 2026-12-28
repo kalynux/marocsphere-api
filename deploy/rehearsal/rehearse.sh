@@ -34,6 +34,7 @@ TAG=${TAG:-test}
 MODE=${APP_ENV:-preview}
 OWNER=kalynux
 PULL=${PULL:-always}
+HSTS=86400 # one day, as on a preview (P5.1)
 
 # Each stack the way Dokploy lays it out: <app>/code/docker-compose.yml, the Environment tab in
 # <app>/code/.env (read for ${...} in the compose file), File Mounts in <app>/files/. That is
@@ -65,7 +66,7 @@ MONGO_HOST_PORT=27018
 APP_ENV=$MODE
 BACKUP_TAG=$TAG
 PULL=$PULL
-HSTS_SECONDS=86400
+HSTS_SECONDS=$HSTS
 ENV
   cp "$HERE/laptop.yml" "$WORK/api/code/override.yml"
   mkdir -p "$WORK/api/files/api"
@@ -132,11 +133,11 @@ ENV
     return
   fi
   stack landing "$FRONTEND_DIR/landing/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nLANDING_TAG=%s\nSITE_INDEXING=off\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/landing/code/.env"
+  printf 'GHCR_OWNER=%s\nLANDING_TAG=%s\nSITE_INDEXING=off\nHSTS_SECONDS=%s\n' "$OWNER" "$TAG" "$HSTS" > "$WORK/landing/code/.env"
   stack partner-dash "$FRONTEND_DIR/partner-dash/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nPARTNER_DASH_TAG=%s\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/partner-dash/code/.env"
+  printf 'GHCR_OWNER=%s\nPARTNER_DASH_TAG=%s\nHSTS_SECONDS=%s\n' "$OWNER" "$TAG" "$HSTS" > "$WORK/partner-dash/code/.env"
   stack admin-dash "$FRONTEND_DIR/admin-dash/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nADMIN_DASH_TAG=%s\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/admin-dash/code/.env"
+  printf 'GHCR_OWNER=%s\nADMIN_DASH_TAG=%s\nHSTS_SECONDS=%s\n' "$OWNER" "$TAG" "$HSTS" > "$WORK/admin-dash/code/.env"
   for app in landing partner-dash admin-dash; do compose "$app" up -d --wait; done
 
   echo
@@ -180,24 +181,30 @@ check() {
 
   # What each name tells the browser (P5.1, D-95). An app without it yet waits on a preview, and fails in production,
   # where the policy must also be enforced and no longer only reported.
-  headers() { c -o /dev/null -D - "$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
-  local api
+  # A name that does not answer gives no header, and the checks go on to say which one it is.
+  headers() { { c -o /dev/null -D - "$1" || true; } | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
+  local api waits=0
   api=$(headers https://api.marocsphere.com/api/health/live)
   expect "api: https only (HSTS)" "strict-transport-security: max-age=" "$api"
   expect "api: its answers may load nothing" "content-security-policy: default-src 'none'" "$api"
   expect "api: an error too" "content-security-policy: default-src 'none'" "$(headers https://api.marocsphere.com/api/client/profile)"
-  if grep -q includesubdomains <<< "$api"; then
-    echo "FAIL  api: HSTS binds this name only"; fails=$((fails + 1))
-  else echo "ok    api: HSTS binds this name only"; fi
-  local name got header
-  for name in www partner admin; do
-    got=$(headers "https://$name.marocsphere.com/")
-    for header in strict-transport-security: content-security-policy: permissions-policy:; do
-      if grep -q "^$header" <<< "$got"; then echo "ok    $name sends $header"
+  local host got header wanted
+  for host in api.marocsphere.com www.marocsphere.com marocsphere.com partner.marocsphere.com admin.marocsphere.com; do
+    got=$(headers "https://$host/")
+    if grep -q '^strict-transport-security:.*includesubdomains' <<< "$got"; then
+      echo "FAIL  $host: HSTS must bind this name only"; fails=$((fails + 1))
+    fi
+    case $host in
+      api.*) continue ;;                                  # checked above
+      marocsphere.com) wanted=strict-transport-security: ;; # it only redirects
+      *) wanted='strict-transport-security: content-security-policy: permissions-policy:' ;;
+    esac
+    for header in $wanted; do
+      if grep -q "^$header" <<< "$got"; then echo "ok    $host sends $header"
       elif [ "$header" = content-security-policy: ] && [ "$MODE" != production ] && grep -q '^content-security-policy-report-only:' <<< "$got"; then
-        echo "ok    $name sends $header (reported, not enforced yet)"
-      elif [ "$MODE" = production ]; then echo "FAIL  $name does not send $header"; fails=$((fails + 1))
-      else echo "wait  $name does not send $header yet (its own repo, P5.1)"; fi
+        echo "ok    $host sends $header (reported, not enforced yet)"
+      elif [ "$MODE" = production ]; then echo "FAIL  $host does not send $header"; fails=$((fails + 1))
+      else echo "wait  $host does not send $header yet (its own repo, P5.1)"; waits=$((waits + 1)); fi
     done
   done
 
@@ -230,7 +237,9 @@ check() {
   fi
 
   echo
-  if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; return 1; fi
+  if [ "$waits" -gt 0 ]; then echo "$waits header(s) still to come from the apps (P5.1): needed before production."; fi
+  if [ "$fails" -eq 0 ] && [ "$waits" -gt 0 ]; then echo "All other checks passed."
+  elif [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; return 1; fi
 }
 
 # The restore drill (P1.12, D-87): a backup of the running API stack, then "Restoring a backup" (deploy/README.md) as for a new
