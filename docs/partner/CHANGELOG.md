@@ -5,6 +5,10 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P2.6 | notifications.md | Four new kinds to translate: `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED` | no |
+| 2026-12-28 | P2.6 | my-bookings.md, my-orders.md | One reminder of a booking to answer, of an order to ship. The client now reads the phone number of the artisan or guide once the booking is confirmed: tell them | no |
+| 2026-12-28 | P2.6 | earnings-and-payouts.md | The person is told when a transfer is prepared and when it failed: show `failureReason` on the payout | no |
+| 2026-12-28 | P2.6 | email-preferences.md | What the `reviews` switch stops for clients; nothing changes for artisans and guides | no |
 | 2026-12-28 | P2.7 | platform-review.md | After a deletion, a client is not asked for another review for 14 days. Corrected: deleting a review that does not exist answers `404 NOT_FOUND`, as it always did | no |
 | 2026-12-28 | P2.8 | my-products.md, my-experiences.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | yes, remove them where a screen shows them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |

@@ -111,13 +111,30 @@ class AccountMailTests extends BookingApiTest {
 	void aPayoutIsToldOnceItIsPaid() throws Exception {
 		User boss = user(Role.SUPER_ADMIN);
 		String id = payout(boss);
-		assertThat(Mailbox.of(mongo, artisan)).isEmpty();
+		OutboxMail prepared = only(artisan);
+		assertThat(prepared.getTemplate()).isEqualTo(MailTemplate.PAYOUT_PREPARED);
+		assertThat(prepared.getText()).contains("380.00\u00a0MAD");
+		assertThat(prepared.getHtml()).contains("href=\"https://partner.example.test/payouts/" + id + "\"");
+		Mailbox.empty(mongo);
 		postAs(boss, "/api/admin/payouts/" + id + "/mark-paid", "{\"bankReference\":\"VIR-1\"}")
 			.andExpect(status().isOk());
 		tellAgain(new PayoutEvents.Paid(mongo.findById(id, Payout.class)));
 		OutboxMail mail = only(artisan);
 		assertThat(mail.getTemplate()).isEqualTo(MailTemplate.PAYOUT_PAID);
 		assertThat(mail.getText()).contains("380.00\u00a0MAD");
+		assertThat(mail.getHtml()).contains("href=\"https://partner.example.test/payouts/" + id + "\"");
+	}
+
+	@Test
+	void aPayoutThatFailedIsToldWithItsReason() throws Exception {
+		User boss = user(Role.SUPER_ADMIN);
+		String id = payout(boss);
+		Mailbox.empty(mongo);
+		postAs(boss, "/api/admin/payouts/" + id + "/mark-failed", "{\"reason\":\"The account is closed\"}")
+			.andExpect(status().isOk());
+		OutboxMail mail = only(artisan);
+		assertThat(mail.getTemplate()).isEqualTo(MailTemplate.PAYOUT_FAILED);
+		assertThat(mail.getText()).contains("380.00\u00a0MAD", "The account is closed");
 		assertThat(mail.getHtml()).contains("href=\"https://partner.example.test/payouts/" + id + "\"");
 	}
 
@@ -133,7 +150,8 @@ class AccountMailTests extends BookingApiTest {
 			.map(r -> r.andReturn().getResponse().getStatus())
 			.toList();
 		assertThat(answers).containsExactlyInAnyOrder(200, 409);
-		assertThat(Mailbox.kinds(mongo, artisan)).containsExactly(MailTemplate.PAYOUT_PAID);
+		assertThat(Mailbox.kinds(mongo, artisan)).containsExactly(MailTemplate.PAYOUT_PREPARED,
+				MailTemplate.PAYOUT_PAID);
 	}
 
 	@Test

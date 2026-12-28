@@ -42,6 +42,15 @@ The link at the bottom of a **Mail** with a **Mail topic**. It switches that top
 sent to, without signing in.
 _Avoid_: unsubscribe token, opt-out link
 
+**Reminder**:
+A **Mail** and a **Notification** sent once, shortly before a moment that matters: a booking expires, an order is
+cancelled, a session starts. None is sent when there is nothing left to do.
+_Avoid_: follow-up, alert (to the owner)
+
+**Invitation to review**:
+The one **Mail** that asks a client, a day after a session or a delivery, to review that artisan or guide.
+_Avoid_: review reminder, survey
+
 ## Marketplace
 
 **Listing**:

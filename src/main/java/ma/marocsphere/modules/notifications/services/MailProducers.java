@@ -13,8 +13,10 @@ import java.util.stream.Stream;
 import com.mongodb.MongoException;
 import ma.marocsphere.config.AppLinksProperties;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.Address;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
+import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.catalog.events.ProductEvents;
@@ -56,7 +58,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *   <li>a payment for several orders sends the client one mail, with all of them;</li>
  *   <li>a message sends one only when it is still unread {@link #MESSAGE_WAIT} later;</li>
  *   <li>a client who cancels gets one when money comes back to them;</li>
- *   <li>a completed session sends none (its reminder is P2.6's).</li>
+ *   <li>a completed session sends none: a client is invited to review a day after a session or a
+ *       delivery, once for each artisan or guide (P2.6, D-90).</li>
  * </ul>
  *
  * <p>A mail is written just before the change is committed, in its transaction (D-79): both are saved,
@@ -119,6 +122,8 @@ public class MailProducers {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onReservationMoveFinal(ReservationEvents.Moved event) {
 		release(bookingKey(event.reservation(), event.reservation().getStatus()));
+		withdrawReminder(answerReminderKey(event.reservation()));
+		withdrawReminder(sessionReminderKey(event.reservation()));
 	}
 
 	private void reservationMoved(Reservation r, ReservationStatus from, Duration wait) {
@@ -159,7 +164,7 @@ public class MailProducers {
 				}
 			}
 			default -> {
-				// PENDING_PAYMENT, NO_SHOW: no one is told. COMPLETED: the reminder to review is P2.6's.
+				// PENDING_PAYMENT, NO_SHOW: no one is told. COMPLETED: onInvitationDue, a day later.
 			}
 		}
 	}
@@ -171,6 +176,49 @@ public class MailProducers {
 		tell(r.getClientUserId(), to -> NewMail.of("booking-refunded:" + r.getId() + ":" + event.totalRefunded(),
 				MailTemplate.BOOKING_REFUNDED, bookingPage(to, r), r.getReference(), r.getSnapshot().title(),
 				money(event.amount(), r.getCurrency(), to)));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onAnswerDue(ReservationEvents.AnswerDue event) {
+		Reservation r = event.reservation();
+		tell(r.getProviderUserId(), to -> booking(to, r, answerReminderKey(r), MailTemplate.BOOKING_ANSWER_REMINDER,
+				when(r, r.getConfirmBy(), to)).expiringAt(r.getConfirmBy()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onSessionSoon(ReservationEvents.SessionSoon event) {
+		Reservation r = event.reservation();
+		tell(r.getClientUserId(), to -> booking(to, r, sessionReminderKey(r), MailTemplate.BOOKING_SESSION_REMINDER,
+				Integer.toString(r.getParticipants()), whereToMeet(r, to), phoneToCall(r, to)).expiringAt(r.getStartAt()));
+	}
+
+	/** An experience has a meeting point, a workshop an address, a private tour neither. */
+	private String whereToMeet(Reservation r, User to) {
+		Address a = r.getSnapshot().meetingAddress();
+		Stream<String> parts = a != null ? Stream.of(a.fullName(), a.line1(), a.line2(), a.postalCode(), a.city())
+				: Stream.of(r.getSnapshot().meetingPoint(), r.getSnapshot().city());
+		boolean known = a != null || hasText(r.getSnapshot().meetingPoint());
+		return known ? phrase(to, "meetingPoint", parts.filter(MailProducers::hasText).collect(Collectors.joining(", ")))
+				: phrase(to, "meetingToAgree");
+	}
+
+	/** The provider's own phone, else the one given with the workshop's address. */
+	private String phoneToCall(Reservation r, User to) {
+		Address a = r.getSnapshot().meetingAddress();
+		return users.findById(r.getProviderUserId())
+			.map(User::getPhone)
+			.filter(MailProducers::hasText)
+			.or(() -> Optional.ofNullable(a).map(Address::phone).filter(MailProducers::hasText))
+			.map(phone -> phrase(to, "phone", phone))
+			.orElse("");
+	}
+
+	private static String answerReminderKey(Reservation r) {
+		return "booking-answer-reminder:" + r.getId();
+	}
+
+	private static String sessionReminderKey(Reservation r) {
+		return "booking-session-reminder:" + r.getId();
 	}
 
 	private static String bookingKey(Reservation r, ReservationStatus status) {
@@ -268,6 +316,20 @@ public class MailProducers {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderMoveFinal(OrderEvents.Moved event) {
 		release(orderKey(event.order()));
+		withdrawReminder(shipReminderKey(event.order()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onShipDue(OrderEvents.ShipDue event) {
+		Order o = event.order();
+		tell(o.getArtisanUserId(), to -> NewMail
+			.of(shipReminderKey(o), MailTemplate.ORDER_SHIP_REMINDER, orderPage(to, o), o.getReference(), lines(to, o),
+					phrase(to, "when", MailFormats.date(o.getShipBy(), MailFormats.MOROCCO, language(to))))
+			.expiringAt(o.getShipBy()));
+	}
+
+	private static String shipReminderKey(Order o) {
+		return "order-ship-reminder:" + o.getId();
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
@@ -310,6 +372,21 @@ public class MailProducers {
 	// ── Payouts and listings ─────────────────────────────────────────────────
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onPayoutPrepared(PayoutEvents.Prepared event) {
+		Payout p = event.payout();
+		tell(p.getBeneficiaryUserId(), to -> NewMail.of("payout-prepared:" + p.getId(), MailTemplate.PAYOUT_PREPARED,
+				page(to, "/payouts/", p.getId()), money(p.getAmount(), p.getCurrency(), to), p.getReference()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onPayoutFailed(PayoutEvents.Failed event) {
+		Payout p = event.payout();
+		tell(p.getBeneficiaryUserId(),
+				to -> NewMail.of("payout-failed:" + p.getId(), MailTemplate.PAYOUT_FAILED, page(to, "/payouts/", p.getId()),
+						money(p.getAmount(), p.getCurrency(), to), p.getReference(), p.getFailureReason()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onPayoutPaid(PayoutEvents.Paid event) {
 		Payout p = event.payout();
 		tell(p.getBeneficiaryUserId(), to -> NewMail.of("payout-paid:" + p.getId(), MailTemplate.PAYOUT_PAID,
@@ -349,10 +426,32 @@ public class MailProducers {
 	// ── What a person can switch off ─────────────────────────────────────────
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onInvitationDue(ReviewEvents.InvitationDue event) {
+		tell(event.clientUserId(), to -> {
+			String who = name(event.targetUserId()).orElseGet(() -> phrase(to, "someone"));
+			return NewMail.of(invitationKey(event.clientId(), event.targetType(), event.targetId()),
+					MailTemplate.REVIEW_INVITATION,
+					page(to, event.order() ? "/account/orders/" : "/account/bookings/", event.sourceId()),
+					phrase(to, event.order() ? "orderReceived" : "sessionOver", event.title()), who);
+		});
+	}
+
+	private static String invitationKey(String clientId, ProviderType type, String targetId) {
+		return "review-invitation:" + clientId + ":" + type + ":" + targetId;
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onReviewReceived(ReviewEvents.Received event) {
 		Review r = event.review();
 		tell(r.getTargetUserId(), to -> NewMail.of("review-received:" + r.getId(), MailTemplate.REVIEW_RECEIVED,
 				page(to, "/reviews", ""), Integer.toString(r.getRating())));
+	}
+
+	/** After the commit: an invitation leaving at that very moment must not make the review fail. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onReviewSaved(ReviewEvents.Received event) {
+		Review r = event.review();
+		withdrawReminder(invitationKey(r.getClientId(), r.getTargetType(), r.getTargetId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
@@ -433,6 +532,20 @@ public class MailProducers {
 		catch (RuntimeException ex) {
 			log.warn("could not release the mails of {}: {}", eventKey, ex.getClass().getSimpleName());
 		}
+	}
+
+	/** What it reminded of is done, or no longer to do: one that has not left does not leave. */
+	private void withdrawReminder(String eventKey) {
+		try {
+			mails.withdraw(eventKey);
+		}
+		catch (RuntimeException ex) {
+			log.warn("could not withdraw the reminder {}: {}", eventKey, ex.getClass().getSimpleName());
+		}
+	}
+
+	private static boolean hasText(String s) {
+		return s != null && !s.isBlank();
 	}
 
 	private String page(User to, String path, String id) {

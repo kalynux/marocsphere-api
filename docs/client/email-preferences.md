@@ -1,6 +1,6 @@
 # Email preferences
 
-> For: every app: the landing site (clients, and the page that a mail's link opens), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-26 (P1.2).
+> For: every app: the landing site (clients, and the page that a mail's link opens), partner-dash (artisans, guides) and admin-dash (staff). Added 2026-12-26 (P1.2), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -10,7 +10,7 @@ Two kinds can be switched off, each on its own; both are on at the start. The ot
 
 | Switch | What stops when it is off |
 |---|---|
-| `reviews` | "A client reviewed you" (artisans and guides) |
+| `reviews` | "A client reviewed you" (artisans and guides); "Would you like to leave a review?", one day after a session or a delivery (clients) |
 | `messages` | "You have a new message", in a conversation or the support chat, and "Your support request is closed" |
 
 A person switches them in their profile, signed in, or with the link at the bottom of one of these mails,

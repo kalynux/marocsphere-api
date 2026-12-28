@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
+| 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
+| 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |
 | 2026-12-28 | P2.7 | platform-review-prompt.md | New document: `GET /api/client/platform-review/prompt` says when to ask a client to review MarocSphere, `POST …/later` puts it off for 14 days. The sign-in page must stop opening the window | no |
 | 2026-12-28 | P2.7 | reviews.md, orders.md | `GET /api/client/reviews` takes `targetType` and `targetId`; closed accounts left the list of who to review. To build: that list in the profile, "Review this artisan" on a delivered order | no |
 | 2026-12-28 | P2.7 | platform-review.md | After a deletion, a client is not asked for another review for 14 days. Corrected: deleting a review that does not exist answers `404 NOT_FOUND`, as it always did | no |

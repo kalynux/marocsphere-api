@@ -17,6 +17,7 @@ import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.jobs.JobRuns;
+import ma.marocsphere.core.reminders.Reminders;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.events.ReservationEvents;
 import ma.marocsphere.modules.bookings.models.OfferingType;
@@ -77,6 +78,12 @@ public class ReservationService {
 	/** …and this long before the card hold ends. */
 	static final Duration CONFIRM_BEFORE_HOLD_ENDS = Duration.ofHours(12);
 
+	/** The provider is reminded to answer this long before {@code confirmBy} (D-90)… */
+	static final Duration ANSWER_REMINDER = Duration.ofHours(12);
+
+	/** …and the client of their session this long before it starts. */
+	static final Duration SESSION_REMINDER = Duration.ofHours(24);
+
 	/** {@link #completedProviders} reads at most this many completed bookings of one client. */
 	static final int COMPLETED_SCAN = 1000;
 
@@ -99,11 +106,12 @@ public class ReservationService {
 	private final Clock clock;
 	private final ApplicationEventPublisher events;
 	private final Transactions transactions;
+	private final Reminders reminders;
 
 	public ReservationService(ReservationRepository repository, MongoTemplate mongo,
 			PaymentService payments, ClientService clients,
 			ArtisanService artisans, GuideService guides, ExperienceService experiences, BookingProperties properties,
-			Clock clock, ApplicationEventPublisher events, Transactions transactions) {
+			Clock clock, ApplicationEventPublisher events, Transactions transactions, Reminders reminders) {
 		this.repository = repository;
 		this.mongo = mongo;
 		this.payments = payments;
@@ -115,6 +123,7 @@ public class ReservationService {
 		this.clock = clock;
 		this.events = events;
 		this.transactions = transactions;
+		this.reminders = reminders;
 	}
 
 	// ── Reading ──────────────────────────────────────────────────────────────
@@ -366,6 +375,46 @@ public class ReservationService {
 				r -> counted(move(r, ReservationStatus.COMPLETED, Actor.JOB, "Completed automatically")));
 	}
 
+	/** Not answered, and the booking expires soon: the provider is reminded, once (D-90). */
+	public int remindToAnswer(Instant now) {
+		List<Reservation> due = mongo
+			.find(Query.query(Criteria.where("status").is(ReservationStatus.AWAITING_CONFIRMATION)
+				.and("confirmBy").gt(now).lte(now.plus(ANSWER_REMINDER))).with(Sort.by("confirmBy")), Reservation.class)
+			.stream()
+			.filter(r -> !now.isBefore(Reminders.timeBefore(r.getConfirmBy(), ANSWER_REMINDER,
+					movedAt(r, ReservationStatus.AWAITING_CONFIRMATION))))
+			.toList();
+		return reminders.send(due, now, r -> "booking-answer:" + r.getId(), r -> find(r.getId())
+			.filter(current -> current.getStatus() == ReservationStatus.AWAITING_CONFIRMATION)
+			.map(ReservationEvents.AnswerDue::new));
+	}
+
+	/**
+	 * The session is tomorrow: the client is reminded, once. Not when the booking was confirmed later than
+	 * that: the confirmation has just told them (D-90).
+	 */
+	public int remindOfSession(Instant now) {
+		List<Reservation> due = mongo
+			.find(Query.query(Criteria.where("status").is(ReservationStatus.CONFIRMED)
+				.and("startAt").gt(now).lte(now.plus(SESSION_REMINDER))).with(Sort.by("startAt")), Reservation.class)
+			.stream()
+			.filter(r -> !movedAt(r, ReservationStatus.CONFIRMED).isAfter(r.getStartAt().minus(SESSION_REMINDER)))
+			.toList();
+		return reminders.send(due, now, r -> "booking-session:" + r.getId(), r -> find(r.getId())
+			.filter(current -> current.getStatus() == ReservationStatus.CONFIRMED)
+			.map(ReservationEvents.SessionSoon::new));
+	}
+
+	/** When the booking last went to this status. */
+	private static Instant movedAt(Reservation r, ReservationStatus to) {
+		return r.getStatusHistory()
+			.stream()
+			.filter(change -> change.to() == to)
+			.map(Reservation.StatusChange::at)
+			.max(Instant::compareTo)
+			.orElse(r.getCreatedAt());
+	}
+
 	private void expire(Reservation r, String reason) {
 		moveThenPay(r, ReservationStatus.EXPIRED, Actor.JOB, reason, moved -> release(moved, null, reason));
 	}
@@ -396,6 +445,20 @@ public class ReservationService {
 		Query q = Query.query(Criteria.where("status").in(statuses).and("paymentId").ne(null).and("updatedAt").gte(since))
 			.with(Sort.by("updatedAt")).limit(500);
 		return mongo.find(q, Reservation.class);
+	}
+
+	/**
+	 * Bookings completed after {@code from} and until {@code to}, by the provider or by the job: whose clients
+	 * may be invited to review (P2.6). The session itself ended before, by {@code BOOKING_AUTO_COMPLETE_HOURS}
+	 * at most when the job runs: a week more covers a job that was off. No limit: those already invited are left
+	 * out later, and a limit would hide the others behind them.
+	 */
+	public List<Reservation> completedBetween(Instant from, Instant to) {
+		Instant endedAfter = from.minus(Duration.ofHours(properties.autoCompleteHours())).minus(Duration.ofDays(7));
+		return mongo.find(Query.query(Criteria.where("status").is(ReservationStatus.COMPLETED)
+			.and("endAt").gt(endedAfter).lte(to)
+			.and("statusHistory").elemMatch(Criteria.where("to").is(ReservationStatus.COMPLETED).and("at").gt(from).lte(to)))
+			.with(Sort.by("endAt")), Reservation.class);
 	}
 
 	public record CompletedWith(ProviderType providerType, String providerId, Instant lastEndAt) {

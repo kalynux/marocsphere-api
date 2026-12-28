@@ -179,7 +179,8 @@ the 7 days.
 | clientMessage?, rejectionReason?, cancellationReason? | legacy `message_client`, `motif_refus` |
 
 Indexes: `{reference: 1}` unique · `{clientId: 1, createdAt: -1}` · `{providerType: 1, providerId: 1, status: 1, startAt: 1}` ·
-`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker).
+`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker) ·
+`{status: 1, startAt: 1}` (session reminders, P2.6).
 
 ## D-4 · Cart and checkout
 
@@ -450,6 +451,9 @@ Redis worker lock plays.
 | track shipments | 2 h | poll DHL, update shipments and orders |
 | release earnings | 1 h | `HELD` past `holdUntil` → `RELEASED` |
 | FX rates | daily | refresh `fx_rates` |
+| remind about bookings (P2.6) | 5 min | a booking to answer, a session tomorrow (D-90) |
+| remind to ship (P2.6) | 1 h | `TO_SHIP`, `shipBy` is near (D-90) |
+| invite to review (P2.6) | 1 h | a day after `COMPLETED` or `DELIVERED`, once per client and provider (D-90) |
 
 > **As built (3.5).** The three booking jobs run (ShedLock on MongoDB, collection `shedlock`), only
 > in the HTTP API and while `JOBS_ENABLED` is true. An unpaid booking also stops holding its time

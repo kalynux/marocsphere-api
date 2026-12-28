@@ -47,12 +47,12 @@ import org.springframework.stereotype.Service;
  *       currency, when they add up to more than zero and a bank account is known (one by one, or
  *       for everyone due with {@link #run});</li>
  *   <li>the team sends the money, then marks it paid with the bank's reference: its earnings are
- *       {@code PAID} and the beneficiary is told;</li>
+ *       {@code PAID};</li>
  *   <li>or marks it failed (a wrong account): its earnings go back to the next payout.</li>
  * </ol>
  *
- * Taking the earnings and writing the payout happen in one transaction, so an earning is never
- * in two payouts.
+ * The beneficiary is told at each step (P2.6). Taking the earnings and writing the payout happen in one
+ * transaction, so an earning is never in two payouts.
  */
 @Service
 public class PayoutService {
@@ -120,7 +120,9 @@ public class PayoutService {
 					if (locked != p.getEarningIds().size()) {
 						throw new AppException(ErrorCode.CONFLICT, "The earnings changed meanwhile: try again");
 					}
-					return payouts.insert(p);
+					Payout written = payouts.insert(p);
+					events.publishEvent(new PayoutEvents.Prepared(written));
+					return written;
 				});
 			}
 			catch (DuplicateKeyException ex) {
@@ -228,6 +230,7 @@ public class PayoutService {
 			Payout written = payouts.save(p);
 			mongo.updateMulti(Query.query(Criteria.where("payoutId").is(id)),
 					new Update().unset("payoutId").set("updatedAt", now).inc("version", 1), Earning.class);
+			events.publishEvent(new PayoutEvents.Failed(written));
 			return written;
 		});
 	}

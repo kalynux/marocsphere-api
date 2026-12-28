@@ -1,6 +1,6 @@
 # Earnings, payouts and bank account
 
-> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.11).
+> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -18,6 +18,7 @@ instead of `/api/artisan`.
 2. The detail → [`GET /api/artisan/earnings`](#get-apiartisanearnings-and-get-apiguideearnings); the transfers → [`GET /api/artisan/payouts`](#get-apiartisanpayouts-and-get-apiguidepayouts), [`GET /api/artisan/payouts/{id}`](#get-apiartisanpayoutsid-and-get-apiguidepayoutsid).
 3. The bank account → [`GET /api/artisan/payout-account`](#get-apiartisanpayout-account-and-get-apiguidepayout-account); `null` → "Add your bank account to be paid".
 4. They save it with their password → [`PUT /api/artisan/payout-account`](#put-apiartisanpayout-account-and-put-apiguidepayout-account) → a notification confirms it.
+5. A transfer is prepared, then sent, or it fails → each time a notification and an email. When it failed, they say why (`failureReason`): the amount goes to the next transfer, and the person should check their bank account before then.
 
 ## What earns money
 
@@ -594,5 +595,7 @@ A RIB that passes is well typed; it is not proof that the account exists. To try
 
 ## What changed for existing screens
 
+- **2026-12-28 (P2.6):** the person is told when a transfer is prepared and when it failed (two new kinds,
+  [notifications.md](notifications.md)). Both open the payout: show `failureReason` there, with a link to the bank account.
 - **2026-12-26 (P1.11):** saving the bank account can answer `400 PAYOUT_ACCOUNT_RIB_INVALID`: translate it (fr, en, ar) and
   show it under the RIB. Without it, the page shows its generic error. Nothing else changes.

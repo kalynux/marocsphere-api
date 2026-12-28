@@ -19,8 +19,11 @@ public enum Job {
 	BOOKINGS_EXPIRE_UNPAID("bookings-expire-unpaid", Duration.ofMinutes(30)),
 	BOOKINGS_EXPIRE_UNCONFIRMED("bookings-expire-unconfirmed", Duration.ofMinutes(30)),
 	BOOKINGS_AUTO_COMPLETE("bookings-auto-complete", Duration.ofHours(3)),
+	BOOKINGS_REMIND("bookings-remind", Duration.ofMinutes(30)),
 	ORDERS_EXPIRE_UNPAID("orders-expire-unpaid", Duration.ofMinutes(30)),
 	ORDERS_CANCEL_UNSHIPPED("orders-cancel-unshipped", Duration.ofHours(3)),
+	ORDERS_REMIND("orders-remind", Duration.ofHours(3)),
+	REVIEWS_INVITE("reviews-invite", Duration.ofHours(3)),
 	SHIPMENTS_TRACK("shipments-track", Duration.ofHours(6)),
 	EARNINGS_RELEASE("earnings-release", Duration.ofHours(3)),
 	/** Late one hour after the 1st or the 15th at 07:00, however long ago the last run. */

@@ -21,6 +21,7 @@ import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.jobs.JobRuns;
+import ma.marocsphere.core.reminders.Reminders;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.cart.services.CartService;
@@ -86,6 +87,9 @@ public class OrderService {
 
 	public static final String SYSTEM = "SYSTEM";
 
+	/** The artisan is reminded this long before {@code shipBy} (D-90). */
+	static final Duration SHIP_REMINDER = Duration.ofHours(24);
+
 	static final int JOB_BATCH = 200;
 
 	/** A staff refund is allowed on these: the parcel left (or the order was cancelled with money left). */
@@ -114,12 +118,13 @@ public class OrderService {
 	private final OrderProperties properties;
 	private final ApplicationEventPublisher events;
 	private final Transactions transactions;
+	private final Reminders reminders;
 	private final Clock clock;
 
 	public OrderService(OrderRepository orders, MongoTemplate mongo, PaymentService payments, ShipmentService shipments,
 			ProductService products, CartService carts, ClientService clients, ArtisanService artisans,
 			UserService users, OrderProperties properties, ApplicationEventPublisher events, Transactions transactions,
-			Clock clock) {
+			Reminders reminders, Clock clock) {
 		this.orders = orders;
 		this.mongo = mongo;
 		this.payments = payments;
@@ -132,6 +137,7 @@ public class OrderService {
 		this.properties = properties;
 		this.events = events;
 		this.transactions = transactions;
+		this.reminders = reminders;
 		this.clock = clock;
 	}
 
@@ -447,6 +453,19 @@ public class OrderService {
 				o -> cancelPaid(o, Actor.JOB, "Not shipped in time", null));
 	}
 
+	/** Not shipped, and its deadline is near: the artisan is reminded, once (D-90). */
+	public int remindToShip(Instant now) {
+		List<Order> due = mongo
+			.find(Query.query(Criteria.where("status").is(OrderStatus.TO_SHIP)
+				.and("shipBy").gt(now).lte(now.plus(SHIP_REMINDER))).with(Sort.by("shipBy")), Order.class)
+			.stream()
+			.filter(o -> !now.isBefore(Reminders.timeBefore(o.getShipBy(), SHIP_REMINDER, o.getPaidAt())))
+			.toList();
+		return reminders.send(due, now, o -> "order-ship:" + o.getId(), o -> find(o.getId())
+			.filter(current -> current.getStatus() == OrderStatus.TO_SHIP)
+			.map(OrderEvents.ShipDue::new));
+	}
+
 	private int sweep(Query query, Consumer<Order> action) {
 		int done = 0;
 		for (Order o : mongo.find(query.limit(JOB_BATCH), Order.class)) {
@@ -528,6 +547,15 @@ public class OrderService {
 			byArtisan.putIfAbsent(o.getArtisanId(), new DeliveredFrom(o.getArtisanId(), o.getDeliveredAt()));
 		}
 		return List.copyOf(byArtisan.values());
+	}
+
+	/**
+	 * Orders delivered after {@code from} and until {@code to}: whose clients may be invited to review (P2.6).
+	 * No limit: those already invited are left out later, and a limit would hide the others behind them.
+	 */
+	public List<Order> deliveredBetween(Instant from, Instant to) {
+		return mongo.find(Query.query(Criteria.where("status").is(OrderStatus.DELIVERED).and("deliveredAt").gt(from).lte(to))
+			.with(Sort.by("deliveredAt")), Order.class);
 	}
 
 	/** Orders delivered since then (the earnings catch-up), at most 500, oldest first. */

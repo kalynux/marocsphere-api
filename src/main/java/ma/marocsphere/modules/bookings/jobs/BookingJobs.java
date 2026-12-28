@@ -55,6 +55,16 @@ public class BookingJobs {
 				() -> report("auto-completed", reservations.autoComplete(clock.instant())));
 	}
 
+	/** Every 5 minutes: who has to answer soon, and whose session is tomorrow (P2.6). */
+	@Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT3M")
+	@SchedulerLock(name = "bookings-remind", lockAtMostFor = "PT4M")
+	public void remind() {
+		runs.run(Job.BOOKINGS_REMIND, () -> {
+			report("reminders to answer", reservations.remindToAnswer(clock.instant()));
+			report("reminders of a session", reservations.remindOfSession(clock.instant()));
+		});
+	}
+
 	private static void report(String what, int count) {
 		if (count > 0) {
 			log.info("bookings: {} {}", what, count);

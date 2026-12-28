@@ -410,6 +410,7 @@ job, and Better Stack says that the sign of life is missing: expected, and a rea
    - **Payouts:** one that you paid since is *pending* again. Compare with the bank's statement **before** paying any, and mark it paid.
    - **Stripe:** its payments and refunds since the backup are not in the database. Compare them with the bookings and orders; Stripe can
      send again the events of the last days (Developers → Webhooks).
+   - **Reminders:** those sent since the backup are forgotten. One whose moment has not passed leaves a second time: harmless.
    - **Accounts:** one created since must sign up again; one closed since is open again: close it again. A password changed since is the old one again.
    - **After a break-in:** new `JWT_SECRET` (it ends every session), then every other secret of the File Mounts.
 8. **`JOBS_ENABLED=true`, Deploy.** The jobs catch up. Payouts of a 1st or 15th that passed meanwhile are prepared from the admin space.

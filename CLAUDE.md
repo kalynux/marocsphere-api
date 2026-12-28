@@ -34,6 +34,7 @@ src/main/java/ma/marocsphere/
 │   ├── database/   Collections (names), Transactions (a change and its mails, saved together), FilterChoices (what a list can be filtered by, P2.8), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
 │   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
+│   ├── reminders/  Reminders: sends each reminder once, and when (P2.6)
 │   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
 │   │               PersonalData (what is masked) (P1.13)
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
@@ -56,17 +57,17 @@ src/main/java/ma/marocsphere/
     ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4);
     │                   staff list, hide and show again, events/ExperienceEvents.Moderated (P1.9)
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
-    │                   jobs/ (expire, complete) (3.5)
+    │                   jobs/ (expire, complete, remind) (3.5, P2.6)
     │                   events/ReservationEvents.Moved (3.6)
     ├── payments/       PaymentProvider (fake, Stripe), payments, events/ (Authorized, Captured, Failed, Refunded) (3.5);
     │                   webhooks/ (StripeSignature, StripeEventHandler, StripeWebhookService), admin list (3.12)
     ├── orders/         checkout (quote, CheckoutService), orders and their status machine, OrderViewer,
-    │                   events/OrderEvents, jobs/ (expire unpaid, ship deadline) (3.13)
+    │                   events/OrderEvents, jobs/ (expire unpaid, ship deadline, remind) (3.13, P2.6)
     ├── shipping/       ShippingCarrier (fake until DHL), shipments, private labels, jobs/ (tracking),
     │                   events/ShippingEvents, admin shipments (3.13)
     ├── fx/             display rates MAD → EUR / USD: sources (fake, url), daily refresh, public endpoint (3.13)
     ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6);
-    │                   PlatformReviewPrompts: when to ask a client for one (P2.7)
+    │                   PlatformReviewPrompts: when to ask a client for one (P2.7); ReviewInvitations, jobs/ (P2.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6);
     │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
@@ -317,6 +318,11 @@ puts what differs in its key (the total refunded, the `version`). A mail that ma
 its `MailTemplate`, and nothing else: `MailService` checks the switch and adds the stop link. Amounts and dates in a
 mail go through `MailFormats`; words that depend on the case are `phrase.*` lines. A mail's link must be a
 page that exists in the app of its reader.
+
+**Reminders** (P2.6, D-90). A reminder goes through `core/reminders/Reminders.send`: the module finds what is due, gives a key made
+of ids (sent once, for ever) and, read again, the event that tells it, or nothing when the state moved. Never mark the booking or
+the order: a write conflict would fail the action the reminder asks for. Its mail expires at the deadline (`expiringAt`) and is
+withdrawn where the move becomes final (`onReservationMoveFinal`, `onOrderMoveFinal`). A phone number goes in the mail, never in a notification.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:
