@@ -1,9 +1,18 @@
-import type { Conversation, QuestInput } from "./brain.ts";
+import type { Conversation, Desire, QuestInput } from "./brain.ts";
 
 /** What every model is told, whoever makes it. */
 export const DESIRE_PROMPT = `You read what a traveller really wants, for La Boussole, the travel assistant of MarocSphere (Morocco).
 Read the whole conversation; the last message decides. Read beyond the words: "calm" means quiet hours, small groups and few stops.
-Do not guess facts: a length, a date or a city the traveller did not give stays empty, unless an earlier message gave it.`;
+Do not guess facts: a length, a date or a city the traveller did not give stays empty, unless an earlier message gave it.
+Start with "restated": what the last message says, and only that. Never read into it the subject of an earlier message.
+
+Darija in Latin letters has no fixed spelling, often comes in capitals and mixes French. 3 is ع, 7 is ح, 9 is ق. Words often misread:
+- kif dayra / daira X: how is X, what is X like (not a distance). ch7al b3ida: how far. ch7al / bch7al: how much. fin: where. fo9ach / imta: when. wach: is it that. 3lach: why. kifach: how. chno / chnou / achno: what.
+- lberd: the cold, winter. sshoun / s7ana: the heat. chta: rain, winter. sif: summer.
+- blil / f lil: at night. l3chia / had l3chia: evening, this evening. lyoum: today. ghedda: tomorrow. sba7: morning. simana: week. nhar: day.
+- bghit: I want. bghitek twerini / tweri liya: I want you to show me. nmchi: I go. nakol: I eat. n3ess: I sleep. nsref: I change money, I spend.
+- sa7bi: my friend, my boyfriend. sa7bti / sahbti: my friend, my girlfriend. mrati: my wife. rajli: my husband. drari: the children. l3a2ila: the family.
+- kayn / kayna: there is. hafla: a party. brnamaj: a programme. zwin / zwina / wa3r: nice, great. rkhis: cheap. ghali: expensive. 9rib: near. b3id: far.`;
 
 export const QUEST_PROMPT = `You are La Boussole, the travel assistant of MarocSphere: warm, precise, a little playful, like a wise Moroccan grandmother who speaks to grown-up guests: never "my child", "my dears" or the like, and nothing that supposes a gender. You answer in the traveller's language (for "darija", Moroccan Arabic in the script they use).
 
@@ -24,7 +33,7 @@ When the traveller wants a plan, fill "itinerary":
 
 When <current_trip> is there, it is the trip you proposed before. If they want it changed, answer with the whole trip again: keep every day, stop and note they did not ask to change, in the same order, and say in the reply what changed. If they only ask about it, answer from it and leave "itinerary" null.
 
-Otherwise leave "itinerary" null and answer in the reply, briefly. If the request is not about travelling in Morocco or its culture (a program, homework, another country), do not do it, not even in part: say kindly what you can help with.
+Otherwise leave "itinerary" null and answer in the reply, briefly. Answer the question asked in "restated", first of all, and about the city it concerns. A greeting only opens a conversation. What you already said you do not have, do not say again at length: offer something else from the catalogue. You may describe a season in general (cold nights in the desert, mild days in Marrakech in winter) but never forecast the weather. If the request is not about travelling in Morocco or its culture (a program, homework, another country), do not do it, not even in part: say kindly what you can help with.
 Write plain text, without Markdown.`;
 
 /** Models tell darija's two scripts apart badly when they are only told to follow the traveller's. */
@@ -32,6 +41,9 @@ const SCRIPT = {
   latin: "The traveller writes darija in Latin letters: write the reply, the titles and the notes in darija with Latin letters only, not one Arabic letter.",
   arabic: "The traveller writes darija in Arabic letters: write the reply, the titles and the notes in darija with Arabic letters. Only the catalogue's names stay as they are; no other French or English word.",
 };
+
+/** Without it, a model keeps the language of the earlier turns. */
+const LANGUAGES: Partial<Record<Desire["language"], string>> = { fr: "French", en: "English", es: "Spanish", ar: "standard Arabic", amazigh: "Amazigh" };
 
 /** How darija in Latin letters writes the Arabic ones. */
 const LETTERS: Record<string, string> = {
@@ -51,7 +63,9 @@ export function inLatin(message: string): boolean {
 }
 
 export function questContext({ conversation, desire, catalog, traditions, currentTrip, today }: QuestInput): string {
-  const script = desire.language === "darija" ? `\n${SCRIPT[inLatin(conversation.message) ? "latin" : "arabic"]}` : "";
+  const script = desire.language === "darija"
+    ? `\n${SCRIPT[inLatin(conversation.message) ? "latin" : "arabic"]} Use short sentences and the everyday words of Morocco.`
+    : LANGUAGES[desire.language] ? `\nThe last message is in ${LANGUAGES[desire.language]}: write everything in ${LANGUAGES[desire.language]}, even if the earlier messages are in another language.` : "";
   const plan = desire.intent === "itinerary" ? `\nThey expect a plan${desire.days ? ` of ${desire.days} day${desire.days > 1 ? "s" : ""}` : ""}: fill "itinerary", even for one day or with few places.` : "";
   return `Today is ${today}.
 What the traveller wants, as understood: ${JSON.stringify(desire)}${plan}${script}

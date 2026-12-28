@@ -14,7 +14,7 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
   position: { lat: 31.62 + n / 1000, lng: -7.98 }, rating: null, ...extra,
 });
 const desire = (extra: Partial<Desire> = {}): Desire => ({
-  intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
+  restated: "", intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
   pace: "normal", topics: [], underlying: null, ...extra,
 });
 type S = NonNullable<Quest["itinerary"]>["days"][number]["stops"][number];
@@ -134,4 +134,11 @@ test("other cities are shown only when wanted, or when the city asked for has no
   assert.deepEqual(cities(desire({ cities: ["fes"] })), ["Fès"]);
   assert.deepEqual(cities(desire({ openToOtherCities: true })), ["Marrakech", "Fès"]);
   assert.deepEqual(cities(desire({ cities: ["Dakhla"] })), ["Marrakech", "Fès"]);
+});
+
+test("the reply is in the language of the last message, whatever the earlier ones were in", () => {
+  const history = [{ role: "user" as const, content: "kif daira Marrakech f lberd" }, { role: "assistant" as const, content: "Salam! Marrakech zwina f lberd." }];
+  const context = questContext({ conversation: { message: "Où changer mes euros ?", history }, desire: desire({ language: "fr", restated: "Où changer mes euros ?" }), catalog: "", traditions: "", currentTrip: "", today: TODAY });
+  assert.match(context, /write everything in French/);
+  assert.match(context, /"restated":"Où changer mes euros \?"/);
 });

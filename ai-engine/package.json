@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/main.ts",
     "exam": "node --env-file-if-exists=.env dev/exam.ts",
+    "dialogues": "node --env-file-if-exists=.env dev/dialogues.ts",
     "dev": "node --env-file-if-exists=.env dev/local.ts",
     "chat": "node dev/chat.ts",
     "import:traditions": "node dev/import-traditions.ts",

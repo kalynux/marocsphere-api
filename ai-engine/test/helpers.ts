@@ -6,7 +6,7 @@ export const item = (n: number, extra: Partial<Item> = {}): Item => ({
   price: 10_000, hourlyPrice: null, minutes: null, position: null, rating: null, ...extra,
 });
 export const desire = (extra: Partial<Desire> = {}): Desire => ({
-  intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
+  restated: "", intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
   pace: "normal", topics: [], underlying: null, ...extra,
 });
 export type Trip = NonNullable<Quest["itinerary"]>;

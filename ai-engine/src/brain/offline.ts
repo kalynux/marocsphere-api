@@ -21,6 +21,7 @@ export class OfflineBrain implements Brain {
       changesTrip: false,
       language: /\b(the|days?|what|trip|want|in)\b/.test(lower) ? "en" : "fr",
       cities,
+      restated: message,
       openToOtherCities: cities.length === 0 || /depuis|from|autour|around/.test(lower),
       days: days ? Number(days) : null,
       startDate: /\b\d{4}-\d{2}-\d{2}\b/.exec(message)?.[0] ?? null,

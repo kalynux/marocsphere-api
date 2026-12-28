@@ -77,7 +77,7 @@ Critère : le site s'ouvre sur internet, avec un catalogue simulé, et l'assista
 - [x] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique (2026-12-28). Preuve : CI, « The image starts and answers »
 - [x] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `seed --preview` (D-89) (2026-12-28). Preuve : `SeedRunnerTests`
 - [x] Site de test sur `preview.marocsphere.com`, à côté du site actuel (D-90) (2026-12-28). Preuve : workflow « Preview web apps »
-- [ ] Catalogue simulé de la préversion : 59 lieux, 18 guides, 33 expériences, 13 artisans, 22 produits (`PreviewCatalogueSeed`). Écrit le 2026-12-28, à cocher quand GitHub l'a testé
+- [x] Catalogue simulé de la préversion : 59 lieux, 18 guides, 33 expériences, 13 artisans, 22 produits (`PreviewCatalogueSeed`) (2026-12-28). Preuve : `SeedReadBackTests`
 - [ ] Installer le serveur en suivant `deploy/SERVER.md`. Bloqué par : l'achat du serveur, l'accès au domaine et une version publiée par GitHub (utilisateur)
 
 ## Étape 3 : questions et blog
@@ -114,3 +114,10 @@ Critère : les forums et les avis existent dans l'API.
 
 - [ ] Modération (A7), résumés et prix justes (A8). Bloqué par : forums et avis dans l'API, `SPEC-TECHNIQUE-SOCIAL-IA.md`
 - [ ] Voix en darija et amazigh, artisanat par photo. Bloqué par : extension du contrat de l'API
+
+### Darija : ce que montre `npm run dialogues` (2026-12-28, qwen4-35b-a3b)
+
+- [x] L'échec vu sur la préversion (« kif daira Marrakech f lberd » lu comme une distance, Fès au lieu de Marrakech, darija pour un message français) : le modèle redit d'abord le message en français (`restated`), reçoit un lexique et la langue du dernier message
+- [ ] 10 phrases comprises sur 12 : « kat3ya » (se fatigue) lu « âgée », « ntsara » (me promener) lu « survivre »
+- [ ] Faits ajoutés de mémoire dans les réponses (siècle de la Tour Hassan, saison des roses) : à refuser ou à vérifier
+- [ ] Sa darija écrite reste maladroite, avec des mots qui n'existent pas : réponses corrigées par une personne, puis entraînement
