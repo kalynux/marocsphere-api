@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GHCR_OWNER: kalynux
-      PREVIEW_HOST: test.marocsphere.com
+      PREVIEW_HOST: preview.marocsphere.com
       COMPOSE_FILE: deploy/preview/docker-compose.web.yml
     steps:
       - uses: actions/checkout@v5
@@ -34,13 +34,13 @@ jobs:
             if docker compose exec -T "$name" grep -rlE "(www|api|partner|admin)[.]marocsphere[.]com" "$dir"; then
               echo "::error::$name still has a real address"; exit 1
             fi
-            docker compose exec -T "$name" grep -rlq "https://api.test.marocsphere.com" "$dir" || { echo "::error::$name does not call the test API"; exit 1; }
+            docker compose exec -T "$name" grep -rlq "https://api.preview.marocsphere.com" "$dir" || { echo "::error::$name does not call the test API"; exit 1; }
           done
 
       - name: The site answers on its test address, and search engines are told to stay away
         run: |
           docker compose exec -T landing node -e "
-            require('http').get({ host: '127.0.0.1', port: 4000, path: '/', headers: { host: 'test.marocsphere.com', 'x-forwarded-proto': 'https' } }, (r) => {
+            require('http').get({ host: '127.0.0.1', port: 4000, path: '/', headers: { host: 'preview.marocsphere.com', 'x-forwarded-proto': 'https' } }, (r) => {
               console.log(r.statusCode, r.headers['x-robots-tag']);
               process.exit(r.statusCode === 200 && /noindex/.test(r.headers['x-robots-tag'] ?? '') ? 0 : 1);
             })"

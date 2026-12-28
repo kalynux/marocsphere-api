@@ -4,7 +4,7 @@
 # container replaces them when it starts, before it serves anything: the same images, and no change in their repositories.
 # Without that, the test site would call the real API. A second start finds nothing left to replace.
 #
-# Environment tab: GHCR_OWNER=kalynux, PREVIEW_HOST=test.marocsphere.com.
+# Environment tab: GHCR_OWNER=kalynux, PREVIEW_HOST=preview.marocsphere.com.
 
 name: marocsphere-preview-web
 
