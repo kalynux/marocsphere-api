@@ -1,6 +1,6 @@
 # Products and experiences: moderation
 
-> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-26 (P1.9).
+> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -72,7 +72,6 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `artisan.firstName`, `artisan.lastName` | string | yes | Their name; `null` once their account is closed |
 | `artisan.city` | string | yes | City |
 | `artisan.cooperativeName` | string | yes | Their cooperative |
-| `ratingAverage`, `ratingCount` | number, integer | no | Always `0`: products have no rating of their own |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
 | `deletedAt` | string (UTC time) | yes | When its artisan deleted it; `null` otherwise. A deleted product cannot be hidden or shown again |
@@ -135,8 +134,6 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
     "city": "Safi",
     "cooperativeName": null
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "createdAt": "2026-12-26T10:14:54.744Z",
   "updatedAt": "2026-12-26T10:14:56.368015300Z",
   "deletedAt": null
@@ -252,7 +249,6 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `guide.firstName`, `guide.lastName` | string | yes | Their name; `null` once their account is closed |
 | `guide.city` | string | yes | City |
 | `guide.ratingAverage`, `guide.ratingCount` | number, integer | no | Their rating |
-| `ratingAverage`, `ratingCount` | number, integer | no | Always `0`: experiences have no rating of their own |
 | `bookingsCount` | integer | no | Sessions that took place |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
@@ -296,8 +292,6 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
     "ratingAverage": 0,
     "ratingCount": 0
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "bookingsCount": 0,
   "createdAt": "2026-12-26T10:14:54.914Z",
   "updatedAt": "2026-12-26T10:14:56.758337200Z",
@@ -928,4 +922,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: these endpoints are new.
+Since P2.8 (2026-12-28), a product and an experience have no `ratingAverage` and `ratingCount` any more: they were always `0`.
+An experience's `guide` keeps the guide's rating.

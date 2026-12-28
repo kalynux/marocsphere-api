@@ -1,6 +1,6 @@
 # Artisans and guides
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -13,7 +13,7 @@ the best rated first. Contact details are never shown.
 
 ## The flow
 
-1. The visitor opens a list → [`GET /api/public/artisans`](#get-apipublicartisans) or [`GET /api/public/guides`](#get-apipublicguides).
+1. The visitor opens a list → [`GET /api/public/artisans`](#get-apipublicartisans) or [`GET /api/public/guides`](#get-apipublicguides), and what they can filter by → [`GET /api/public/artisans/filters`](#get-apipublicartisansfilters) or [`GET /api/public/guides/filters`](#get-apipublicguidesfilters). The filters are in the page's address.
 2. They open a page → [`GET /api/public/artisans/{id}`](#get-apipublicartisansid) or [`GET /api/public/guides/{id}`](#get-apipublicguidesid); a `404` is a real "not found" page.
 3. The page shows the reviews → [`GET /api/public/artisans/{id}/reviews`](#get-apipublicartisansidreviews) or [`GET /api/public/guides/{id}/reviews`](#get-apipublicguidesidreviews).
 4. An artisan's pieces are in [products.md](products.md), a guide's experiences in [experiences.md](experiences.md); a guide's private tour is booked by the hour ([bookings.md](bookings.md)).
@@ -115,9 +115,11 @@ the best rated first. Contact details are never shown.
 | Endpoint | What it does |
 |---|---|
 | [`GET /api/public/artisans`](#get-apipublicartisans) | The artisans on the marketplace. |
+| [`GET /api/public/artisans/filters`](#get-apipublicartisansfilters) | The cities, crafts and cooperatives to filter by. |
 | [`GET /api/public/artisans/{id}`](#get-apipublicartisansid) | One artisan's page. |
 | [`GET /api/public/artisans/{id}/reviews`](#get-apipublicartisansidreviews) | The visible reviews of an artisan. |
 | [`GET /api/public/guides`](#get-apipublicguides) | The guides on the marketplace. |
+| [`GET /api/public/guides/filters`](#get-apipublicguidesfilters) | The cities and languages to filter by. |
 | [`GET /api/public/guides/{id}`](#get-apipublicguidesid) | One guide's page. |
 | [`GET /api/public/guides/{id}/reviews`](#get-apipublicguidesidreviews) | The visible reviews of a guide. |
 
@@ -136,8 +138,8 @@ The artisans on the marketplace.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `city` | string | no | none | the whole name, without case | One city |
-| `craftCategory` | string | no | none | the whole text, without case | One craft |
+| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
+| `craftCategory` | string | no | none | the whole text, without case or accents | One craft |
 | `cooperativeId` | string | no | none | a cooperative's id | One cooperative's artisans |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -185,7 +187,70 @@ Host: api.marocsphere.com
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
-**Paging and sorting:** paged; best rated first, then newest.
+**Paging and sorting:** paged; best rated first, then newest. `meta.total` is the number of results to show.
+
+### `GET /api/public/artisans/filters`
+
+The cities, crafts and cooperatives to filter by.
+
+| | |
+|---|---|
+| Who may call it | Anyone, signed in or not |
+| Authentication | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
+| Side effects | None |
+
+No parameters. Each list holds only what visitors can find now, so no choice leads to an empty list on its own.
+Two filters together may still find nothing.
+
+**Example request**
+
+```http
+GET /api/public/artisans/filters HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data.cities[].value` | string | no | A city: send it as `city` |
+| `data.cities[].count` | integer | no | How many results it gives, with no other filter |
+| `data.crafts[].value` | string | no | A craft, as artisans wrote it: send it as `craftCategory` |
+| `data.crafts[].count` | integer | no | How many results it gives, with no other filter |
+| `data.cooperatives[].id` | string | no | A cooperative: send it as `cooperativeId` |
+| `data.cooperatives[].name` | string | no | Its name |
+| `data.cooperatives[].count` | integer | no | How many results it gives, with no other filter |
+
+```json
+{
+  "success": true,
+  "data": {
+    "cities": [
+      { "value": "Fès", "count": 1 },
+      { "value": "Safi", "count": 1 },
+      { "value": "Taznakht", "count": 1 }
+    ],
+    "crafts": [
+      { "value": "Maroquinerie", "count": 1 },
+      { "value": "Poterie", "count": 1 },
+      { "value": "Tissage", "count": 1 }
+    ],
+    "cooperatives": [
+      { "id": "5eed00070000000000000002", "name": "Coopérative de Tissage de Taznakht", "count": 1 },
+      { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "count": 1 }
+    ]
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
+
+**Paging and sorting:** not paged. The three lists are in alphabetical order. People typed these texts: the same one written with other capitals or accents is one choice, shown as most of them write it.
 
 ### `GET /api/public/artisans/{id}`
 
@@ -316,7 +381,7 @@ The guides on the marketplace.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `city` | string | no | none | the whole name, without case | One city |
+| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
 | `language` | string | no | none | a tag like `en` | Guides who speak it |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -371,7 +436,63 @@ Host: api.marocsphere.com
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
-**Paging and sorting:** paged; best rated first, then newest.
+**Paging and sorting:** paged; best rated first, then newest. `meta.total` is the number of results to show.
+
+### `GET /api/public/guides/filters`
+
+The cities and languages to filter by.
+
+| | |
+|---|---|
+| Who may call it | Anyone, signed in or not |
+| Authentication | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
+| Side effects | None |
+
+No parameters. Each list holds only what visitors can find now, so no choice leads to an empty list on its own.
+Two filters together may still find nothing.
+
+**Example request**
+
+```http
+GET /api/public/guides/filters HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data.cities[].value` | string | no | A city: send it as `city` |
+| `data.cities[].count` | integer | no | How many results it gives, with no other filter |
+| `data.languages[].value` | string | no | A language tag: send it as `language` |
+| `data.languages[].count` | integer | no | How many results it gives, with no other filter |
+
+```json
+{
+  "success": true,
+  "data": {
+    "cities": [
+      { "value": "Fès", "count": 1 },
+      { "value": "Marrakech", "count": 1 }
+    ],
+    "languages": [
+      { "value": "ar", "count": 2 },
+      { "value": "en", "count": 1 },
+      { "value": "es", "count": 1 },
+      { "value": "fr", "count": 2 }
+    ]
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
+
+**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages by their translated name. People typed these texts: the same one written with other capitals or accents is one choice, shown as most of them write it.
 
 ### `GET /api/public/guides/{id}`
 
@@ -500,6 +621,7 @@ Host: api.marocsphere.com
 ## What the frontend must build
 
 - **Screens:** two lists, two pages, the review list on each page.
+- **Filters:** artisans by city, craft and cooperative; guides by city and language; all in the page's address, with a "clear filters" button and the number of results. An address may hold a value that nobody has any more: keep it shown as chosen, with no result.
 - **States:** loading, empty, error (with a retry), success; no result, no review yet (`ratingCount` is `0`: say "New", not "0 stars").
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
@@ -508,4 +630,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P2.8 (2026-12-28), `city` and `craftCategory` ignore accents too, and two routes give the choices of the filters. Today's
+code keeps working.

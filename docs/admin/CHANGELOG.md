@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P2.8 | listing-moderation.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | only if a screen shows them: remove them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
 | 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |
