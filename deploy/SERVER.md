@@ -10,6 +10,9 @@ The first deploy is a **preview** (D-73): the real addresses, the real setup, th
 Stripe, DHL and the assistant, a "test site" banner everywhere, and data that is deleted before
 the launch.
 
+**On a sub-domain (D-90):** the preview is on `test.marocsphere.com`, beside the current site. [`preview/README.md`](preview/README.md)
+gives what changes in the steps below; steps 5 and 6 as written here are for the launch.
+
 ## 1 · Choose the server (5.1)
 
 The owner's choice (Q-5, D-10). What the stacks are allowed to use, by their compose files:

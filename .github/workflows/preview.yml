@@ -1,0 +1,46 @@
+# The preview's web apps on their sub-domain (deploy/preview): starts the published images as the server would, and
+# checks that no real address is left in what a browser receives.
+name: Preview web apps
+
+on:
+  push:
+    paths: ['deploy/preview/**', '.github/workflows/preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    env:
+      GHCR_OWNER: kalynux
+      PREVIEW_HOST: test.marocsphere.com
+      COMPOSE_FILE: deploy/preview/docker-compose.web.yml
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the three apps
+        run: |
+          docker network create dokploy-network
+          docker compose up -d --wait --wait-timeout 120 || { docker compose logs; exit 1; }
+
+      - name: Only the test addresses are left, also after a restart
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 120
+          for app in landing:/app/dist/landing partner-dash:/usr/share/nginx/html admin-dash:/usr/share/nginx/html; do
+            name=${app%%:*} dir=${app#*:}
+            if docker compose exec -T "$name" grep -rlE "(www|api|partner|admin)[.]marocsphere[.]com" "$dir"; then
+              echo "::error::$name still has a real address"; exit 1
+            fi
+            docker compose exec -T "$name" grep -rlq "https://api.test.marocsphere.com" "$dir" || { echo "::error::$name does not call the test API"; exit 1; }
+          done
+
+      - name: The site answers on its test address, and search engines are told to stay away
+        run: |
+          docker compose exec -T landing node -e "
+            require('http').get({ host: '127.0.0.1', port: 4000, path: '/', headers: { host: 'test.marocsphere.com', 'x-forwarded-proto': 'https' } }, (r) => {
+              console.log(r.statusCode, r.headers['x-robots-tag']);
+              process.exit(r.statusCode === 200 && /noindex/.test(r.headers['x-robots-tag'] ?? '') ? 0 : 1);
+            })"
