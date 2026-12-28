@@ -142,3 +142,11 @@ Critère : les forums et les avis existent dans l'API.
 - [x] Carnet d'entraînement dans `dev/`, absent de l'image du service : demandes simulées et corrections du propriétaire seulement. Preuve : `test/notebook.test.ts`
 - [x] Le code écrit lui-même la ligne de chaque lieu de la carte : le modèle inventait « DJ, musique live ». Preuve : `test/map.test.ts`
 - [ ] Mémoire du voyageur (langue, budget, goûts) et son accord pour l'entraînement : côté API, à voir avec son responsable
+
+### Erreurs vues sur la préversion (2026-12-28, 15:50)
+
+- [x] « Cherche sur Google Maps » au lieu des bureaux de change et des restaurants de la carte : le code donne lui-même les lieux. Preuve : `test/needs.test.ts`
+- [x] « 7da jemaa el fna » compris sous ses différentes écritures, le plus proche d'abord. Preuve : `test/needs.test.ts`
+- [x] Un mot chinois au milieu d'une phrase. Preuve : `test/needs.test.ts`
+- [ ] Darija maladroite (« barcha », « dy », apostrophes) : exemples validés ajoutés aux consignes, à juger avec la vraie IA
+- [ ] Distance inventée entre deux lieux du catalogue (« Médersa Ben Youssef 7daha » pour la Koutoubia)

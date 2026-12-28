@@ -37,12 +37,17 @@ const metres = (a: Point, b: Point) =>
 const MAX_SHOWN = 10;
 const NEARBY = 500;
 
+/** "7da jemaa el fna" speaks of "Place Jemaa el-Fna". */
+const KIND_BEFORE = /^(?:place|mosquée|jardins?|palais|médersa|musée|tour|site|souks?|kasbah) (?:de la |de |du |des |d['’]|la |le )?/i;
+/** Its many spellings, in the city's most asked place. */
+const JEMAA = /(?<!\p{L})(?:j|dj)[ae]?m(?:a{1,2}|3|e3|aa3)[ -]*(?:e?l|al)?[ -]*fe?na(?!\p{L})|جامع الفنا/iu;
+
 /** Where the traveller stands or speaks of: the longest name of the catalogue or the map found in their words. */
 function anchor(all: MapPlace[], items: Item[], cities: string[], said: string): Point | null {
-  const words = nameKey(said);
+  const words = nameKey(said.replace(JEMAA, "jemaa el fna"));
   let best: { key: string; at: Point } | null = null;
   const seen = (name: string, city: string, at: Point | null) => {
-    const key = nameKey(name);
+    const key = nameKey(name.replace(KIND_BEFORE, ""));
     if (at && key.length > (best?.key.length ?? 5) && cities.includes(townKey(city)) && words.includes(key)) best = { key, at };
   };
   for (const i of items) seen(i.name, i.city, i.position);
@@ -100,6 +105,10 @@ export function withMapList(reply: string, told: MapPlace[], items: Item[], word
   const kept = (part: string[]) => part.filter((s) => !told.some((p) => names(s, p))).join("").trim();
   return (first < 0 ? [reply, list] : [kept(said.slice(0, first)), list, kept(said.slice(first))]).filter(Boolean).join("\n");
 }
+
+/** Asked for in so many words, and nothing but the map can answer: the code gives them even when the model forgot to. */
+const PRACTICAL: ReadonlySet<Need> = new Set(["eat", "cafe", "stay", "exchange", "going_out", "cinema", "hammam", "health", "police", "transport"]);
+export const forgotten = (found: Map<string, MapPlace>): MapPlace[] => [...found.values()].filter((p) => PRACTICAL.has(p.need)).slice(0, 3);
 
 /** The ones the reply speaks of, whether the model listed their key or not. */
 export function toldPlaces(found: Map<string, MapPlace>, used: string[], reply: string): MapPlace[] {

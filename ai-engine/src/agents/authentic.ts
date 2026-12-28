@@ -82,6 +82,17 @@ export function withoutInventedPrices(text: string, list: Shortlist, said: strin
     [...sentence.matchAll(AMOUNT)].every((m) => known.has(amount(m[1]!)))).join("").trim();
 }
 
+/** Another guide is no answer: what we have is given, and what we do not have is said. */
+export function withoutOtherGuides(text: string, said: string): string {
+  const OTHERS = /google|trip ?advisor|booking\.com|airbnb|خرائط/iu;
+  return OTHERS.test(said) ? text : sentences(text).filter((s) => !OTHERS.test(s)).join("").trim();
+}
+
+/** A model made in China lets a Chinese word slip into a sentence. "other" may be a traveller who writes in one of these scripts. */
+export function withoutStrayScripts(text: string, language: Desire["language"]): string {
+  return language === "other" ? text : text.replace(/\s*[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}]+/gu, "");
+}
+
 const CLOCK_TIME = /(?<!\d)(?:[01]?\d|2[0-3])\s?(?:h(?:\s?[0-5]\d)?(?![\p{L}\d])|:[0-5]\d(?!\d)|(?::[0-5]\d)?\s?[ap]\.?m\b)/giu;
 
 /**

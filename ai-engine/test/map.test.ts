@@ -53,11 +53,11 @@ test("the reply may name a place of the map, and the code says it is not verifie
   assert.deepEqual(answer.sources, ["OpenStreetMap · Change 1 (Marrakech)"]);
   assert.match(seen[0]!.places, /^P1 \| bureau de change/);
   assert.match((await ask(answers("Essayez Change 1.", []), [place(1)])).reply, /OpenStreetMap/, "even when the model forgot the key");
-  assert.doesNotMatch((await ask(answers("Bonjour !", []), [place(1)])).reply, /OpenStreetMap/);
+  assert.match((await ask(answers("Bonjour !", []), [place(1)])).reply, /^Bonjour !\n- Change 1 .*\n\n.*OpenStreetMap/, "even when the model forgot the place");
 });
 
 test("a place that neither the catalogue nor the map shows still leaves the reply", async () => {
-  assert.equal((await ask(answers("Bonjour. Allez au Riad Inventé.", []), [place(1)])).reply, "Bonjour.");
+  assert.equal((await ask(answers("Bonjour. Allez au Riad Inventé.", []), [place(1, { city: "Fès" })])).reply, "Bonjour.");
 });
 
 test("the code writes each place's line, and the model's own words about them leave", async () => {
@@ -74,4 +74,9 @@ test("what the catalogue verifies is not shown again as unverified, and sights c
   assert.deepEqual(found(["sight"]), []);
   assert.deepEqual(found(["sight"], []), ["Souk X"]);
   assert.deepEqual(found(["exchange"]), ["Change 3"]);
+});
+
+test("a shop the model names without its key is still said to be unverified", async () => {
+  const brain: Brain = { name: "says", readDesire: async () => desire({ intent: "question", needs: ["shopping"] }), traceQuest: async () => quest({ reply: "Essayez Tapis Atlas." }) };
+  assert.match((await ask(brain, [place(1, { need: "shopping", type: "carpet", name: "Tapis Atlas" })])).reply, /^- Tapis Atlas : tapis\n\n.*OpenStreetMap/);
 });

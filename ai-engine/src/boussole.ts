@@ -1,12 +1,13 @@
-import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys } from "./agents/authentic.ts";
+import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
+import { withSaidNeeds } from "./agents/needs.ts";
 import { optimise } from "./agents/optimise.ts";
 import { continued, describeTrip, placesOf } from "./agents/revise.ts";
 import { tripFooter, words } from "./agents/words.ts";
 import type { Brain } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { describePlaces, findPlaces, type MapPlace, toldPlaces, withMapList } from "./knowledge/map.ts";
+import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import type { Catalog } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
@@ -44,7 +45,7 @@ export class Boussole {
     const known = this.memory.get(key, now.getTime());
     if (known) return known;
     const read = await (early ?? listen());
-    const desire = continued(read, last);
+    const desire = withSaidNeeds(continued(read, last), message);
     const list = shortlist(items, desire, placesOf(last), request.conversationId, message);
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
     const places = findPlaces(this.map, items, desire, message, request.conversationId);
@@ -55,7 +56,8 @@ export class Boussole {
     const said = [message, ...history.filter((t) => t.role === "user").map((t) => t.content)].join("\n");
     const latinDarija = desire.language === "darija" && inLatin(message);
     const checked = (text: string) => {
-      const shown = withoutKeys(latinDarija ? toLatin(text) : text);
+      const clean = withoutOtherGuides(withoutStrayScripts(text, desire.language), said);
+      const shown = withoutKeys(latinDarija ? toLatin(clean) : clean);
       return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(shown, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);
     };
     const trip = optimise(quest, list, desire, today, checked);
@@ -63,8 +65,9 @@ export class Boussole {
     if (quest.itinerary && !trip) {
       return { reply: words(desire.language, inLatin(message)).none, sources: [], intent: desire.intent };
     }
-    if (!reply && !trip) throw new Error("Nothing was left of the reply once checked");
-    const told = toldPlaces(places, quest.used, reply);
+    const named = toldPlaces(places, quest.used, reply);
+    const told = named.length > 0 || trip ? named : forgotten(places);
+    if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
     const answer: AssistantResponse = {
       reply: [withMapList(reply, told, items, words(desire.language, inLatin(message))),
         ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
