@@ -170,6 +170,39 @@ class ReviewTests extends BookingApiTest {
 	}
 
 	@Test
+	void myReviewOfOneArtisanOrGuideIsFoundDirectly() throws Exception {
+		completedWorkshop(client, "09:00");
+		String one = "/api/client/reviews?targetType=ARTISAN&targetId=" + artisanId();
+		getAs(client, one).andExpect(status().isOk()).andExpect(jsonPath("$.data", hasSize(0)));
+		String id = read(review(client, "ARTISAN", artisanId(), 4, "Good").andExpect(status().isCreated()), "$.data.id");
+
+		getAs(client, one).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", hasSize(1)))
+			.andExpect(jsonPath("$.data[0].id").value(id))
+			.andExpect(jsonPath("$.meta.total").value(1));
+		getAs(client, "/api/client/reviews?targetType=GUIDE&targetId=" + guideId).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", hasSize(0)));
+		getAs(client(), one).andExpect(status().isOk()).andExpect(jsonPath("$.data", hasSize(0)));
+
+		getAs(client, "/api/client/reviews?targetType=ARTISAN").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+			.andExpect(jsonPath("$.error.details.fields.targetId").exists());
+		getAs(client, "/api/client/reviews?targetId=" + artisanId()).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.targetType").exists());
+		getAs(client, "/api/client/reviews?targetType=ARTISAN&targetId=nope").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.targetId").exists());
+	}
+
+	@Test
+	void aClientIsAskedToReviewMarocSphereAfterACompletedSession() throws Exception {
+		String prompt = "/api/client/platform-review/prompt";
+		confirmedWorkshop();
+		getAs(client, prompt).andExpect(status().isOk()).andExpect(jsonPath("$.data.ask").value(false));
+		completedWorkshop(client, "13:00");
+		getAs(client, prompt).andExpect(status().isOk()).andExpect(jsonPath("$.data.ask").value(true));
+	}
+
+	@Test
 	void aRatingUpdateIsNeverUndoneByAStaleProfileSave() {
 		Artisan stale = artisans.findById(artisanId()).orElseThrow();
 		artisanService.setRating(stale.getId(), 4.5, 2);

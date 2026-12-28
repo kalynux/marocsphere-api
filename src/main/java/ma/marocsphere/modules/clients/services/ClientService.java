@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.clients.services;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,10 @@ import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 /**
@@ -38,10 +43,12 @@ public class ClientService implements AccountProfile {
 
 	private final ClientRepository clients;
 	private final UserService users;
+	private final MongoTemplate mongo;
 
-	public ClientService(ClientRepository clients, UserService users) {
+	public ClientService(ClientRepository clients, UserService users, MongoTemplate mongo) {
 		this.clients = clients;
 		this.users = users;
+		this.mongo = mongo;
 	}
 
 	// ── AccountProfile ───────────────────────────────────────────────────────
@@ -136,6 +143,17 @@ public class ClientService implements AccountProfile {
 		}
 		client.setAddresses(list);
 		clients.save(client);
+	}
+
+	// ── Kept by reviews (P2.7) ───────────────────────────────────────────────
+
+	/**
+	 * The client does not review MarocSphere now. Only this field is written, so an address saved at
+	 * the same moment is kept. Does nothing for an account without a client profile.
+	 */
+	public void platformReviewLater(String userId, Instant now) {
+		mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)),
+				Update.update("platformReviewLaterAt", now), Client.class);
 	}
 
 	// ── Admin ────────────────────────────────────────────────────────────────

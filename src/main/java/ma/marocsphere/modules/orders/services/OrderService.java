@@ -505,6 +505,12 @@ public class OrderService {
 			.and("status").is(OrderStatus.DELIVERED)), Order.class);
 	}
 
+	/** Whether this client received an order, from anyone. */
+	public boolean hasDelivered(String clientId) {
+		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId)
+			.and("status").is(OrderStatus.DELIVERED)), Order.class);
+	}
+
 	/** Whether this client paid an order from this artisan: who the artisan may write to first. */
 	public boolean hasOrdered(String clientId, String artisanId) {
 		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId).and("artisanId").is(artisanId)

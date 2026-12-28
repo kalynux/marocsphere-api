@@ -26,6 +26,10 @@ public final class PlatformReviewDtos {
 	public record RejectRequest(@Size(max = 500, message = "reason has at most 500 characters") String reason) {
 	}
 
+	/** {@code ask}: the site asks this client to review MarocSphere now. */
+	public record Prompt(boolean ask) {
+	}
+
 	/** On the site: approved reviews only. {@code authorName} is "first name + initial". */
 	public record PublicView(String id, int rating, String comment, String authorName, Role role, Instant createdAt) {
 	}
