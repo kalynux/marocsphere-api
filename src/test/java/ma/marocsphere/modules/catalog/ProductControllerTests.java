@@ -260,6 +260,9 @@ class ProductControllerTests extends ApiTest {
 		getAs(null, "/api/public/products?q=class&maxPrice=50000").andExpect(jsonPath("$.data[*].name", contains("Class")));
 		getAs(null, "/api/public/products?offering=SALE&maxPrice=50000")
 			.andExpect(jsonPath("$.data[*].name", contains("Bowl")));
+		// An option switched off keeps its price, and nobody finds the product by it.
+		published("Loom", "TEXTILES", sale(25_000, 1).replace("\"enabled\":true", "\"enabled\":false"), WORKSHOP);
+		getAs(null, "/api/public/products?minPrice=20000&maxPrice=30000").andExpect(jsonPath("$.data", hasSize(0)));
 		// Sorted by price without an offering, everything reads the sale price.
 		getAs(null, "/api/public/products?minPrice=20000&sort=price_asc")
 			.andExpect(jsonPath("$.data[*].name", contains("Rug")));

@@ -344,9 +344,7 @@ public class ExperienceService {
 		e.setTitle(req.title().trim());
 		e.setDescription(ExperienceRules.blankToNull(req.description()));
 		e.setCategory(req.category());
-		String city = ExperienceRules.blankToNull(req.city());
-		e.setCity(city);
-		e.setCityKey(city == null ? null : NameKey.of(city));
+		e.setCity(ExperienceRules.blankToNull(req.city()));
 		e.setMeetingPoint(ExperienceRules.blankToNull(req.meetingPoint()));
 		e.setDurationMinutes(req.durationMinutes());
 		e.setLanguages(req.languages() == null ? List.of() : req.languages().stream().distinct().toList());

@@ -108,7 +108,7 @@ public class Artisan {
 
 	public void setCraftCategory(String craftCategory) {
 		this.craftCategory = craftCategory;
-		this.craftKey = craftCategory == null ? null : NameKey.of(craftCategory);
+		this.craftKey = NameKey.ofNullable(craftCategory);
 	}
 
 	public String getBio() {
@@ -125,7 +125,7 @@ public class Artisan {
 
 	public void setCity(String city) {
 		this.city = city;
-		this.cityKey = city == null ? null : NameKey.of(city);
+		this.cityKey = NameKey.ofNullable(city);
 	}
 
 	public String getCooperativeId() {

@@ -212,7 +212,7 @@ Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, ci
 | ratingAverage, ratingCount | double, int | **3.6**: as on `artisans` |
 | version | long | **3.6**: as on `artisans` |
 
-Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, city: 1}` (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
+Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, cityKey: 1}` (`cityKey` since P2.8, migration `0022`) (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
 
 ### 5 · `cooperatives` (3.2)
 
@@ -565,8 +565,8 @@ The legacy system has no users (D-8), so nothing is lost. **Veto any of these an
 | `guides.qr_token` | Generated and returned, never read by any screen. |
 | `admin_data.mode_acces`, `admins` table | No caller. ADMIN and ADMIN_DATA need nothing beyond `users`. |
 | `produits.actif` + `deleted` | Replaced by `status` + `deletedAt`. |
-| `produits.disponibilite`, `nb_commandes`, `note`, `image_url` | Replaced by stock (ADR-002), order counts computed from `orders`, `ratingAverage`, `images[]`. |
-| `experiences.image`, `note`, `prix` (a string) | Replaced by `images[]`, `ratingAverage`, the ADR-002 price. |
+| `produits.disponibilite`, `nb_commandes`, `note`, `image_url` | Replaced by stock (ADR-002), order counts computed from `orders`, `images[]`; the artisan's rating stands for `note` (D-56). |
+| `experiences.image`, `note`, `prix` (a string) | Replaced by `images[]`, the ADR-002 price; the guide's rating stands for `note` (D-56). |
 | `hotels`, `evenements_trace` | No caller (inventory, last section). |
 | `messages.client_id` | Derivable from the conversation. |
 

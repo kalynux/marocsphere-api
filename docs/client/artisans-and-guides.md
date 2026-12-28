@@ -138,8 +138,8 @@ The artisans on the marketplace.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
-| `craftCategory` | string | no | none | the whole text, without case or accents | One craft |
+| `city` | string | no | none | the whole name; case, accents, spaces and punctuation do not count | One city: `fes` finds "Fès" |
+| `craftCategory` | string | no | none | the whole text; case, accents, spaces and punctuation do not count | One craft |
 | `cooperativeId` | string | no | none | a cooperative's id | One cooperative's artisans |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -250,7 +250,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
 
-**Paging and sorting:** not paged. The three lists are in alphabetical order. People typed these texts: the same one written with other capitals or accents is one choice, shown as most of them write it.
+**Paging and sorting:** not paged. The three lists are in alphabetical order. People typed these texts: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
 
 ### `GET /api/public/artisans/{id}`
 
@@ -381,7 +381,7 @@ The guides on the marketplace.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
+| `city` | string | no | none | the whole name; case, accents, spaces and punctuation do not count | One city: `fes` finds "Fès" |
 | `language` | string | no | none | a tag like `en` | Guides who speak it |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -492,7 +492,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
 
-**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages by their translated name. People typed these texts: the same one written with other capitals or accents is one choice, shown as most of them write it.
+**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages by their translated name. People typed these texts: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
 
 ### `GET /api/public/guides/{id}`
 

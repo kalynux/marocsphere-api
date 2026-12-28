@@ -70,14 +70,18 @@ public class M0022MarketplaceFilters implements Migration {
 	private static void fillKey(Context ctx, String name, String field, String keyField) {
 		MongoCollection<Document> profiles = ctx.mongo().getCollection(name);
 		List<String> values = profiles.distinct(field, Filters.type(field, "string"), String.class).into(new ArrayList<>());
+		long missing = 0;
 		for (String value : values) {
 			String key = NameKey.of(value);
 			Bson wrong = Filters.and(Filters.eq(field, value), Filters.ne(keyField, key));
 			if (ctx.dryRun()) {
-				ctx.log().info("would set {} on {} {}", keyField, profiles.countDocuments(wrong), name);
+				missing += profiles.countDocuments(wrong);
 				continue;
 			}
 			profiles.updateMany(wrong, Updates.set(keyField, key));
+		}
+		if (ctx.dryRun()) {
+			ctx.log().info("would set {} on {} {}", keyField, missing, name);
 		}
 	}
 

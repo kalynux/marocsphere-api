@@ -163,7 +163,7 @@ The published experiences, as cards.
 |---|---|---|---|---|---|
 | `q` | string | no | none | — | Words in the title or description, any of them |
 | `category` | string (one of) | no | none | `CULTURAL`, `ADVENTURE`, `CULINARY`, `NATURE`, `WELLNESS`, `HISTORICAL`, `OTHER` | One category |
-| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
+| `city` | string | no | none | the whole name; case, accents, spaces and punctuation do not count | One city: `fes` finds "Fès" |
 | `language` | string | no | none | a tag like `es` | Given in this language |
 | `minPrice` | integer | no | none | centimes | Lowest price, included |
 | `maxPrice` | integer | no | none | centimes | Highest price, included |
@@ -286,7 +286,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
 
-**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages and categories by their translated name. People typed these texts: the same one written with other capitals or accents is one choice, shown as most of them write it.
+**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages and categories by their translated name. People typed these texts: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
 
 ### `GET /api/public/experiences/{id}`
 

@@ -16,6 +16,11 @@ public final class NameKey {
 	private NameKey() {
 	}
 
+	/** The key stored beside a text that may be missing: no text, no key. */
+	public static String ofNullable(String name) {
+		return name == null ? null : of(name);
+	}
+
 	public static String of(String name) {
 		if (name == null) {
 			return "";

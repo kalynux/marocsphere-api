@@ -219,14 +219,22 @@ class GuideControllerTests extends ApiTest {
 		listedGuide("g@example.test", "Fès");
 		listedGuide("h@example.test", "Fès");
 		listedGuide("i@example.test", "fes");
+		// The same language twice is one guide who speaks it.
+		create("d@example.test", profile("Fès", "L-2", true).replace("[\"fr\",\"en\"]", "[\"fr\",\"fr\"]"), "CERTIFIED")
+			.andExpect(status().isCreated());
+		// Not shown to visitors: not certified, not available, suspended.
 		create("p@example.test", profile("Agadir", null, false), null).andExpect(status().isCreated());
+		create("u@example.test", profile("Ifrane", "L-3", false), "CERTIFIED").andExpect(status().isCreated());
+		postAs(admin, "/api/admin/guides/" + listedGuide("s@example.test", "Safi")[0] + "/suspend",
+				"{\"reason\":\"Complaint\"}").andExpect(status().isOk());
 
 		getAs(null, "/api/public/guides/filters").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.cities[*].value", contains("Fès")))
-			.andExpect(jsonPath("$.data.cities[*].count", contains(3)))
+			.andExpect(jsonPath("$.data.cities[*].count", contains(4)))
 			.andExpect(jsonPath("$.data.languages[*].value", contains("en", "fr")))
-			.andExpect(jsonPath("$.data.languages[*].count", contains(3, 3)));
-		getAs(null, "/api/public/guides?city=Fes").andExpect(jsonPath("$.meta.total").value(3));
+			.andExpect(jsonPath("$.data.languages[*].count", contains(3, 4)));
+		getAs(null, "/api/public/guides?city=Fes").andExpect(jsonPath("$.meta.total").value(4));
+		getAs(null, "/api/public/guides?language=fr").andExpect(jsonPath("$.meta.total").value(4));
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package ma.marocsphere.core.database;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import ma.marocsphere.core.common.FilterChoice;
@@ -19,7 +20,7 @@ public final class FilterChoices {
 	private FilterChoices() {
 	}
 
-	/** Each value of {@code field}, in order; a field that holds a list counts once per item. */
+	/** Each value of {@code field}, in order; a field that holds a list counts for each of its values. */
 	public static List<FilterChoice> of(MongoTemplate mongo, Class<?> type, Criteria listed, String field) {
 		return count(mongo, type, listed, field, field);
 	}
@@ -37,11 +38,13 @@ public final class FilterChoices {
 			String keyField) {
 		List<AggregationOperation> stages = new ArrayList<>();
 		stages.add(Aggregation.match(listed));
-		if (field.equals(keyField)) {
-			stages.add(stage("$unwind", "$" + field));
-		}
-		stages.add(stage("$match", new Document(keyField, new Document("$nin", java.util.Arrays.asList(null, "")))));
-		stages.add(stage("$group", new Document("_id", new Document("key", "$" + keyField).append("value", "$" + field))
+		// A list becomes one line per value; a single value stays one line.
+		stages.add(stage("$unwind", "$" + field));
+		stages.add(stage("$match", new Document(keyField, new Document("$nin", Arrays.asList(null, "")))));
+		// One result per document, even when its list holds the same value twice.
+		stages.add(stage("$group", new Document("_id",
+				new Document("document", "$_id").append("key", "$" + keyField).append("value", "$" + field))));
+		stages.add(stage("$group", new Document("_id", new Document("key", "$_id.key").append("value", "$_id.value"))
 			.append("count", new Document("$sum", 1))));
 		stages.add(stage("$sort", new Document("count", -1).append("_id.value", 1)));
 		stages.add(stage("$group", new Document("_id", "$_id.key").append("value", new Document("$first", "$_id.value"))

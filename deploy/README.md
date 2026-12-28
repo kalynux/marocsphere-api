@@ -278,11 +278,16 @@ git checkout production && git merge main && git push
 2. If the release has new migrations, run `migrate up --dry-run`, then `migrate up`.
 3. Press **Deploy**.
 
-**The release of P1.11, on a server that already runs an earlier version**, is the one exception to "the
+**The release of P1.11, on a server that already runs an earlier version**, is an exception to "the
 previous image keeps working after a migration": its migration `0017-encrypt-ribs` removes the readable RIBs,
 and the earlier version would prepare payouts without any, and lose the encrypted one of each payout it marks
 paid or failed. Put `DATA_ENCRYPTION_KEY` in the File Mount, stop the
 API (`docker compose -p <project> stop api`), then do steps 2 and 3. A first deploy has nothing special to do.
+
+**The release of P2.8, on a server that already runs an earlier version**, is the other one: the earlier version does not
+know the search keys that `0022-marketplace-filters` fills, and removes them from every artisan or guide profile it saves. That
+partner is then found by no city or craft filter until they save their profile again. Stop the API the same way, then do steps 2
+and 3. A rollback to an earlier version has the same effect on the profiles saved meanwhile.
 
 ## Changing the encryption key
 

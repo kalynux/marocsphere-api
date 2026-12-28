@@ -121,7 +121,7 @@ public class Guide {
 
 	public void setCity(String city) {
 		this.city = city;
-		this.cityKey = city == null ? null : NameKey.of(city);
+		this.cityKey = NameKey.ofNullable(city);
 	}
 
 	public List<String> getLanguages() {
