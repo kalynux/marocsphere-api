@@ -11,7 +11,7 @@ import { findPlaces, type MapPlace, type Need, readMap } from "../src/knowledge/
 const REQUESTS = 600;
 const desire = (city: string, needs: Need[]): Desire => ({
   restated: "", intent: "question", changesTrip: false, language: "fr", cities: [city], openToOtherCities: false, days: 1, startDate: null,
-  pace: "normal", topics: [], needs, underlying: null,
+  pace: "normal", topics: [], needs, danger: "none", underlying: null,
 });
 const goals: [what: string, value: number, met: (v: number) => boolean, goal: string][] = [];
 const percent = (n: number, of: number) => Math.round((1000 * n) / of) / 10;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DANGERS } from "../agents/protection.ts";
 import type { AssistantRequest } from "../contract.ts";
 import { NEEDS } from "../knowledge/map.ts";
 import type { Meter } from "./meter.ts";
@@ -21,6 +22,8 @@ export const Desire = z.object({
     .describe("Moroccan traditions their wish touches (music, dish, craft, symbol, feast), as short English keywords like 'gnawa music'. Empty if none"),
   needs: z.array(z.enum(NEEDS))
     .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
+  danger: z.enum(DANGERS)
+    .describe("What is happening to the traveller, or to someone with them, now or just before, in the last message: medical (accident, injury, illness that cannot wait, fire), assault (attacked, followed, threatened, harassed), papers (passport lost or stolen), theft, scam (cheated, or asking how not to be). none for all the rest: a pharmacy, a museum, whether a city is safe"),
   underlying: z.string().nullable().describe("What they really want beyond their words, one short sentence"),
 });
 export type Desire = z.infer<typeof Desire>;

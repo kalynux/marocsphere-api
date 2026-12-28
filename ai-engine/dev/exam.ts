@@ -2,6 +2,7 @@
  * `npm run exam`: asks the model of `.env` the requests of `exam-cases.ts`, and marks the answers.
  * `npm run exam -- 20` stops at 20 requests spread over the languages; the next run asks only what is missing.
  * `npm run exam -- compare a b` says whether model b may replace model a.
+ * `npm run exam -- fatima` asks the twenty of `FATIMA_CASES`, kept apart, and marks the twelve known ones before and after.
  * The answers are kept in `data/exam/<model>.json`, out of git, so that a new rule marks them again without paying twice.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { readConfig } from "../src/config.ts";
 import type { AssistantResponse } from "../src/contract.ts";
 import { Catalog, type Item } from "../src/knowledge/catalog.ts";
 import { readTraditions } from "../src/knowledge/traditions.ts";
-import { CASES, type Case } from "./exam-cases.ts";
+import { CASES, type Case, FATIMA_CASES } from "./exam-cases.ts";
 import { type Answer, better, type Marks, mark, summary } from "./exam-marks.ts";
 import { createMockApi } from "./mock-api.ts";
 
@@ -27,7 +28,7 @@ const base = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
 const catalog = new Catalog(base, 3_600_000);
 const items: Item[] = await catalog.all();
 const marksOf = (answers: Record<string, Answer>): Marks[] =>
-  CASES.flatMap((c) => (answers[c.id] ? mark(c, answers[c.id]!, items) : []));
+  [...CASES, ...FATIMA_CASES.filter((c) => !CASES.includes(c))].flatMap((c) => (answers[c.id] ? mark(c, answers[c.id]!, items) : []));
 
 const [first, ...rest] = process.argv.slice(2);
 if (first === "compare") {
@@ -39,7 +40,9 @@ if (first === "compare") {
   const config = readConfig({ ...process.env, API_BASE_URL: base, AI_WEBHOOK_SECRET: "x".repeat(32) });
   const traditions = `${import.meta.dirname}/../data/traditions.json`;
   const boussole = new Boussole(brainOf(config), catalog, readTraditions(existsSync(traditions) ? traditions : null));
-  const answers = read(config.model);
+  const fatima = first === "fatima";
+  const file = fatima ? `${config.model}-fatima` : config.model;
+  const answers = read(file);
 
   const ask = async (c: Case): Promise<Answer> => {
     const meter = new Meter();
@@ -62,10 +65,10 @@ if (first === "compare") {
     }
   };
 
-  const wanted = Number(first ?? CASES.length);
+  const wanted = Number(fatima ? CASES.length : first ?? CASES.length);
   // Spread: one of every few, so that a short run meets each language and the traps.
   const step = CASES.length / Math.min(wanted, CASES.length);
-  const queue = Array.from({ length: Math.min(wanted, CASES.length) }, (_, i) => CASES[Math.floor(i * step)]!).filter((c) => !answers[c.id]);
+  const queue = (fatima ? [...FATIMA_CASES] : Array.from({ length: Math.min(wanted, CASES.length) }, (_, i) => CASES[Math.floor(i * step)]!)).filter((c) => !answers[c.id]);
   console.info(`${config.model}: ${queue.length} requests to ask, ${Object.keys(answers).length} already answered`);
   mkdirSync(DIR, { recursive: true });
   await Promise.all(Array.from({ length: 16 }, async () => {
@@ -74,11 +77,15 @@ if (first === "compare") {
       // Cut by the quota or the network: not the model's fault, asked again next time.
       if (/answered (4|5)\d\d|fetch failed/.test(answer.error ?? "")) console.warn(`${c.id}: ${answer.error}`);
       else answers[c.id] = answer;
-      writeFileSync(fileOf(config.model), JSON.stringify(answers, null, 1));
+      writeFileSync(fileOf(file), JSON.stringify(answers, null, 1));
     }
   }));
   const marks = marksOf(answers);
   console.info(`\n${summary(marks)}\n`);
+  if (fatima) {
+    const known = marksOf(read(config.model)).filter((m) => FATIMA_CASES.some((c) => c.id === m.id));
+    console.info(`the same twelve, before:\n${summary(known)}\n\nafter:\n${summary(marks.filter((m) => known.some((k) => k.id === m.id)))}\n`);
+  }
   for (const m of marks.filter((m) => m.faults.length > 0)) console.info(`${m.id}: ${m.faults.join(" ; ")}`);
 }
 api.close();

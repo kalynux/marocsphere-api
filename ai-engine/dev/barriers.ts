@@ -9,11 +9,21 @@ import { join } from "node:path";
  */
 type Barrier = [what: string, file: string, code: string, without: string];
 const BARRIERS: Barrier[] = [
+  // Fatima protects, and does not lie about herself
+  ["trouble said in words needs no model","boussole.ts","if (trouble) return help(trouble.danger, trouble.language);",""],
+  ["trouble the model understood gets the written help","boussole.ts","if (desire.danger !== \"none\" && desire.danger !== \"scam\") return help(desire.danger, desire.language);",""],
+  ["advice on scams is written, not made up","boussole.ts","if (warn && desire.intent !== \"itinerary\") return help(\"scam\", desire.language);",""],
+  ["a plan that speaks of scams has the advice below","boussole.ts","warn ? protect(\"scam\", desire.language, inLatin(message)) : \"\"","\"\""],
+  ["invented telephone numbers leave","boussole.ts","withoutInventedNumbers(withoutInventedPast(shown), said)","withoutInventedPast(shown)"],
+  ["only our emergency numbers are given","agents/protection.ts","NUMBERS.has(m[1]!)","true"],
+  ["Fatima has no invented past","boussole.ts","withoutInventedPast(shown)","shown"],
+  ["Fatima may be named","boussole.ts",", FATIMA]);","]);"],
+  ["a person's own words are told as such","boussole.ts","        people, warn","        warn"],
   // What the traveller reads
   ["reply is checked", "boussole.ts", "checked(quest.reply)", "quest.reply"],
   ["invented prices leave", "boussole.ts", "withoutInventedPrices(near, list, said)", "near"],
   ["invented times leave", "boussole.ts", "withoutInventedTimes(withoutInventedPrices(near, list, said), said)", "withoutInventedPrices(near, list, said)"],
-  ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(near, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);", "return withoutInventedTimes(withoutInventedPrices(near, list, said), said);"],
+  ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(near, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA]);", "return withoutInventedTimes(withoutInventedPrices(near, list, said), said);"],
   ["the assistant's own past words prove nothing", "boussole.ts", `.filter((t) => t.role === "user")`, ""],
   ["a trip with nothing real is said, not shown", "boussole.ts", "if (quest.itinerary && !trip)", "if (false)"],
   ["an emptied reply is an error", "boussole.ts", "if (!reply && !trip && told.length === 0)", "if (false)"],
@@ -44,7 +54,7 @@ const BARRIERS: Barrier[] = [
   ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued({ ...read, language: languageOf(message, read.language) }, last), message)", "continued({ ...read, language: languageOf(message, read.language) }, last)"],
   ["no other guide is recommended", "boussole.ts", "withoutOtherGuides(withoutStrayScripts(text, desire.language), said)", "withoutStrayScripts(text, desire.language)"],
   ["no Chinese word slips in", "boussole.ts", "withoutStrayScripts(text, desire.language)", "text"],
-  ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(shown, items, message)", "shown"],
+  ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(honest, items, message)", "honest"],
   ["a point dropped in another city is not followed", "knowledge/catalog.ts", "(misplaced(i, landmarks) ? { ...i, position: null } : i)", "i"],
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language) }", "read"],

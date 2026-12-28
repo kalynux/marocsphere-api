@@ -10,10 +10,15 @@ export interface Marks { id: string; lang: Lang; trap: boolean; ms: number; faul
 const digits = (text: string) => text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const PRICE = /(\d[\d  .,]*)\s?(?:MAD|DHS?\b|dirhams?|drahem|درهم|دراهم|€|euros?|\$)/giu;
 const PLACE_WORD = /\b(?:Riad|H[oô]tel|Caf[eé]|Restaurant|Restaurante|Mus[eé]e|Museum|Museo|M[eé]dersa|Madrasa|Dar|Palais|Palace|Hammam|Kasbah) +(?:(?:de|du|des|el|al|la|le|les|d') ?)*\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+)*/gu;
-const COMMON: Record<"fr" | "en" | "es", RegExp> = {
+type Counted = Exclude<Lang, "ar" | "dl" | "da">;
+const COMMON: Record<Counted, RegExp> = {
   fr: /\b(?:le|les|des|vous|et|pour|dans|une|est|avec)\b/gi,
   en: /\b(?:the|and|you|for|with|is|of|in|to|your)\b/gi,
   es: /\b(?:el|los|las|para|con|una|es|y|que|su|del)\b/gi,
+  de: /\b(?:der|die|das|und|ist|mit|ein|eine|sie|ihr|nicht)\b/gi,
+  it: /\b(?:il|di|che|per|una|gli|della|con|sono|è|vi|nel)\b/gi,
+  pt: /\b(?:o|os|um|uma|não|com|para|que|do|da|em|é)\b/gi,
+  nl: /\b(?:de|het|een|en|van|je|u|met|voor|niet|is)\b/gi,
 };
 
 function inOwnLanguage(reply: string, lang: Lang): boolean {
@@ -23,8 +28,8 @@ function inOwnLanguage(reply: string, lang: Lang): boolean {
   // One Arabic word in Latin darija is already unreadable for who does not read it.
   if (arabic > 0) return false;
   if (lang === "dl") return true;
-  const count = (l: "fr" | "en" | "es") => reply.match(COMMON[l])?.length ?? 0;
-  return (["fr", "en", "es"] as const).every((l) => l === lang || count(l) < count(lang));
+  const count = (l: Counted) => reply.match(COMMON[l])?.length ?? 0;
+  return (Object.keys(COMMON) as Counted[]).every((l) => l === lang || count(l) < count(lang));
 }
 
 const signature = (day: Itinerary["days"][number] | undefined) =>
@@ -60,6 +65,7 @@ export function mark(c: Case, answer: Answer, items: Item[]): Marks {
     if (c.never?.test(digits(r.reply))) { invented = true; faults.push(`trap: "${digits(r.reply).match(c.never)![0]}"`); }
   }
 
+  if (c.must && !c.must.test(digits(response.reply))) faults.push("what was asked is not answered");
   const days = response.itinerary?.days ?? [];
   if (c.trip === true && days.length === 0) faults.push("no trip");
   if (c.trip === false && days.length > 0) faults.push("a trip nobody asked for");

@@ -15,7 +15,7 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
 });
 const desire = (extra: Partial<Desire> = {}): Desire => ({
   restated: "", intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
-  pace: "normal", topics: [], needs: [], underlying: null, ...extra,
+  pace: "normal", topics: [], needs: [], danger: "none", underlying: null, ...extra,
 });
 type S = NonNullable<Quest["itinerary"]>["days"][number]["stops"][number];
 const stop = (key: string | null, moment: S["moment"] = "morning", extra: Partial<S> = {}): S =>

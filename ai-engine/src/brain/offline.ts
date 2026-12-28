@@ -28,6 +28,7 @@ export class OfflineBrain implements Brain {
       pace: /calme|calm|tranquille|repos|slow|quiet/.test(lower) ? "slow" : "normal",
       topics: [],
       needs: [],
+      danger: "none",
       underlying: null,
     };
   }
