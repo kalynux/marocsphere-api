@@ -364,7 +364,7 @@ class OrderTests extends OrderApiTest {
 		Checkout c = checkout(client, quote(client, home));
 		pay(c.secret(), "SUCCEEDED");
 		Payment p = payments.findByPurpose(Payment.Purpose.ORDER, c.id()).orElseThrow();
-		payments.refundedAtProvider(p.getProviderIntentId(), 5_000, "re_dashboard");
+		payments.refundedAtProvider(p.getProviderIntentId(), 5_000, "re_dashboard", null);
 		Order o = orders.byCheckout(c.id()).getFirst();
 		assertThat(o.getRefundedAmount()).isEqualTo(5_000);
 		assertThat(o.getRefunds()).singleElement().satisfies(r -> assertThat(r.atProvider()).isTrue());

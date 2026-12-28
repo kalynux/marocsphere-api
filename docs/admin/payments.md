@@ -1,6 +1,6 @@
 # Payments
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P3.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -44,6 +44,7 @@ from the booking or the order.
 | `status` | string | no | Where it stands ([statuses](#statuses)). One of `REQUIRES_PAYMENT`, `AUTHORIZED`, `CAPTURED`, `CANCELLED`, `FAILED`, `PARTIALLY_REFUNDED`, `REFUNDED` |
 | `captureBefore` | string (UTC time) | yes | The card hold ends then |
 | `amountCaptured` | integer | no | Charged so far, in centimes |
+| `capturedAt` | string (UTC time) | yes | When the client was charged; `null` while nothing was. The [money figures](statistics.md#get-apiadminstatsmoney) count the charge on this day |
 | `amountRefunded` | integer | no | Given back so far, in centimes |
 | `refundable` | integer | no | What can still be given back, in centimes |
 | `refunds[]` | array of objects | no | Every refund |
@@ -61,32 +62,33 @@ from the booking or the order.
 
 ```json
 {
-  "id": "6b2e446430a1b2a0d4b9fdf9",
+  "id": "6b328662885f7b84861e276a",
   "purpose": "BOOKING",
-  "purposeId": "6b2e446430a1b2a0d4b9fdf8",
-  "clientId": "5eed00020000000000000001",
+  "purposeId": "6b328662885f7b84861e2769",
+  "clientId": "5eed00020000000000000002",
   "provider": "fake",
-  "providerIntentId": "fake_pi_6b2e446430a1b2a0d4b9fdfa",
-  "amount": 30000,
+  "providerIntentId": "fake_pi_6b328662885f7b84861e276b",
+  "amount": 60000,
   "currency": "MAD",
   "captureMethod": "MANUAL",
   "status": "PARTIALLY_REFUNDED",
-  "captureBefore": "2027-01-01T10:24:36.334Z",
-  "amountCaptured": 30000,
-  "amountRefunded": 10000,
-  "refundable": 20000,
+  "captureBefore": "2027-01-04T15:55:14.845Z",
+  "amountCaptured": 60000,
+  "capturedAt": "2026-12-28T15:55:14.928Z",
+  "amountRefunded": 5000,
+  "refundable": 55000,
   "refunds": [
     {
-      "id": "fake_re_6b2e446630a1b2a0d4b9fe11",
-      "amount": 10000,
-      "reason": "La visite a commencé avec une heure de retard.",
-      "at": "2026-12-25T10:24:38.273Z"
+      "id": "fake_re_6b328663885f7b84861e2775",
+      "amount": 5000,
+      "reason": "Late start",
+      "at": "2026-12-28T15:55:15.254Z"
     }
   ],
   "failureReason": null,
   "fee": null,
-  "createdAt": "2026-12-25T10:24:36.304Z",
-  "updatedAt": "2026-12-25T10:24:38.274Z"
+  "createdAt": "2026-12-28T15:55:14.821Z",
+  "updatedAt": "2026-12-28T15:55:15.254Z"
 }
 ```
 
@@ -137,32 +139,33 @@ Host: api.marocsphere.com
   "success": true,
   "data": [
     {
-      "id": "6b2e446430a1b2a0d4b9fdf9",
+      "id": "6b328662885f7b84861e276a",
       "purpose": "BOOKING",
-      "purposeId": "6b2e446430a1b2a0d4b9fdf8",
-      "clientId": "5eed00020000000000000001",
+      "purposeId": "6b328662885f7b84861e2769",
+      "clientId": "5eed00020000000000000002",
       "provider": "fake",
-      "providerIntentId": "fake_pi_6b2e446430a1b2a0d4b9fdfa",
-      "amount": 30000,
+      "providerIntentId": "fake_pi_6b328662885f7b84861e276b",
+      "amount": 60000,
       "currency": "MAD",
       "captureMethod": "MANUAL",
       "status": "PARTIALLY_REFUNDED",
-      "captureBefore": "2027-01-01T10:24:36.334Z",
-      "amountCaptured": 30000,
-      "amountRefunded": 10000,
-      "refundable": 20000,
+      "captureBefore": "2027-01-04T15:55:14.845Z",
+      "amountCaptured": 60000,
+      "capturedAt": "2026-12-28T15:55:14.928Z",
+      "amountRefunded": 5000,
+      "refundable": 55000,
       "refunds": [
         {
-          "id": "fake_re_6b2e446630a1b2a0d4b9fe11",
-          "amount": 10000,
-          "reason": "La visite a commencé avec une heure de retard.",
-          "at": "2026-12-25T10:24:38.273Z"
+          "id": "fake_re_6b328663885f7b84861e2775",
+          "amount": 5000,
+          "reason": "Late start",
+          "at": "2026-12-28T15:55:15.254Z"
         }
       ],
       "failureReason": null,
       "fee": null,
-      "createdAt": "2026-12-25T10:24:36.304Z",
-      "updatedAt": "2026-12-25T10:24:38.274Z"
+      "createdAt": "2026-12-28T15:55:14.821Z",
+      "updatedAt": "2026-12-28T15:55:15.254Z"
     }
   ],
   "meta": { "total": 1, "page": 1, "limit": 1, "pages": 1 }
@@ -200,7 +203,7 @@ One payment.
 **Example request**
 
 ```http
-GET /api/admin/payments/6b2e446430a1b2a0d4b9fdf9 HTTP/1.1
+GET /api/admin/payments/6b328662885f7b84861e276a HTTP/1.1
 Host: api.marocsphere.com
 ```
 
@@ -214,12 +217,12 @@ Host: api.marocsphere.com
 {
   "success": true,
   "data": {
-    "id": "6b2e446430a1b2a0d4b9fdf9",
+    "id": "6b328662885f7b84861e276a",
     "purpose": "BOOKING",
-    "purposeId": "6b2e446430a1b2a0d4b9fdf8",
+    "purposeId": "6b328662885f7b84861e2769",
     "status": "PARTIALLY_REFUNDED",
-    "amount": 30000,
-    "refundable": 20000,
+    "amount": 60000,
+    "refundable": 55000,
     "…": "the other fields, as above"
   }
 }
@@ -245,6 +248,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** link to the booking or the orders it pays; never offer a refund button here.
 
 ## What changed for existing screens
+
+2026-12-28 (P3.3): the new field `capturedAt`. Show it beside `createdAt`, which is when the client started to pay.
 
 2026-12-26 (P1.15): `purposeId` that is not a valid id answers `400 VALIDATION_ERROR` (`details.fields.purposeId`),
 no longer `500`. Nothing to change in the app.

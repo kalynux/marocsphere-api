@@ -378,6 +378,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | `DELETE /api/account/platform-review` (own review of MarocSphere); edits go back to moderation | D-57 | 3.6 ✅ |
 | **When to ask a client** for a review of MarocSphere: `GET /api/client/platform-review/prompt`, `POST /api/client/platform-review/prompt/later`; my review of one artisan or guide: `GET /api/client/reviews?targetType=&targetId=` | D-89 | P2.7 ✅ |
 | **Reminders** (answer, ship, session), one invitation to review by mail, payouts prepared and failed; `provider.phone` on a client's confirmed booking; no new route | D-90 | P2.6 ✅ |
+| **The money of a period** for staff, in total and per month: `GET /api/admin/stats/money` (`STATS_VIEW`); `capturedAt` on the payments staff read | D-91 | launch plan P3.3 |
 | Favorites with their marketplace **cards** and an `available` flag; `GET /api/client/favorites/ids?itemType=` for the hearts; at most 500 | D-57 | 3.6 ✅ |
 | Notifications as a stable **`kind` + `data`** (French fallback text), written when bookings move and on a first review | D-56, D-57 | 3.6 ✅ |
 | **Artisans** in conversations with clients (`/api/artisan/conversations`); a provider starts one only with a client who booked them; unread counts per side; messages paged with `before` / `after` cursors for polling and history | D-58, D-59 | 3.7 ✅ |

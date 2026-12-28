@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
  * The platform statistics (3.10, D-65): one call for the admin and data dashboards, counted in the
  * database (the legacy dashboards downloaded every account to draw their charts). Nothing is
  * stored or cached: each call counts again. A published product or experience is one visitors see:
- * the marketplace's own rule, not the status alone. Revenue comes with real payments (3.12).
+ * the marketplace's own rule, not the status alone. The money is in {@link MoneyStatsService}.
  */
 @Service
 public class StatsService {

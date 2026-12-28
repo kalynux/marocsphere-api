@@ -66,6 +66,27 @@ _Avoid_: active, live, online
 A **Listing** that staff took off the marketplace, with a reason its owner reads. Only staff can show it again.
 _Avoid_: unpublished (its owner's own choice), suspended (an account), deleted, banned
 
+## Money figures
+
+**Charge**:
+The moment a client's money is taken: when a booking is accepted, or when a checkout is paid. A card that is only
+held is not charged.
+_Avoid_: payment (it may never be charged), sale, revenue
+
+**Commission**:
+MarocSphere's share of a sale that is closed: a session done, a client who did not come or cancelled too late, an order
+delivered. Taken on what the client paid and did not get back, never on shipping.
+_Avoid_: fee, margin, revenue
+
+**Payment fee**:
+What the payment service keeps on a **Charge**. MarocSphere pays it, and does not get it back after a refund.
+_Avoid_: commission, bank costs
+
+**Net**:
+In the figures for staff, the **Commission** less the **Payment fee**s of a period. It may be negative. For an artisan or
+guide, the net of an earning is another thing: what they receive.
+_Avoid_: profit, turnover
+
 ## Payouts
 
 **RIB**:

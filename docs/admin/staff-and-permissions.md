@@ -98,7 +98,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `LANDMARKS_IMPORT` | Import them from a file | `ADMIN` | no | `SUPPORT` |
 | `COOPERATIVES_VIEW` | See cooperatives in admin-dash | `SUPPORT` | yes | `SUPPORT` |
 | `COOPERATIVES_EDIT` | Create, rename, merge, delete them | `ADMIN` | no | `SUPPORT` |
-| `STATS_VIEW` | See the statistics | `ADMIN` | yes | `SUPPORT` |
+| `STATS_VIEW` | See the statistics, **the platform's money included** ([statistics.md](statistics.md)) | `ADMIN` | yes | `SUPPORT` |
 | `PRICING_VIEW` | See the price predictions | `ADMIN` | yes | `SUPPORT` |
 
 ## A staff member
