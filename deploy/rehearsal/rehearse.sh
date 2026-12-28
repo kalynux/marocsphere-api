@@ -218,6 +218,7 @@ drill() {
     compose "$1" exec -T mongo mongosh --quiet marocsphere --eval \
       'Object.entries(db.runCommand({ dbHash: 1 }).collections).filter(([c]) => c !== "job_runs").sort().forEach(([c, h]) => print(c, db.getCollection(c).countDocuments(), h))'
   }
+  timeless() { sed -E 's/"generatedAt":"[^"]*",?//'; } # the statistics say when they were counted
   same() { # label, one, other
     if [ -n "$2" ] && [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1"; diff <(echo "$2") <(echo "$3") | head -10; fails=$((fails + 1)); fi
   }
@@ -265,8 +266,8 @@ drill() {
   echo "— its API gives the same answers"
   compose drill up -d --wait api
   for path in "${paths[@]}"; do
-    before=$(< "$WORK/drill/answers/${path//\//_}")
-    after=$(curl -s --max-time 20 ${auth[@]+"${auth[@]}"} "http://127.0.0.1:18080$path")
+    before=$(timeless < "$WORK/drill/answers/${path//\//_}")
+    after=$(curl -s --max-time 20 ${auth[@]+"${auth[@]}"} "http://127.0.0.1:18080$path" | timeless)
     if [[ $before == '{"success":true'* ]]; then
       same "$path (${#before} characters)" "$before" "$after"
     else
