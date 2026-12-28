@@ -402,6 +402,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Audit log** of every staff change (`GET /api/admin/audit`) | D-65 | 3.10 ✅ |
 | Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
 | Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
+| **Reports**: `POST /api/account/reports` (a client, artisan or guide reports an item); staff: `GET /api/admin/report-cases` (list, one), `GET …/{id}/messages` (the conversation of a reported message), `POST …/{id}/dismiss`, `/hide`, `/suspend` | D-94 | launch plan P3.4 |
 | The **choices of the marketplace's filters**, with the number of results of each: `GET /api/public/experiences/filters`, `/api/public/guides/filters`, `/api/public/artisans/filters` | D-88 | launch plan P2.8 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |

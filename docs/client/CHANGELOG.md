@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P3.4 | reports.md | New document: a client reports a product, an experience, an artisan, a guide, a review or a message with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
+| 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |
+| 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
 | 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
 | 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
 | 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |
