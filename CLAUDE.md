@@ -162,6 +162,11 @@ outside any transaction), because their route also finds an existing one, and re
 is read, `forget(email)` once it is right (a password reset calls it too). Counts hold fingerprints, never an email or an
 address. A test about a period moves `support/MovingClock` instead of waiting.
 
+**Headers for browsers** (P5.1, D-95). Every answer carries `SecurityConfig.ANSWERS_LOAD_NOTHING`: the API never serves a page, and one
+that did would need a policy of its own. HSTS comes from Traefik only (`HSTS_SECONDS`), never from here. When a browser must reach a new
+address (a payment provider, a map, another host for the images), the policy of each app concerned changes first:
+`security-headers.md` in the three role folders.
+
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
 with the user read in it: it ends the sessions, cancels a reset link and a change of address still waiting and writes the mail to the owner.
 Any other change of a `User` also reads it in the transaction that saves it (`Transactions.writeAgainOnConflict`): a save

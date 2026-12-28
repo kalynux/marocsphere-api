@@ -65,6 +65,7 @@ MONGO_HOST_PORT=27018
 APP_ENV=$MODE
 BACKUP_TAG=$TAG
 PULL=$PULL
+HSTS_SECONDS=86400
 ENV
   cp "$HERE/laptop.yml" "$WORK/api/code/override.yml"
   mkdir -p "$WORK/api/files/api"
@@ -131,11 +132,11 @@ ENV
     return
   fi
   stack landing "$FRONTEND_DIR/landing/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nLANDING_TAG=%s\nSITE_INDEXING=off\n' "$OWNER" "$TAG" > "$WORK/landing/code/.env"
+  printf 'GHCR_OWNER=%s\nLANDING_TAG=%s\nSITE_INDEXING=off\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/landing/code/.env"
   stack partner-dash "$FRONTEND_DIR/partner-dash/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nPARTNER_DASH_TAG=%s\n' "$OWNER" "$TAG" > "$WORK/partner-dash/code/.env"
+  printf 'GHCR_OWNER=%s\nPARTNER_DASH_TAG=%s\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/partner-dash/code/.env"
   stack admin-dash "$FRONTEND_DIR/admin-dash/deploy/docker-compose.prod.yml"
-  printf 'GHCR_OWNER=%s\nADMIN_DASH_TAG=%s\n' "$OWNER" "$TAG" > "$WORK/admin-dash/code/.env"
+  printf 'GHCR_OWNER=%s\nADMIN_DASH_TAG=%s\nHSTS_SECONDS=86400\n' "$OWNER" "$TAG" > "$WORK/admin-dash/code/.env"
   for app in landing partner-dash admin-dash; do compose "$app" up -d --wait; done
 
   echo
@@ -176,6 +177,29 @@ check() {
   if [[ "${preflight,,}" == *"access-control-allow-origin"* ]]; then
     echo "FAIL  CORS refuses another origin"; fails=$((fails + 1))
   else echo "ok    CORS refuses another origin"; fi
+
+  # What each name tells the browser (P5.1, D-95). An app without it yet waits on a preview, and fails in production,
+  # where the policy must also be enforced and no longer only reported.
+  headers() { c -o /dev/null -D - "$1" | tr -d '\r' | tr '[:upper:]' '[:lower:]'; }
+  local api
+  api=$(headers https://api.marocsphere.com/api/health/live)
+  expect "api: https only (HSTS)" "strict-transport-security: max-age=" "$api"
+  expect "api: its answers may load nothing" "content-security-policy: default-src 'none'" "$api"
+  expect "api: an error too" "content-security-policy: default-src 'none'" "$(headers https://api.marocsphere.com/api/client/profile)"
+  if grep -q includesubdomains <<< "$api"; then
+    echo "FAIL  api: HSTS binds this name only"; fails=$((fails + 1))
+  else echo "ok    api: HSTS binds this name only"; fi
+  local name got header
+  for name in www partner admin; do
+    got=$(headers "https://$name.marocsphere.com/")
+    for header in strict-transport-security: content-security-policy: permissions-policy:; do
+      if grep -q "^$header" <<< "$got"; then echo "ok    $name sends $header"
+      elif [ "$header" = content-security-policy: ] && [ "$MODE" != production ] && grep -q '^content-security-policy-report-only:' <<< "$got"; then
+        echo "ok    $name sends $header (reported, not enforced yet)"
+      elif [ "$MODE" = production ]; then echo "FAIL  $name does not send $header"; fails=$((fails + 1))
+      else echo "wait  $name does not send $header yet (its own repo, P5.1)"; fi
+    done
+  done
 
   expect "landing live" "ok" "$(c https://www.marocsphere.com/healthz)"
   expect "landing http -> https" "301 https://www.marocsphere.com/" \
