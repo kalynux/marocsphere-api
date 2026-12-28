@@ -1,5 +1,6 @@
 import type { Desire } from "../brain/brain.ts";
 import type { Item } from "../knowledge/catalog.ts";
+import { road, roadTime } from "../knowledge/practical.ts";
 import type { Unplaced } from "./optimise.ts";
 
 /** The few sentences the engine writes itself, because they must be exact. */
@@ -107,6 +108,12 @@ export function words(language: Desire["language"], latin = false) {
   if (language === "darija") return latin ? WORDS.fr : WORDS.ar;
   if (language === "amazigh") return WORDS.fr;
   return language === "other" ? WORDS.en : WORDS[language];
+}
+
+/** The long roads of a trip, from the map's own figures: a plan that hides them is a bad surprise. */
+export function roadsOf(cities: string[]): string {
+  const legs = cities.flatMap((to, i) => { const r = i > 0 ? road(cities[i - 1]!, to) : null; return r ? [`${cities[i - 1]} → ${to} : ≈ ${r.km} km, ${roadTime(r.minutes)}`] : []; });
+  return [...new Set(legs)].join("\n");
 }
 
 /** Below the reply of a trip: what the code took out, what it costs, from the catalogue's prices only, and what is not certain. */

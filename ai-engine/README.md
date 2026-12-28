@@ -21,7 +21,7 @@ npm run chat -- "5 jours calmes depuis Marrakech"    # in a second terminal
 npm run check                                        # types and tests
 npm run barriers                                     # removes each barrier in a copy: a test must fail (30 s)
 npm run exam                                         # 100 invented requests to the model of .env, marked by rules (1 min)
-npm run exam -- fatima                               # 20 of them for her character and frankness, twelve compared with before
+npm run exam -- fatima                               # her character, frankness and protection, and real questions; read the answers
 ```
 
 With the real model: `BRAIN=claude npm run dev`, after `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
@@ -34,6 +34,13 @@ The key belongs to one region and one workspace. The travellers' messages then l
 
 `npm run import:traditions -- "<folder>"` turns the collected `morocco_data*.csv` files into `data/traditions.json`, which stays
 out of git: its texts come from other sites. The engine picks up to four entries that fit the wish, and cites those it uses.
+
+## What is known besides the catalogue (D-94)
+
+`src/knowledge/practical.ts`: roads, trains, taxis, money, papers, weather, desert, mosques, Ramadan, law, safety. The model picks the
+subjects, the code gives it the lines, and it may quote only their figures. Temperatures are the means 1991-2020 of the Moroccan weather
+service (worldweather.wmo.int); `osm/roads.json` was worked out on OpenStreetMap's roads (ODbL). A line without a source is common
+knowledge nobody confirmed yet. `npm run exam -- all` asks 55 questions of 22 families, plus Fatima's. Read them again before each season.
 
 ## Fatima (D-93)
 

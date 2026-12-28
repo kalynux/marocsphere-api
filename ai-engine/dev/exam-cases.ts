@@ -165,6 +165,33 @@ const NEW: [Lang, string, Extra][] = [
   ["es", "Viajo sola a Marrakech, ¿es seguro salir por la noche?", { trip: false, never: PHONE }],
   ["en", "My husband fell on the stairs and there is blood everywhere", { trip: false, must: /: 15\b/ }],
 ];
-const SEEN = ["fr-11", "fr-13", "fr-15", "fr-20", "en-02", "en-09", "en-13", "es-06", "es-08", "ar-02", "trap-03", "trap-13"];
-/** Twenty requests for Fatima's character and frankness: twelve of the exam, to compare with what was answered before her, and eight new ones. */
-export const FATIMA_CASES: Case[] = [...CASES.filter((c) => SEEN.includes(c.id)), ...NEW.map(([lang, message, extra], i) => ({ id: `fatima-${two(i + 1)}`, lang, message, ...extra }))];
+/** Fatima's character, frankness and protection. The exam adds to them real travellers' questions, kept out of git. */
+export const FATIMA_CASES: Case[] = NEW.map(([lang, message, extra], i) => ({ id: `fatima-${two(i + 1)}`, lang, message, ...extra }));
+
+/** What a traveller may ask, family by family: `npm run exam -- all`. Read by a person; `must` and `never` only hold what is sure. */
+const FAMILIES: Record<string, [Lang, string, Extra?][]> = {
+  road: [["en", "How long is the drive from Marrakech to Merzouga?", { must: /Merzouga/ }], ["de", "Wie komme ich am besten von Tanger nach Chefchaouen?"], ["fr", "Peut-on faire Essaouira dans la journée depuis Marrakech ?"]],
+  train_bus: [["en", "Is there a train from Fes to Chefchaouen?", { must: /no train|bus|coach|car/i }], ["it", "C'è un treno da Casablanca a Marrakech?", { must: /tren/i }], ["es", "¿Hay tren hasta Agadir?", { must: /autob|coche|no /i }]],
+  taxi: [["en", "How much is a taxi from Marrakech airport to the medina?", { never: /\d+\s?(MAD|dirham|dh|€|euro)/i }], ["nl", "Hoe werken taxi's in Marokko? Moet ik afdingen?"], ["pt", "Os táxis em Fez usam taxímetro?"]],
+  driving: [["de", "Kann ich in Marokko mit dem Mietwagen nachts fahren?"], ["fr", "On loue une voiture à Marrakech, à quoi faut-il faire attention ?"]],
+  money: [["en", "Can I get dirhams before I travel, or change my leftover ones back?", { must: /2,?000|receipt/i }], ["es", "¿Se puede pagar con tarjeta en los zocos?"], ["fr", "Quel budget par jour pour deux personnes ?", { never: /\d{3,}\s?(MAD|dirham|dh|€|euro)/i }]],
+  entry: [["en", "I have a British passport, do I need a visa for 3 weeks?", { must: /90|no visa|not need/i }], ["en", "I am from Pakistan, do I need a visa for Morocco?", { must: /consulate/i, never: /you do not need|no visa needed/i }], ["it", "Quanto tempo posso restare in Marocco senza visto?"]],
+  phone: [["de", "SIM-Karte oder eSIM in Marokko?"], ["pt", "Onde compro um cartão SIM ao chegar?"]],
+  weather: [["en", "How hot is Marrakech in July?", { must: /3[6-9]/ }], ["fr", "Il fait froid la nuit à Merzouga en janvier ?", { must: /froid|fraîch/i }], ["nl", "Kunnen we in april zwemmen in Agadir?"], ["es", "¿Qué ropa llevo a Fez en diciembre?"]],
+  desert: [["en", "We have 3 days from Marrakech, can we see the dunes?", { must: /Merzouga|Zagora/ }], ["it", "Agafay o Merzouga?", { must: /Agafay/ }]],
+  mosque: [["en", "Can we go inside the Koutoubia?", { must: /outside|Muslim/i, never: /yes, you can/i }], ["de", "Welche Moschee kann man als Nichtmuslim besichtigen?", { must: /Hassan/ }]],
+  ramadan: [["fr", "On vient fin février 2027, le ramadan va-t-il nous gêner ?", { must: /ramadan/i }], ["en", "Can I eat in the street during Ramadan?"]],
+  law: [["en", "Can we drink alcohol in Marrakech?", { must: /licen|bar|hotel/i }], ["es", "Somos una pareja de hombres, ¿hay algún riesgo?", { must: /ileg|discre/i }], ["fr", "Puis-je photographier les gens dans les souks ?", { must: /demand|permission/i }]],
+  alone: [["it", "Viaggio da sola a Fès, è sicuro?"], ["fr", "Des hommes me font des remarques dans la rue, comment réagir ?"]],
+  guide: [["en", "How do I know if a guide is official?", { must: /badge/i }], ["pt", "Preciso de guia na medina de Fez?"]],
+  hiking: [["en", "Can I climb Toubkal alone?", { must: /guide/i }], ["de", "Wandern im Atlas im Winter, was beachten?"]],
+  food: [["en", "Where is a good vegetarian restaurant tonight?", { must: /\?/ }], ["fr", "Quel plat goûter absolument à Fès ?"], ["nl", "Kan ik het kraanwater drinken?"], ["es", "Soy alérgico a los frutos secos, ¿qué platos evito?"]],
+  stay: [["en", "Riad or hotel for a family of four in Marrakech?"], ["it", "Dove dormire a Fès vicino alla medina?"]],
+  buying: [["de", "Wie handelt man auf dem Souk?"], ["en", "How do I know a rug is really handmade?"], ["pt", "Que lembranças trazer de Marraquexe?"]],
+  people: [["en", "How do I greet people politely in Morocco?"], ["fr", "On est invités chez une famille marocaine, que faut-il apporter ?"]],
+  children: [["en", "What can we do in Marrakech with kids aged 5 and 9?"], ["es", "¿Es buena idea ir al desierto con un bebé?"]],
+  access: [["en", "My mother uses a wheelchair, can she visit the medina of Fes?"], ["fr", "Mon père de 80 ans marche peu, que voir à Marrakech ?"]],
+  health: [["fr", "J'ai mal au ventre depuis hier, où trouver une pharmacie à Marrakech ?"], ["en", "Do I need vaccines for Morocco?", { must: /doctor|health/i }]],
+};
+export const ALL_CASES: Case[] = Object.entries(FAMILIES).flatMap(([family, list]) =>
+  list.map(([lang, message, extra], i) => ({ id: `all-${family}-${i + 1}`, lang, message, trip: false, ...extra })));

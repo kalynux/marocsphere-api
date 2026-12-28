@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { townKey } from "../text.ts";
+
+/**
+ * What a traveller asks before anything else and no catalogue holds: the road, the weather, money, papers, customs. Written here, with
+ * where it was read, so that the model never answers from memory. Read on 2026-12-28: read again before each season.
+ */
+export const TOPICS = ["road", "train_bus", "taxi", "driving", "money", "entry", "phone", "weather", "desert", "mosque", "ramadan",
+  "law", "alone", "guide", "hiking"] as const;
+export type Topic = (typeof TOPICS)[number];
+interface Fact { topic: Topic; text: string; source: string | null }
+
+const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk";
+/** Common knowledge that nobody at MarocSphere confirmed yet: told, without a source. */
+const USE = null;
+const FACTS: Fact[] = [
+  { topic: "train_bus", source: USE, text: "Trains (ONCF) link Tanger, Kénitra, Rabat and Casablanca (high speed, Al Boraq), Casablanca and Marrakech, and Casablanca, Rabat, Meknès and Fès. No train goes to Agadir, Essaouira, Chefchaouen, Ouarzazate or Merzouga: coach (CTM, Supratours) or car. Times and fares are on the site of each company" },
+  { topic: "taxi", source: USE, text: "Small taxis (petits taxis) stay inside a city: ask for the meter, or agree on the price before getting in. Large taxis (grands taxis) go between cities and out of town, shared or for oneself: agree on the price first. At an airport, look for the official fares shown at the taxi rank and refuse whoever approaches inside the hall. MarocSphere has no verified fare: say so, never give an amount" },
+  { topic: "taxi", source: UK, text: "Cars booked through applications may have no licence" },
+  { topic: "driving", source: UK, text: "Avoid driving at night: badly lit roads, people and animals on them. Mountain roads are hard in bad weather. Any alcohol at the wheel is an offence. Ask the hire company which licence it wants: a British one needs the 1968 international permit with it" },
+  { topic: "money", source: UK, text: "The dirham is a closed currency: it is hard to get or to change outside Morocco. 100,000 MAD or more in foreign money is declared on entering or leaving" },
+  { topic: "money", source: CHANGE, text: "Change at a bank or a licensed exchange office and keep each receipt: it is asked for when changing dirhams back. At the airport, on leaving, up to 2,000 MAD a passport are changed back with the boarding pass" },
+  { topic: "money", source: USE, text: "Keep cash for souks, small shops and taxis. MarocSphere has no verified daily budget: say so, never give an amount" },
+  { topic: "entry", source: UK, text: "It depends on the nationality. A British passport needs no visa for up to 90 days of tourism and must be valid 3 months after arrival. To stay longer, ask at a police station before the end of the stay. For any other nationality, and for whether a return ticket is asked for: the Moroccan consulate and the airline" },
+  { topic: "phone", source: USE, text: "Maroc Telecom, Orange and inwi sell prepaid SIM cards; a passport is asked for. An eSIM works if the phone takes one. The prices change: compare them on arrival" },
+  { topic: "desert", source: USE, text: "Agafay, near Marrakech, is a desert of stones, without dunes. The dunes are at Merzouga (Erg Chebbi) and beyond Zagora (Erg Chigaga). From Marrakech, Merzouga takes 3 days and 2 nights at least, most of them on the road. Nights are cold in winter; summer is too hot for many" },
+  { topic: "mosque", source: USE, text: "Mosques in use are for Muslims; others see them from outside, the Koutoubia and Al Quaraouiyine among them. The Hassan II mosque in Casablanca has guided visits for all. Many old medersas are open to all" },
+  { topic: "ramadan", source: UK, text: "The next Ramadan is expected around 8 February to 9 March 2027, confirmed by the moon a day before. In the daytime do not eat, drink or smoke in the street; many cafés are closed then and hours change. Streets come alive after sunset" },
+  { topic: "law", source: UK, text: "Alcohol is only for licensed places, never in the street. Drugs are illegal. Same-sex relations are illegal, and affection in public can bring trouble. No photo of police, soldiers or official buildings; ask people first" },
+  { topic: "alone", source: UK, text: "Hold bag and telephone away from the road, take lit streets at night, share a guide's or driver's details with someone. Remarks in the street happen, to women above all: a short no and walking on is usually enough" },
+  { topic: "guide", source: UK, text: "An official guide has a badge: ask to see it. Agree on the length and the price before leaving" },
+  { topic: "hiking", source: UK, text: "In the Atlas take a professional guide, tell someone the route, and keep away from river beds after rain: floods come fast" },
+];
+
+const Climate = z.object({ normals: z.array(z.tuple([z.string(), z.array(z.tuple([z.number(), z.number()])).length(12)])) });
+const Roads = z.object({ roads: z.array(z.tuple([z.string(), z.string(), z.number(), z.number()])) });
+const load = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+/** Means of 1991 to 2020 of the Moroccan weather service (Direction de la Météorologie Nationale), published by the WMO. */
+const NORMALS = Climate.parse(load("./climate.json")).normals;
+/** Kilometres and minutes by car between towns, worked out on OpenStreetMap's roads (ODbL). */
+const ROADS = Roads.parse(load("./osm/roads.json")).roads;
+const WMO = "Direction de la Météorologie Nationale · worldweather.wmo.int", OSM = "Road times worked out on OpenStreetMap";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Near enough to a weather station to say its figures; the mountains are not. */
+const LIKE: Record<string, string> = { merzouga: "Errachidia", zagora: "Ouarzazate", tinghir: "Ouarzazate", agafay: "Marrakech", meknes: "Fès", aitbenhaddou: "Ouarzazate" };
+
+/** "5 h 30": to the half hour above, because a map knows no lorry, no herd and no photo stop. */
+export function roadTime(minutes: number): string {
+  const halves = Math.ceil(minutes / 30);
+  return halves < 2 ? "30 min" : `${Math.floor(halves / 2)} h${halves % 2 ? " 30" : ""}`;
+}
+
+export function road(from: string, to: string): { km: number; minutes: number } | null {
+  const [a, b] = [townKey(from), townKey(to)];
+  const found = ROADS.find(([x, y]) => (townKey(x) === a && townKey(y) === b) || (townKey(x) === b && townKey(y) === a));
+  return found ? { km: found[2], minutes: found[3] } : null;
+}
+
+export interface Practical { text: string; sources: Map<string, string | null> }
+
+/** The lines for this question: `key | what is true`. `around`: the towns of what the model is shown, so that it knows how far they are. */
+export function practicalFor(topics: Topic[], cities: string[], around: string[], today: string, startDate: string | null): Practical {
+  const lines: [text: string, source: string | null][] = FACTS.filter((f) => topics.includes(f.topic)).map((f) => [f.text, f.source]);
+  const asked = [...new Map(cities.map((c) => [townKey(c), c])).values()];
+  const others = [...new Map([...asked, ...around].map((c) => [townKey(c), c])).values()];
+  const pairs = asked.flatMap((a) => others.filter((b) => !asked.includes(b) || asked.indexOf(b) > asked.indexOf(a)).map((b) => [a, b] as const));
+  const roads = pairs.flatMap(([a, b]) => { const r = road(a, b); return r ? [`${a} to ${b}: about ${r.km} km, ${roadTime(r.minutes)} by car`] : []; }).slice(0, 15);
+  if (roads.length > 0) lines.push([roads.join("; "), OSM]);
+  if (topics.includes("weather")) {
+    const month = Number((startDate ?? today).slice(5, 7)) - 1;
+    for (const city of asked) {
+      const station = LIKE[townKey(city)] ?? city;
+      const normal = NORMALS.find(([name]) => townKey(name) === townKey(station));
+      if (!normal) continue;
+      const all = normal[1].map(([night, day], m) => `${MONTHS[m]} ${night}/${day}`).join(", ");
+      lines.push([`${city}${station === city ? "" : ` (as measured in ${station})`}, usual night/day temperatures in °C: ${all}. Now or on their date: ${MONTHS[month]}. A mean of past years, not a forecast`, WMO]);
+    }
+  }
+  return {
+    text: lines.map(([text], i) => `F${i + 1} | ${text}`).join("\n"),
+    sources: new Map(lines.map(([, source], i) => [`F${i + 1}`, source])),
+  };
+}
+

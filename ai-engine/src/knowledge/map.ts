@@ -108,7 +108,13 @@ export function withMapList(reply: string, told: MapPlace[], items: Item[], word
 
 /** Asked for in so many words, and nothing but the map can answer: the code gives them even when the model forgot to. */
 const PRACTICAL: ReadonlySet<Need> = new Set(["eat", "cafe", "stay", "exchange", "going_out", "cinema", "hammam", "health", "police", "transport"]);
-export const forgotten = (found: Map<string, MapPlace>): MapPlace[] => [...found.values()].filter((p) => PRACTICAL.has(p.need)).slice(0, 3);
+export const forgotten = (found: Map<string, MapPlace>, answered = false): MapPlace[] =>
+  [...found.values()].filter((p) => PRACTICAL.has(p.need) && !(answered && p.need === "transport")).slice(0, 3);
+
+const ADDRESSES = /(?<!\p{L})(?:adresses?|addresses|direcciones|adressen|indirizzi|endereços|moradas|adresat|عناوين|places? (?:below|here)|here are (?:a few|some))(?!\p{L})/iu;
+/** "Here are a few addresses", and none below: the promise leaves with them. */
+export const withoutEmptyPromise = (reply: string, told: MapPlace[]): string =>
+  (told.length > 0 ? reply : sentences(reply).filter((s) => !ADDRESSES.test(s)).join("").trim() || reply);
 
 /** The ones the reply speaks of, whether the model listed their key or not. */
 export function toldPlaces(found: Map<string, MapPlace>, used: string[], reply: string): MapPlace[] {

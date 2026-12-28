@@ -15,7 +15,7 @@ const item = (n: number, extra: Partial<Item> = {}): Item => ({
 });
 const desire = (extra: Partial<Desire> = {}): Desire => ({
   restated: "", intent: "itinerary", changesTrip: false, language: "fr", cities: ["Marrakech"], openToOtherCities: false, days: 1, startDate: null,
-  pace: "normal", topics: [], needs: [], danger: "none", underlying: null, ...extra,
+  pace: "normal", topics: [], needs: [], practical: [], danger: "none", underlying: null, ...extra,
 });
 type S = NonNullable<Quest["itinerary"]>["days"][number]["stops"][number];
 const stop = (key: string | null, moment: S["moment"] = "morning", extra: Partial<S> = {}): S =>
@@ -50,7 +50,7 @@ test("what is to be booked is always listed, and darija keeps the traveller's sc
   assert.equal(inLatin("بغيت نمشي لفاس"), false);
   assert.match(tripFooter([guide], [], "darija", true), /À réserver/);
   assert.match(tripFooter([guide], [], "darija"), /الحجز/);
-  const context = (message: string) => questContext({ conversation: { message, history: [] }, desire: desire({ language: "darija" }), catalog: "", traditions: "", places: "", currentTrip: "", today: TODAY });
+  const context = (message: string) => questContext({ conversation: { message, history: [] }, desire: desire({ language: "darija" }), catalog: "", traditions: "", places: "", practical: "", currentTrip: "", today: TODAY });
   assert.match(context("bghit nmchi l Fes"), /Latin letters only/);
   assert.match(context("بغيت نمشي لفاس"), /with Arabic letters/);
 });
@@ -138,7 +138,7 @@ test("other cities are shown only when wanted, or when the city asked for has no
 
 test("the reply is in the language of the last message, whatever the earlier ones were in", () => {
   const history = [{ role: "user" as const, content: "kif daira Marrakech f lberd" }, { role: "assistant" as const, content: "Salam! Marrakech zwina f lberd." }];
-  const context = questContext({ conversation: { message: "Où changer mes euros ?", history }, desire: desire({ language: "fr", restated: "Où changer mes euros ?" }), catalog: "", traditions: "", places: "", currentTrip: "", today: TODAY });
+  const context = questContext({ conversation: { message: "Où changer mes euros ?", history }, desire: desire({ language: "fr", restated: "Où changer mes euros ?" }), catalog: "", traditions: "", places: "", practical: "", currentTrip: "", today: TODAY });
   assert.match(context, /write everything in French/);
   assert.match(context, /"restated":"Où changer mes euros \?"/);
 });

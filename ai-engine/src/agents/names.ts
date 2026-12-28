@@ -9,9 +9,9 @@ import { nameKey, sentences } from "../text.ts";
  */
 const KIND = "riads?|h[oô]tels?|hostels?|auberges?|maisons? d['’]h[oô]tes?|restaurants?|restaurantes?|caf[eé]s?|bars?|rooftops?|spas?"
   + "|hammams?|boutiques?|galeries?|coop[eé]ratives?|kasbahs?|ksars?|palais|palacios?|mus[eé]es?|museos?|jardins?|jard[ií]n(?:es)?"
-  + "|mosqu[eé]es?|mezquitas?|m[eé]dersas?|madrasas?|souks?|zocos?|dar|chez|tombeaux?|fondouks?";
+  + "|mosqu[eé]es?|mezquitas?|m[eé]dersas?|madrasas?|souks?|zocos?|museums?|musei|museus?|palazz[oi]|pal[aá]cios?|paleis|palast|giardin[oi]|g[aä]rten|tuin(?:en)?|moschee[në]?|dar|chez|tombeaux?|fondouks?";
 const KIND_AFTER = "Riad|Hotel|Hostel|Restaurant|Caf[eé]|Bar|Rooftop|Spa|Hammam|Palace|Museum|Gardens?|Mosque|Madrasa|Kasbah|Souk|Tombs?|Gallery|Shop";
-const LINK = "(?:(?:de|du|des|la|le|les|el|al|of|the|del|los|las)\\s+|l['’]|d['’])*";
+const LINK = "(?:(?:de|du|des|la|le|les|el|al|of|the|del|los|las|van|de[nr]|het|von|do|da|dos|das|di|della|dei)\\s+|l['’]|d['’])*";
 const PROPER = "\\p{Lu}[\\p{L}\\p{M}'’-]*";
 const anyCase = (words: string) => words.replace(/(^|\|)([a-z])/g, (_, bar: string, c: string) => `${bar}[${c}${c.toUpperCase()}]`);
 
@@ -21,7 +21,7 @@ const KIND_FIRST = new RegExp(`(?<![\\p{L}])(?:${anyCase(KIND)})\\s+${LINK}${PRO
 const KIND_LAST = new RegExp(`(?<![\\p{L}])${PROPER}(?:\\s+${LINK}${PROPER})*\\s+(?:${KIND_AFTER})(?![\\p{L}])`, "gu");
 
 /** Words that name nothing by themselves. */
-const EMPTY = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "el", "al", "of", "the", "del", "los", "las", "et", "and", "y",
+const EMPTY = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "el", "al", "of", "the", "del", "los", "las", "et", "and", "y", "van", "den", "der", "het", "von", "do", "da", "dos", "das", "di", "della", "dei",
   "a", "au", "aux", "un", "une", "in", "at", "en", "maison", "maisons", "hotes", "hote"]);
 const KIND_WORD = new RegExp(`^(?:${KIND}|${KIND_AFTER}|m[eé]dina|place|square|universit[eé]|university|site|tour|tower)$`, "iu");
 

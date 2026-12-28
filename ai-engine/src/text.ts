@@ -5,9 +5,9 @@ export function nameKey(text: string): string {
 
 /** The towns that other languages spell otherwise, as `nameKey` gives them. */
 const OTHER_SPELLINGS: Record<string, string> = {
-  fez: "fes", mequinez: "meknes", marrakesh: "marrakech", merrakch: "marrakech", casa: "casablanca", darelbeida: "casablanca",
-  tangier: "tanger", tangiers: "tanger", tanja: "tanger", rbat: "rabat", chaouen: "chefchaouen", xauen: "chefchaouen", chefchauen: "chefchaouen",
-  uarzazate: "ouarzazate", warzazat: "ouarzazate", esauira: "essaouira", mogador: "essaouira", tetuan: "tetouan",
+  fez: "fes", mequinez: "meknes", marrakesh: "marrakech", marrakesch: "marrakech", marraquexe: "marrakech", marraquech: "marrakech", marrakchi: "marrakech", marrakesj: "marrakech", merrakch: "marrakech", casa: "casablanca", darelbeida: "casablanca",
+  tangier: "tanger", tangiers: "tanger", tanja: "tanger", tangeri: "tanger", tangeriers: "tanger", rbat: "rabat", chaouen: "chefchaouen", xauen: "chefchaouen", chefchauen: "chefchaouen",
+  uarzazate: "ouarzazate", warzazat: "ouarzazate", esauira: "essaouira", mogador: "essaouira", essauira: "essaouira", tetuan: "tetouan",
 };
 
 export function townKey(town: string): string {

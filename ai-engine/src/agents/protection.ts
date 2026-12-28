@@ -13,14 +13,15 @@ export const EMERGENCY_SOURCES = ["Protection civile du Maroc · protectioncivil
 const NUMBERS = new Set(["19", "112", "15", "141", "177", "190", "150"]);
 
 type Lang = "fr" | "en" | "es" | "de" | "it" | "pt" | "nl" | "ar";
-type Texts = Record<Danger, string> & { calls: string; ai: string; after: string };
+type Texts = Record<Danger, string> & { calls: string; venom: string; ai: string; after: string };
 
 const TEXTS: Record<Lang, Texts> = {
   fr: {
     calls: "Police : 19, ou 112 depuis un mobile\nAmbulance et pompiers (Protection civile) : 15\nSAMU, urgence médicale : 141\nGendarmerie, sur la route et hors des villes : 177\nSi l'appel ne passe pas depuis votre mobile : 190 pour la police, 150 pour l'ambulance.",
     ai: "Je suis une IA : je ne peux pas appeler à votre place. Si la langue vous gêne, demandez à une personne proche de parler au téléphone.",
     after: "Quand vous serez en sécurité, écrivez-moi : nous reprendrons ensemble.",
-    medical: "Appelez d'abord les secours au 15. Dites où vous êtes : la ville, la rue, un lieu connu à côté. Après un accident de la route avec des blessés, ne déplacez pas les véhicules avant l'arrivée de la police. Prévenez ensuite votre assurance voyage. Pour une piqûre de scorpion, une morsure de serpent ou une intoxication, le centre antipoison du Maroc répond aussi au 0801 000 180.",
+    medical: "Appelez d'abord les secours au 15. Dites où vous êtes : la ville, la rue, un lieu connu à côté. Après un accident de la route avec des blessés, ne déplacez pas les véhicules avant l'arrivée de la police. Prévenez ensuite votre assurance voyage.",
+    venom: "Pour une piqûre de scorpion, une morsure de serpent ou une intoxication, le centre antipoison du Maroc répond au 0801 000 180.",
     assault: "Mettez-vous d'abord à l'abri : un hôtel, un café, une boutique avec du monde. Appelez la police au 19. Si vous avez été blessé ou agressé, voyez un médecin dès que possible, même sans blessure visible. Votre ambassade ou votre consulat peut aussi vous aider. Ce n'est pas votre faute.",
     papers: "Déclarez la perte ou le vol au commissariat le plus proche, ou à la gendarmerie hors des villes, et gardez une copie de la déclaration sur vous. Contactez ensuite l'ambassade ou le consulat de votre pays au Maroc : c'est lui qui délivre un document pour rentrer. Gardez une photo de tous vos papiers.",
     theft: "Si le voleur est encore là, ne le poursuivez pas : éloignez-vous. Bloquez vos cartes et votre téléphone. Déclarez le vol au commissariat et demandez une copie de la déclaration, votre assurance la demandera. Si votre passeport a disparu, contactez aussi votre ambassade.",
@@ -30,7 +31,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Police: 19, or 112 from a mobile\nAmbulance and fire (Protection civile): 15\nSAMU, medical emergency: 141\nGendarmerie, on the road and outside towns: 177\nIf the call does not go through from your mobile: 190 for the police, 150 for an ambulance.",
     ai: "I am an AI: I cannot call for you. If the language is a difficulty, ask someone nearby to speak on the phone.",
     after: "Once you are safe, write to me and we will carry on together.",
-    medical: "Call the emergency services first, on 15. Say where you are: the city, the street, a known place nearby. After a road accident with injured people, do not move the vehicles before the police arrive. Then tell your travel insurer. For a scorpion sting, a snake bite or poisoning, Morocco's poison centre also answers on 0801 000 180.",
+    medical: "Call the emergency services first, on 15. Say where you are: the city, the street, a known place nearby. After a road accident with injured people, do not move the vehicles before the police arrive. Then tell your travel insurer.",
+    venom: "For a scorpion sting, a snake bite or poisoning, Morocco's poison centre answers on 0801 000 180.",
     assault: "First get to a safe place: a hotel, a café, a shop with people in it. Call the police on 19. If you were hurt or assaulted, see a doctor as soon as you can, even without a visible injury. Your embassy or consulate can help you too. It is not your fault.",
     papers: "Report the loss or theft at the nearest police station, or to the gendarmerie outside towns, and keep a copy of the report with you. Then contact your country's embassy or consulate in Morocco: it is the one that issues a document to travel home. Keep a photo of all your papers.",
     theft: "If the thief is still there, do not chase them: move away. Block your cards and your phone. Report the theft at the police station and ask for a copy of the report, your insurer will want it. If your passport is gone, contact your embassy too.",
@@ -40,7 +42,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Policía: 19, o 112 desde un móvil\nAmbulancia y bomberos (Protection civile): 15\nSAMU, urgencia médica: 141\nGendarmería, en carretera y fuera de las ciudades: 177\nSi la llamada no funciona desde su móvil: 190 para la policía, 150 para la ambulancia.",
     ai: "Soy una IA: no puedo llamar por usted. Si el idioma es un problema, pida a alguien cercano que hable por teléfono.",
     after: "Cuando esté a salvo, escríbame y seguiremos juntos.",
-    medical: "Llame primero a emergencias, al 15. Diga dónde está: la ciudad, la calle, un lugar conocido cercano. Tras un accidente de tráfico con heridos, no mueva los vehículos antes de que llegue la policía. Después avise a su seguro de viaje. Para una picadura de escorpión, una mordedura de serpiente o una intoxicación, el centro antiveneno de Marruecos responde también en el 0801 000 180.",
+    medical: "Llame primero a emergencias, al 15. Diga dónde está: la ciudad, la calle, un lugar conocido cercano. Tras un accidente de tráfico con heridos, no mueva los vehículos antes de que llegue la policía. Después avise a su seguro de viaje.",
+    venom: "Para una picadura de escorpión, una mordedura de serpiente o una intoxicación, el centro antiveneno de Marruecos responde en el 0801 000 180.",
     assault: "Primero póngase a salvo: un hotel, un café, una tienda con gente. Llame a la policía al 19. Si le han herido o agredido, acuda a un médico cuanto antes, aunque no haya heridas visibles. Su embajada o consulado también puede ayudarle. No es culpa suya.",
     papers: "Denuncie la pérdida o el robo en la comisaría más cercana, o en la gendarmería fuera de las ciudades, y lleve consigo una copia de la denuncia. Después contacte con la embajada o el consulado de su país en Marruecos: es quien expide un documento para volver. Guarde una foto de todos sus papeles.",
     theft: "Si el ladrón sigue allí, no lo persiga: aléjese. Bloquee sus tarjetas y su teléfono. Denuncie el robo en la comisaría y pida una copia de la denuncia, su seguro la pedirá. Si falta su pasaporte, contacte también con su embajada.",
@@ -50,7 +53,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Polizei: 19, oder 112 vom Handy\nKrankenwagen und Feuerwehr (Protection civile): 15\nSAMU, medizinischer Notfall: 141\nGendarmerie, unterwegs und außerhalb der Städte: 177\nWenn der Anruf vom Handy nicht durchgeht: 190 für die Polizei, 150 für den Krankenwagen.",
     ai: "Ich bin eine KI: Ich kann nicht für Sie anrufen. Wenn die Sprache schwierig ist, bitten Sie jemanden in der Nähe, am Telefon zu sprechen.",
     after: "Wenn Sie in Sicherheit sind, schreiben Sie mir: Dann machen wir gemeinsam weiter.",
-    medical: "Rufen Sie zuerst den Notruf 15 an. Sagen Sie, wo Sie sind: Stadt, Straße, ein bekannter Ort in der Nähe. Nach einem Verkehrsunfall mit Verletzten bewegen Sie die Fahrzeuge nicht, bevor die Polizei da ist. Informieren Sie danach Ihre Reiseversicherung. Bei Skorpionstich, Schlangenbiss oder Vergiftung hilft auch die marokkanische Giftnotrufzentrale unter 0801 000 180.",
+    medical: "Rufen Sie zuerst den Notruf 15 an. Sagen Sie, wo Sie sind: Stadt, Straße, ein bekannter Ort in der Nähe. Nach einem Verkehrsunfall mit Verletzten bewegen Sie die Fahrzeuge nicht, bevor die Polizei da ist. Informieren Sie danach Ihre Reiseversicherung.",
+    venom: "Bei Skorpionstich, Schlangenbiss oder Vergiftung hilft die marokkanische Giftnotrufzentrale unter 0801 000 180.",
     assault: "Bringen Sie sich zuerst in Sicherheit: in ein Hotel, ein Café, ein Geschäft mit Menschen. Rufen Sie die Polizei unter 19. Wenn Sie verletzt oder angegriffen wurden, gehen Sie so bald wie möglich zu einem Arzt, auch ohne sichtbare Verletzung. Auch Ihre Botschaft oder Ihr Konsulat kann helfen. Es ist nicht Ihre Schuld.",
     papers: "Melden Sie den Verlust oder Diebstahl bei der nächsten Polizeiwache, außerhalb der Städte bei der Gendarmerie, und tragen Sie eine Kopie der Anzeige bei sich. Wenden Sie sich dann an die Botschaft oder das Konsulat Ihres Landes in Marokko: Dort erhalten Sie ein Dokument für die Heimreise. Bewahren Sie ein Foto aller Papiere auf.",
     theft: "Wenn der Dieb noch da ist, verfolgen Sie ihn nicht: Gehen Sie weg. Sperren Sie Ihre Karten und Ihr Telefon. Melden Sie den Diebstahl bei der Polizei und bitten Sie um eine Kopie der Anzeige, Ihre Versicherung wird sie verlangen. Fehlt Ihr Reisepass, wenden Sie sich auch an Ihre Botschaft.",
@@ -60,7 +64,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Polizia: 19, o 112 da un cellulare\nAmbulanza e vigili del fuoco (Protection civile): 15\nSAMU, emergenza medica: 141\nGendarmeria, su strada e fuori città: 177\nSe la chiamata non parte dal cellulare: 190 per la polizia, 150 per l'ambulanza.",
     ai: "Sono un'IA: non posso chiamare al posto vostro. Se la lingua è un problema, chiedete a una persona vicina di parlare al telefono.",
     after: "Quando sarete al sicuro, scrivetemi: riprenderemo insieme.",
-    medical: "Chiamate prima i soccorsi al 15. Dite dove siete: la città, la via, un luogo conosciuto vicino. Dopo un incidente stradale con feriti, non spostate i veicoli prima dell'arrivo della polizia. Poi avvisate la vostra assicurazione di viaggio. Per una puntura di scorpione, un morso di serpente o un'intossicazione risponde anche il centro antiveleni del Marocco, 0801 000 180.",
+    medical: "Chiamate prima i soccorsi al 15. Dite dove siete: la città, la via, un luogo conosciuto vicino. Dopo un incidente stradale con feriti, non spostate i veicoli prima dell'arrivo della polizia. Poi avvisate la vostra assicurazione di viaggio.",
+    venom: "Per una puntura di scorpione, un morso di serpente o un'intossicazione risponde il centro antiveleni del Marocco, 0801 000 180.",
     assault: "Prima mettetevi al sicuro: un hotel, un caffè, un negozio con gente. Chiamate la polizia al 19. In caso di ferite o aggressione, andate da un medico appena possibile, anche senza ferite visibili. Anche la vostra ambasciata o il consolato può aiutarvi. Non è colpa vostra.",
     papers: "Denunciate lo smarrimento o il furto al commissariato più vicino, o alla gendarmeria fuori città, e tenete con voi una copia della denuncia. Poi contattate l'ambasciata o il consolato del vostro paese in Marocco: è lì che si ottiene un documento per tornare. Conservate una foto di tutti i documenti.",
     theft: "Se il ladro è ancora lì, non inseguitelo: allontanatevi. Bloccate le carte e il telefono. Denunciate il furto al commissariato e chiedete una copia della denuncia, l'assicurazione la chiederà. Se manca il passaporto, contattate anche la vostra ambasciata.",
@@ -70,7 +75,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Polícia: 19, ou 112 a partir de um telemóvel\nAmbulância e bombeiros (Protection civile): 15\nSAMU, urgência médica: 141\nGendarmaria, na estrada e fora das cidades: 177\nSe a chamada não passar do seu telemóvel: 190 para a polícia, 150 para a ambulância.",
     ai: "Sou uma IA: não posso ligar por si. Se a língua for um problema, peça a alguém próximo que fale ao telefone.",
     after: "Quando estiver em segurança, escreva-me: continuaremos juntos.",
-    medical: "Ligue primeiro para a emergência, 15. Diga onde está: a cidade, a rua, um lugar conhecido perto. Depois de um acidente de viação com feridos, não mova os veículos antes de a polícia chegar. A seguir, avise o seu seguro de viagem. Para uma picada de escorpião, uma mordedura de serpente ou uma intoxicação, o centro antivenenos de Marrocos também responde no 0801 000 180.",
+    medical: "Ligue primeiro para a emergência, 15. Diga onde está: a cidade, a rua, um lugar conhecido perto. Depois de um acidente de viação com feridos, não mova os veículos antes de a polícia chegar. A seguir, avise o seu seguro de viagem.",
+    venom: "Para uma picada de escorpião, uma mordedura de serpente ou uma intoxicação, o centro antivenenos de Marrocos responde no 0801 000 180.",
     assault: "Primeiro, ponha-se a salvo: um hotel, um café, uma loja com gente. Ligue para a polícia, 19. Se houve ferimentos ou agressão, procure um médico assim que possível, mesmo sem ferimentos visíveis. A sua embaixada ou o consulado também pode ajudar. A culpa não é sua.",
     papers: "Participe a perda ou o roubo na esquadra mais próxima, ou na gendarmaria fora das cidades, e leve consigo uma cópia da participação. Depois contacte a embaixada ou o consulado do seu país em Marrocos: é quem emite um documento para regressar. Guarde uma foto de todos os documentos.",
     theft: "Se o ladrão ainda lá estiver, não o persiga: afaste-se. Bloqueie os cartões e o telefone. Participe o roubo na esquadra e peça uma cópia da participação, o seguro vai pedi-la. Se o passaporte desapareceu, contacte também a sua embaixada.",
@@ -80,7 +86,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "Politie: 19, of 112 met een mobiel\nAmbulance en brandweer (Protection civile): 15\nSAMU, medisch noodgeval: 141\nGendarmerie, onderweg en buiten de steden: 177\nLukt bellen met uw mobiel niet: 190 voor de politie, 150 voor een ambulance.",
     ai: "Ik ben een AI: ik kan niet voor u bellen. Is de taal lastig, vraag dan iemand in de buurt om aan de telefoon te spreken.",
     after: "Bent u veilig, schrijf mij dan: we gaan samen verder.",
-    medical: "Bel eerst de hulpdiensten op 15. Zeg waar u bent: de stad, de straat, een bekende plek in de buurt. Verplaats na een verkeersongeluk met gewonden de voertuigen niet voordat de politie er is. Waarschuw daarna uw reisverzekering. Bij een schorpioensteek, slangenbeet of vergiftiging helpt ook het Marokkaanse antigifcentrum op 0801 000 180.",
+    medical: "Bel eerst de hulpdiensten op 15. Zeg waar u bent: de stad, de straat, een bekende plek in de buurt. Verplaats na een verkeersongeluk met gewonden de voertuigen niet voordat de politie er is. Waarschuw daarna uw reisverzekering.",
+    venom: "Bij een schorpioensteek, slangenbeet of vergiftiging helpt het Marokkaanse antigifcentrum op 0801 000 180.",
     assault: "Breng uzelf eerst in veiligheid: een hotel, een café, een winkel met mensen. Bel de politie op 19. Bent u gewond of aangevallen, ga dan zo snel mogelijk naar een arts, ook zonder zichtbaar letsel. Uw ambassade of consulaat kan ook helpen. Het is niet uw schuld.",
     papers: "Meld het verlies of de diefstal bij het dichtstbijzijnde politiebureau, of buiten de steden bij de gendarmerie, en houd een kopie van de aangifte bij u. Neem daarna contact op met de ambassade of het consulaat van uw land in Marokko: daar krijgt u een document om terug te reizen. Bewaar een foto van al uw papieren.",
     theft: "Is de dief er nog, ga er dan niet achteraan: loop weg. Blokkeer uw kaarten en telefoon. Doe aangifte bij de politie en vraag om een kopie, uw verzekering zal die willen. Is uw paspoort weg, neem dan ook contact op met uw ambassade.",
@@ -90,7 +97,8 @@ const TEXTS: Record<Lang, Texts> = {
     calls: "الشرطة: 19، أو 112 من الهاتف المحمول\nالإسعاف والمطافئ (الوقاية المدنية): 15\nالمساعدة الطبية المستعجلة: 141\nالدرك الملكي، على الطريق وخارج المدن: 177\nإذا لم تنجح المكالمة من هاتفكم المحمول: 190 للشرطة و150 للإسعاف.",
     ai: "أنا ذكاء اصطناعي: لا أستطيع الاتصال بدلا منكم. إذا كانت اللغة عائقا، فاطلبوا من شخص قريب أن يتكلم في الهاتف.",
     after: "عندما تكونون في أمان، اكتبوا لي ونواصل معا.",
-    medical: "اتصلوا أولا بالإسعاف على 15. قولوا أين أنتم: المدينة والشارع ومكان معروف قريب. بعد حادث سير فيه جرحى، لا تحركوا السيارات قبل وصول الشرطة. ثم أخبروا تأمين السفر. في حالة لسعة عقرب أو لدغة أفعى أو تسمم، يجيب أيضا مركز محاربة التسمم بالمغرب على 0801000180.",
+    medical: "اتصلوا أولا بالإسعاف على 15. قولوا أين أنتم: المدينة والشارع ومكان معروف قريب. بعد حادث سير فيه جرحى، لا تحركوا السيارات قبل وصول الشرطة. ثم أخبروا تأمين السفر.",
+    venom: "في حالة لسعة عقرب أو لدغة أفعى أو تسمم، يجيب مركز محاربة التسمم بالمغرب على 0801000180.",
     assault: "ابحثوا أولا عن مكان آمن: فندق أو مقهى أو متجر فيه ناس. اتصلوا بالشرطة على 19. في حالة إصابة أو اعتداء، راجعوا طبيبا في أقرب وقت حتى دون جرح ظاهر. يمكن لسفارتكم أو قنصليتكم أن تساعدكم أيضا. ليس الذنب ذنبكم.",
     papers: "بلغوا عن الضياع أو السرقة في أقرب مركز شرطة، أو لدى الدرك الملكي خارج المدن، واحتفظوا بنسخة من التصريح معكم. ثم اتصلوا بسفارة بلدكم أو قنصليته في المغرب: هي التي تسلم وثيقة للعودة. احتفظوا بصورة لكل وثائقكم.",
     theft: "إذا كان السارق ما زال هناك فلا تلاحقوه، بل ابتعدوا. أوقفوا البطاقات البنكية والهاتف. بلغوا عن السرقة في مركز الشرطة واطلبوا نسخة من التصريح، فالتأمين سيطلبها. إذا ضاع جواز السفر فاتصلوا بسفارتكم أيضا.",
@@ -154,13 +162,20 @@ export function troubleIn(message: string): { danger: Danger; language: Desire["
   return null;
 }
 
+const LOSS = /perd|vol[ée]|dispar|trouve plus|retrouve|lost|lose|stol|steal|theft|robb|taken|took|snatch|gone|missing|can['’]?t find|cannot find|rob[aoó]|encuentr|quitad|verlor|verloren|gestohlen|geklaut|\bweg\b|vermiss|pers[oi]|smarrit|rubat|scippat|trov|roub|furt|sumi|encontr|kwijt|gestolen|سرق|ضاع|ضيع|فقد|sre?[9q]|srq|tle?f|da3|dya3|msha|mcha/iu;
+/** A question on immigration is no lost passport: a model that saw "papers" or "theft" is believed only with a word of loss. */
+export const believed = (danger: Desire["danger"], message: string): Desire["danger"] =>
+  ((danger === "papers" || danger === "theft") && !LOSS.test(message) ? "none" : danger);
+
 /** What to look out for. A plan keeps its answer, and this comes below it. */
 export const speaksOfScams = (message: string): boolean => SCAMS.test(message);
 
-export function protect(danger: Danger, language: Desire["language"], latin: boolean): string {
+const VENOM = /scorpi|escorpi|skorpi|schorpi|serpent|snake|serpient|schlange|slang|cobra|vip[eè]r|poison|gift|veneno|velen|vergif|intoxic|عقرب|أفعى|ثعبان|تسمم|3a?9re?b/iu;
+
+export function protect(danger: Danger, language: Desire["language"], latin: boolean, message = ""): string {
   const lang: Lang = language === "darija" ? (latin ? "fr" : "ar") : language === "amazigh" ? "fr" : language === "other" ? "en" : language;
   const t = TEXTS[lang];
-  return danger === "scam" ? `${t.scam}\n\n${t.calls}` : [t[danger], t.calls, t.ai, t.after].join("\n\n");
+  return danger === "scam" ? `${t.scam}\n\n${t.calls}` : [t[danger], ...(danger === "medical" && VENOM.test(message) ? [t.venom] : []), t.calls, t.ai, t.after].join("\n\n");
 }
 
 const PHONE = /(?<![\d.,])(?:(?:\+|00)\d(?:[\s.-]?\d){7,}|0[5-8](?:[\s.-]?\d){8})(?!\d)/g;
