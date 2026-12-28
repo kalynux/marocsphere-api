@@ -349,7 +349,7 @@ amountCaptured, amountRefunded, refunds: [{stripeRefundId, amount, reason, byUse
 > `payment_intent.amount_capturable_updated` (held), `payment_failed`, `canceled`,
 > `charge.refunded` (a dashboard refund is recorded) and `charge.dispute.created` (logged; disputes
 > are answered in Stripe's dashboard for now). The fake builds the same events and runs them
-> through the same handler. Idempotency keys: `booking-<reservationId>`, `order-<checkoutId>` (3.13), `capture-<intent>`,
+> through the same handler. The payment keeps `capturedAt`, the day of the charge (P3.3, D-91). Idempotency keys: `booking-<reservationId>`, `order-<checkoutId>` (3.13), `capture-<intent>`,
 > `cancel-<intent>`, `refund-<paymentId>-<n>`. Stripe's fee is stored on the payment at capture
 > (`fee`, D-45). Production refuses the fake and `sk_test_` keys. Admin refunds go through the
 > booking (`POST /api/admin/reservations/{id}/refund`), not through the payment. Order payments

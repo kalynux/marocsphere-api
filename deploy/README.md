@@ -289,6 +289,11 @@ know the search keys that `0022-marketplace-filters` fills, and removes them fro
 partner is then found by no city or craft filter until they save their profile again. Stop the API the same way, then do steps 2
 and 3. A rollback to an earlier version has the same effect on the profiles saved meanwhile.
 
+**The release of P3.3, on a server that already runs an earlier version**, is the same kind: the earlier version does not write
+the day a payment is charged, which `0024-money-figures` fills only once. A payment charged between the migration and the
+deployment would be missing from the money figures for good. Stop the API the same way, then do steps 2 and 3. The payments
+charged after a rollback are missing too.
+
 ## Changing the encryption key
 
 When `DATA_ENCRYPTION_KEY` may have leaked, or when someone who had it leaves:

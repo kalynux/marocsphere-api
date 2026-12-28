@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P3.3 | statistics.md | New call: `GET /api/admin/stats/money`, the money of a period in total and per month, what partners are owed, the best sellers. Tiles, a month chart and its table to build on the overview | no |
+| 2026-12-28 | P3.3 | payments.md | New field `capturedAt`: when the client was charged | no |
 | 2026-12-28 | P2.6 | payout-management.md | The artisan or guide is told when a payout is prepared, and when it is marked failed, **with the reason as typed**: say so next to that field | no |
 | 2026-12-28 | P2.6 | notifications.md, email-preferences.md | New kinds and a new email, for clients, artisans and guides only: nothing to build | no |
 | 2026-12-28 | P2.7 | review-moderation.md | A client whose review of MarocSphere is deleted is not asked for another one for 14 days | no |

@@ -85,7 +85,8 @@ src/main/java/ma/marocsphere/
     │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`);
     │                   EmailPreferences (the two switches), StopLinks (P1.2)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
-    └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
+    └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10);
+                        MoneyStatsService, GET /api/admin/stats/money: the money of a period (P3.3)
 
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
           backup/ (the image of the nightly backup and of the restore, P1.12) · rehearsal/ (the server on a laptop, the restore drill) ·
@@ -240,6 +241,11 @@ way. The full RIB is shown only with `PAYOUTS_MANAGE`. It is stored encrypted (P
 read it only through `PayoutRibs`, show `ribLast4` everywhere else, and never put a RIB in a log, an event or a
 notification. Another short personal value to protect goes through `core/crypto/FieldCipher`, tied to its owner,
 and into the command that encrypts again when `DATA_ENCRYPTION_KEY` changes.
+
+**Money figures** (P3.3, D-91). Each amount counts on the day it moved: `payments.capturedAt` (set by `PaymentService`
+wherever a payment is charged, never elsewhere), `refunds.at`, an earning's `createdAt` and `paidAt`. Net is the commission
+less the fees; shipping is the carrier's and stays apart. Months are cut in `MoneyStatsService` with Java's time zone data,
+never by the database's. A new kind of money movement gets its date, its index and its line there.
 
 **Checkout, orders, shipping** (3.13, D-68). Stock is taken only by `ProductService.takeStock`
 (conditional on what is left) inside checkout's transaction, and given back by `returnStock`.

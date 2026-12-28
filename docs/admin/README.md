@@ -32,4 +32,4 @@ with its fields, answers and errors, and what the app must build. Start with
 | [listing-moderation.md](listing-moderation.md) | Every product and experience: find, open, hide with a reason, show again |
 | [review-moderation.md](review-moderation.md) | Reviews of artisans, guides and MarocSphere: hide, approve, refuse |
 | [price-predictions.md](price-predictions.md) | Predicted prices month by month, for the charts |
-| [statistics.md](statistics.md) | The figures and charts of the dashboard |
+| [statistics.md](statistics.md) | The figures and charts of the dashboard; the money of a period, month by month |

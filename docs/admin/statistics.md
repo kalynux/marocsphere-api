@@ -1,28 +1,32 @@
 # Statistics
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.9).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P3.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 One call gives the dashboard all its figures: accounts, what is on the marketplace, bookings, and the data of
-the charts. They are counted at each call.
+the charts. A second call gives the money of a period: what clients were charged and refunded, the commission, the payment
+fees, what is left, and who sold most. Both are counted at each call.
 
 **Screens that need it:** dashboard.
 
 ## The flow
 
 1. The dashboard opens → [`GET /api/admin/stats`](#get-apiadminstats) → the cards and charts.
+2. In the same page → [`GET /api/admin/stats/money`](#get-apiadminstatsmoney) without dates → the money tiles, the month chart and
+   its table, the best sellers. The person chooses another period → the same call with `from` and `to`.
 
 ## Endpoints
 
 | Endpoint | What it does |
 |---|---|
-| [`GET /api/admin/stats`](#get-apiadminstats) | Every figure of the dashboard. |
+| [`GET /api/admin/stats`](#get-apiadminstats) | Every figure of the dashboard but the money. |
+| [`GET /api/admin/stats/money`](#get-apiadminstatsmoney) | The money of a period, in total and per month. |
 
 ### `GET /api/admin/stats`
 
-Every figure of the dashboard.
+Every figure of the dashboard but the money.
 
 | | |
 |---|---|
@@ -151,16 +155,152 @@ Host: api.marocsphere.com
 
 **Paging and sorting:** not a list.
 
+### `GET /api/admin/stats/money`
+
+The money of a period: in total, month by month, and who sold most. Every amount is an integer in **centimes of a
+dirham** (`468000` is 4,680.00 MAD).
+
+| | |
+|---|---|
+| Who may call it | Staff with the permission `STATS_VIEW` |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**When an amount counts.** Each one counts on the day it moved, in Moroccan time. One sale may be spread over several
+months: charged in December, its commission in January when the session is done, a refund in February.
+
+| Amount | Its day |
+|---|---|
+| `charged`, `shipping`, `fees`, `payments`, `paymentsWithoutFee` | The client was charged (`capturedAt` of the payment) |
+| `refunded` | The refund was made |
+| `commission` | The booking was closed or the order delivered |
+| `paidOut` | The payout was marked paid |
+
+A past month can still change a little: a refund made **before** the artisan's or guide's money is in a payout lowers the
+commission of the month it was earned in. A later refund counts in its own month, as a negative commission.
+
+**Query parameters**
+
+| Name | Type | Required | Default | Allowed values / limits | Meaning |
+|---|---|---|---|---|---|
+| `from` | string (date `YYYY-MM-DD`) | no | the first day of the month, 11 months before the month of `to` | year 2000 to 2100 | First day, included |
+| `to` | string (date `YYYY-MM-DD`) | no | today | year 2000 to 2100; not before `from`; the period touches at most 36 months | Last day, included |
+
+**Example request**
+
+```http
+GET /api/admin/stats/money?from=2026-10-01&to=2026-12-28 HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data.generatedAt` | string (UTC time) | no | When it was counted: now |
+| `data.from`, `data.to` | string (date) | no | The period used, both days included |
+| `data.timezone` | string | no | Always `Africa/Casablanca`: where the days and months are cut |
+| `data.currency` | string | no | Always `MAD` |
+| `data.totals` | object | no | The [figures](#the-figures) of the whole period: the sum of its months |
+| `data.months[]` | array of objects | no | One entry per month, oldest first, months with nothing included |
+| `data.months[].month` | string (`YYYY-MM`) | no | The month. The first and the last hold only their days of the period |
+| `data.months[].figures` | object | no | The [figures](#the-figures) of the month |
+| `data.owed` | object | no | What artisans and guides are owed **now**, whatever the period |
+| `data.owed.held` | integer | no | Earned, held until 7 days after the session or delivery |
+| `data.owed.available` | integer | no | For the next payout. Negative when refunds are larger than what is due |
+| `data.owed.inPayout` | integer | no | In a payout that is not marked paid yet |
+| `data.orders` | object | no | The orders placed in the period |
+| `data.orders.total` | integer | no | How many |
+| `data.orders.byStatus` | object | no | Number per status **now**, `0` included: `AWAITING_PAYMENT`, `TO_SHIP`, `SHIPPED`, `DELIVERED`, `DELIVERY_FAILED`, `RETURNED`, `CANCELLED` |
+| `data.bookings` | object | no | The bookings made in the period |
+| `data.bookings.total` | integer | no | How many |
+| `data.bookings.byStatus` | object | no | Number per status **now**, `0` included: `PENDING_PAYMENT`, `AWAITING_CONFIRMATION`, `CONFIRMED`, `COMPLETED`, `NO_SHOW`, `REJECTED`, `EXPIRED`, `CANCELLED` |
+| `data.topArtisans[]` | array of objects | no | The artisans who sold most in the period, at most 10, the first sold most; empty when nobody sold |
+| `data.topArtisans[].id` | string | no | The artisan's profile id |
+| `data.topArtisans[].name` | string | yes | Their name; `null` once the account is closed |
+| `data.topArtisans[].count` | integer | no | Sales completed in the period |
+| `data.topArtisans[].sales` | integer | no | What clients paid for them, less the refunds, without shipping |
+| `data.topArtisans[].commission` | integer | no | MarocSphere's share of it |
+| `data.topGuides[]` | array of objects | no | The same for the guides, with the same fields |
+
+#### The figures
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `payments` | integer | no | Payments charged. One checkout is one payment, even with several orders |
+| `charged` | integer | no | What clients were charged, shipping included |
+| `shipping` | integer | no | The part of `charged` paid for shipping, before refunds. It is for the carrier, so it is not in `net` |
+| `refunded` | integer | no | What clients were given back |
+| `commission` | integer | no | MarocSphere's share of the completed sales. Negative when later refunds are larger |
+| `fees` | integer | no | What the payment service (Stripe) kept, in dirhams |
+| `paymentsWithoutFee` | integer | no | Payments whose fee is not known: they are not in `fees` |
+| `net` | integer | no | `commission` less `fees`: what MarocSphere keeps. **Can be negative** |
+| `paidOut` | integer | no | What was paid to artisans and guides |
+
+```json
+{
+  "success": true,
+  "data": {
+    "generatedAt": "2026-12-28T15:35:38.549Z",
+    "from": "2026-10-01",
+    "to": "2026-12-28",
+    "timezone": "Africa/Casablanca",
+    "currency": "MAD",
+    "totals": { "payments": 4, "charged": 468000, "shipping": 8000, "refunded": 15000, "commission": 10250, "fees": 2890, "paymentsWithoutFee": 2, "net": 7360, "paidOut": 85500 },
+    "months": [
+      { "month": "2026-10", "figures": { "payments": 0, "charged": 0, "shipping": 0, "refunded": 0, "commission": 0, "fees": 0, "paymentsWithoutFee": 0, "net": 0, "paidOut": 0 } },
+      { "month": "2026-11", "figures": { "payments": 1, "charged": 60000, "shipping": 0, "refunded": 0, "commission": 0, "fees": 1600, "paymentsWithoutFee": 0, "net": -1600, "paidOut": 0 } },
+      { "month": "2026-12", "figures": { "payments": 3, "charged": 408000, "shipping": 8000, "refunded": 15000, "commission": 10250, "fees": 1290, "paymentsWithoutFee": 2, "net": 8960, "paidOut": 85500 } }
+    ],
+    "owed": { "held": 0, "available": 109250, "inPayout": 0 },
+    "orders": {
+      "total": 2,
+      "byStatus": { "AWAITING_PAYMENT": 0, "TO_SHIP": 1, "SHIPPED": 0, "DELIVERED": 1, "DELIVERY_FAILED": 0, "RETURNED": 0, "CANCELLED": 0 }
+    },
+    "bookings": {
+      "total": 3,
+      "byStatus": { "PENDING_PAYMENT": 0, "AWAITING_CONFIRMATION": 0, "CONFIRMED": 1, "COMPLETED": 2, "NO_SHOW": 0, "REJECTED": 0, "EXPIRED": 0, "CANCELLED": 0 }
+    },
+    "topArtisans": [
+      { "id": "5eed00030000000000000001", "name": "Fatima Zahra", "count": 1, "sales": 80000, "commission": 4000 },
+      { "id": "5eed00030000000000000002", "name": "Youssef Benali", "count": 1, "sales": 70000, "commission": 3500 }
+    ],
+    "topGuides": [
+      { "id": "5eed00040000000000000001", "name": "Hassan Idrissi", "count": 1, "sales": 55000, "commission": 2750 }
+    ]
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 400 | `VALIDATION_ERROR` | The period is wrong. `details.fields.to`: before `from`, more than 36 months, or a year out of 2000 to 2100. `details.fields.from`: a year out of 2000 to 2100 | Show the problem at the date it names; better, do not let such a period be chosen |
+| 400 | `REQUEST_MALFORMED` | A date is not a date | A generic error: it is a bug in the app |
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
+
+**Paging and sorting:** not a list.
+
 ## What the frontend must build
 
-- **Screens:** the cards and the charts.
+- **Screens:** the cards and the charts. For the money, on the overview: the choice of the period, the tiles (charged, refunded,
+  commission, fees, net, paid out, owed), a chart per month **with the same data as a table**, orders and bookings by status,
+  the two lists of best sellers, each linked to the artisan or guide.
 - **States:** loading, empty, error (with a retry), success.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
-  screens, including one text per role, booking status, product and experience category; languages and countries from their codes. Suggested names: `STATS.ERROR.<CODE>` and `STATS.<KEY>`.
-- **Rules to respect:** ask once when the page opens, not in a loop: everything is counted each time.
+  screens, including one text per role, booking status, product and experience category; languages and countries from their codes; one text per order status and per money figure. Suggested names: `STATS.ERROR.<CODE>` and `STATS.<KEY>`.
+- **Rules to respect:** ask once when the page opens, not in a loop: everything is counted each time. Show the money only to those
+  who have `STATS_VIEW`. Say what "net" is where it is shown: the commission less the payment fees. When `paymentsWithoutFee`
+  is above 0, say beside `fees` and `net` that the fee of so many payments is not known (always the case on a test site).
+  Say that `owed` is the state of now: it does not follow the period.
 
 ## What changed for existing screens
+
+2026-12-28 (P3.3): the new call for the money. `GET /api/admin/stats` is the same.
 
 2026-12-26 (P1.9): the same four figures no longer count what staff hid. Nothing to change in the app.
 

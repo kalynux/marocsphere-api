@@ -1,6 +1,6 @@
 # Payments
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P3.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -44,6 +44,7 @@ from the booking or the order.
 | `status` | string | no | Where it stands ([statuses](#statuses)). One of `REQUIRES_PAYMENT`, `AUTHORIZED`, `CAPTURED`, `CANCELLED`, `FAILED`, `PARTIALLY_REFUNDED`, `REFUNDED` |
 | `captureBefore` | string (UTC time) | yes | The card hold ends then |
 | `amountCaptured` | integer | no | Charged so far, in centimes |
+| `capturedAt` | string (UTC time) | yes | When the client was charged; `null` while nothing was. The [money figures](statistics.md#get-apiadminstatsmoney) count the charge on this day |
 | `amountRefunded` | integer | no | Given back so far, in centimes |
 | `refundable` | integer | no | What can still be given back, in centimes |
 | `refunds[]` | array of objects | no | Every refund |
@@ -73,6 +74,7 @@ from the booking or the order.
   "status": "PARTIALLY_REFUNDED",
   "captureBefore": "2027-01-01T10:24:36.334Z",
   "amountCaptured": 30000,
+  "capturedAt": "2026-12-25T10:24:37.112Z",
   "amountRefunded": 10000,
   "refundable": 20000,
   "refunds": [
@@ -149,6 +151,7 @@ Host: api.marocsphere.com
       "status": "PARTIALLY_REFUNDED",
       "captureBefore": "2027-01-01T10:24:36.334Z",
       "amountCaptured": 30000,
+      "capturedAt": "2026-12-25T10:24:37.112Z",
       "amountRefunded": 10000,
       "refundable": 20000,
       "refunds": [
@@ -245,6 +248,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** link to the booking or the orders it pays; never offer a refund button here.
 
 ## What changed for existing screens
+
+2026-12-28 (P3.3): the new field `capturedAt`. Show it beside `createdAt`, which is when the client started to pay.
 
 2026-12-26 (P1.15): `purposeId` that is not a valid id answers `400 VALIDATION_ERROR` (`details.fields.purposeId`),
 no longer `500`. Nothing to change in the app.
