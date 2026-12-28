@@ -1,6 +1,6 @@
 # Earnings and payouts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.11).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -15,9 +15,9 @@ payouts by itself.
 ## The flow
 
 1. "Due" → [`GET /api/admin/earnings/due`](#get-apiadminearningsdue).
-2. The payouts are prepared by the server, or now: for everyone → [`POST /api/admin/payouts/run`](#post-apiadminpayoutsrun); for one person → [`POST /api/admin/payouts`](#post-apiadminpayouts).
+2. The payouts are prepared by the server, or now: for everyone → [`POST /api/admin/payouts/run`](#post-apiadminpayoutsrun); for one person → [`POST /api/admin/payouts`](#post-apiadminpayouts). Each person is told that a transfer is being prepared.
 3. The transfers to make → [`GET /api/admin/payouts`](#get-apiadminpayouts) with `status=PENDING`; one opens → [`GET /api/admin/payouts/{id}`](#get-apiadminpayoutsid) → the bank details and the `reference` to write on the transfer.
-4. The transfer is made → [`POST /api/admin/payouts/{id}/mark-paid`](#post-apiadminpayoutsidmark-paid) → the person is told. It was refused → [`POST /api/admin/payouts/{id}/mark-failed`](#post-apiadminpayoutsidmark-failed) → the money goes to the next payout.
+4. The transfer is made → [`POST /api/admin/payouts/{id}/mark-paid`](#post-apiadminpayoutsidmark-paid) → the person is told. It was refused → [`POST /api/admin/payouts/{id}/mark-failed`](#post-apiadminpayoutsidmark-failed) → the person is told, with the reason, and the money goes to the next payout.
 5. The detail of what was earned → [`GET /api/admin/earnings`](#get-apiadminearnings).
 
 ## Bank details
@@ -699,7 +699,7 @@ Says the transfer did not go through.
 | Who may call it | Staff with the permission `PAYOUTS_MANAGE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | Its earnings go back to the next payout; the person is not told |
+| Side effects | Its earnings go back to the next payout; the person is told by a notification and an email **with the `reason` as it was typed** |
 
 **Path parameters**
 
@@ -711,7 +711,7 @@ Says the transfer did not go through.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `reason` | string | yes | not blank, ≤ 500 characters | — | Why it did not go through |
+| `reason` | string | yes | not blank, ≤ 500 characters | — | Why it did not go through. The artisan or guide reads it |
 
 **Example request**
 

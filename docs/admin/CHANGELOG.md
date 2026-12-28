@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-28 | P2.6 | payout-management.md | The artisan or guide is told when a payout is prepared, and when it is marked failed, **with the reason as typed**: say so next to that field | no |
+| 2026-12-28 | P2.6 | notifications.md, email-preferences.md | New kinds and a new email, for clients, artisans and guides only: nothing to build | no |
 | 2026-12-28 | P2.7 | review-moderation.md | A client whose review of MarocSphere is deleted is not asked for another one for 14 days | no |
 | 2026-12-28 | P2.8 | listing-moderation.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | yes, remove them where a screen shows them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |

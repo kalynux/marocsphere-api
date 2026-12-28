@@ -1,6 +1,6 @@
 # Notifications
 
-> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: only support agents receive some). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.2).
+> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: only support agents receive some). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -28,15 +28,18 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `kind` | Who gets it | When | `data` |
 |---|---|---|---|
 | `PROVIDER_BOOKING_TO_ANSWER` | artisan, guide | A booking was paid: accept or refuse it before `confirmBy` | booking data, `confirmBy` |
+| `PROVIDER_BOOKING_REMINDER` | artisan, guide | Still not answered: 12 hours before `confirmBy`, or half-way when they had less than 24 hours in all | booking data, `confirmBy` |
 | `PROVIDER_BOOKING_EXPIRED` | artisan, guide | They did not answer in time | booking data |
 | `PROVIDER_BOOKING_CANCELLED` | artisan, guide | The client or MarocSphere cancelled a paid booking | booking data, `cancelledBy`, `reason`; `refundAmount` and `currency` when it was charged |
 | `CLIENT_BOOKING_CONFIRMED` | client | The artisan or guide accepted | booking data |
+| `CLIENT_BOOKING_REMINDER` | client | Their session starts in 24 hours; not for a booking confirmed later than that | booking data; `meetingPoint` for an experience |
 | `CLIENT_BOOKING_REJECTED` | client | Refused; nothing was charged | booking data, `reason` |
 | `CLIENT_BOOKING_EXPIRED` | client | Not answered in time; nothing was charged | booking data |
 | `CLIENT_BOOKING_CANCELLED` | client | The artisan, the guide or MarocSphere cancelled | booking data, `cancelledBy`, `reason`; `refundAmount` and `currency` when it was charged |
 | `CLIENT_BOOKING_COMPLETED` | client | The session is over: invite them to review `providerType` / `providerId` | booking data |
 | `CLIENT_BOOKING_REFUNDED` | client | Money was given back after the booking closed | `reservationId`, `reference`, `amount`, `totalRefunded`, `currency` |
 | `PROVIDER_ORDER_TO_SHIP` | artisan | An order was paid: ship it before `shipBy` | `orderId`, `reference`, `status`, `shipBy` |
+| `PROVIDER_ORDER_REMINDER` | artisan | Still not shipped: 24 hours before `shipBy`, or half-way when they had less than 48 hours in all | `orderId`, `reference`, `status`, `shipBy` |
 | `PROVIDER_ORDER_CANCELLED` | artisan | A paid order was cancelled: do not ship it | `orderId`, `reference`, `status`, `cancelledBy`, `reason` |
 | `PROVIDER_ORDER_RETURNED` | artisan | The carrier brought the parcel back | `orderId`, `reference`, `status` |
 | `CLIENT_ORDER_PAID` | client | The payment went through | `orderId`, `reference`, `status`, `shipBy` |
@@ -46,6 +49,8 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `CLIENT_ORDER_CANCELLED` | client | A paid order was cancelled by the artisan, MarocSphere or the shipping deadline; refunded | `orderId`, `reference`, `status`, `cancelledBy`, `reason` |
 | `CLIENT_ORDER_REFUNDED` | client | Money was given back on an order (a damaged or lost parcel) | `orderId`, `reference`, `amount`, `totalRefunded`, `currency` |
 | `PROVIDER_REVIEW_RECEIVED` | artisan, guide | A client reviewed them for the first time | `reviewId`, `rating` |
+| `PROVIDER_PAYOUT_PREPARED` | artisan, guide | A transfer is being prepared: the money is not sent yet | `payoutId`, `reference`, `amount`, `currency` |
+| `PROVIDER_PAYOUT_FAILED` | artisan, guide | The transfer did not go through; its amount goes to the next one. They should check their bank account | `payoutId`, `reference`, `amount`, `currency`, `reason` (as staff wrote it) |
 | `PROVIDER_PAYOUT_PAID` | artisan, guide | A transfer was sent to them | `payoutId`, `reference`, `amount`, `currency` |
 | `PAYOUT_ACCOUNT_CHANGED` | artisan, guide | Their bank account was saved: if it was not them, they must tell support | `first` (no account before), `ribLast4` |
 | `MESSAGE_RECEIVED` | anyone in a conversation | A message arrived and they had nothing unread in that conversation | `conversationId`, `conversationType` (`DIRECT` or `SUPPORT`), `messageId`, `senderRole`, `senderName` (absent when support wrote), `preview` |
@@ -58,13 +63,19 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 cancellation without a refund. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE` or `ADMIN` (MarocSphere), and
 `SYSTEM` for an order past its shipping deadline.
 
+**Reminders** (`PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`) come once, and
+not at all when the booking or the order moved first. The notification does not hold the phone number to call: it
+is on the page of the booking.
+
 **Which ones are also emails.** Every kind of this table also sends an email in the person's language, except
 `CLIENT_BOOKING_COMPLETED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
 email with all of them. A message gives its email only if it is still unread 10 minutes later. The emails of
 `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED` and `SUPPORT_CONVERSATION_CLOSED` can be switched off:
 [email-preferences.md](email-preferences.md). The notification comes in every case.
-One email has no notification: a client who cancels a booking or an order themselves gets an email when money
-comes back to them, with the amount.
+Two emails have no notification. A client who cancels a booking or an order themselves gets one when money
+comes back to them, with the amount. A client is invited to review an artisan or a guide one day after the
+session was completed or the order delivered: once for each artisan or guide, and not when they reviewed them
+already. Its button opens the booking or the order; the `reviews` switch stops it.
 
 ## What it opens
 
@@ -84,7 +95,7 @@ comes back to them, with the amount.
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `id` | string | no | Its id |
-| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN` |
+| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`, `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED` |
 | `category` | string | no | The group it belongs to, for tabs or icons. One of `RESERVATION`, `REVIEW`, `ORDER`, `PAYMENT`, `MESSAGE`, `FAVORITE`, `SYSTEM` |
 | `title` | string | no | A French text, only for a `kind` the app does not know |
 | `message` | string | no | A French text, only for a `kind` the app does not know |
@@ -395,6 +406,10 @@ Host: api.marocsphere.com
 - **Rules to respect:** show times of `data` in `data.timezone`; stop asking for the count after a `401`; an unknown `kind` shows `title` and `message` instead of failing.
 
 ## What changed for existing screens
+
+- **2026-12-28 (P2.6):** five new kinds to translate: `CLIENT_BOOKING_REMINDER` on the landing site;
+  `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `PROVIDER_PAYOUT_PREPARED` and `PROVIDER_PAYOUT_FAILED` in
+  partner-dash. Until then the app shows their French `title` and `message`. admin-dash: nothing.
 
 Since P1.2 (2026-12-26), the same events also send emails: no answer changes. Their buttons open pages of the apps:
 on the landing site `/account/bookings/{id}`, `/account/orders`, `/account/orders/{id}`,

@@ -450,6 +450,9 @@ Redis worker lock plays.
 | track shipments | 2 h | poll DHL, update shipments and orders |
 | release earnings | 1 h | `HELD` past `holdUntil` → `RELEASED` |
 | FX rates | daily | refresh `fx_rates` |
+| remind about bookings (P2.6) | 5 min | a booking to answer, a session tomorrow (D-90) |
+| remind to ship (P2.6) | 1 h | `TO_SHIP`, `shipBy` is near (D-90) |
+| invite to review (P2.6) | 1 h | a day after `COMPLETED` or `DELIVERED`, once per client and provider (D-90) |
 
 > **As built (3.5).** The three booking jobs run (ShedLock on MongoDB, collection `shedlock`), only
 > in the HTTP API and while `JOBS_ENABLED` is true. An unpaid booking also stops holding its time

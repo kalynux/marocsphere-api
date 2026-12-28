@@ -1,6 +1,6 @@
 # Orders I receive
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -14,6 +14,7 @@ send it cancels, and the client gets everything back.
 ## The flow
 
 1. "To ship" → [`GET /api/artisan/orders`](#get-apiartisanorders) with `status=TO_SHIP` → the most urgent first.
+   Still not shipped 24 hours before `shipBy` → one reminder, in the bell and by email.
 2. One order → [`GET /api/artisan/orders/{id}`](#get-apiartisanordersid).
 3. They pack it and ship → [`POST /api/artisan/orders/{id}/ship`](#post-apiartisanordersidship) → `SHIPPED`, with its tracking number and pick-up day.
 4. They print the label → [`GET /api/artisan/orders/{id}/label`](#get-apiartisanordersidlabel) → stick it on the parcel.
@@ -573,4 +574,5 @@ Content-Type: application/json
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- **2026-12-28 (P2.6):** no answer changes. The artisan gets one reminder of an order to ship
+  (`PROVIDER_ORDER_REMINDER`, [notifications.md](notifications.md)): it opens the order.
