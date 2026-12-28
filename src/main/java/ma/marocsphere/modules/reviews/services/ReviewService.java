@@ -316,7 +316,7 @@ public class ReviewService {
 		return new AppException(ErrorCode.CONFLICT, "The review changed meanwhile: reload it and try again");
 	}
 
-	private Optional<Review> find(String id) {
+	public Optional<Review> find(String id) {
 		return id == null || !ObjectId.isValid(id) ? Optional.empty() : repository.findById(id);
 	}
 

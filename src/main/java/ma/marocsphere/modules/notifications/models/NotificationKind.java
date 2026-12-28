@@ -76,7 +76,12 @@ public enum NotificationKind {
 	/** A transfer is being prepared (P2.6): {@code data.amount}, {@code data.reference}. */
 	PROVIDER_PAYOUT_PREPARED(NotificationCategory.PAYMENT),
 	/** The transfer did not go through (P2.6): {@code data.reason}, as staff typed it. */
-	PROVIDER_PAYOUT_FAILED(NotificationCategory.PAYMENT);
+	PROVIDER_PAYOUT_FAILED(NotificationCategory.PAYMENT),
+	/**
+	 * Staff decided about what this person reported (P3.4): {@code data.outcome} is ACTION_TAKEN or
+	 * NO_PROBLEM_FOUND, never which action.
+	 */
+	REPORT_DECIDED(NotificationCategory.SYSTEM);
 
 	private final NotificationCategory category;
 

@@ -145,6 +145,20 @@ public class DirectConversationService {
 		return page;
 	}
 
+	/** A message of one of this person's conversations, sent or received, or 404 (reports, P3.4). */
+	public Message messageOf(String userId, String messageId) {
+		return messages.find(messageId)
+			.filter(m -> find(m.getConversationId())
+				.filter(c -> userId.equals(c.getClientUserId()) || userId.equals(c.getProviderUserId()))
+				.isPresent())
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Message not found"));
+	}
+
+	/** For the staff member who handles a report on one of its messages (P3.4): marks nothing as read. */
+	public List<Message> staffRead(String id, String before, String after, Integer limit) {
+		return messages.page(find(id).orElseThrow(DirectConversationService::notFound), before, after, limit);
+	}
+
 	private Opened create(String clientId, String clientUserId, ProviderType type, String providerId,
 			String providerUserId) {
 		try {

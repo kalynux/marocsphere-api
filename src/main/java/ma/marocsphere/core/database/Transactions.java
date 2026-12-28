@@ -6,6 +6,7 @@ import com.mongodb.MongoException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -47,9 +48,13 @@ public class Transactions {
 
 	/**
 	 * The same, for a change that does not depend on what the caller read before (an atomic update): it
-	 * runs again when it loses. {@code change} may run several times, so it only writes to the database.
+	 * runs again when it loses. {@code change} may run several times, so it only writes to the database. Inside
+	 * another transaction it runs once: MongoDB ends that whole transaction, so only its owner can run it again.
 	 */
 	public <T> T writeAgainOnConflict(Supplier<T> change) {
+		if (TransactionSynchronizationManager.isActualTransactionActive()) {
+			return write(change);
+		}
 		for (int attempt = 1;; attempt++) {
 			try {
 				return write(change);

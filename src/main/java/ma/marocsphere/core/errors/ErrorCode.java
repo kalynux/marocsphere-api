@@ -149,6 +149,17 @@ public enum ErrorCode {
 	/** Another support agent already answers this conversation. */
 	SUPPORT_CONVERSATION_TAKEN(HttpStatus.CONFLICT, "Another agent handles this conversation"),
 
+	// ── Reports (P3.4) ─────────────────────────────────────────────────────────
+	/** Their own product, experience, profile, review or message. */
+	REPORT_NOT_ALLOWED(HttpStatus.CONFLICT, "You cannot report what is yours"),
+	/** Until staff decide; afterwards the same person may report it again. */
+	REPORT_ALREADY_OPEN(HttpStatus.CONFLICT, "You already reported this: MarocSphere is looking at it"),
+	REPORT_LIMIT_REACHED(HttpStatus.CONFLICT, "Many people reported this already: MarocSphere is looking at it"),
+	/** Another staff member decided first, or the conversation of a decided case is asked for. */
+	REPORT_CASE_DECIDED(HttpStatus.CONFLICT, "This case is already decided"),
+	/** An artisan, a guide or a message: only the account can be suspended. */
+	REPORT_NOT_HIDEABLE(HttpStatus.CONFLICT, "Only products, experiences and reviews can be hidden"),
+
 	// ── Landmarks and itineraries ─────────────────────────────────────────────
 	/** Another landmark has this name in this zone. */
 	LANDMARK_EXISTS(HttpStatus.CONFLICT, "A landmark with this name already exists in this zone"),

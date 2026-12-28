@@ -191,6 +191,17 @@ class AccountLimitsTests extends ApiTest {
 	}
 
 	@Test
+	void tenReportsAnHour() throws Exception {
+		User client = user(Role.CLIENT);
+		for (int i = 0; i < 10; i++) {
+			postAs(client, "/api/account/reports", "{}").andExpect(status().isBadRequest());
+		}
+		postAs(client, "/api/account/reports", "{}").andExpect(status().isTooManyRequests());
+		clock.forward(Duration.ofHours(1));
+		postAs(client, "/api/account/reports", "{}").andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void sixtyPhotosInTenMinutesNewOrReplaced() throws Exception {
 		User artisan = user(Role.ARTISAN);
 		String images = "/api/artisan/products/" + new ObjectId() + "/images";
