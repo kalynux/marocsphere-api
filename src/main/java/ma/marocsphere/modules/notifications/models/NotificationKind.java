@@ -66,7 +66,17 @@ public enum NotificationKind {
 	 */
 	PROVIDER_LISTING_HIDDEN(NotificationCategory.SYSTEM),
 	/** MarocSphere shows it again: back on the marketplace if it is published. */
-	PROVIDER_LISTING_SHOWN(NotificationCategory.SYSTEM);
+	PROVIDER_LISTING_SHOWN(NotificationCategory.SYSTEM),
+	/** Still not answered, and it expires at {@code data.confirmBy} (P2.6). */
+	PROVIDER_BOOKING_REMINDER(NotificationCategory.RESERVATION),
+	/** Still not shipped, and it is cancelled at {@code data.shipBy} (P2.6). */
+	PROVIDER_ORDER_REMINDER(NotificationCategory.ORDER),
+	/** Their session is tomorrow (P2.6): {@code data.startAt}, {@code data.meetingPoint}. */
+	CLIENT_BOOKING_REMINDER(NotificationCategory.RESERVATION),
+	/** A transfer is being prepared (P2.6): {@code data.amount}, {@code data.reference}. */
+	PROVIDER_PAYOUT_PREPARED(NotificationCategory.PAYMENT),
+	/** The transfer did not go through (P2.6): {@code data.reason}, as staff typed it. */
+	PROVIDER_PAYOUT_FAILED(NotificationCategory.PAYMENT);
 
 	private final NotificationCategory category;
 

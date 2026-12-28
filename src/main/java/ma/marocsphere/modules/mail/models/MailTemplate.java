@@ -53,12 +53,19 @@ public enum MailTemplate {
 	/** {0} reference, {1} title, {2} the amount. */
 	BOOKING_REFUNDED("bookingRefunded"),
 
+	/** {3} the booking expires then (P2.6). */
+	BOOKING_ANSWER_REMINDER("bookingAnswerReminder"),
+	/** To the client: {3} participants, {4} where to meet, {5} the phone to call or nothing (P2.6). */
+	BOOKING_SESSION_REMINDER("bookingSessionReminder"),
+
 	// ── Orders (P1.2). {0} reference ──
 
 	/** One per payment: {0} the references, {1} every order with its lines, {2} the total. */
 	ORDERS_PAID("ordersPaid"),
 	/** {1} the lines, {2} ship before. */
 	ORDER_TO_SHIP("orderToShip"),
+	/** {1} the lines, {2} ship before (P2.6). */
+	ORDER_SHIP_REMINDER("orderShipReminder"),
 	/** {1} the tracking number, {2} the carrier. */
 	ORDER_SHIPPED("orderShipped"),
 	ORDER_DELIVERED("orderDelivered"),
@@ -77,6 +84,10 @@ public enum MailTemplate {
 
 	/** {0} the amount, {1} the reference. */
 	PAYOUT_PAID("payoutPaid"),
+	/** The team has it to make (P2.6). {0} the amount, {1} the reference. */
+	PAYOUT_PREPARED("payoutPrepared"),
+	/** {0} the amount, {1} the reference, {2} the reason, as staff typed it (P2.6). */
+	PAYOUT_FAILED("payoutFailed"),
 	/** {0} the last 4 digits of the RIB. */
 	PAYOUT_ACCOUNT_CHANGED("payoutAccountChanged"),
 	/** {0} the listing's title, {1} the reason, as staff wrote it. */
@@ -88,6 +99,8 @@ public enum MailTemplate {
 
 	/** {0} the rating. */
 	REVIEW_RECEIVED("reviewReceived", EmailTopic.REVIEWS),
+	/** To a client, a day later (P2.6): {0} what is over, in a sentence, {1} the artisan or guide to review. */
+	REVIEW_INVITATION("reviewInvitation", EmailTopic.REVIEWS),
 	/** {0} who wrote. Never what they wrote. */
 	MESSAGE_RECEIVED("messageReceived", EmailTopic.MESSAGES),
 	SUPPORT_CLOSED("supportClosed", EmailTopic.MESSAGES);

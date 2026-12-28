@@ -372,6 +372,8 @@ class PayoutTests extends BookingApiTest {
 		postAs(superAdmin, "/api/admin/payouts/" + payoutId + "/mark-failed", "{\"reason\":\"Account closed\"}")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.status").value("FAILED"));
+		assertThat(kinds(artisan)).contains(NotificationKind.PROVIDER_PAYOUT_PREPARED,
+				NotificationKind.PROVIDER_PAYOUT_FAILED);
 		assertThat(earningOf(id).getPayoutId()).isNull();
 		assertThat(earningOf(id).getStatus()).isEqualTo(EarningStatus.RELEASED);
 		assertThat(createPayout()).isNotEqualTo(payoutId);

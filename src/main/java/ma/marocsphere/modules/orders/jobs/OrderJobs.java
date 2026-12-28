@@ -39,6 +39,18 @@ public class OrderJobs {
 		});
 	}
 
+	/** Every hour: whose order must be shipped soon (P2.6). */
+	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT4M")
+	@SchedulerLock(name = "orders-remind", lockAtMostFor = "PT30M")
+	public void remind() {
+		runs.run(Job.ORDERS_REMIND, () -> {
+			int done = orders.remindToShip(clock.instant());
+			if (done > 0) {
+				log.info("orders: {} reminders to ship", done);
+			}
+		});
+	}
+
 	/** Every hour: paid orders not shipped by their deadline are cancelled and refunded. */
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")
 	@SchedulerLock(name = "orders-cancel-unshipped", lockAtMostFor = "PT30M")

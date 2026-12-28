@@ -9,6 +9,14 @@ public final class PayoutEvents {
 	private PayoutEvents() {
 	}
 
+	/** The team has this transfer to make (P2.6). */
+	public record Prepared(Payout payout) {
+	}
+
+	/** The transfer did not go through: its amount returns to the next payout (P2.6). */
+	public record Failed(Payout payout) {
+	}
+
 	/** The transfer was made. */
 	public record Paid(Payout payout) {
 	}
