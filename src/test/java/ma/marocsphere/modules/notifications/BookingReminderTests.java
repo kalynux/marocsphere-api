@@ -259,8 +259,22 @@ class BookingReminderTests extends BookingApiTest {
 	void theReviewsSwitchStopsTheInvitation() throws Exception {
 		String id = completedAt("09:00");
 		putAs(client, "/api/account/email-preferences", "{\"reviews\":false,\"messages\":true}").andExpect(status().isOk());
-		invitations.send(completion(id).plus(Duration.ofDays(1)));
+		assertThat(invitations.send(completion(id).plus(Duration.ofDays(1)))).isZero();
 		assertThat(mails(client, MailTemplate.REVIEW_INVITATION)).isEmpty();
+
+		putAs(client, "/api/account/email-preferences", "{\"reviews\":true,\"messages\":true}").andExpect(status().isOk());
+		assertThat(invitations.send(completion(id).plus(Duration.ofDays(2)))).as("not used up while it was off").isEqualTo(1);
+		assertThat(mails(client, MailTemplate.REVIEW_INVITATION)).hasSize(1);
+	}
+
+	@Test
+	void aSuspendedClientIsInvitedOnlyOnceTheyAreBack() throws Exception {
+		String id = completedAt("09:00");
+		Query theClient = Query.query(Criteria.where("_id").is(client.getId()));
+		mongo.updateFirst(theClient, Update.update("status", "SUSPENDED"), User.class);
+		assertThat(invitations.send(completion(id).plus(Duration.ofDays(1)))).isZero();
+		mongo.updateFirst(theClient, Update.update("status", "ENABLED"), User.class);
+		assertThat(invitations.send(completion(id).plus(Duration.ofDays(2)))).isEqualTo(1);
 	}
 
 	@Test

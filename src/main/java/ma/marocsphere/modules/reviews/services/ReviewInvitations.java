@@ -12,6 +12,7 @@ import ma.marocsphere.modules.bookings.services.ReservationService;
 import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.repositories.ReviewRepository;
+import ma.marocsphere.modules.users.models.EmailTopic;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Service;
 /**
  * Invites a client to review an artisan or a guide (P2.6, D-90): a day after a booking was completed or an
  * order delivered, once for each artisan or guide, and not when the client reviewed them already or their
- * account is closed.
+ * account is closed. A client who cannot get the mail now (switched off, suspended) is not counted as invited.
  */
 @Service
 public class ReviewInvitations {
@@ -56,7 +57,12 @@ public class ReviewInvitations {
 			.forEach(o -> due.add(new ReviewEvents.InvitationDue(o.getClientId(), o.getClientUserId(), ProviderType.ARTISAN,
 					o.getArtisanId(), o.getArtisanUserId(), true, o.getId(), o.getReference())));
 		return reminders.send(due, now, i -> "review:" + i.clientId() + ":" + i.targetType() + ":" + i.targetId(),
-				i -> canReview(i) ? Optional.of(i) : Optional.empty());
+				i -> canReview(i) && canBeAsked(i) ? Optional.of(i) : Optional.empty());
+	}
+
+	/** Without this, the one invitation would be used up by a mail that is never written. */
+	private boolean canBeAsked(ReviewEvents.InvitationDue i) {
+		return users.findById(i.clientUserId()).filter(u -> u.isEnabled() && u.receives(EmailTopic.REVIEWS)).isPresent();
 	}
 
 	private boolean canReview(ReviewEvents.InvitationDue i) {

@@ -432,7 +432,7 @@ Prepares the payout of one person, with everything due to them.
 | Who may call it | Staff with the permission `PAYOUTS_MANAGE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | Takes their earnings; no money moves: the team makes the transfer |
+| Side effects | Takes their earnings; no money moves: the team makes the transfer. The person is told by a notification and an email that a transfer is being prepared |
 
 **Body** (`application/json`)
 
@@ -525,7 +525,7 @@ Prepares the payout of everyone who is owed something, and says who was left out
 | Who may call it | Staff with the permission `PAYOUTS_MANAGE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | Takes the earnings; no money moves: the team makes the transfers |
+| Side effects | Takes the earnings; no money moves: the team makes the transfers. Each person is told by a notification and an email that a transfer is being prepared |
 
 **Body:** none.
 
@@ -783,6 +783,9 @@ Content-Type: application/json
 - **Rules to respect:** let people copy the `rib`, the amount and the `reference`; never store the `rib`; ask before marking paid: it cannot be undone. When `masked` is `true` for someone who can make payouts, hide the "copy" button and say that the bank account cannot be read.
 
 ## What changed for existing screens
+
+2026-12-28 (P2.6): the artisan or guide is now told when a payout is prepared, and when it is marked failed, with the
+`reason` as it was typed. Say next to that field that they read it. No answer changes.
 
 2026-12-26 (P1.11): the bank accounts are stored encrypted. The answers keep their shape; `masked` can now, rarely,
 be `true` for someone with `PAYOUTS_MANAGE` (see [Bank details](#bank-details)).

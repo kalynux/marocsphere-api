@@ -19,7 +19,7 @@ refuses, and the hold is released. A confirmed booking can be cancelled with a f
 3. They pay ([paying](#paying)) → the booking becomes `AWAITING_CONFIRMATION`: "the artisan has until … to answer" (`confirmBy`).
 4. The card is declined, or nobody pays in 30 minutes → the booking is `EXPIRED`: they book again.
 5. They follow it in "my bookings" → [`GET /api/client/reservations`](#get-apiclientreservations), [`GET /api/client/reservations/{id}`](#get-apiclientreservationsid). A page left before paying can pay later with the `payment` of the booking.
-6. 24 hours before the start, the client is reminded, in the bell and by email: the time, the place and the phone number to call. Not when the booking was confirmed later than that.
+6. 24 hours before the start, the client is reminded, in the bell and by email: the time, the place and the phone number to call, when they are given. Not when the booking was confirmed later than that.
 7. They cancel → [`POST /api/client/reservations/{id}/cancel`](#post-apiclientreservationsidcancel), after the page said what they get back (`freeCancelBy`).
 
 ## Statuses

@@ -65,7 +65,7 @@ cancellation without a refund. `cancelledBy` is `CLIENT`, `ARTISAN`, `GUIDE` or 
 
 **Reminders** (`PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`) come once, and
 not at all when the booking or the order moved first. The notification does not hold the phone number to call: it
-is on the page of the booking.
+is on the page of the booking, when the artisan or guide gave one.
 
 **Which ones are also emails.** Every kind of this table also sends an email in the person's language, except
 `CLIENT_BOOKING_COMPLETED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one

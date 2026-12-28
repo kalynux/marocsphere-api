@@ -443,9 +443,15 @@ public class MailProducers {
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
 	public void onReviewReceived(ReviewEvents.Received event) {
 		Review r = event.review();
-		mails.withdraw(invitationKey(r.getClientId(), r.getTargetType(), r.getTargetId()));
 		tell(r.getTargetUserId(), to -> NewMail.of("review-received:" + r.getId(), MailTemplate.REVIEW_RECEIVED,
 				page(to, "/reviews", ""), Integer.toString(r.getRating())));
+	}
+
+	/** After the commit: an invitation leaving at that very moment must not make the review fail. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onReviewSaved(ReviewEvents.Received event) {
+		Review r = event.review();
+		withdrawReminder(invitationKey(r.getClientId(), r.getTargetType(), r.getTargetId()));
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)

@@ -179,7 +179,8 @@ the 7 days.
 | clientMessage?, rejectionReason?, cancellationReason? | legacy `message_client`, `motif_refus` |
 
 Indexes: `{reference: 1}` unique · `{clientId: 1, createdAt: -1}` · `{providerType: 1, providerId: 1, status: 1, startAt: 1}` ·
-`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker).
+`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker) ·
+`{status: 1, startAt: 1}` (session reminders, P2.6).
 
 ## D-4 · Cart and checkout
 

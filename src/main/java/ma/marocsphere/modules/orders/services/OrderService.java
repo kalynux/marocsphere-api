@@ -549,7 +549,10 @@ public class OrderService {
 		return List.copyOf(byArtisan.values());
 	}
 
-	/** Orders delivered after {@code from} and until {@code to}: whose clients may be invited to review (P2.6). */
+	/**
+	 * Orders delivered after {@code from} and until {@code to}: whose clients may be invited to review (P2.6).
+	 * No limit: those already invited are left out later, and a limit would hide the others behind them.
+	 */
 	public List<Order> deliveredBetween(Instant from, Instant to) {
 		return mongo.find(Query.query(Criteria.where("status").is(OrderStatus.DELIVERED).and("deliveredAt").gt(from).lte(to))
 			.with(Sort.by("deliveredAt")), Order.class);

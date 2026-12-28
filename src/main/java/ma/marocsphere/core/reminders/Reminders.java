@@ -22,9 +22,11 @@ import org.springframework.stereotype.Service;
 /**
  * Sends each reminder once (launch plan P2.6, D-90). A module finds what is due and says which event tells
  * it; this keeps the record of what was sent, in the transaction that tells the event (its mail with it).
+ * The one invitation to review goes through it too.
  *
  * <p>The record is a document of its own, never a mark on the booking or the order: a reminder must not
- * make the action it asks for fail on a write conflict (an order is saved after its parcel was booked).
+ * make the action it asks for fail on a write conflict (an order is saved after its parcel was booked). The
+ * price: a reminder written in the same milliseconds as the action can still leave.
  */
 @Service
 public class Reminders {

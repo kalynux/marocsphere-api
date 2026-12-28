@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -75,6 +76,20 @@ class OrderReminderTests extends OrderApiTest {
 		orders.remindToShip(o.getShipBy().minus(Duration.ofHours(1)));
 		assertThat(mails(potter, MailTemplate.ORDER_SHIP_REMINDER)).hasSize(1);
 		ship(o);
+		assertThat(mails(potter, MailTemplate.ORDER_SHIP_REMINDER)).isEmpty();
+	}
+
+	@Test
+	void aCancelledOrderIsNotRemindedOfAndItsReminderIsWithdrawn() throws Exception {
+		Order o = potterOrder(paidOrders());
+		orders.remindToShip(o.getShipBy().minus(Duration.ofHours(1)));
+		assertThat(mails(potter, MailTemplate.ORDER_SHIP_REMINDER)).hasSize(1);
+		postAs(client, CLIENT_ORDERS + "/" + o.getId() + "/cancel", null).andExpect(status().isOk());
+		assertThat(mails(potter, MailTemplate.ORDER_SHIP_REMINDER)).isEmpty();
+
+		Order second = potterOrder(paidOrders());
+		postAs(client, CLIENT_ORDERS + "/" + second.getId() + "/cancel", null).andExpect(status().isOk());
+		orders.remindToShip(second.getShipBy().minus(Duration.ofHours(1)));
 		assertThat(mails(potter, MailTemplate.ORDER_SHIP_REMINDER)).isEmpty();
 	}
 

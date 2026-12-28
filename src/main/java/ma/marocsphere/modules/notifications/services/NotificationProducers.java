@@ -132,7 +132,7 @@ public class NotificationProducers {
 			putIfSet(data, "meetingPoint", r.getSnapshot().meetingPoint());
 			notifications.send(r.getClientUserId(), NotificationKind.CLIENT_BOOKING_REMINDER, "Votre séance approche",
 					"« " + r.getSnapshot().title() + " » commence le " + when(r, r.getStartAt())
-							+ ". Le lieu et le téléphone sont sur la page de la réservation.",
+							+ ". Les détails sont sur la page de la réservation.",
 					data, RESERVATION, r.getId());
 		}
 		catch (RuntimeException ex) {

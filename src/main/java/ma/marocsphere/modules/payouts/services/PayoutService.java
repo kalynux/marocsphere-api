@@ -51,8 +51,8 @@ import org.springframework.stereotype.Service;
  *   <li>or marks it failed (a wrong account): its earnings go back to the next payout.</li>
  * </ol>
  *
- * The beneficiary is told at each step (P2.6). Taking the earnings and writing the payout happen in one transaction, so an earning is never
- * in two payouts.
+ * The beneficiary is told at each step (P2.6). Taking the earnings and writing the payout happen in one
+ * transaction, so an earning is never in two payouts.
  */
 @Service
 public class PayoutService {

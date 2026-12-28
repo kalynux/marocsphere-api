@@ -450,7 +450,8 @@ public class ReservationService {
 	/**
 	 * Bookings completed after {@code from} and until {@code to}, by the provider or by the job: whose clients
 	 * may be invited to review (P2.6). The session itself ended before, by {@code BOOKING_AUTO_COMPLETE_HOURS}
-	 * at most when the job runs: a week more covers a job that was off.
+	 * at most when the job runs: a week more covers a job that was off. No limit: those already invited are left
+	 * out later, and a limit would hide the others behind them.
 	 */
 	public List<Reservation> completedBetween(Instant from, Instant to) {
 		Instant endedAfter = from.minus(Duration.ofHours(properties.autoCompleteHours())).minus(Duration.ofDays(7));
