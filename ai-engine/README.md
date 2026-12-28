@@ -37,8 +37,8 @@ out of git: its texts come from other sites. The engine picks up to four entries
 
 ## Fatima (D-93)
 
-`src/agents/protection.ts` holds the texts for a traveller in trouble and the emergency numbers: read the official travel advice again
-(gov.uk, voyage.gc.ca) before each season. `src/agents/persona.ts` removes what would give her a past. Her character is in `src/brain/prompts.ts`.
+`src/agents/protection.ts` holds the texts for a traveller in trouble and the emergency numbers: they are Morocco's own (protectioncivile.ma,
+the French embassy in Rabat). Read them again before each season. `src/agents/persona.ts` removes what would give her a past. Her character is in `src/brain/prompts.ts`.
 
 ## Carry on the work
 

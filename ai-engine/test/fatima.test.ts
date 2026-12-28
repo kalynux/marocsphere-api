@@ -40,9 +40,9 @@ test("an ordinary question is not taken for trouble", () => {
 test("help comes even when the model and the catalogue are both down", async () => {
   const boussole = new Boussole({ name: "down", readDesire: down, traceQuest: down }, { all: down });
   const { reply, sources } = await boussole.answer({ requestId: "r", conversationId: "c", clientId: "x", message: "Someone stole my passport", history: [] }, AbortSignal.timeout(5_000));
-  assert.match(reply, /190[\s\S]*150[\s\S]*177/);
+  assert.match(reply, /Police: 19, [\s\S]*: 15\n[\s\S]*177/);
   assert.match(reply, /I cannot call for you/);
-  assert.ok(sources.some((s) => s.startsWith("gov.uk")));
+  assert.ok(sources.some((s) => s.includes("protectioncivile.ma")));
 });
 
 test("trouble only the model understood gets the same written help", async () => {
@@ -50,9 +50,9 @@ test("trouble only the model understood gets the same written help", async () =>
   assert.equal(reply, protect("medical", "fr", true));
 });
 
-test("every text exists in every language, with the three numbers", () => {
+test("every text exists in every language, with Morocco's own numbers", () => {
   for (const language of ["fr", "en", "es", "de", "it", "pt", "nl", "ar", "darija", "amazigh", "other"] as const) {
-    for (const danger of DANGERS) if (danger !== "none") for (const n of ["190", "150", "177"]) assert.ok(protect(danger, language, true).includes(n), `${language} ${danger}`);
+    for (const danger of DANGERS) if (danger !== "none") for (const n of ["19", "15", "141", "177"]) assert.match(protect(danger, language, true), new RegExp(`: ${n}(?!\\d)`), `${language} ${danger}`);
   }
 });
 
@@ -66,8 +66,8 @@ test("a question on scams gets the checked advice; a plan keeps its answer, with
 
 test("a telephone number of the model's leaves, the traveller's and ours stay", async () => {
   assert.equal((await ask("Bonjour", "Bienvenue. Appelez le +212 612 345 678. Ou le 0524 12 34 56.")).reply, "Bienvenue.");
-  assert.equal(withoutInventedNumbers("Bienvenue. Call 112. Appelez le 19 pour la police.", ""), "Bienvenue.");
-  for (const kept of ["Appelez le 190.", "Appelez 24 h avant.", "Call 15 minutes before.", "Comptez 150 MAD.", "Le 2026-12-28.", "Belle ville, 12 portes."]) assert.equal(withoutInventedNumbers(kept, ""), kept);
+  assert.equal(withoutInventedNumbers("Bienvenue. Call 911. Appelez le 17 pour la police.", ""), "Bienvenue.");
+  for (const kept of ["Appelez le 19.", "Call 112.", "Appelez 24 h avant.", "Call 15 minutes before.", "Comptez 150 MAD.", "Le 2026-12-28.", "Belle ville, 12 portes."]) assert.equal(withoutInventedNumbers(kept, ""), kept);
   assert.equal(withoutInventedNumbers("Votre numéro 0612345678 est noté.", "mon numéro : 06 12 34 56 78"), "Votre numéro 0612345678 est noté.");
 });
 
