@@ -1,0 +1,97 @@
+import type { Desire, Quest } from "../brain/brain.ts";
+import type { Item } from "../knowledge/catalog.ts";
+import { cut, nameKey, sentences, townKey } from "../text.ts";
+
+/**
+ * A4, guarantee the authentic (R4). The model only sees verified entries, under short keys that mean
+ * nothing elsewhere; what it answers with an unknown key or an unknown price does not get through.
+ */
+export type Shortlist = Map<string, Item>;
+
+const PER_CITY = { LANDMARK: 40, EXPERIENCE: 15, ARTISAN: 8, GUIDE: 8 } as const;
+const ELSEWHERE = { LANDMARK: 60, EXPERIENCE: 25, ARTISAN: 12, GUIDE: 12 } as const;
+const PREFIX = { LANDMARK: "L", EXPERIENCE: "E", ARTISAN: "A", GUIDE: "G" } as const;
+
+/** The entries worth showing the model: those of the trip under discussion, then the cities asked for first, then elsewhere if they may travel. */
+export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<string> = new Set()): Shortlist {
+  const asked = [...new Set(desire.cities.map(townKey))].filter(Boolean);
+  // "Aït Ben Haddou" is a place of the catalogue, not its city: the city it stands in is wanted then.
+  const wanted = [...new Set(asked.flatMap((name) => (name.length < 5 || items.some((i) => townKey(i.city) === name) ? [name]
+    : [name, ...items.filter((i) => i.kind === "LANDMARK" && nameKey(i.name).includes(name)).map((i) => townKey(i.city))])))];
+  const chosen = items.filter((i) => inTrip.has(i.id));
+  const others = items.filter((i) => !inTrip.has(i.id));
+  const take = (from: Item[], limits: Record<Item["kind"], number>) => {
+    const taken = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0 };
+    for (const item of from) if (taken[item.kind]++ < limits[item.kind]) chosen.push(item);
+  };
+  for (const city of wanted) take(others.filter((i) => townKey(i.city) === city), PER_CITY);
+  // Nothing in the cities asked for: show the rest, so that the answer can offer it.
+  if (desire.openToOtherCities || chosen.length === 0) {
+    take(others.filter((i) => !wanted.includes(townKey(i.city))), ELSEWHERE);
+  }
+  const count = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0 };
+  return new Map(chosen.map((item) => [`${PREFIX[item.kind]}${++count[item.kind]}`, item]));
+}
+
+/** Text from elsewhere, unable to forge a line, a column or a tag. */
+export const oneLine = (s: string) => s.replace(/[\s|<>]+/g, " ").trim();
+const mad = (centimes: number) => `${centimes / 100} MAD`;
+
+/** One line per entry: `key | kind | name | city | category | price | rating | description`. */
+export function describe(list: Shortlist): string {
+  return [...list].map(([key, i]) => {
+    const facts = [key, i.kind, oneLine(i.name), oneLine(i.city), oneLine(i.category)];
+    if (i.price !== null) facts.push(i.price === 0 ? "free entry" : `${mad(i.price)} per person`);
+    if (i.hourlyPrice !== null) facts.push(`private tour ${mad(i.hourlyPrice)} an hour for the group`);
+    if (i.minutes !== null) facts.push(`${i.minutes} minutes`);
+    if (i.rating && i.rating.count > 0) facts.push(`rated ${i.rating.average}/5 by ${i.rating.count}`);
+    if (i.description) facts.push(cut(oneLine(i.description), 240));
+    return facts.join(" | ");
+  }).join("\n");
+}
+
+/** The keys mean nothing to a traveller: "Palais de la Bahia (L3)". */
+export function withoutKeys(text: string): string {
+  return text.replace(/\s?[([][LEAGT]\d{1,3}(?:\s?[,;/]\s?[LEAGT]\d{1,3})*[)\]]/g, "");
+}
+
+const AMOUNT = /(\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu;
+
+function amount(raw: string): number {
+  const compact = raw.replace(/[  ]/g, "");
+  return Number(/^\d{1,3}([.,]\d{3})+$/.test(compact) ? compact.replace(/[.,]/g, "") : compact.replace(",", "."));
+}
+
+/**
+ * Removes each sentence that quotes a price in dirhams found neither in the entries shown nor in the
+ * traveller's own words. A missing sentence is better than an invented price.
+ */
+export function withoutInventedPrices(text: string, list: Shortlist, said: string): string {
+  const known = new Set<number>();
+  for (const i of list.values()) {
+    for (const p of [i.price, i.hourlyPrice]) if (p !== null) known.add(p / 100);
+  }
+  // Their budget is often written "2000" or "2000 dh": every number they wrote is theirs.
+  for (const m of said.matchAll(/\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?/g)) known.add(amount(m[0]));
+  return sentences(text).filter((sentence) =>
+    [...sentence.matchAll(AMOUNT)].every((m) => known.has(amount(m[1]!)))).join("").trim();
+}
+
+const CLOCK_TIME = /(?<!\d)(?:[01]?\d|2[0-3])\s?(?:h(?:\s?[0-5]\d)?(?![\p{L}\d])|:[0-5]\d(?!\d)|(?::[0-5]\d)?\s?[ap]\.?m\b)/giu;
+
+/**
+ * Removes each sentence with a clock time the traveller did not write: the platform knows no opening hours,
+ * and the itinerary's times come from the optimiser, never from the model. "2 h" of walking goes too.
+ */
+export function withoutInventedTimes(text: string, said: string): string {
+  const compact = (s: string) => s.toLowerCase().replace(/\s/g, "");
+  const known = new Set([...said.matchAll(CLOCK_TIME)].map((m) => compact(m[0])));
+  return sentences(text).filter((sentence) =>
+    [...sentence.matchAll(CLOCK_TIME)].every((m) => known.has(compact(m[0])))).join("").trim();
+}
+
+/** The entries the answer really relies on, in order, each once. */
+export function usedItems(quest: Quest, list: Shortlist): Item[] {
+  const keys = [...quest.used, ...(quest.itinerary?.days.flatMap((d) => d.stops.map((s) => s.key ?? "")) ?? [])];
+  return [...new Set(keys)].flatMap((k) => list.get(k) ?? []);
+}

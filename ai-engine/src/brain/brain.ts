@@ -1,0 +1,69 @@
+import { z } from "zod";
+import type { AssistantRequest } from "../contract.ts";
+import type { Meter } from "./meter.ts";
+
+/** A1's reading of the traveller. */
+export const Desire = z.object({
+  intent: z.enum(["itinerary", "recommendation", "price", "question", "other"])
+    .describe("itinerary: they want a plan, or a change to the plan of the conversation. Whoever says how long they stay, even one day, and asks what to do wants a plan"),
+  changesTrip: z.boolean()
+    .describe("They want the trip already proposed in the conversation changed or continued, not a new trip"),
+  language: z.enum(["fr", "en", "es", "ar", "darija", "amazigh", "other"]).describe("Language of the last message"),
+  cities: z.array(z.string()).describe("Moroccan cities or areas concerned, in travel order, French spelling. Empty if none"),
+  openToOtherCities: z.boolean().describe("They would travel beyond these cities (a start point, a tour, no city given)"),
+  days: z.number().int().nullable().describe("Length of the trip in days, null if not said. Arriving one day and leaving the next is 2"),
+  startDate: z.string().nullable().describe("yyyy-MM-dd, only if they gave a precise date"),
+  pace: z.enum(["slow", "normal", "full"]).describe("slow: calm, rest, children, older people. full: wants to see a lot"),
+  topics: z.array(z.string())
+    .describe("Moroccan traditions their wish touches (music, dish, craft, symbol, feast), as short English keywords like 'gnawa music'. Empty if none"),
+  underlying: z.string().nullable().describe("What they really want beyond their words, one short sentence"),
+});
+export type Desire = z.infer<typeof Desire>;
+
+export const MOMENTS = ["morning", "midday", "afternoon", "evening"] as const;
+
+/** A2's trip: places are keys of the catalogue it was shown, never names or ids. */
+export const Quest = z.object({
+  reply: z.string().describe("The answer shown to the traveller, in their language"),
+  used: z.array(z.string()).describe("Keys of the catalogue entries the reply mentions"),
+  names: z.array(z.string())
+    .describe("Every monument, business, guide or artisan named anywhere in your answer, spelled as you wrote it. Not towns or regions"),
+  itinerary: z.object({
+    title: z.string(),
+    notes: z.string().nullable(),
+    days: z.array(z.object({
+      city: z.string(),
+      note: z.string().nullable().describe("The spirit of the day, one sentence"),
+      stops: z.array(z.object({
+        key: z.string().nullable().describe("Catalogue key, like L3. null for a free moment"),
+        title: z.string().nullable().describe("Only for a free moment: what to do. null with a key"),
+        moment: z.enum(MOMENTS),
+        note: z.string().nullable().describe("Why this stop, or its story, one or two sentences"),
+      })),
+    })),
+  }).nullable().describe("null unless the traveller wants a plan"),
+});
+export type Quest = z.infer<typeof Quest>;
+
+export type Conversation = Pick<AssistantRequest, "message" | "history">;
+
+export interface QuestInput {
+  conversation: Conversation;
+  desire: Desire;
+  /** The catalogue entries as text, one per line, each starting with its key. */
+  catalog: string;
+  /** Background on traditions, one per line, each starting with its key. Empty when none fits. */
+  traditions: string;
+  /** The trip proposed before, day by day, with catalogue keys. Empty when there is none. */
+  currentTrip: string;
+  today: string;
+}
+
+/** What needs a language model. Each call reports its tokens to the meter, even when its answer cannot be used. Another provider is another implementation of these two calls. */
+export interface Brain {
+  readonly name: string;
+  /** A1: the real wish behind the words (R1). */
+  readDesire(conversation: Conversation, today: string, signal: AbortSignal, meter: Meter): Promise<Desire>;
+  /** A2 + A5: the quest, day by day, and how it is told (R2, R3, R6). */
+  traceQuest(input: QuestInput, signal: AbortSignal, meter: Meter): Promise<Quest>;
+}

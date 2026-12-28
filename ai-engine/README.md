@@ -1,0 +1,61 @@
+# La Boussole: the AI engine
+
+A separate service that answers the API's assistant webhook ([contract](../docs/n8n/N8N-CONTRACT.md)).
+The model understands and tells; the code checks and decides. It has no database, and reads only the API's public lists.
+
+| Step | Where |
+|---|---|
+| A1, read the real wish | `src/brain/` (model) |
+| A4, keep only what is verified | `src/agents/authentic.ts` |
+| A2 + A5, trace and tell the quest | `src/brain/` (model) |
+| A3, make each day feasible | `src/agents/optimise.ts` |
+
+## Run it on a laptop
+
+Node 24 or later; no Java, Docker or MongoDB. A stand-in for the API holds the seed's data (`dev/mock-api.ts`).
+
+```bash
+npm install
+npm run dev                                          # offline: word rules, no model, no key
+npm run chat -- "5 jours calmes depuis Marrakech"    # in a second terminal
+npm run check                                        # types and tests
+npm run barriers                                     # removes each barrier in a copy: a test must fail (30 s)
+npm run exam                                         # 100 invented requests to the model of .env, marked by rules (1 min)
+```
+
+With the real model: `BRAIN=claude npm run dev`, after `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
+
+With an open model on this computer: start its server (llama.cpp, Ollama, LM Studio or vLLM) at `LOCAL_LLM_URL`, then
+`BRAIN=local npm run dev`. The code's checks are the same for every model.
+
+With Qwen hosted by Alibaba Cloud: put `BRAIN=alibaba`, `ALIBABA_LLM_URL` and `ALIBABA_API_KEY` in `.env`, then `npm run dev`.
+The key belongs to one region and one workspace. The travellers' messages then leave for Alibaba: invented ones only, for now.
+
+`npm run import:traditions -- "<folder>"` turns the collected `morocco_data*.csv` files into `data/traditions.json`, which stays
+out of git: its texts come from other sites. The engine picks up to four entries that fit the wish, and cites those it uses.
+
+## Carry on the work
+
+`TASKS.md` is the ordered list. In Claude Code, opened in this folder, `/next-task` does the next one; `/next-task statut` only reports.
+
+## Plug it into the API
+
+`.env.example` lists the engine's settings. In the API: `AI_PROVIDER=n8n`, `AI_ASSISTANT_WEBHOOK_URL=<engine>/webhook/assistant`,
+`AI_PRICING_WEBHOOK_URL=<engine>/webhook/pricing`, the same `AI_WEBHOOK_SECRET`, `AI_HEALTH_URL=<engine>/healthz`.
+
+The engine writes at most `MAX_ACTIVE_ANSWERS` answers at the same time (8). The next request gets `503` before any call to the
+model, and the API tells the traveller to try again.
+
+Each answer leaves one line in the log, a failed one too: its tokens and its cost in dollars, never a text. The prices are in
+`src/brain/meter.ts`. After a refusal, an attempt that was not billed is counted too: the cost is then an upper estimate. A call
+stopped by the deadline has no count.
+
+"Change day 2" works from `lastItinerary`, the last trip draft, which the API sends (D-88).
+
+## Not done yet
+
+- Never tried with a real model, Claude or local, nor with the real API.
+- Price predictions answer `501`: the dashboard shows them as unavailable.
+- An unverified name in free text is removed when the model declares it, or when it reads as a place ("Riad X", "X Restaurant").
+  A bare name the model does not declare ("La Mamounia"), or one in Arabic script, still passes.
+- Slots are not read: experiences and tours are proposed "to be booked".

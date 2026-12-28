@@ -1,0 +1,163 @@
+import { spawn } from "node:child_process";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join } from "node:path";
+
+/**
+ * Proves that each barrier is held by a test: removes them one at a time, in a copy, and expects `npm test` to fail.
+ * A new barrier in `src/` gets its line here. `npm run barriers`, or `npm run barriers -- price` for some of them.
+ */
+type Barrier = [what: string, file: string, code: string, without: string];
+const BARRIERS: Barrier[] = [
+  // What the traveller reads
+  ["reply is checked", "boussole.ts", "checked(quest.reply)", "quest.reply"],
+  ["invented prices leave", "boussole.ts", "withoutInventedPrices(shown, list, said)", "shown"],
+  ["invented times leave", "boussole.ts", "withoutInventedTimes(withoutInventedPrices(shown, list, said), said)", "withoutInventedPrices(shown, list, said)"],
+  ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(shown, list, said), said), quest.names, list.values(), said, traditions.values());", "return withoutInventedTimes(withoutInventedPrices(shown, list, said), said);"],
+  ["the assistant's own past words prove nothing", "boussole.ts", `.filter((t) => t.role === "user")`, ""],
+  ["a trip with nothing real is said, not shown", "boussole.ts", "if (quest.itinerary && !trip)", "if (false)"],
+  ["an emptied reply is an error", "boussole.ts", "if (!reply && !trip)", "if (false)"],
+  ["the client's id stays out of the model", "boussole.ts", "const conversation = { message, history };", "const conversation = request;"],
+  ["sources are limited", "boussole.ts", ".slice(0, LIMITS.sources)", ""],
+  ["declared names are checked", "agents/names.ts", "if (unknown.some((n) => key.includes(n))) return false;", ""],
+  ["undeclared names, kind first", "agents/names.ts", "if ([...sentence.matchAll(KIND_FIRST)].some((m) => !known(tokens(m[0])))) return false;", ""],
+  ["undeclared names, kind last", "agents/names.ts", "return known(words) ||", "return true ||"],
+  ["two entries make no third name", "agents/names.ts", "sources.some((s) => words.every((w) => s.has(w) || towns.has(w)))", "words.every((w) => towns.has(w) || sources.some((s) => s.has(w)))"],
+  ["the footer says the times are not certain", "agents/words.ts", "[w.budget(String(total), paid.length)] : []), w.times]", "[w.budget(String(total), paid.length)] : [])]"],
+  // What the model is shown
+  ["a listing cannot forge a line", "agents/authentic.ts", `s.replace(/[\\s|<>]+/g, " ").trim()`, "s"],
+  ["the catalogue shown is limited", "agents/authentic.ts", "if (taken[item.kind]++ < limits[item.kind])", "if (true)"],
+  ["a long description is cut", "agents/authentic.ts", "cut(oneLine(i.description), 240)", "oneLine(i.description)"],
+  // The trip
+  ["an unknown key leaves", "agents/optimise.ts", "      if (!item) continue;\n", "      if (!item) { planned.push({ stop: { ...stop, title: \"?\" }, item: null }); continue; }\n"],
+  ["a place is used once", "agents/optimise.ts", "if (seen.has(item.id)) continue;", ""],
+  ["a far place leaves the day", "agents/optimise.ts", "km > SAME_DAY_KM ||", ""],
+  ["nothing starts too late", "agents/optimise.ts", "|| at > LAST_START", ""],
+  ["the pace limits the stops", "agents/optimise.ts", "trimmed(planned, pace.stops)", "planned"],
+  ["the days are limited", "agents/optimise.ts", ".slice(0, LIMITS.days)", ""],
+  ["an empty trip is no trip", "agents/optimise.ts", "if (days.every((d) => d.stops.length === 0)) return null;", ""],
+  ["texts keep the contract's lengths", "agents/optimise.ts", "return t && cut(t, max);", "return t;"],
+  ["a stop's note is checked", "agents/optimise.ts", "prose(p.stop.note, LIMITS.note)", "p.stop.note"],
+  ["a free moment's title is checked", "agents/optimise.ts", "prose(stop.title, LIMITS.stopTitle)", "stop.title"],
+  ["the trip's title is checked", "agents/optimise.ts", "prose(quest.itinerary.title, LIMITS.title)", "quest.itinerary.title"],
+  ["the trip's notes are checked", "agents/optimise.ts", "prose(quest.itinerary.notes, LIMITS.notes)", "quest.itinerary.notes"],
+  ["a day's note is checked", "agents/optimise.ts", "prose(day.note, LIMITS.note)", "day.note"],
+  ["a day's city is checked", "agents/optimise.ts", "prose(day.city, LIMITS.city)", "day.city"],
+  ["the start date is checked", "agents/optimise.ts", "validDate(desire.startDate, today)", "desire.startDate"],
+  // The model's answer
+  ["a cut or refused answer is an error", "brain/claude.ts", `if (response.stop_reason !== "end_turn")`, "if (false)"],
+  ["the first turn is the user's", "brain/prompts.ts", "start < 0 ? [] : history.slice(start)", "history"],
+  ["the deadline stops the model's call", "brain/claude.ts", "}, { signal });", "});"],
+  ["a cut local answer is an error", "brain/local.ts", `if (choice!.finish_reason !== "stop")`, "if (false)"],
+  ["a local answer follows the schema", "brain/local.ts", "schema.parse(JSON.parse(choice!.message.content ?? \"\"))", "JSON.parse(choice!.message.content ?? \"\")"],
+  ["a local error is an error", "brain/local.ts", "if (!res.ok)", "if (false)"],
+  ["the deadline stops the local model's call", "brain/local.ts", "      signal,\n", ""],
+  // The trip under discussion
+  ["the trip's places stay in the catalogue shown", "agents/authentic.ts", "items.filter((i) => inTrip.has(i.id))", "[] as Item[]"],
+  ["the trip shown cannot forge a line", "agents/revise.ts", "oneLine(p)", "p"],
+  ["the trip keeps its cities", "agents/revise.ts", "[...new Set([...desire.cities, ...cities])]", "desire.cities"],
+  ["the trip keeps its date", "agents/revise.ts", "desire.startDate ?? last.startDate ?? null", "desire.startDate"],
+  ["a new trip starts afresh", "agents/revise.ts", "if (!last || !desire.changesTrip)", "if (!last)"],
+  // The cost
+  ["Alibaba is asked with the key", "brain/alibaba.ts", "{ authorization: `Bearer ${this.key}` }", "{} as Record<string, string>"],
+  ["Qwen does not think for minutes", "brain/alibaba.ts", "        enable_thinking: false,\n", ""],
+  ["a town's other spelling is known", "text.ts", "OTHER_SPELLINGS[key] ?? key", "key"],
+  ["no key reaches the traveller", "boussole.ts", "withoutKeys(latinDarija ? toLatin(text) : text)", "latinDarija ? toLatin(text) : text"],
+  ["no stray Arabic letter in Latin darija", "boussole.ts", "latinDarija ? toLatin(text) : text", "text"],
+  ["what is to be booked is listed", "agents/words.ts", "toBook.length > 0", "false"],
+  ["darija keeps the traveller's script", "brain/prompts.ts", "!/\\p{Script=Arabic}/u.test(message)", "false"],
+  ["a promised place that is elsewhere is said", "agents/optimise.ts", ".filter((w) => keptOn.get(w.item.id) !== w.day)", ".filter(() => false)"],
+  ["Qwen gets the schema", "brain/alibaba.ts", "response_format: { type: \"json_schema\", json_schema: { name, strict: true, schema } },", ""],
+  ["cached tokens are not paid twice", "brain/local.ts", "(usage?.prompt_tokens ?? 0) - cacheRead", "(usage?.prompt_tokens ?? 0)"],
+  ["an unknown price is not zero", "brain/meter.ts", "else this.priced = false;", ""],
+  ["every model that ran is counted", "brain/claude.ts", "runs.length > 0 ? runs : ", ""],
+  ["the log has the cost", "server.ts", "Date.now() - started}ms ${meter}`);", "Date.now() - started}ms`);"],
+  ["the log has the cost of a failure", "server.ts", "ms ${meter}:`", "ms:`"],
+  // The traditions
+  ["a tradition cannot forge a line", "knowledge/traditions.ts", `s.replace(/[\\s|<>]+/g, " ").trim()`, "s"],
+  ["traditions that do not fit stay out", "knowledge/traditions.ts", ".filter((e) => e.named || e.score >= 5)", ""],
+  ["few traditions are shown", "knowledge/traditions.ts", ".slice(0, MAX_SHOWN)", ""],
+  ["a place a tradition mentions is not verified", "agents/names.ts", "new Set(tokens(t.name))", "new Set(tokens(Object.values(t).join(\" \")))"],
+  // The door
+  ["the secret is asked", "server.ts", `if (!sameSecret(req.headers["x-webhook-secret"], options.webhookSecret))`, "if (false)"],
+  ["the body follows the contract", "server.ts", "if (!request.success)", "if (false)"],
+  ["the body's size is limited", "server.ts", "if (size > MAX_BODY_BYTES)", "if (false)"],
+  ["there is a deadline", "server.ts", "Promise.race([work(deadline.signal), late])", "work(deadline.signal)"],
+  ["the deadline or a failure aborts the work", "server.ts", "deadline.abort();", ""],
+  ["the answers at the same time are limited", "server.ts", "if (active >= options.maxActive)", "if (false)"],
+  ["a finished answer gives its place back", "server.ts", ".finally(() => { active--; })", ""],
+  ["an error gives no details", "server.ts", `error instanceof HttpError ? error.message : "The engine could not answer"`, "String(error)"],
+  ["the log never quotes a text", "server.ts", "error.constructor === Error ? error.message :", "true ? error.message :"],
+  // The knowledge
+  ["an API error is an error", "knowledge/catalog.ts", "if (!res.ok)", "if (false)"],
+  ["a malformed entry is an error", "knowledge/catalog.ts", "schema.parse(entry)", "entry as never"],
+  ["an entry without name or city leaves", "knowledge/catalog.ts", ".filter((i) => i.name && nameKey(i.city))", ""],
+  ["an old copy is not used for ever", "knowledge/catalog.ts", "this.items && Date.now() - this.readAt < MAX_STALE_MS", "this.items"],
+  ["the copy is refreshed", "knowledge/catalog.ts", "this.items && Date.now() - this.readAt < this.ttlMs", "this.items"],
+  ["the pages read are limited", "knowledge/catalog.ts", "Math.min(body.meta.pages, MAX_PAGES)", "body.meta.pages"],
+  ["simultaneous requests read once", "knowledge/catalog.ts", "this.reading ??= ", "this.reading = "],
+  // The settings
+  ["a short secret stops the start", "config.ts", "webhookSecret.length < 32", "webhookSecret.length < 1"],
+  ["a wrong address stops the start", "config.ts", "if (!/^https?:\\/\\//.test(apiBaseUrl))", "if (!apiBaseUrl)"],
+  ["an unknown brain stops the start", "config.ts", `if (brain !== "claude" && brain !== "alibaba" && brain !== "local" && brain !== "offline")`, "if (false)"],
+  ["the key goes to Alibaba only, over https", "config.ts", "if (!/^https:\\/\\/[a-z0-9.-]+\\.aliyuncs\\.com\\/compatible-mode$/i.test(alibabaUrl))", "if (!alibabaUrl)"],
+  ["a missing Alibaba key stops the start", "config.ts", "if (!alibabaKey)", "if (false)"],
+  ["a wrong number stops the start", "config.ts", "if (!Number.isInteger(n) || n < min || n > max)", "if (false)"],
+  ["offline is refused in production", "config.ts", `brain === "offline" && env.NODE_ENV === "production"`, "false"],
+];
+
+const ROOT = join(import.meta.dirname, "..");
+// Inside the project, so that the copies find node_modules.
+const COPIES = join(ROOT, ".barriers");
+const wanted = process.argv.slice(2).join(" ").toLowerCase();
+const queue = [...BARRIERS.entries()].filter(([, [what]]) => what.toLowerCase().includes(wanted));
+const problems: string[] = [];
+
+/** Runs the tests in a copy, in one process to go faster, with one file changed; gives the names of those that fail. */
+async function failures(name: string, file?: string, changed = ""): Promise<string[]> {
+  const copy = join(COPIES, name);
+  for (const dir of ["src", "test", "dev"]) cpSync(join(ROOT, dir), join(copy, dir), { recursive: true });
+  cpSync(join(ROOT, "package.json"), join(copy, "package.json"));
+  if (file) writeFileSync(join(copy, "src", file), changed);
+  return new Promise((resolve, reject) => {
+    let out = "";
+    const run = spawn(process.execPath, ["--test", "--test-isolation=none", "--test-reporter=tap", "--test-timeout=20000", "test/*.test.ts"], { cwd: copy });
+    run.stdout.on("data", (chunk) => { out += chunk; });
+    run.on("error", reject);
+    run.on("close", (code) => {
+      const names = [...out.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map((m) => m[1]!);
+      resolve(code !== 0 && names.length === 0 ? ["no result.test.ts"] : names);
+    });
+  });
+}
+
+async function check(n: number, [what, file, code, without]: Barrier): Promise<void> {
+  const source = readFileSync(join(ROOT, "src", file), "utf8").replaceAll("\r\n", "\n");
+  if (source.split(code).length !== 2) {
+    problems.push(`${what}: its code is not found once in src/${file}, update dev/barriers.ts`);
+    return;
+  }
+  const failed = await failures(String(n), file, source.replace(code, () => without));
+  // A file that does not load fails under its own name: that proves nothing about the barrier.
+  if (failed.some((t) => /\.test\.ts$/.test(t))) problems.push(`${what}: the copy does not run, check its line`);
+  else if (failed.length === 0) problems.push(`${what}: no test fails without it (src/${file})`);
+}
+
+rmSync(COPIES, { recursive: true, force: true });
+mkdirSync(COPIES);
+const total = queue.length;
+try {
+  // With a test that already fails, every barrier would look held.
+  const before = await failures("unchanged");
+  if (before.length > 0) throw new Error(`The tests must pass first: ${before.join(", ")}`);
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(6, availableParallelism() - 1)) }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) await check(...next);
+  }));
+} finally {
+  rmSync(COPIES, { recursive: true, force: true, maxRetries: 5 });
+}
+console.info(`${total - problems.length} of ${total} barriers are held by a test`);
+if (problems.length > 0 || total === 0) {
+  console.error(problems.map((p) => `- ${p}`).join("\n"));
+  process.exitCode = 1;
+}

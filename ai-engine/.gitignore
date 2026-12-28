@@ -1,0 +1,4 @@
+node_modules/
+.barriers/
+data/
+models/
