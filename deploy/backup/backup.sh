@@ -5,8 +5,8 @@
 #   backup now                        make one at once
 #   backup list                       the backups that can be restored
 #   backup check <name|latest>        opens one with the private key, to its end; changes nothing
-#   backup restore <name|latest>      into an empty database; asks for the private key
-#   backup restore --replace <...>    the same, and first deletes what the database holds
+#   backup restore <name>             into an empty database; asks for the private key
+#   backup restore --replace <name>   the same, and first deletes what the database holds
 #   backup new-key                    a new pair of keys (needs no setting)
 #
 # Settings: .env.example beside this file. How to restore: ../README.md, "Restoring a backup".
@@ -15,7 +15,7 @@ set -euo pipefail
 export JOB=database-backup # its name in job_runs: Job.DATABASE_BACKUP in the API
 export DATABASE=${DATABASE:-marocsphere}
 MONGO_URI=${MONGO_URI:-mongodb://mongo:27017/?replicaSet=rs0}
-RETRY_SECONDS=${RETRY_SECONDS:-1800}
+RETRY_SECONDS=1800
 WORK=/work
 export HOME=$WORK
 
@@ -28,6 +28,13 @@ record() { # lastStartedAt | lastSuccessAt | lastFailureAt
   FIELD=$1 mongo 'const now = new Date();
     d.job_runs.updateOne({ _id: process.env.JOB },
       { $set: { [process.env.FIELD]: now }, $setOnInsert: { watchedSince: now } }, { upsert: true });' > /dev/null
+}
+
+# How many documents people's work left. What the API writes by itself in a new, empty database does not count:
+# such a database is never saved (its copy would become the newest one), and a backup may be restored over it.
+data() {
+  mongo 'const own = ["schema_migrations", "job_runs", "shedlock", "fx_rates", "rate_limits", "login_attempts", "token_blacklist"];
+    print(d.getCollectionNames().filter(c => !own.includes(c)).reduce((sum, c) => sum + d.getCollection(c).countDocuments(), 0))'
 }
 
 need_bucket() {
@@ -55,6 +62,7 @@ ended() {
 }
 
 now() {
+  [ "$(data)" != 0 ] || die "the database is empty: there is nothing to save"
   trap ended EXIT
   record lastStartedAt
   need_bucket
@@ -69,7 +77,10 @@ now() {
   file=$WORK/$name
   # The whole server with the writes made meanwhile (--oplog): one moment in time. Never readable on the disk.
   # Sent only once complete: a dump that stops half-way must not look like a backup.
-  mongodump --uri="$MONGO_URI" --oplog --archive --gzip --quiet | age -r "$BACKUP_PUBLIC_KEY" > "$file"
+  mongodump --uri="$MONGO_URI" --oplog --archive --gzip 2> "$WORK/tool.log" | age -r "$BACKUP_PUBLIC_KEY" > "$file" || {
+    tail -5 "$WORK/tool.log" >&2
+    die "the copy stopped half-way"
+  }
   # rclone checks the copy that arrived: its size and its checksum.
   rclone copyto "$file" "$BUCKET/daily/$name"
   months=$(names monthly)
@@ -82,7 +93,7 @@ now() {
 }
 
 daily() {
-  local at=${BACKUP_AT:-02:30} offset slot last wait
+  local at=${BACKUP_AT:-02:30} offset slot last wait empty=
   [[ $at =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || die "BACKUP_AT must be a time such as 02:30 (UTC)"
   offset=$((10#${at%:*} * 3600 + 10#${at#*:} * 60))
   trap 'exit 0' TERM INT
@@ -97,6 +108,10 @@ daily() {
       wait=60
     elif [ "$last" -ge "$slot" ]; then
       wait=$((slot + 86400 - $(date +%s)))
+    elif [ "$(data)" = 0 ]; then
+      [ -n "$empty" ] || log "the database is empty: waiting for something to save"
+      empty=told
+      wait=60
     elif "$0" now; then
       continue
     else
@@ -107,8 +122,6 @@ daily() {
     wait $!
   done
 }
-
-COUNT='d.getCollectionNames().reduce((sum, c) => sum + d.getCollection(c).countDocuments(), 0)'
 
 # Brings one backup here, still encrypted, and opens it once to its end.
 fetch() { # name, or latest; leaves NAME and the function `open`
@@ -137,26 +150,29 @@ check() {
 }
 
 restore() {
-  local replace=no documents
+  local replace=no
   if [ "${1:-}" = --replace ]; then
     replace=yes
     shift
   fi
-  [ -n "${1:-}" ] || die "which backup? 'latest', or a name of 'backup list'"
+  # Never 'latest': it may be the copy of the damaged data, made a minute ago.
+  [[ ${1:-} == */*.age ]] || die "which backup? Give the exact name, from 'backup list'"
   need_bucket
-  documents=$(mongo "print($COUNT)")
+  local documents
+  documents=$(data)
   if [ "$documents" != 0 ] && [ $replace = no ]; then
     die "the database holds $documents documents: nothing was changed. To delete them first: restore --replace"
   fi
 
   # Before anything is deleted: a wrong key or a damaged copy stops here.
   fetch "$1"
-  if [ "$documents" != 0 ]; then
-    log "deleting the $documents documents of the database"
-    mongo 'd.dropDatabase()' > /dev/null
-  fi
-  open | mongorestore --uri="$MONGO_URI" --archive --gzip --oplogReplay --stopOnError --quiet
-  log "restored $NAME: $(mongo "print(d.getCollectionNames().length + ' collections, ' + $COUNT + ' documents')")"
+  [ "$documents" = 0 ] || log "deleting the $documents documents of the database"
+  mongo 'd.dropDatabase()' > /dev/null
+  open | mongorestore --uri="$MONGO_URI" --archive --gzip --oplogReplay --stopOnError 2> "$WORK/tool.log" || {
+    tail -5 "$WORK/tool.log" >&2
+    die "the restore stopped half-way: the database is NOT complete. Run it again with --replace"
+  }
+  log "restored $NAME: $(data) documents"
 }
 
 case "${1:-}" in

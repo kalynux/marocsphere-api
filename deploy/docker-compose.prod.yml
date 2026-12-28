@@ -204,4 +204,3 @@ services:
 
 volumes:
   mongo-data:
-

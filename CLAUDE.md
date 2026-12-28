@@ -190,7 +190,7 @@ anything, through `ErrorTracking`; an event never carries a request's content, a
 
 **Backups** (P1.12, D-87). `deploy/backup/backup.sh` runs in a container of its own and writes its runs in `job_runs` under
 `Job.DATABASE_BACKUP`, the one job outside the API: `JobCheck` tells its failures, on a server only. It copies the whole database, so a new collection needs
-nothing. What acts on old data (a mail, a payment, a payout) gets a line in "Restoring a backup" (`deploy/README.md`). A new secret the data
+nothing, unless the API fills it by itself in an empty database: then it joins the list in `data()`. What acts on old data (a mail, a payment, a payout) gets a line in "Restoring a backup" (`deploy/README.md`). A new secret the data
 cannot be read without goes there too. `BackupTests` runs the real image; the whole path is `deploy/rehearsal/rehearse.sh drill`.
 
 **Account profiles.** Each role with a profile collection has a service implementing

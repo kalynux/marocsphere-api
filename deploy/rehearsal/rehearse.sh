@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rehearse the server on this machine (D-73): the four Dokploy stacks from their own production
 # compose files, the images GitHub published, Traefik in front, a stand-in for R2. Nothing here
-# is built from source: what runs is what the server will pull.
+# is built from source: what runs is what the server will pull (unless PULL=never).
 #
 #   deploy/rehearsal/rehearse.sh up      # start everything, migrate, create the main admin
 #   deploy/rehearsal/rehearse.sh up api  # the same without the three apps: enough for the drill
@@ -12,7 +12,7 @@
 #   deploy/rehearsal/rehearse.sh wipe    # stop everything and delete the data
 #
 # Settings, all optional:
-#   TAG=test               the image tag of all four (test = main, production = the production branch)
+#   TAG=test               the tag of every image (test = main, production = the production branch)
 #   PULL=never             use images built on this machine under these names (default always: the published ones)
 #   APP_ENV=preview        the API's mode (preview keeps the stand-ins; production refuses them)
 #   MAIN_ADMIN_EMAIL       the main admin to create (default owner@rehearsal.test)
@@ -45,7 +45,7 @@ stack() { # name, compose file
 compose() { # name, args...
   local name=$1; shift
   local files=(-f "$WORK/$name/code/docker-compose.yml")
-  if [ -f "$WORK/$name/code/laptop.yml" ]; then files+=(-f "$WORK/$name/code/laptop.yml"); fi
+  if [ -f "$WORK/$name/code/override.yml" ]; then files+=(-f "$WORK/$name/code/override.yml"); fi
   docker compose -p "ms-$name" --project-directory "$WORK/$name/code" \
     "${files[@]}" --env-file "$WORK/$name/code/.env" "$@"
 }
@@ -66,7 +66,7 @@ APP_ENV=$MODE
 BACKUP_TAG=$TAG
 PULL=$PULL
 ENV
-  cp "$HERE/laptop.yml" "$WORK/api/code/laptop.yml"
+  cp "$HERE/laptop.yml" "$WORK/api/code/override.yml"
   mkdir -p "$WORK/api/files/api"
   if [ ! -f "$WORK/api/files/api/.env" ]; then
     # The File Mount: the API's settings, as deploy/README.md lists them for a preview. The JWT
@@ -209,11 +209,11 @@ check() {
   if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; return 1; fi
 }
 
-# The restore drill (P1.12, D-87): a backup of the running API stack, restored into a second, empty one. MongoDB's own
-# checksum of every collection must match, then the two APIs must give the same answers. The first stack
-# keeps its data; its API is only stopped while the copy is made, so that nothing changes meanwhile.
+# The restore drill (P1.12, D-87): a backup of the running API stack, then "Restoring a backup" (deploy/README.md) as for a new
+# server, on a second stack. MongoDB's own checksum of every collection must match, and the two APIs must give the
+# same answers. The first stack keeps its data and is only stopped while the copy is made, so that nothing changes meanwhile.
 drill() {
-  local fails=0 before after path
+  local fails=0 before after path name listed
   sums() { # stack: one line per collection. The record of the backup itself changes once the copy is made.
     compose "$1" exec -T mongo mongosh --quiet marocsphere --eval \
       'Object.entries(db.runCommand({ dbHash: 1 }).collections).filter(([c]) => c !== "job_runs").sort().forEach(([c, h]) => print(c, db.getCollection(c).countDocuments(), h))'
@@ -221,49 +221,60 @@ drill() {
   same() { # label, one, other
     if [ -n "$2" ] && [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1"; diff <(echo "$2") <(echo "$3") | head -10; fails=$((fails + 1)); fi
   }
-  trap 'compose drill down -v >/dev/null 2>&1; compose api start api >/dev/null 2>&1' EXIT
+  trap 'compose drill down -v >/dev/null 2>&1; compose api start api backup >/dev/null 2>&1' EXIT
 
-  mkdir -p "$WORK/drill"
-  rm -rf "$WORK/drill/code" "$WORK/drill/files"
+  rm -rf "$WORK/drill"
+  mkdir -p "$WORK/drill/answers"
   cp -r "$WORK/api/code" "$WORK/api/files" "$WORK/drill/"
-  cp "$HERE/drill.yml" "$WORK/drill/code/laptop.yml"
+  cp "$HERE/drill.yml" "$WORK/drill/code/override.yml"
   sed -i 's/^MONGO_HOST_PORT=.*/MONGO_HOST_PORT=27019/' "$WORK/drill/code/.env"
 
-  echo "— a backup"
+  echo "— the first stack: its answers, then a backup"
+  local paths=(/api/public/products /api/public/artisans /api/public/guides /api/public/experiences /api/public/landmarks) auth=()
+  local one=(curl -sk --max-time 20 --resolve api.marocsphere.com:443:127.0.0.1)
+  if [ -n "${MAIN_ADMIN_PASSWORD:-}" ]; then
+    # Signed in on the first one only: the session comes back with the data.
+    paths+=(/api/account/me /api/admin/clients /api/admin/artisans /api/admin/orders /api/admin/staff /api/admin/stats)
+    auth=(-H "Authorization: Bearer $("${one[@]}" -X POST https://api.marocsphere.com/api/auth/login -H 'Content-Type: application/json' \
+      -d "{\"email\":\"${MAIN_ADMIN_EMAIL:-owner@rehearsal.test}\",\"password\":\"$MAIN_ADMIN_PASSWORD\"}" -o /dev/null -D - \
+      | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: ms_session=\([^;]*\).*/\1/p')")
+  else
+    echo "MAIN_ADMIN_PASSWORD not set: only the public answers are compared."
+  fi
+  for path in "${paths[@]}"; do
+    "${one[@]}" ${auth[@]+"${auth[@]}"} "https://api.marocsphere.com$path" > "$WORK/drill/answers/${path//\//_}"
+  done
   compose api stop api backup
   before=$(sums api)
   compose api run --rm -T backup now
   compose api start api backup
 
-  echo "— an empty stack, and the restore"
+  echo "— a new server: deployed empty, stopped, restored"
   compose drill down -v
-  compose drill up -d --wait mongo
-  compose drill run --rm -T mongo-init
+  compose drill up -d --wait
+  compose drill stop api backup
+  listed=$(compose drill run --rm -T backup list)
+  name=$(grep '^daily/' <<< "$listed" | tail -1)
   BACKUP_PRIVATE_KEY=$(grep -o 'AGE-SECRET-KEY-.*' "$WORK/api/backup-keys.txt") \
-    compose drill run --rm -T -e BACKUP_PRIVATE_KEY backup restore latest
+    compose drill run --rm -T -e BACKUP_PRIVATE_KEY backup restore "$name"
   after=$(sums drill)
   echo "$after" | awk '{ n += $2 } END { print NR " collections, " n " documents" }'
   same "every collection has the same checksum" "$before" "$after"
+  compose drill run --rm -T api payouts encrypt-ribs --dry-run | tail -1
 
-  echo "— the two APIs"
+  echo "— its API gives the same answers"
   compose drill up -d --wait api
-  compose api up -d --wait api
-  local one=(curl -sk --max-time 20 --resolve api.marocsphere.com:443:127.0.0.1) other=(curl -s --max-time 20)
-  if [ -n "${MAIN_ADMIN_PASSWORD:-}" ]; then
-    # Signed in on the first one only: the session comes back with the data.
-    local token
-    token=$("${one[@]}" -X POST https://api.marocsphere.com/api/auth/login -H 'Content-Type: application/json' \
-      -d "{\"email\":\"${MAIN_ADMIN_EMAIL:-owner@rehearsal.test}\",\"password\":\"$MAIN_ADMIN_PASSWORD\"}" -o /dev/null -D - \
-      | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: ms_session=\([^;]*\).*/\1/p')
-    one+=(-H "Authorization: Bearer $token") other+=(-H "Authorization: Bearer $token")
-  fi
-  for path in /api/public/products /api/public/artisans /api/public/guides /api/public/experiences /api/public/landmarks \
-    ${MAIN_ADMIN_PASSWORD:+/api/account/me /api/admin/clients /api/admin/artisans /api/admin/staff /api/admin/stats}; do
-    before=$("${one[@]}" "https://api.marocsphere.com$path")
-    after=$("${other[@]}" "http://127.0.0.1:18080$path")
-    [[ $before == '{"success":true'* ]] || { echo "FAIL  $path did not answer: ${before:0:200}"; fails=$((fails + 1)); continue; }
-    same "$path (${#before} characters)" "$before" "$after"
+  for path in "${paths[@]}"; do
+    before=$(< "$WORK/drill/answers/${path//\//_}")
+    after=$(curl -s --max-time 20 ${auth[@]+"${auth[@]}"} "http://127.0.0.1:18080$path")
+    if [[ $before == '{"success":true'* ]]; then
+      same "$path (${#before} characters)" "$before" "$after"
+    else
+      echo "FAIL  $path did not answer: ${before:0:200}"
+      fails=$((fails + 1))
+    fi
   done
+  rm -rf "$WORK/drill/answers"
 
   echo
   if [ "$fails" -eq 0 ]; then echo "The restored stack answers the same."; else echo "$fails check(s) failed."; return 1; fi

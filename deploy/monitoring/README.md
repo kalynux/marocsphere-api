@@ -83,9 +83,9 @@ Check the terms of the free plan before the launch: it is presented as made for 
 - **`a job is late`:** no run went to its end for too long. The API may have just been down: the frequent jobs catch up by
   themselves. **The payouts of the 1st and the 15th do not**: prepare them from the admin space (Payouts → prepare
   all), which also ends the alert.
-- **`a job outside the API failed`** is the backup. Its log says why (`docker logs <backup container>`): a setting, the bucket, the database. It
+- **`a job outside the API failed`** is the backup. Its log says why (`docker logs <backup container>`): a missing setting, the bucket, the database. It
   tries again every 30 minutes by itself. Repaired: `backup now` ([../README.md](../README.md#backups)). **`a job is late`** with
-  the job `database-backup`: the container is stopped or was never set up.
+  the job `database-backup`: its container is stopped, or the database is empty.
 
 ## Updating
 

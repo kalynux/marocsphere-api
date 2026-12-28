@@ -348,7 +348,8 @@ server costs at most the last day.
    The lifecycle rules delete the old ones: nothing on the server does. The locks refuse to delete or replace one before its time, even with
    the server's own keys. To delete the bucket, remove its lock rules first.
 4. **R2 → Manage API tokens → Create:** *Object Read & Write*, this bucket only.
-5. **File Mount** `backup/.env`: copy [`backup/.env.example`](backup/.env.example) and fill it in. **Deploy**.
+5. **File Mount** `backup/.env`: copy [`backup/.env.example`](backup/.env.example) and fill it in: `BACKUP_PUBLIC_KEY` (the line `age1…`),
+   `BACKUP_R2_ENDPOINT`, `BACKUP_R2_BUCKET`, `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `BACKUP_AT`. **Deploy**.
 6. **Prove it:**
 
    ```bash
@@ -364,33 +365,51 @@ server costs at most the last day.
 
 ### Restoring a backup
 
-The database goes back to the moment of the backup: **everything written since is gone**. On the server:
+The database goes back to the moment of the backup: **everything written since is gone**. While it lasts, nothing warns of a late
+job, and Better Stack says that the sign of life is missing: expected, and a reason to be quick.
 
-1. **Stop what writes:** `docker compose -p <project> stop api backup`. If the current data can still be read, keep it first:
-   `docker compose -p <project> run --rm backup now`.
-2. **On a new server:** set the stack up again (File Mounts from the password manager, the same `DATA_ENCRYPTION_KEY`), Deploy, then
-   step 1. No `migrate up`, no `admin create-main`: both come back with the data.
-3. **File Mount `api/.env`:** `JOBS_ENABLED=false`. A backup holds the mails that were waiting at that moment and the bookings and orders as
-   they were: with the jobs on, the API would act on them before you looked.
-4. **Restore.** It asks for the private key, and opens the whole backup before it changes anything:
+1. **On a new server only:** set the stack up again, its File Mounts from the password manager with the same
+   `DATA_ENCRYPTION_KEY`, and **Deploy**. No `migrate up`, no `admin create-main`: both come back with the data.
+2. **File Mount `api/.env`:** `JOBS_ENABLED=false`. A backup holds the mails that were waiting, the bookings and the orders as they were:
+   with the jobs on, the API would act on them before you looked.
+3. **Stop what writes:** `docker compose -p <project> stop api backup`.
+4. **Choose the backup, by its name.** Then, on a server that still has data, keep that data first, even damaged:
 
    ```bash
-   docker compose -p <project> run --rm backup list
-   docker compose -p <project> run --rm backup restore latest          # or daily/2026-…; refused if there is data
-   docker compose -p <project> run --rm backup restore --replace latest   # deletes the data that is there first
+   docker compose -p <project> run --rm backup list    # the times are UTC: take the last one from BEFORE the problem
+   docker compose -p <project> run --rm backup now     # only to keep the current data; not the one to restore
+   ```
+5. **Restore.** It asks for the private key, and opens the whole backup before it changes anything:
+
+   ```bash
+   docker compose -p <project> run --rm backup restore daily/<name>             # refused if people's data is there
+   docker compose -p <project> run --rm backup restore --replace daily/<name>   # deletes that data first
    ```
 
-   If it stops half-way, run it again with `--replace`.
-5. **The version of the API:** `migrate status`. Something pending means that the backup is older than the last release: `migrate up`.
-6. **Deploy** (it starts `api` and `backup`, which makes a new backup at once) and look, signed in as staff, at what changed outside since the backup:
+   If it says that it stopped half-way, run it again with `--replace`.
+6. **Before the API starts:**
+   - **Its version:** `docker compose -p <project> run --rm api migrate status`. Something pending means that the backup is older than the last
+     release: `migrate up`.
+   - **The encryption key:** `docker compose -p <project> run --rm api payouts encrypt-ribs --dry-run` must not say that a RIB *cannot be
+     read*. If it does, the key of that day is missing ([Changing the encryption key](#changing-the-encryption-key)).
+   - **The mails that were waiting.** Most have left since, and would leave a second time:
+
+     ```bash
+     docker compose -p <project> exec mongo mongosh marocsphere --quiet --eval \
+       'db.mail_outbox.find({ status: "PENDING" }, { template: 1, createdAt: 1, nextAttemptAt: 1 }).toArray()'
+     ```
+
+     When the backup is older than a few minutes, delete them: `db.mail_outbox.deleteMany({ status: "PENDING" })`.
+7. **Deploy** (it starts `api` and `backup`; a new backup is made at once if tonight's is missing) and look, signed in as staff, at what
+   changed outside since the backup:
    - **Payouts:** one that you paid since is *pending* again. Compare with the bank's statement **before** paying any, and mark it paid.
    - **Stripe:** its payments and refunds since the backup are not in the database. Compare them with the bookings and orders; Stripe can
      send again the events of the last days (Developers → Webhooks).
    - **Accounts:** one created since must sign up again; one closed since is open again: close it again. A password changed since is the old one again.
    - **After a break-in:** new `JWT_SECRET` (it ends every session), then every other secret of the File Mounts.
-7. **`JOBS_ENABLED=true`, Deploy.** The jobs catch up. Payouts of a 1st or 15th that passed meanwhile are prepared from the admin space.
+8. **`JOBS_ENABLED=true`, Deploy.** The jobs catch up. Payouts of a 1st or 15th that passed meanwhile are prepared from the admin space.
 
-It was rehearsed: `deploy/rehearsal/rehearse.sh drill` makes a backup, restores it into an empty stack and compares both
+It was rehearsed: `deploy/rehearsal/rehearse.sh drill` makes a backup, follows these steps on a second, new stack and compares both
 ([rehearsal/README.md](rehearsal/README.md)).
 
 ## Rolling back

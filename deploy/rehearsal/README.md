@@ -47,9 +47,10 @@ Settings: `TAG=production` runs the `production` images instead of `test` (those
 deploy/rehearsal/rehearse.sh drill    # after `up`, or after `up api`, which leaves out the three apps
 ```
 
-It makes a backup of the running stack into the R2 stand-in, restores it into a second, empty API stack, and compares: MongoDB's
+It makes a backup of the running stack into the R2 stand-in, then follows "Restoring a backup" (../README.md) for a new server: a
+second API stack is deployed empty, stopped, and given the backup. It compares: MongoDB's
 checksum of every collection, then the answers of the two APIs (with `MAIN_ADMIN_PASSWORD` set, the staff ones too). The second
-stack is deleted at the end; the first keeps its data. The more you entered by hand before, the more it proves.
+stack is deleted at the end; the first keeps its data. The more you entered by hand before, the more it proves; an empty stack is refused.
 
 `up` makes a pair of keys for the rehearsal (`.work/api/backup-keys.txt`). On a server the private key is never kept there.
 

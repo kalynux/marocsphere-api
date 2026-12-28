@@ -248,9 +248,8 @@ class JobsTests extends ApiTest {
 		// In Moroccan time: what it is in UTC depends on the age of Java's time zone data.
 		ZoneId morocco = ZoneId.of("Africa/Casablanca");
 		Instant success = LocalDateTime.parse("2026-12-15T07:05").atZone(morocco).toInstant();
-		Instant lateAt = Job.PAYOUTS_PREPARE.lateAt(success);
+		Instant lateAt = Job.PAYOUTS_PREPARE.lateAt(success, success.plus(Duration.ofDays(17)));
 		assertThat(lateAt.atZone(morocco).toLocalDateTime()).hasToString("2027-01-01T08:00");
-		assertThat(Job.PAYOUTS_PREPARE.catchesUp()).isFalse();
 	}
 
 	@Test
@@ -260,7 +259,7 @@ class JobsTests extends ApiTest {
 		assertThat(of(Job.PAYOUTS_PREPARE).lastSuccessAt()).isEqualTo(clock.instant());
 	}
 
-	/** What the backup container writes (deploy/backup/backup.sh), field for field. */
+	/** What a run of the backup container changes in its record (deploy/backup/backup.sh). */
 	private void backup(String moment) {
 		mongo.getCollection(Collections.JOB_RUNS)
 			.updateOne(new Document("_id", "database-backup"),

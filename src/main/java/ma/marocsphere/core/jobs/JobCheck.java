@@ -34,9 +34,6 @@ public class JobCheck {
 	/** A job that stays late is told again. */
 	static final Duration AGAIN = Duration.ofDays(1);
 
-	/** After a start, what the backup container has to make up for a night it missed. */
-	static final Duration TO_CATCH_UP = Duration.ofHours(1);
-
 	private final MongoTemplate mongo;
 	private final ErrorTracking errors;
 	private final Instant startedAt;
@@ -73,13 +70,7 @@ public class JobCheck {
 		boolean failed = job.outsideTheApi() && run.lastOneFailed();
 		Instant since = run.lastEndedAt() != null ? run.lastEndedAt()
 				: run.watchedSince() != null ? run.watchedSince() : startedAt;
-		if (job.catchesUp() && since.isBefore(startedAt)) {
-			since = startedAt;
-		}
-		Instant lateAt = job.lateAt(since);
-		if (job.outsideTheApi() && lateAt.isBefore(startedAt.plus(TO_CATCH_UP))) {
-			lateAt = startedAt.plus(TO_CATCH_UP);
-		}
+		Instant lateAt = job.lateAt(since, startedAt);
 		if (!failed && now.isBefore(lateAt)) {
 			told.remove(job);
 			return;

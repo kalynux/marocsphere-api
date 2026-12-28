@@ -142,6 +142,11 @@ class BackupTests {
 			.insertMany(IntStream.range(0, 3000).mapToObj(i -> new Document("reference", "OR-" + i).append("total", 100L + i)).toList());
 	}
 
+	/** A restore wants the exact name. */
+	private static String newest() {
+		return stored("daily/").getLast().key();
+	}
+
 	private static List<S3Object> stored(String prefix) {
 		return s3.listObjectsV2(b -> b.bucket("backups").prefix(prefix)).contents();
 	}
@@ -164,7 +169,7 @@ class BackupTests {
 		assertThat(lastRun().getDate("lastSuccessAt")).isAfterOrEqualTo(lastRun().getDate("lastStartedAt"));
 		assertThat(lastRun()).containsKey("watchedSince").doesNotContainKey("lastFailureAt");
 
-		Run restored = backup("empty", Map.of("BACKUP_PRIVATE_KEY", privateKey), "restore", "latest");
+		Run restored = backup("empty", Map.of("BACKUP_PRIVATE_KEY", privateKey), "restore", newest());
 		assertThat(restored.exitCode()).as(restored.output()).isZero();
 		assertThat(checksums(empty)).isEqualTo(checksums(source)).containsKeys("users", "orders");
 		assertThat(empty.getDatabase(DATABASE).getCollection("users").listIndexes()).extracting(i -> i.getString("name"))
@@ -188,7 +193,7 @@ class BackupTests {
 		assertThat(backup("source", Map.of(), "now").exitCode()).isZero();
 		empty.getDatabase(DATABASE).getCollection("users").insertOne(new Document("email", "kept@example.com"));
 		String other = line(backup("empty", Map.of(), "new-key").output(), "AGE-SECRET-KEY-");
-		Run refused = backup("empty", Map.of("BACKUP_PRIVATE_KEY", other), "restore", "--replace", "latest");
+		Run refused = backup("empty", Map.of("BACKUP_PRIVATE_KEY", other), "restore", "--replace", newest());
 		assertThat(refused.exitCode()).isNotZero();
 		assertThat(refused.output()).contains("nothing was changed");
 		assertThat(empty.getDatabase(DATABASE).getCollection("users").countDocuments()).isEqualTo(1);
@@ -205,13 +210,49 @@ class BackupTests {
 		empty.getDatabase(DATABASE).getCollection("leftovers").insertOne(new Document("old", true));
 		Map<String, String> key = Map.of("BACKUP_PRIVATE_KEY", privateKey);
 
-		Run refused = backup("empty", key, "restore", "latest");
+		Run refused = backup("empty", key, "restore", newest());
 		assertThat(refused.exitCode()).isNotZero();
 		assertThat(refused.output()).contains("the database holds 1 documents: nothing was changed");
 
-		Run replaced = backup("empty", key, "restore", "--replace", "latest");
+		Run replaced = backup("empty", key, "restore", "--replace", newest());
 		assertThat(replaced.exitCode()).as(replaced.output()).isZero();
 		assertThat(checksums(empty)).isEqualTo(checksums(source)).doesNotContainKey("leftovers");
+	}
+
+	/** A new server: its empty database must not become the newest copy, nor stop the restore. */
+	@Test
+	void aDatabaseWhereOnlyTheApiWroteIsNotSavedAndGivesWay() {
+		assertThat(backup("source", Map.of(), "now").exitCode()).isZero();
+		String real = newest();
+		empty.getDatabase(DATABASE).getCollection(Collections.JOB_RUNS).insertOne(new Document("_id", "mail-send"));
+		empty.getDatabase(DATABASE).getCollection(Collections.FX_RATES).insertOne(new Document("_id", "EUR"));
+
+		Run refused = backup("empty", Map.of(), "now");
+		assertThat(refused.exitCode()).isNotZero();
+		assertThat(refused.output()).contains("the database is empty");
+		assertThat(newest()).isEqualTo(real);
+
+		Run restored = backup("empty", Map.of("BACKUP_PRIVATE_KEY", privateKey), "restore", real);
+		assertThat(restored.exitCode()).as(restored.output()).isZero();
+		assertThat(checksums(empty)).isEqualTo(checksums(source)).doesNotContainKey(Collections.FX_RATES);
+	}
+
+	/** After "backup now" on damaged data, the latest one is the damage. */
+	@Test
+	void aRestoreWantsAnExactName() {
+		assertThat(backup("source", Map.of(), "now").exitCode()).isZero();
+		Run refused = backup("empty", Map.of("BACKUP_PRIVATE_KEY", privateKey), "restore", "latest");
+		assertThat(refused.exitCode()).isNotZero();
+		assertThat(refused.output()).contains("Give the exact name");
+	}
+
+	/** The owner is sent to this log by the alert. */
+	@Test
+	void theLogSaysWhyTheCopyFailed() {
+		Run failed = backup("source", Map.of("BACKUP_PUBLIC_KEY", "age1wrong"), "now");
+		assertThat(failed.exitCode()).isNotZero();
+		assertThat(failed.output()).contains("age1wrong").contains("the copy stopped half-way");
+		assertThat(stored("")).isEmpty();
 	}
 
 	@Test

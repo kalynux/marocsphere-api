@@ -8,7 +8,8 @@ import org.springframework.scheduling.support.CronExpression;
 
 /**
  * Every background job (launch plan P1.13, D-85), under the name of its lock, with how long it may go without
- * ending a run before the owner is warned: several of its runs, so that one bad run is not called late.
+ * ending a run before the owner is warned: several of its runs, so that one bad run is not called late (one, for
+ * the backup: a day without it is a day that can be lost).
  * {@code JobsTests} fails when a scheduled job is missing here.
  *
  * <p>The backup (P1.12, D-87) is the one job that does not run in the API: its container writes the same record.
@@ -38,6 +39,9 @@ public enum Job {
 		private PayoutDays() {
 		}
 	}
+
+	/** What a backup missed while the server was away may take, once it is back. */
+	private static final Duration TO_CATCH_UP = Duration.ofHours(1);
 
 	private final String lock;
 	private final Duration patience;
@@ -72,17 +76,23 @@ public enum Job {
 		return outsideTheApi;
 	}
 
-	/** When it is late, if no run ends after {@code last}. */
-	Instant lateAt(Instant last) {
-		return calendar == null ? last.plus(patience)
-				: calendar.next(last.atZone(ZoneId.of(PayoutDays.ZONE))).toInstant().plus(patience);
+	/**
+	 * When it is late, if no run ends after {@code last}. A job that runs every few minutes catches up by itself when
+	 * the API starts again, so it counts from there. A payout date that passed meanwhile does not come back. The
+	 * backup does not depend on the API, which is deployed often: a start only leaves it the time to make up for a
+	 * night when the whole server was away.
+	 */
+	Instant lateAt(Instant last, Instant apiStartedAt) {
+		if (calendar != null) {
+			return calendar.next(last.atZone(ZoneId.of(PayoutDays.ZONE))).toInstant().plus(patience);
+		}
+		if (outsideTheApi) {
+			return latest(last.plus(patience), apiStartedAt.plus(TO_CATCH_UP));
+		}
+		return latest(last, apiStartedAt).plus(patience);
 	}
 
-	/**
-	 * A job that runs every few minutes catches up by itself when the API starts again; a date that passed
-	 * while it was down does not come back.
-	 */
-	boolean catchesUp() {
-		return calendar == null && !outsideTheApi;
+	private static Instant latest(Instant one, Instant other) {
+		return one.isAfter(other) ? one : other;
 	}
 }
