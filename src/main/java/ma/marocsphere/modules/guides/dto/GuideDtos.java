@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import ma.marocsphere.core.common.FilterChoice;
 import ma.marocsphere.modules.guides.models.CertificationStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.models.PrivateTour;
@@ -113,6 +114,10 @@ public final class GuideDtos {
 			return t == null || !t.enabled() || t.pricePerHour() == null ? null
 					: new PublicPrivateTour(t.pricePerHour(), t.currency(), t.minHours(), t.maxHours(), t.minNoticeHours());
 		}
+	}
+
+	/** What the public list of guides can be filtered by (P2.8, D-88). */
+	public record Filters(List<FilterChoice> cities, List<FilterChoice> languages) {
 	}
 
 	/** A guide as the marketplace shows them: certified, never an email, phone or licence number. */

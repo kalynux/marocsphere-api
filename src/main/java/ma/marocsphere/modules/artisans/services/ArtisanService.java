@@ -1,17 +1,21 @@
 package ma.marocsphere.modules.artisans.services;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.FilterChoice;
+import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.text.NameKey;
+import ma.marocsphere.modules.artisans.dto.ArtisanFilters;
 import ma.marocsphere.modules.artisans.dto.ArtisanProfileRequest;
 import ma.marocsphere.modules.artisans.dto.ArtisanResponse;
 import ma.marocsphere.modules.artisans.dto.PublicArtisanResponse;
@@ -121,16 +125,16 @@ public class ArtisanService implements AccountProfile {
 
 	/**
 	 * The public list: artisans whose account is enabled, best rated first. Filters match whole
-	 * values, ignoring case ({@code city=fès} finds "Fès").
+	 * values, ignoring case and accents ({@code city=fes} finds "Fès").
 	 */
 	public Page<PublicArtisanResponse> publicPage(String city, String craftCategory, String cooperativeId,
 			Pageable pageable) {
-		Criteria criteria = Criteria.where("accountEnabled").is(true);
+		Criteria criteria = publicCriteria();
 		if (city != null && !city.isBlank()) {
-			criteria = criteria.and("city").regex(exactIgnoringCase(city));
+			criteria = criteria.and("cityKey").is(NameKey.of(city));
 		}
 		if (craftCategory != null && !craftCategory.isBlank()) {
-			criteria = criteria.and("craftCategory").regex(exactIgnoringCase(craftCategory));
+			criteria = criteria.and("craftKey").is(NameKey.of(craftCategory));
 		}
 		if (cooperativeId != null && !cooperativeId.isBlank()) {
 			if (!ObjectId.isValid(cooperativeId)) {
@@ -142,6 +146,23 @@ public class ArtisanService implements AccountProfile {
 		List<Artisan> content = mongo.find(Query.query(criteria).with(pageable), Artisan.class);
 		List<PublicArtisanResponse> views = toPublic(content);
 		return PageableExecutionUtils.getPage(views, pageable, () -> mongo.count(countQuery, Artisan.class));
+	}
+
+	private static Criteria publicCriteria() {
+		return Criteria.where("accountEnabled").is(true);
+	}
+
+	/** What {@link #publicPage} can be filtered by: only values that give a result. */
+	public ArtisanFilters publicFilters() {
+		List<FilterChoice> byCooperative = FilterChoices.of(mongo, Artisan.class, publicCriteria(), "cooperativeId");
+		Map<String, Cooperative> coops = cooperatives.findByIds(byCooperative.stream().map(FilterChoice::value).toList());
+		List<ArtisanFilters.CooperativeChoice> named = byCooperative.stream()
+			.filter(c -> coops.containsKey(c.value()))
+			.map(c -> new ArtisanFilters.CooperativeChoice(c.value(), coops.get(c.value()).getName(), c.count()))
+			.sorted(Comparator.comparing(c -> NameKey.of(c.name())))
+			.toList();
+		return new ArtisanFilters(FilterChoices.typed(mongo, Artisan.class, publicCriteria(), "city", "cityKey"),
+				FilterChoices.typed(mongo, Artisan.class, publicCriteria(), "craftCategory", "craftKey"), named);
 	}
 
 	public PublicArtisanResponse publicProfile(String id) {
@@ -240,10 +261,6 @@ public class ArtisanService implements AccountProfile {
 		artisan.setCity(blankToNull(req.city()));
 		artisan.setExportEligible(Boolean.TRUE.equals(req.exportEligible()));
 		artisan.setPickupAddress(req.pickupAddress() == null ? null : req.pickupAddress().toAddress(null, null));
-	}
-
-	static Pattern exactIgnoringCase(String value) {
-		return Pattern.compile("^" + Pattern.quote(value.trim()) + "$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 	}
 
 	private static String blankToNull(String s) {

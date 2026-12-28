@@ -3,6 +3,7 @@ package ma.marocsphere.modules.experiences.dto;
 import java.time.Instant;
 import java.util.List;
 
+import ma.marocsphere.core.common.FilterChoice;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
@@ -43,8 +44,6 @@ public final class ExperienceViews {
 			String hiddenReason,
 			List<ImageView> images,
 			String coverUrl,
-			double ratingAverage,
-			int ratingCount,
 			int bookingsCount,
 			Instant createdAt,
 			Instant updatedAt) {
@@ -99,8 +98,6 @@ public final class ExperienceViews {
 			List<ImageView> images,
 			String coverUrl,
 			GuideRef guide,
-			double ratingAverage,
-			int ratingCount,
 			int bookingsCount,
 			Instant createdAt,
 			Instant updatedAt,
@@ -109,6 +106,10 @@ public final class ExperienceViews {
 
 	public record GuideRef(String id, String firstName, String lastName, String city, double ratingAverage,
 			int ratingCount) {
+	}
+
+	/** What the marketplace's experiences can be filtered by (P2.8, D-88). */
+	public record Filters(List<FilterChoice> cities, List<FilterChoice> languages, List<FilterChoice> categories) {
 	}
 
 	/** A card in a marketplace list. */
@@ -124,8 +125,6 @@ public final class ExperienceViews {
 			int maxParticipants,
 			List<String> languages,
 			GuideRef guide,
-			double ratingAverage,
-			int ratingCount,
 			Instant publishedAt) {
 	}
 
@@ -149,8 +148,6 @@ public final class ExperienceViews {
 			List<ImageView> images,
 			String coverUrl,
 			GuideRef guide,
-			double ratingAverage,
-			int ratingCount,
 			int bookingsCount,
 			Instant publishedAt) {
 	}

@@ -75,7 +75,7 @@ collection** when the data grows without limit or is queried on its own.
 | images | `products`, `experiences` | at most **10** each, enforced by the service |
 | sustainability assessment | `products` | one per product (legacy had a UNIQUE `produit_id`) |
 | sustainability summary | — | *(3.3, D-52)* not stored: computed from the products when read |
-| rating aggregates (`ratingAverage`, `ratingCount`) | `artisans`, `guides`, `experiences` | updated in the same write as the review |
+| rating aggregates (`ratingAverage`, `ratingCount`) | `artisans`, `guides` | updated in the same write as the review *(products and experiences keep none, D-56)* |
 | days and stops | `itineraries` | a trip, not a log |
 | order lines | `orders` (ADR-002) | one checkout |
 
@@ -178,6 +178,7 @@ Indexes: `{userId: 1}` unique.
 | **userId** | String | unique |
 | craftCategory? | String | legacy `categorie_artisanat` |
 | bio?, city? | String | **new**: the public profile needs them, and legacy had none |
+| cityKey?, craftKey? | String | **P2.8** (D-88): `NameKey.of(city)` and of `craftCategory`, so the public filters ignore case and accents |
 | cooperativeId? | String | → `cooperatives` |
 | independent | boolean | legacy `independant` |
 | exportEligible | boolean | legacy `eligible_export` |
@@ -189,7 +190,7 @@ Indexes: `{userId: 1}` unique.
 | ratingAverage, ratingCount | double, int | D-3. **3.6**: recomputed from the visible `reviews` (one decimal) |
 | version | long | **3.6**: optimistic locking, so a profile edit cannot write back an old rating (migration `0007` backfills `0`) |
 
-Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, city: 1}` (3.2). *(The planned `sustainabilitySummary.overallBadge` index is not needed: the summary is not stored, D-52.)*
+Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, cityKey: 1}` (P2.8, migration `0022`; on `city` before). *(The planned `sustainabilitySummary.overallBadge` index is not needed: the summary is not stored, D-52.)*
 
 ### 4 · `guides` (3.2)
 
@@ -197,6 +198,7 @@ Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, ci
 |---|---|---|
 | **userId** | String | unique |
 | bio?, city? | String | |
+| cityKey? | String | **P2.8** (D-88): as on `artisans` |
 | languages | String[] | legacy `langues`, was a string |
 | specialties | String[] | legacy `specialites`, was a string |
 | yearsOfExperience? | int | |
@@ -210,7 +212,7 @@ Indexes: `{userId: 1}` unique · `{cooperativeId: 1}` · `{accountEnabled: 1, ci
 | ratingAverage, ratingCount | double, int | **3.6**: as on `artisans` |
 | version | long | **3.6**: as on `artisans` |
 
-Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, city: 1}` (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
+Indexes: `{userId: 1}` unique · `{accountEnabled: 1, available: 1, certificationStatus: 1, cityKey: 1}` (`cityKey` since P2.8, migration `0022`) (3.2: the listed guides) · text `{bio, specialties}` when free-text search comes.
 
 ### 5 · `cooperatives` (3.2)
 
@@ -260,7 +262,7 @@ roles (`/api/admin/support-agents`, suspend / reactivate, close and anonymise); 
 | images | GalleryImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
 | sustainability? | object | § 8a |
 | *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52.)* |
-| ratingAverage, ratingCount | double, int | reserved for product reviews if ADR-002 adds them |
+| ~~ratingAverage, ratingCount~~ | | **P2.8** (D-88): removed, products keep no rating (D-56) |
 | deletedAt? | Instant | D-4 |
 | version | long | **3.3**: optimistic locking (`@Version`); two simultaneous writes → `409 CONFLICT` |
 | hiddenAt?, hiddenReason?, hiddenBy? | | **P1.9** (D-80): staff took it off the marketplace, whatever its `status`; all three absent otherwise |
@@ -307,7 +309,7 @@ artisan's figure, or the estimate).
 | *price, slots, booking rules* | | **ADR-002** (D-34): same booking flow as workshops. *(3.4: `pricePerPerson?` long, `currency` MAD, `minNoticeHours` default 24; slots in 3.5.)* |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED` (the legacy toggle). `UNPUBLISHED` is allowed too, for symmetry with products. |
 | images | GalleryImage[] | `{id, key, cover}`, ≤ 10. *(3.4: shared with products, `core/images`; no `order` field, the array's order is the display order.)* |
-| ratingAverage, ratingCount | double, int | |
+| ~~ratingAverage, ratingCount~~ | | **P2.8** (D-88): removed, experiences keep no rating (D-56) |
 | bookingsCount | int | legacy `nombre_reservations`, maintained by bookings *(3.5: completed bookings)* |
 | deletedAt? | Instant | |
 | version | long | **3.4**: optimistic locking, as on products |
@@ -563,8 +565,8 @@ The legacy system has no users (D-8), so nothing is lost. **Veto any of these an
 | `guides.qr_token` | Generated and returned, never read by any screen. |
 | `admin_data.mode_acces`, `admins` table | No caller. ADMIN and ADMIN_DATA need nothing beyond `users`. |
 | `produits.actif` + `deleted` | Replaced by `status` + `deletedAt`. |
-| `produits.disponibilite`, `nb_commandes`, `note`, `image_url` | Replaced by stock (ADR-002), order counts computed from `orders`, `ratingAverage`, `images[]`. |
-| `experiences.image`, `note`, `prix` (a string) | Replaced by `images[]`, `ratingAverage`, the ADR-002 price. |
+| `produits.disponibilite`, `nb_commandes`, `note`, `image_url` | Replaced by stock (ADR-002), order counts computed from `orders`, `images[]`; the artisan's rating stands for `note` (D-56). |
+| `experiences.image`, `note`, `prix` (a string) | Replaced by `images[]`, the ADR-002 price; the guide's rating stands for `note` (D-56). |
 | `hotels`, `evenements_trace` | No caller (inventory, last section). |
 | `messages.client_id` | Derivable from the conversation. |
 

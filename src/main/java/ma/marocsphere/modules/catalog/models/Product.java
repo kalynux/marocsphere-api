@@ -62,10 +62,6 @@ public class Product implements HasGallery {
 
 	private Sustainability sustainability;
 
-	private double ratingAverage;
-
-	private int ratingCount;
-
 	private Instant deletedAt;
 
 	/** Since when MarocSphere hides it (D-80); null when it does not. */
@@ -243,14 +239,6 @@ public class Product implements HasGallery {
 
 	public void setSustainability(Sustainability sustainability) {
 		this.sustainability = sustainability;
-	}
-
-	public double getRatingAverage() {
-		return ratingAverage;
-	}
-
-	public int getRatingCount() {
-		return ratingCount;
 	}
 
 	public Instant getDeletedAt() {

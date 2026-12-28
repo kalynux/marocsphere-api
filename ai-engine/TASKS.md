@@ -28,8 +28,8 @@ Accord de l'utilisateur le 2026-12-28, en local et sans rien envoyer sur GitHub.
 
 - [x] Moteur : continuer le dernier voyage proposé (2026-12-28). Preuve : `test/revise.test.ts`.
   Constat : que le modèle garde bien les autres jours reste à mesurer dans le banc d'essai
-- [ ] API : envoyer le dernier voyage (`lastItinerary`, D-88). Code et tests Java écrits. Bloqué par : `./mvnw verify`, qui demande Java et Docker
-- [ ] API : limiter l'assistant à 10 messages par minute et par compte (`RATE_LIMIT_ASSISTANT`, D-88). Code et tests Java écrits. Bloqué par : `./mvnw verify`
+- [x] API : envoyer le dernier voyage (`lastItinerary`, D-91) (2026-12-28). Preuve : tests de l'API sur GitHub
+- [x] API : limiter l'assistant à 10 messages par minute et par compte (`RATE_LIMIT_ASSISTANT`, D-91) (2026-12-28). Preuve : tests de l'API sur GitHub
 - [ ] API : ranger les traditions, relues par l'équipe (collection, lecture publique, écran de validation)
 
 ## Étape 2 : itinéraire avec le vrai modèle
@@ -74,8 +74,9 @@ Critère : une nouvelle version n'est mise en service que si elle bat l'ancienne
 
 Critère : le site s'ouvre sur internet, avec un catalogue simulé, et l'assistant répond.
 
-- [ ] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique. Écrit le 2026-12-28, à cocher quand GitHub l'a testé
-- [ ] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `seed --preview` (D-89). Écrit le 2026-12-28, à cocher quand GitHub l'a testé
+- [x] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique (2026-12-28). Preuve : CI, « The image starts and answers »
+- [x] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `seed --preview` (D-89) (2026-12-28). Preuve : `SeedRunnerTests`
+- [x] Site de test sur `preview.marocsphere.com`, à côté du site actuel (D-90) (2026-12-28). Preuve : workflow « Preview web apps »
 - [ ] Simulateur de catalogue plus grand (villes, lieux, expériences, artisans, guides), partagé avec l'entraînement
 - [ ] Installer le serveur en suivant `deploy/SERVER.md`. Bloqué par : l'achat du serveur, l'accès au domaine et une version publiée par GitHub (utilisateur)
 

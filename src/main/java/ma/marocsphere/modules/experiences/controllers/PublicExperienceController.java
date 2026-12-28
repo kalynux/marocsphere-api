@@ -37,8 +37,8 @@ public class PublicExperienceController {
 	}
 
 	/**
-	 * Inventory #60. {@code sort}: {@code newest} (default), {@code price_asc}, {@code price_desc},
-	 * {@code rating}. With {@code q} and no {@code sort}, the best matches come first.
+	 * Inventory #60. {@code sort}: {@code newest} (default), {@code price_asc}, {@code price_desc}.
+	 * With {@code q} and no {@code sort}, the best matches come first.
 	 */
 	@GetMapping("/api/public/experiences")
 	public ApiResponse<List<ExperienceViews.ExperienceCard>> list(@Valid PageQuery paging,
@@ -51,6 +51,12 @@ public class PublicExperienceController {
 		PublicFilter filter = new PublicFilter(q, category, city, language, null, minPrice, maxPrice);
 		Page<Experience> page = experiences.publicPage(filter, paging.pageable(order), byRelevance);
 		return ApiResponse.page(viewer.cards(page.getContent()), PageMeta.from(page));
+	}
+
+	/** The cities, languages and categories to choose from, with the number of experiences of each (P2.8). */
+	@GetMapping("/api/public/experiences/filters")
+	public ApiResponse<ExperienceViews.Filters> filters() {
+		return ApiResponse.ok(experiences.publicFilters());
 	}
 
 	/** New (inventory #61 was dropped): the page a booking starts from (3.5). */
@@ -75,9 +81,7 @@ public class PublicExperienceController {
 			case "newest" -> Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"));
 			case "price_asc" -> Sort.by(Sort.Order.asc("pricePerPerson"), Sort.Order.desc("id"));
 			case "price_desc" -> Sort.by(Sort.Order.desc("pricePerPerson"), Sort.Order.desc("id"));
-			case "rating" -> Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("ratingCount"),
-					Sort.Order.desc("id"));
-			default -> throw UserService.invalidField("sort", "sort is newest, price_asc, price_desc or rating");
+			default -> throw UserService.invalidField("sort", "sort is newest, price_asc or price_desc");
 		};
 	}
 }

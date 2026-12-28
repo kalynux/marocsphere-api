@@ -6,12 +6,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.database.FilterChoices;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.dmcs.services.DmcService;
 import ma.marocsphere.modules.guides.dto.GuideDtos;
 import ma.marocsphere.modules.guides.dto.GuideDtos.GuideResponse;
@@ -137,12 +138,12 @@ public class GuideService implements AccountProfile {
 
 	/**
 	 * Listed guides only (certified, available, account enabled), best rated first. {@code city}
-	 * matches the whole value ignoring case; {@code language} is a tag the guide speaks.
+	 * matches the whole value ignoring case and accents; {@code language} is a tag the guide speaks.
 	 */
 	public Page<PublicGuideResponse> publicPage(String city, String language, Pageable pageable) {
 		Criteria criteria = listedCriteria();
 		if (city != null && !city.isBlank()) {
-			criteria = criteria.and("city").regex(exactIgnoringCase(city));
+			criteria = criteria.and("cityKey").is(NameKey.of(city));
 		}
 		if (language != null && !language.isBlank()) {
 			criteria = criteria.and("languages").is(language.trim());
@@ -150,6 +151,12 @@ public class GuideService implements AccountProfile {
 		Query countQuery = Query.query(criteria);
 		List<Guide> content = mongo.find(Query.query(criteria).with(pageable), Guide.class);
 		return PageableExecutionUtils.getPage(toPublic(content), pageable, () -> mongo.count(countQuery, Guide.class));
+	}
+
+	/** What {@link #publicPage} can be filtered by: only values that give a result. */
+	public GuideDtos.Filters publicFilters() {
+		return new GuideDtos.Filters(FilterChoices.typed(mongo, Guide.class, listedCriteria(), "city", "cityKey"),
+				FilterChoices.of(mongo, Guide.class, listedCriteria(), "languages"));
 	}
 
 	public PublicGuideResponse publicProfile(String id) {
@@ -263,10 +270,6 @@ public class GuideService implements AccountProfile {
 	private static PrivateTour withEnabled(PrivateTour t, boolean enabled) {
 		return t == null ? PrivateTour.disabled()
 				: new PrivateTour(enabled, t.pricePerHour(), t.currency(), t.minHours(), t.maxHours(), t.minNoticeHours());
-	}
-
-	private static Pattern exactIgnoringCase(String value) {
-		return Pattern.compile("^" + Pattern.quote(value.trim()) + "$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 	}
 
 	private static String blankToNull(String s) {

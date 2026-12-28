@@ -1,6 +1,6 @@
 # Favorites
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -65,10 +65,10 @@ leaves the marketplace, and is then shown as unavailable.
       "firstName": "Fatima",
       "lastName": "Zahra",
       "city": "Safi",
-      "cooperativeName": "Coopérative Poterie de Safi"
+      "cooperativeName": "Coopérative Poterie de Safi",
+      "ratingAverage": 0,
+      "ratingCount": 0
     },
-    "ratingAverage": 0,
-    "ratingCount": 0,
     "publishedAt": "2026-12-01T11:00:00Z"
   },
   "createdAt": "2026-12-25T10:24:39.172Z"
@@ -147,10 +147,10 @@ Host: api.marocsphere.com
           "firstName": "Fatima",
           "lastName": "Zahra",
           "city": "Safi",
-          "cooperativeName": "Coopérative Poterie de Safi"
+          "cooperativeName": "Coopérative Poterie de Safi",
+          "ratingAverage": 0,
+          "ratingCount": 0
         },
-        "ratingAverage": 0,
-        "ratingCount": 0,
         "publishedAt": "2026-12-01T11:00:00Z"
       },
       "createdAt": "2026-12-25T10:24:39.172Z"
@@ -283,10 +283,10 @@ Content-Type: application/json
         "firstName": "Fatima",
         "lastName": "Zahra",
         "city": "Safi",
-        "cooperativeName": "Coopérative Poterie de Safi"
+        "cooperativeName": "Coopérative Poterie de Safi",
+        "ratingAverage": 0,
+        "ratingCount": 0
       },
-      "ratingAverage": 0,
-      "ratingCount": 0,
       "publishedAt": "2026-12-01T11:00:00Z"
     },
     "createdAt": "2026-12-25T10:24:39.172Z"
@@ -365,4 +365,5 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P2.8 (2026-12-28), a product or an experience in `item` has no `ratingAverage` and `ratingCount` any more (they were
+always `0`): read `artisan.ratingAverage` for a product and `guide.ratingAverage` for an experience, also to sort by rating.

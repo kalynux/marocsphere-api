@@ -1,6 +1,6 @@
 # My experiences
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -61,8 +61,6 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
 | `images[].url` | string | no | Its permanent address: use it as it is, never build one |
 | `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
-| `ratingAverage` | number | no | Always `0`: experiences have no rating of their own, show the guide's |
-| `ratingCount` | integer | no | Always `0` |
 | `bookingsCount` | integer | no | Sessions that took place |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
@@ -98,8 +96,6 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
     }
   ],
   "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "bookingsCount": 0,
   "createdAt": "2026-12-25T10:24:33.622Z",
   "updatedAt": "2026-12-25T10:24:34.039Z"
@@ -273,8 +269,6 @@ Content-Type: application/json
     "hiddenReason": null,
     "images": [],
     "coverUrl": null,
-    "ratingAverage": 0,
-    "ratingCount": 0,
     "bookingsCount": 0,
     "createdAt": "2026-12-25T10:24:33.622Z",
     "updatedAt": "2026-12-25T10:24:33.622Z"
@@ -1054,6 +1048,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole experience on save; ask before deleting.
 
 ## What changed for existing screens
+
+Since P2.8 (2026-12-28), `ratingAverage` and `ratingCount` are gone: they were always `0`, experiences have no rating of their own.
 
 Two new fields, `hiddenAt` and `hiddenReason`, and one new error when publishing, `EXPERIENCE_HIDDEN` (P1.9). Today's
 code keeps working; until the screens show them, a hidden experience looks published with `onMarketplace` at `false`, and no reason.

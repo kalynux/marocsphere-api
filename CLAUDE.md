@@ -30,8 +30,8 @@ src/main/java/ma/marocsphere/
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
-│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus)
-│   ├── database/   Collections (names), Transactions (a change and its mails, saved together), Migration, MigrationRunner, MigrationCli, migrations/
+│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus, FilterChoice)
+│   ├── database/   Collections (names), Transactions (a change and its mails, saved together), FilterChoices (what a list can be filtered by, P2.8), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
 │   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
 │   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
@@ -212,6 +212,11 @@ Admin lists go through `UserService.page`
 (`PRODUCT_HIDDEN`, `EXPERIENCE_HIDDEN`); its owner's views carry the reason, never `hiddenBy`.
 Each decision publishes `ProductEvents.Moderated` / `ExperienceEvents.Moderated`.
 
+**Marketplace filters** (P2.8, D-88). The choices of a public list's filter come from `core/database/FilterChoices`, given the
+criteria of the list itself, or a choice would lead to an empty page. A text that people type is filtered by a `NameKey` stored
+beside it, set by the model's own setter (`Artisan.setCity`). Products and experiences have no rating (D-56): show the
+artisan's or the guide's.
+
 **Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,
 never from another module's collection. A provider gives one session at a time: a booking
 transaction writes `provider_locks` first, so do not insert a reservation any other way.
@@ -285,7 +290,7 @@ call logs an error. The wire format is
 `docs/n8n/N8N-CONTRACT.md`: change it and that page together, and keep `N8nWebhookTests`
 in step. An exchange is saved only after the assistant answered (both messages in one
 transaction), so a failure leaves nothing. The assistant gets the last 20 messages from the
-database, and the conversation's last trip draft (`lastItinerary`, D-88). A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
+database, and the conversation's last trip draft (`lastItinerary`, D-91). A reply's trip draft is checked in shape only (`ItineraryDtos.Request` rules) and dropped
 if wrong; saving it goes through `ItineraryService.createGenerated`, which applies the itinerary
 rules. Assistant conversations live in their own collections (`assistant_conversations`,
 `assistant_messages`), not in `conversations`. A closed client's are deleted. `/api/health/ready`

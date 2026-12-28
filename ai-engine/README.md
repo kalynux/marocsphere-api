@@ -50,7 +50,7 @@ Each answer leaves one line in the log, a failed one too: its tokens and its cos
 `src/brain/meter.ts`. After a refusal, an attempt that was not billed is counted too: the cost is then an upper estimate. A call
 stopped by the deadline has no count.
 
-"Change day 2" works from `lastItinerary`, the last trip draft, which the API sends (D-88).
+"Change day 2" works from `lastItinerary`, the last trip draft, which the API sends (D-91).
 
 ## Not done yet
 

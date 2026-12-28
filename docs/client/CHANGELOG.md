@@ -5,8 +5,12 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
-| 2026-12-28 | D-88 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
-| 2026-12-28 | D-88 | basics.md | Limit of the messages to the assistant | no |
+| 2026-12-28 | D-91 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
+| 2026-12-28 | D-91 | basics.md | Limit of the messages to the assistant | no |
+| 2026-12-28 | P2.8 | experiences.md, artisans-and-guides.md | New: `GET /api/public/experiences/filters`, `/api/public/artisans/filters` and `/api/public/guides/filters` give the choices of each filter, with the number of results. The city and craft filters ignore accents for artisans and guides too | no |
+| 2026-12-28 | P2.8 | products.md, experiences.md, favorites.md | `ratingAverage` and `ratingCount` are gone from products and experiences (always `0`), and `sort=rating` is refused | yes, remove them; show the artisan's or the guide's rating |
+| 2026-12-28 | P2.8 | products.md, favorites.md | A product's `artisan` has two more fields: `ratingAverage`, `ratingCount` | no |
+| 2026-12-28 | P2.8 | products.md | A price range without `offering` finds a product by its sale price or by its workshop's price | no |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |
 | 2026-12-27 | P1.5 | basics.md | Limits of the change of address | no |

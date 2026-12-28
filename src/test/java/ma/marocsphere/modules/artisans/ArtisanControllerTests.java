@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.artisans;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -132,6 +133,39 @@ class ArtisanControllerTests extends ApiTest {
 	}
 
 	// ── Public ───────────────────────────────────────────────────────────────
+
+	@Test
+	void cityAndCraftIgnoreCaseAndAccents() throws Exception {
+		artisan("nadia@example.test", "Céramique", "Fès");
+		artisan("omar@example.test", "Tissage", "Safi");
+
+		for (String filter : new String[] { "city=fes", "city=FÈS", "craftCategory=ceramique", "craftCategory=CÉRAMIQUE" }) {
+			getAs(null, "/api/public/artisans?" + filter).andExpect(jsonPath("$.data[*].city", contains("Fès")));
+		}
+		getAs(null, "/api/public/artisans?city=---").andExpect(jsonPath("$.data", hasSize(0)));
+	}
+
+	@Test
+	void theFilterChoicesAreTheArtisansVisitorsCanFind() throws Exception {
+		String coop = "\"cooperativeName\":\"Al Amal\"";
+		create("a@example.test", profile("Céramique", "Fès", coop)).andExpect(status().isCreated());
+		create("b@example.test", profile("Céramique", "Fès", coop)).andExpect(status().isCreated());
+		create("c@example.test", profile("ceramique", "fes", null)).andExpect(status().isCreated());
+		artisan("d@example.test", "Tissage", "Safi");
+		String suspended = read(create("e@example.test", profile("Cuir", "Agadir", "\"cooperativeName\":\"Atlas\"")),
+				"$.data.id");
+		postAs(admin, "/api/admin/artisans/" + suspended + "/suspend", null).andExpect(status().isOk());
+
+		ResultActions filters = getAs(null, "/api/public/artisans/filters").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.cities[*].value", contains("Fès", "Safi")))
+			.andExpect(jsonPath("$.data.cities[*].count", contains(3, 1)))
+			.andExpect(jsonPath("$.data.crafts[*].value", contains("Céramique", "Tissage")))
+			.andExpect(jsonPath("$.data.crafts[*].count", contains(3, 1)))
+			.andExpect(jsonPath("$.data.cooperatives[*].name", contains("Al Amal")))
+			.andExpect(jsonPath("$.data.cooperatives[*].count", contains(2)));
+		getAs(null, "/api/public/artisans?cooperativeId=" + read(filters, "$.data.cooperatives[0].id"))
+			.andExpect(jsonPath("$.meta.total").value(2));
+	}
 
 	@Test
 	void thePublicListFiltersAndShowsNoPrivateData() throws Exception {

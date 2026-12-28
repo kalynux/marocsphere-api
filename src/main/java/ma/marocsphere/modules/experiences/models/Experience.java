@@ -8,6 +8,7 @@ import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.core.images.HasGallery;
+import ma.marocsphere.core.text.NameKey;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -48,7 +49,7 @@ public class Experience implements HasGallery {
 
 	private String city;
 
-	/** {@code NameKey.of(city)}: the marketplace's city filter ignores case and accents. */
+	/** {@code NameKey.of(city)}, kept by {@link #setCity}: the marketplace's city filter ignores case and accents. */
 	private String cityKey;
 
 	private String meetingPoint;
@@ -78,10 +79,6 @@ public class Experience implements HasGallery {
 	private Instant publishedAt;
 
 	private List<GalleryImage> images = new ArrayList<>();
-
-	private double ratingAverage;
-
-	private int ratingCount;
 
 	/** Maintained by bookings (3.5); legacy {@code nombre_reservations}. */
 	private int bookingsCount;
@@ -202,14 +199,11 @@ public class Experience implements HasGallery {
 
 	public void setCity(String city) {
 		this.city = city;
+		this.cityKey = NameKey.ofNullable(city);
 	}
 
 	public String getCityKey() {
 		return cityKey;
-	}
-
-	public void setCityKey(String cityKey) {
-		this.cityKey = cityKey;
 	}
 
 	public String getMeetingPoint() {
@@ -312,14 +306,6 @@ public class Experience implements HasGallery {
 	@Override
 	public void setImages(List<GalleryImage> images) {
 		this.images = images == null ? new ArrayList<>() : new ArrayList<>(images);
-	}
-
-	public double getRatingAverage() {
-		return ratingAverage;
-	}
-
-	public int getRatingCount() {
-		return ratingCount;
 	}
 
 	public int getBookingsCount() {

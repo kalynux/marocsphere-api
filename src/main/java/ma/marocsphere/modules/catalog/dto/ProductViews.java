@@ -41,8 +41,6 @@ public final class ProductViews {
 			List<String> publishProblems,
 			Instant hiddenAt,
 			String hiddenReason,
-			double ratingAverage,
-			int ratingCount,
 			Instant createdAt,
 			Instant updatedAt) {
 	}
@@ -89,14 +87,17 @@ public final class ProductViews {
 			Sustainability sustainability,
 			List<String> publishProblems,
 			ArtisanRef artisan,
-			double ratingAverage,
-			int ratingCount,
 			Instant createdAt,
 			Instant updatedAt,
 			Instant deletedAt) {
 	}
 
 	public record ArtisanRef(String id, String firstName, String lastName, String city, String cooperativeName) {
+	}
+
+	/** The artisan as the marketplace shows them on a product, with their own rating: a product has none (D-56, D-88). */
+	public record RatedArtisanRef(String id, String firstName, String lastName, String city, String cooperativeName,
+			double ratingAverage, int ratingCount) {
 	}
 
 	public record PublicSale(long price, String currency, int stock, boolean inStock) {
@@ -116,9 +117,7 @@ public final class ProductViews {
 			PublicSale sale,
 			PublicWorkshop workshop,
 			Badge sustainabilityBadge,
-			ArtisanRef artisan,
-			double ratingAverage,
-			int ratingCount,
+			RatedArtisanRef artisan,
 			Instant publishedAt) {
 	}
 
@@ -135,9 +134,7 @@ public final class ProductViews {
 			List<ImageView> images,
 			String coverUrl,
 			Sustainability sustainability,
-			ArtisanRef artisan,
-			double ratingAverage,
-			int ratingCount,
+			RatedArtisanRef artisan,
 			Instant publishedAt) {
 	}
 

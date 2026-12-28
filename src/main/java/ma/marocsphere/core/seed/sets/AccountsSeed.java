@@ -8,6 +8,7 @@ import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.seed.SeedContext;
 import ma.marocsphere.core.seed.SeedIds;
 import ma.marocsphere.core.seed.SeedSet;
+import ma.marocsphere.core.text.NameKey;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
@@ -125,8 +126,10 @@ public class AccountsSeed implements SeedSet {
 			.append("userId", userId(user))
 			.append("accountEnabled", true)
 			.append("craftCategory", craft)
+			.append("craftKey", NameKey.of(craft))
 			.append("bio", bio)
 			.append("city", city)
+			.append("cityKey", NameKey.of(city))
 			.append("cooperativeId", cooperative == null ? null : SeedIds.of(SeedIds.COOPERATIVES, cooperative))
 			.append("independent", cooperative == null)
 			.append("exportEligible", exportEligible)
@@ -144,6 +147,7 @@ public class AccountsSeed implements SeedSet {
 			.append("accountEnabled", true)
 			.append("bio", bio)
 			.append("city", city)
+			.append("cityKey", NameKey.of(city))
 			.append("languages", languages)
 			.append("specialties", specialties)
 			.append("yearsOfExperience", years)

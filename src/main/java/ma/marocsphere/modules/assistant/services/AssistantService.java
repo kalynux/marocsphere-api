@@ -228,7 +228,7 @@ public class AssistantService {
 		});
 	}
 
-	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-88). */
+	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-91). */
 	private JsonNode lastDraft(String conversationId) {
 		AssistantMessage m = mongo.findOne(
 				Query.query(Criteria.where("conversationId").is(conversationId).and("itinerary").ne(null))

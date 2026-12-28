@@ -64,7 +64,7 @@ webhooks reachable only by the API (same Docker network, or the secret over HTTP
 - `history`: the conversation's last 20 messages, oldest first, **without** `message`. Empty for a
   new conversation.
 - `lastItinerary`: the last trip draft of the conversation, as the workflow answered it, however long ago; `null`
-  when there is none. The history holds texts only: this is what "change day 2" is about (D-88).
+  when there is none. The history holds texts only: this is what "change day 2" is about (D-91).
 
 **Response**
 

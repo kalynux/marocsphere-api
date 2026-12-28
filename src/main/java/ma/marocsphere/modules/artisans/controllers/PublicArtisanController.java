@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
+import ma.marocsphere.modules.artisans.dto.ArtisanFilters;
 import ma.marocsphere.modules.artisans.dto.PublicArtisanResponse;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/public/artisans")
 public class PublicArtisanController {
 
-	static final Sort BEST_FIRST = Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("createdAt"));
+	static final Sort BEST_FIRST = Sort.by(Sort.Order.desc("ratingAverage"), Sort.Order.desc("createdAt"),
+			Sort.Order.desc("id"));
 
 	private final ArtisanService artisans;
 
@@ -37,6 +39,12 @@ public class PublicArtisanController {
 		Page<PublicArtisanResponse> page = artisans.publicPage(city, craftCategory, cooperativeId,
 				paging.pageable(BEST_FIRST));
 		return ApiResponse.page(page.getContent(), PageMeta.from(page));
+	}
+
+	/** The cities, crafts and cooperatives to choose from, with the number of artisans of each (P2.8). */
+	@GetMapping("/filters")
+	public ApiResponse<ArtisanFilters> filters() {
+		return ApiResponse.ok(artisans.publicFilters());
 	}
 
 	@GetMapping("/{id}")

@@ -1,6 +1,6 @@
 # Experiences on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.10).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -13,7 +13,7 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 
 ## The flow
 
-1. The visitor opens the list → [`GET /api/public/experiences`](#get-apipublicexperiences) → cards.
+1. The visitor opens the list → [`GET /api/public/experiences`](#get-apipublicexperiences) → cards, and [`GET /api/public/experiences/filters`](#get-apipublicexperiencesfilters) → what they can filter by. The filters are in the page's address.
 2. They open one → [`GET /api/public/experiences/{id}`](#get-apipublicexperiencesid) → its page. A `404` is a real "not found" page.
 3. They choose a date and book ([bookings.md](bookings.md)).
 4. A guide's page lists their experiences → [`GET /api/public/guides/{id}/experiences`](#get-apipublicguidesidexperiences).
@@ -39,8 +39,6 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 | `guide.city` | string | yes | City |
 | `guide.ratingAverage` | number | no | The guide's average rating |
 | `guide.ratingCount` | integer | no | The guide's number of reviews |
-| `ratingAverage` | number | no | Always `0`: experiences have no rating of their own, show the guide's |
-| `ratingCount` | integer | no | Always `0` |
 | `publishedAt` | string (UTC time) | no | When it went on the marketplace |
 
 ```json
@@ -63,8 +61,6 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
     "ratingAverage": 0,
     "ratingCount": 0
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "publishedAt": "2026-12-25T10:24:34.191Z"
 }
 ```
@@ -100,8 +96,6 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 | `guide.city` | string | yes | City |
 | `guide.ratingAverage` | number | no | The guide's average rating |
 | `guide.ratingCount` | integer | no | The guide's number of reviews |
-| `ratingAverage` | number | no | Always `0`: experiences have no rating of their own, show the guide's |
-| `ratingCount` | integer | no | Always `0` |
 | `bookingsCount` | integer | no | Sessions that took place |
 | `publishedAt` | string (UTC time) | no | When it went on the marketplace |
 
@@ -138,8 +132,6 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
     "ratingAverage": 0,
     "ratingCount": 0
   },
-  "ratingAverage": 0,
-  "ratingCount": 0,
   "bookingsCount": 0,
   "publishedAt": "2026-12-25T10:24:34.191Z"
 }
@@ -150,6 +142,7 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 | Endpoint | What it does |
 |---|---|
 | [`GET /api/public/experiences`](#get-apipublicexperiences) | The published experiences, as cards. |
+| [`GET /api/public/experiences/filters`](#get-apipublicexperiencesfilters) | The cities, languages and categories to filter by. |
 | [`GET /api/public/experiences/{id}`](#get-apipublicexperiencesid) | One published experience. |
 | [`GET /api/public/guides/{id}/experiences`](#get-apipublicguidesidexperiences) | One guide's published experiences, as cards. |
 
@@ -170,11 +163,11 @@ The published experiences, as cards.
 |---|---|---|---|---|---|
 | `q` | string | no | none | — | Words in the title or description, any of them |
 | `category` | string (one of) | no | none | `CULTURAL`, `ADVENTURE`, `CULINARY`, `NATURE`, `WELLNESS`, `HISTORICAL`, `OTHER` | One category |
-| `city` | string | no | none | the whole name, without case or accents | One city: `fes` finds "Fès" |
+| `city` | string | no | none | the whole name; case, accents, spaces and punctuation do not count | One city: `fes` finds "Fès" |
 | `language` | string | no | none | a tag like `es` | Given in this language |
 | `minPrice` | integer | no | none | centimes | Lowest price, included |
 | `maxPrice` | integer | no | none | centimes | Highest price, included |
-| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc`, `rating` | Order. With `q` and no `sort`, the best matches come first |
+| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc` | Order. With `q` and no `sort`, the best matches come first |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
 
@@ -215,8 +208,6 @@ Host: api.marocsphere.com
         "ratingAverage": 0,
         "ratingCount": 0
       },
-      "ratingAverage": 0,
-      "ratingCount": 0,
       "publishedAt": "2026-12-25T10:24:34.191Z"
     }
   ],
@@ -232,7 +223,70 @@ Host: api.marocsphere.com
 | 400 | `VALIDATION_ERROR` | `sort` is not one of the values, or the paging is out of range | A bug in the app: show a generic error |
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
-**Paging and sorting:** paged. `rating` has no effect yet: experiences have no rating, so it lists the most recent first.
+**Paging and sorting:** paged; `meta.total` is the number of results to show.
+
+### `GET /api/public/experiences/filters`
+
+The cities, languages and categories to filter by.
+
+| | |
+|---|---|
+| Who may call it | Anyone, signed in or not |
+| Authentication | None |
+| Rate limit | 300 calls a minute per internet address, all the public lists, searches and slots together ([basics.md](basics.md#limits)) |
+| Side effects | None |
+
+No parameters. Each list holds only what visitors can find now, so no choice leads to an empty list on its own.
+Two filters together may still find nothing.
+
+**Example request**
+
+```http
+GET /api/public/experiences/filters HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data.cities[].value` | string | no | A city: send it as `city` |
+| `data.cities[].count` | integer | no | How many results it gives, with no other filter |
+| `data.languages[].value` | string | no | A language tag: send it as `language` |
+| `data.languages[].count` | integer | no | How many results it gives, with no other filter |
+| `data.categories[].value` | string | no | A category: send it as `category` |
+| `data.categories[].count` | integer | no | How many results it gives, with no other filter |
+
+```json
+{
+  "success": true,
+  "data": {
+    "cities": [
+      { "value": "Fès", "count": 1 },
+      { "value": "Marrakech", "count": 2 }
+    ],
+    "languages": [
+      { "value": "ar", "count": 1 },
+      { "value": "en", "count": 2 },
+      { "value": "es", "count": 1 },
+      { "value": "fr", "count": 3 }
+    ],
+    "categories": [
+      { "value": "CULINARY", "count": 1 },
+      { "value": "CULTURAL", "count": 1 },
+      { "value": "HISTORICAL", "count": 1 }
+    ]
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
+
+**Paging and sorting:** not paged. Cities are in alphabetical order; sort languages and categories by their translated name. People typed these texts: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
 
 ### `GET /api/public/experiences/{id}`
 
@@ -299,8 +353,6 @@ Host: api.marocsphere.com
       "ratingAverage": 0,
       "ratingCount": 0
     },
-    "ratingAverage": 0,
-    "ratingCount": 0,
     "bookingsCount": 0,
     "publishedAt": "2026-12-25T10:24:34.191Z"
   }
@@ -336,7 +388,7 @@ One guide's published experiences, as cards.
 
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
-| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc`, `rating` | Order |
+| `sort` | string | no | `newest` | `newest`, `price_asc`, `price_desc` | Order |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
 
@@ -377,8 +429,6 @@ Host: api.marocsphere.com
         "ratingAverage": 0,
         "ratingCount": 0
       },
-      "ratingAverage": 0,
-      "ratingCount": 0,
       "publishedAt": "2026-12-25T10:24:34.191Z"
     }
   ],
@@ -404,9 +454,17 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
   screens, including one text per category and per language. Suggested names: `EXPERIENCE.ERROR.<CODE>` and `EXPERIENCE.<KEY>`.
+- **Filters:** category, city, language, price range, sort; all in the page's address, with a "clear filters" button and the number of results. An address may hold a city that has no experience any more: keep it shown as chosen, with no result.
 - **Rules to respect:** show the guide's rating, not the experience's; show `program` as a list, one step per line.
 
 ## What changed for existing screens
+
+Since P2.8 (2026-12-28):
+
+- `ratingAverage` and `ratingCount` are gone from the experience card and the experience page (they were always `0`):
+  show `guide.ratingAverage` and `guide.ratingCount` instead, beside the guide's name.
+- `sort=rating` answers `400 VALIDATION_ERROR`.
+- `GET /api/public/experiences/filters` is new.
 
 Since P1.9 (2026-12-26), MarocSphere can hide an experience: its page answers the same `404` as an experience that is
 not published, and the lists leave it out. Nothing to change in the app.

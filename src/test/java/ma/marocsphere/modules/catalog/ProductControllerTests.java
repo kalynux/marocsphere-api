@@ -12,6 +12,7 @@ import java.util.List;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
@@ -24,6 +25,9 @@ class ProductControllerTests extends ApiTest {
 
 	@Autowired
 	ArtisanRepository artisans;
+
+	@Autowired
+	ArtisanService artisanService;
 
 	@Autowired
 	ProductRepository products;
@@ -232,7 +236,6 @@ class ProductControllerTests extends ApiTest {
 		getAs(null, "/api/public/products?offering=SALE").andExpect(jsonPath("$.data", hasSize(2)));
 		getAs(null, "/api/public/products?sort=price_asc").andExpect(jsonPath("$.data[*].name", contains("Bowl", "Rug")));
 		getAs(null, "/api/public/products?sort=PRICE_DESC").andExpect(jsonPath("$.data[*].name", contains("Rug", "Bowl")));
-		getAs(null, "/api/public/products?minPrice=20000").andExpect(jsonPath("$.data[*].name", contains("Rug")));
 		getAs(null, "/api/public/products?offering=WORKSHOP&maxPrice=50000").andExpect(jsonPath("$.data", hasSize(2)));
 		getAs(null, "/api/public/products?sort=newest").andExpect(jsonPath("$.data[0].name").value("Class"));
 		getAs(null, "/api/public/products?limit=1&page=3").andExpect(jsonPath("$.data[*].name", contains("Rug")))
@@ -241,6 +244,45 @@ class ProductControllerTests extends ApiTest {
 			.andExpect(jsonPath("$.error.details.fields.sort").exists());
 		getAs(null, "/api/public/products?category=nope").andExpect(status().isBadRequest());
 		getAs(null, "/api/public/products").andExpect(jsonPath("$.data[?(@.name=='Bowl')].sale.inStock").value(false));
+	}
+
+	@Test
+	void aPriceRangeReadsTheSaleOrTheWorkshopPrice() throws Exception {
+		published("Rug", "CARPETS_RUGS", sale(90_000, 1), "null");
+		published("Bowl", "POTTERY_CERAMICS", sale(10_000, 0), WORKSHOP);
+		published("Class", "POTTERY_CERAMICS", "null", WORKSHOP);
+
+		getAs(null, "/api/public/products?minPrice=20000")
+			.andExpect(jsonPath("$.data[*].name", contains("Class", "Bowl", "Rug")));
+		getAs(null, "/api/public/products?maxPrice=20000").andExpect(jsonPath("$.data[*].name", contains("Bowl")));
+		// 100 MAD to buy, 400 to learn: neither is between 200 and 300.
+		getAs(null, "/api/public/products?minPrice=20000&maxPrice=30000").andExpect(jsonPath("$.data", hasSize(0)));
+		getAs(null, "/api/public/products?q=class&maxPrice=50000").andExpect(jsonPath("$.data[*].name", contains("Class")));
+		getAs(null, "/api/public/products?offering=SALE&maxPrice=50000")
+			.andExpect(jsonPath("$.data[*].name", contains("Bowl")));
+		// An option switched off keeps its price, and nobody finds the product by it.
+		published("Loom", "TEXTILES", sale(25_000, 1).replace("\"enabled\":true", "\"enabled\":false"), WORKSHOP);
+		getAs(null, "/api/public/products?minPrice=20000&maxPrice=30000").andExpect(jsonPath("$.data", hasSize(0)));
+		// Sorted by price without an offering, everything reads the sale price.
+		getAs(null, "/api/public/products?minPrice=20000&sort=price_asc")
+			.andExpect(jsonPath("$.data[*].name", contains("Rug")));
+	}
+
+	@Test
+	void aProductShowsItsArtisansRatingAndNoneOfItsOwn() throws Exception {
+		String id = published("Bowl", "POTTERY_CERAMICS", sale(10_000, 1), "null");
+		artisanService.setRating(artisanId, 4.5, 2);
+
+		getAs(null, "/api/public/products").andExpect(jsonPath("$.data[0].artisan.ratingAverage").value(4.5))
+			.andExpect(jsonPath("$.data[0].artisan.ratingCount").value(2))
+			.andExpect(jsonPath("$.data[0].ratingAverage").doesNotExist())
+			.andExpect(jsonPath("$.data[0].ratingCount").doesNotExist());
+		getAs(null, "/api/public/products/" + id).andExpect(jsonPath("$.data.artisan.ratingAverage").value(4.5))
+			.andExpect(jsonPath("$.data.artisan.ratingCount").value(2))
+			.andExpect(jsonPath("$.data.ratingAverage").doesNotExist());
+		getAs(artisan, "/api/artisan/products/" + id).andExpect(jsonPath("$.data.ratingAverage").doesNotExist());
+		getAs(null, "/api/public/products?sort=rating").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.sort").exists());
 	}
 
 	@Test

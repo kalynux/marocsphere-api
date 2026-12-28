@@ -365,7 +365,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 |---|---|---|
 | Product **sale** and **workshop** options on one product; draft → publish | D-17, D-24 | 3.3 ✅ |
 | Product images stored on **Cloudflare R2** (keys, not URLs; type read from the bytes; at most 10), and **reordering** them (`PUT /api/artisan/products/{id}/images/order`) | ADR-001, D-52 | 3.3 ✅ |
-| Marketplace **search and filters**: words in the name or description, category, sale or workshop, price range, sorts by date, price and rating | D-52 | 3.3 ✅ |
+| Marketplace **search and filters**: words in the name or description, category, sale or workshop, price range, sorts by date and price (the rating sort left with P2.8) | D-52 | 3.3 ✅ |
 | Itinerary **creation and editing** by clients: days of stops at landmarks, experiences, artisans, guides, or notes; stops outlive their target | D-16, D-60 | 3.8 ✅ |
 | Landmarks: public **map** markers (`/api/public/landmarks/map`), **zones** (`/zones`), one landmark (`/{id}`), `near` filter; fixed category codes; CSV import that **updates** and reports every wrong line | D-60, D-61 | 3.8 ✅ |
 | AI assistant: every exchange **saved**, history from the database; replies may carry a **trip draft** the client saves as an itinerary (`generatedByAi`); the n8n webhook contract (`docs/n8n/N8N-CONTRACT.md`) | D-62, D-63 | 3.9 ✅ |
@@ -399,6 +399,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Audit log** of every staff change (`GET /api/admin/audit`) | D-65 | 3.10 ✅ |
 | Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
 | Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
+| The **choices of the marketplace's filters**, with the number of results of each: `GET /api/public/experiences/filters`, `/api/public/guides/filters`, `/api/public/artisans/filters` | D-88 | launch plan P2.8 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
 | **Confirmation of an address**: `POST /api/auth/email-verification/confirm` (the link), `POST /api/account/email-verification` (send again), `PUT /api/admin/accounts/{id}/email-verified` (by hand). Until then seven existing calls answer `403 EMAIL_NOT_VERIFIED` | D-84 | launch plan P1.4 |

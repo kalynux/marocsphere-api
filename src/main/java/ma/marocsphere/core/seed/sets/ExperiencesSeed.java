@@ -83,8 +83,6 @@ public class ExperiencesSeed implements SeedSet {
 			.append("currency", "MAD")
 			.append("minNoticeHours", 24)
 			.append("images", List.of())
-			.append("ratingAverage", 0.0)
-			.append("ratingCount", 0)
 			.append("bookingsCount", 0);
 	}
 }
