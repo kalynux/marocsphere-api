@@ -20,7 +20,6 @@ import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.bookings.services.SlotCalculator;
 import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.payments.models.Payment;
-import ma.marocsphere.modules.payouts.models.Earning;
 import ma.marocsphere.modules.payouts.models.EarningStatus;
 import ma.marocsphere.modules.payouts.services.Beneficiaries;
 import ma.marocsphere.modules.stats.dto.MoneyDtos;
@@ -43,7 +42,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MoneyStatsService {
 
-	/** Everything is charged in dirhams (ADR-001 D-4). */
+	/** Everything is charged in dirhams (D-39). */
 	static final String CURRENCY = "MAD";
 
 	static final ZoneId ZONE = SlotCalculator.ZONE;
@@ -85,9 +84,9 @@ public class MoneyStatsService {
 		static Period of(LocalDate from, LocalDate to, LocalDate today) {
 			LocalDate last = to == null ? today : to;
 			// Before any arithmetic: a far year fits neither a date nor the database.
-			inThisCentury("to", last);
+			requireNearYear("to", last);
 			LocalDate first = from == null ? YearMonth.from(last).minusMonths(DEFAULT_MONTHS - 1).atDay(1) : from;
-			inThisCentury("from", first);
+			requireNearYear("from", first);
 			if (last.isBefore(first)) {
 				throw UserService.invalidField("to", "to must not be before from");
 			}
@@ -102,7 +101,7 @@ public class MoneyStatsService {
 			return new Period(first, last, starts);
 		}
 
-		private static void inThisCentury(String field, LocalDate d) {
+		private static void requireNearYear(String field, LocalDate d) {
 			if (d.getYear() < 2000 || d.getYear() > 2100) {
 				throw UserService.invalidField(field, field + " must be between 2000 and 2100");
 			}
@@ -216,16 +215,20 @@ public class MoneyStatsService {
 		return new MoneyDtos.ByStatus(total, byStatus);
 	}
 
+	/** A sale and the refunds made after its payout are put together first: given back in full, it is no sale. */
 	private List<MoneyDtos.Seller> top(ProviderType type, Period period) {
-		Document isSale = new Document("$and",
-				List.of(new Document("$ne", List.of("$source.type", Earning.SourceType.ADJUSTMENT.name())),
-						new Document("$gt", List.of("$gross", 0))));
 		List<Document> rows = aggregate(Collections.EARNINGS, List.of(
 				match(new Document("beneficiaryType", type.name()).append("currency", CURRENCY)
 					.append("createdAt", period.range())),
-				new Document("$group", new Document("_id", "$beneficiaryId")
-					.append("userId", new Document("$first", "$beneficiaryUserId"))
-					.append("count", sum(when(isSale, 1, 0)))
+				new Document("$group",
+						new Document("_id", new Document("seller", "$beneficiaryId").append("sale",
+								new Document("$ifNull", List.of("$adjusts", "$_id"))))
+							.append("userId", new Document("$first", "$beneficiaryUserId"))
+							.append("gross", sum("$gross"))
+							.append("commission", sum("$commission"))),
+				new Document("$group", new Document("_id", "$_id.seller")
+					.append("userId", new Document("$first", "$userId"))
+					.append("count", sum(when(new Document("$gt", List.of("$gross", 0)), 1, 0)))
 					.append("sales", sum("$gross"))
 					.append("commission", sum("$commission"))),
 				match(new Document("sales", new Document("$gt", 0))),

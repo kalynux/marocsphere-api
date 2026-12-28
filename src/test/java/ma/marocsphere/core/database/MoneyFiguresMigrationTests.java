@@ -66,6 +66,9 @@ class MoneyFiguresMigrationTests extends ApiTest {
 		ObjectId booking = payment("BOOKING", reservation, "PARTIALLY_REFUNDED");
 		ObjectId bought = payment("ORDER", checkout, "CAPTURED");
 		ObjectId orphan = payment("ORDER", new ObjectId(), "REFUNDED");
+		ObjectId tooLate = payment("ORDER", new ObjectId(), "REFUNDED");
+		mongo.getCollection(Collections.PAYMENTS).updateOne(new Document("_id", tooLate),
+				new Document("$set", new Document("refunds", List.of(new Document("at", CHARGED)))));
 		ObjectId held = payment("BOOKING", new ObjectId(), "AUTHORIZED");
 		ObjectId dated = payment("BOOKING", reservation, "CAPTURED");
 		mongo.getCollection(Collections.PAYMENTS).updateOne(new Document("_id", dated),
@@ -79,6 +82,7 @@ class MoneyFiguresMigrationTests extends ApiTest {
 		assertThat(read(booking)).containsEntry("capturedAt", CHARGED);
 		assertThat(read(bought)).containsEntry("capturedAt", CHARGED);
 		assertThat(read(orphan)).as("nothing better is known").containsEntry("capturedAt", STARTED);
+		assertThat(read(tooLate)).as("refunded as soon as it was charged").containsEntry("capturedAt", CHARGED);
 		assertThat(read(held)).as("never charged").doesNotContainKey("capturedAt");
 		assertThat(read(dated)).as("already known").containsEntry("capturedAt", LATER);
 

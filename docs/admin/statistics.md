@@ -219,7 +219,7 @@ Host: api.marocsphere.com
 | `data.topArtisans[]` | array of objects | no | The artisans who sold most in the period, at most 10, the first sold most; empty when nobody sold |
 | `data.topArtisans[].id` | string | no | The artisan's profile id |
 | `data.topArtisans[].name` | string | yes | Their name; `null` once the account is closed |
-| `data.topArtisans[].count` | integer | no | Sales completed in the period |
+| `data.topArtisans[].count` | integer | no | Sales closed in the period (as in `commission`), those refunded in full left out |
 | `data.topArtisans[].sales` | integer | no | What clients paid for them, less the refunds, without shipping |
 | `data.topArtisans[].commission` | integer | no | MarocSphere's share of it |
 | `data.topGuides[]` | array of objects | no | The same for the guides, with the same fields |
@@ -232,7 +232,7 @@ Host: api.marocsphere.com
 | `charged` | integer | no | What clients were charged, shipping included |
 | `shipping` | integer | no | The part of `charged` paid for shipping, before refunds. It is for the carrier, so it is not in `net` |
 | `refunded` | integer | no | What clients were given back |
-| `commission` | integer | no | MarocSphere's share of the completed sales. Negative when later refunds are larger |
+| `commission` | integer | no | MarocSphere's share of the sales closed: sessions done, clients who did not come or cancelled too late to be refunded, orders delivered. Negative when later refunds are larger |
 | `fees` | integer | no | What the payment service (Stripe) kept, in dirhams |
 | `paymentsWithoutFee` | integer | no | Payments whose fee is not known: they are not in `fees` |
 | `net` | integer | no | `commission` less `fees`: what MarocSphere keeps. **Can be negative** |

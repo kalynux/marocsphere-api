@@ -245,7 +245,7 @@ and into the command that encrypts again when `DATA_ENCRYPTION_KEY` changes.
 **Money figures** (P3.3, D-91). Each amount counts on the day it moved: `payments.capturedAt` (set by `PaymentService`
 wherever a payment is charged, never elsewhere), `refunds.at`, an earning's `createdAt` and `paidAt`. Net is the commission
 less the fees; shipping is the carrier's and stays apart. Months are cut in `MoneyStatsService` with Java's time zone data,
-never by the database's. A new kind of money movement gets its date, its index and its line there.
+never by the database's. What Stripe tells late keeps Stripe's own time (`StripeEventHandler.happenedAt`). A new kind of money movement gets its date, its index and its line there.
 
 **Checkout, orders, shipping** (3.13, D-68). Stock is taken only by `ProductService.takeStock`
 (conditional on what is left) inside checkout's transaction, and given back by `returnStock`.

@@ -114,8 +114,10 @@ public class PaymentService {
 	 * was taken, so it is recorded, and the orders module refunds a checkout that is over. A held
 	 * payment is captured by {@link #capture} instead, so here it changes nothing (Stripe also
 	 * reports that capture as "succeeded"). Said twice, the second time changes nothing.
+	 *
+	 * @param at when the provider charged it, which may be long before it could tell us; null: now
 	 */
-	public Payment succeeded(String providerIntentId) {
+	public Payment succeeded(String providerIntentId, Instant at) {
 		Payment payment = requireByIntent(providerIntentId);
 		boolean open = payment.getStatus() == PaymentStatus.REQUIRES_PAYMENT
 				|| payment.getStatus() == PaymentStatus.FAILED || payment.getStatus() == PaymentStatus.CANCELLED;
@@ -135,7 +137,7 @@ public class PaymentService {
 		}
 		payment.setStatus(PaymentStatus.CAPTURED);
 		payment.setAmountCaptured(payment.getAmount());
-		payment.setCapturedAt(clock.instant());
+		payment.setCapturedAt(at == null ? clock.instant() : at);
 		payment.setFee(fee);
 		Payment saved = save(payment);
 		events.publishEvent(new PaymentEvents.Captured(saved.getId(), saved.getPurpose(), saved.getPurposeId(),
@@ -255,8 +257,10 @@ public class PaymentService {
 	 * {@code charge.refunded} event). A refund the API made is already counted and changes
 	 * nothing; one made in Stripe's dashboard is recorded here, so the books and the earnings
 	 * follow (D-67).
+	 *
+	 * @param at when it was given back there; null: now
 	 */
-	public Payment refundedAtProvider(String providerIntentId, long totalRefunded, String refundId) {
+	public Payment refundedAtProvider(String providerIntentId, long totalRefunded, String refundId, Instant at) {
 		Payment payment = requireByIntent(providerIntentId);
 		long missing = Math.min(totalRefunded, payment.getAmountCaptured()) - payment.getAmountRefunded();
 		if (missing <= 0 || !payment.getStatus().isCharged()) {
@@ -264,7 +268,8 @@ public class PaymentService {
 		}
 		List<Payment.Refund> refunds = new ArrayList<>(payment.getRefunds());
 		String id = refundId == null ? "provider-" + refunds.size() : refundId;
-		refunds.add(new Payment.Refund(id, missing, "Refunded in the payment provider's dashboard", clock.instant()));
+		refunds.add(new Payment.Refund(id, missing, "Refunded in the payment provider's dashboard",
+				at == null ? clock.instant() : at));
 		payment.setRefunds(refunds);
 		payment.setAmountRefunded(payment.getAmountRefunded() + missing);
 		payment.setStatus(payment.refundable() == 0 ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_REFUNDED);

@@ -26,7 +26,8 @@ import org.springframework.stereotype.Component;
  *
  * <ol>
  *   <li>Fills {@code capturedAt} on the payments charged before it existed: when the booking was confirmed, when the
- *       checkout's orders were paid, else when the payment was started. Only where it is missing, so a re-run changes
+ *       checkout's orders were paid, else at the first refund (a checkout paid too late is refunded at once), else when
+ *       the payment was started. Only where it is missing, so a re-run changes
  *       nothing.</li>
  *   <li>Indexes what the figures read by date: the charges and the refunds of {@code payments}, the earnings paid.</li>
  * </ol>
@@ -54,11 +55,11 @@ public class M0024MoneyFigures implements Migration {
 		}
 		else {
 			for (Document p : payments.find(undated)
-				.projection(Projections.include("purpose", "purposeId", "createdAt"))
+				.projection(Projections.include("purpose", "purposeId", "createdAt", "refunds.at"))
 				.into(new ArrayList<>())) {
 				Date at = "ORDER".equals(p.getString("purpose")) ? ordersPaid(ctx, p) : bookingConfirmed(ctx, p);
 				payments.updateOne(Filters.and(Filters.eq("_id", p.get("_id")), undated),
-						Updates.set("capturedAt", at == null ? p.getDate("createdAt") : at));
+						Updates.set("capturedAt", at == null ? firstRefundOrStart(p) : at));
 			}
 		}
 
@@ -92,6 +93,15 @@ public class M0024MoneyFigures implements Migration {
 			.filter(Objects::nonNull)
 			.findFirst()
 			.orElse(null);
+	}
+
+	private static Date firstRefundOrStart(Document payment) {
+		return payment.getList("refunds", Document.class, List.of())
+			.stream()
+			.map(r -> r.getDate("at"))
+			.filter(Objects::nonNull)
+			.findFirst()
+			.orElse(payment.getDate("createdAt"));
 	}
 
 	private static Date ordersPaid(Context ctx, Document payment) {

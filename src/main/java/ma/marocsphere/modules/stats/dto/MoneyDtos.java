@@ -18,7 +18,7 @@ public final class MoneyDtos {
 	 * @param charged what clients were charged, shipping included
 	 * @param shipping the part of {@code charged} that pays the carriers, before refunds
 	 * @param refunded what clients were given back
-	 * @param commission MarocSphere's share of the sales completed, less that of later refunds
+	 * @param commission MarocSphere's share of the sales closed (done, or cancelled with money kept), less that of later refunds
 	 * @param fees what the payment service kept on the payments charged
 	 * @param paymentsWithoutFee payments charged whose fee is not known: {@code fees} is too low while there are some
 	 * @param net {@code commission} less {@code fees}; may be negative
@@ -52,7 +52,7 @@ public final class MoneyDtos {
 	}
 
 	/**
-	 * An artisan or a guide with completed sales in the period. {@code sales}: what clients paid for them and kept
+	 * An artisan or a guide with sales closed in the period (done, or cancelled with money kept). {@code sales}: what clients paid for them and kept
 	 * paid, shipping left out. {@code name}: null when the account has none any more.
 	 */
 	public record Seller(String id, String name, long count, long sales, long commission) {

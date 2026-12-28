@@ -3,10 +3,13 @@ package ma.marocsphere.modules.stats;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -15,6 +18,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToLongFunction;
@@ -26,6 +30,7 @@ import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.orders.OrderApiTest;
 import ma.marocsphere.modules.orders.models.Order;
 import ma.marocsphere.modules.payments.models.Payment;
+import ma.marocsphere.modules.payments.webhooks.StripeEventHandler;
 import ma.marocsphere.modules.payouts.models.Earning;
 import ma.marocsphere.modules.payouts.models.EarningStatus;
 import ma.marocsphere.modules.payouts.services.EarningService;
@@ -42,6 +47,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.json.JsonMapper;
 
 /** {@code GET /api/admin/stats/money} (P3.3, D-91): the platform's money over a period. */
 class MoneyStatsTests extends OrderApiTest {
@@ -55,6 +61,9 @@ class MoneyStatsTests extends OrderApiTest {
 
 	@Autowired
 	EarningService earningService;
+
+	@Autowired
+	StripeEventHandler stripeEvents;
 
 	User admin;
 
@@ -222,7 +231,7 @@ class MoneyStatsTests extends OrderApiTest {
 
 	@SuppressWarnings("unchecked")
 	static Map<String, Long> figures(Map<String, Object> month) {
-		Map<String, Long> out = new java.util.HashMap<>();
+		Map<String, Long> out = new HashMap<>();
 		((Map<String, Object>) month.get("figures")).forEach((k, v) -> out.put(k, ((Number) v).longValue()));
 		return out;
 	}
@@ -242,6 +251,29 @@ class MoneyStatsTests extends OrderApiTest {
 		pay(unpaid.secret(), "FAILED");
 		Payment declined = payments.findByPurpose(Payment.Purpose.ORDER, unpaid.id()).orElseThrow();
 		assertThat(declined.getCapturedAt()).isNull();
+	}
+
+	void stripeSays(String type, Instant at, String object) {
+		stripeEvents.handle(JsonMapper.shared().readTree("{\"type\":\"%s\",\"created\":%d,\"data\":{\"object\":%s}}"
+			.formatted(type, at.getEpochSecond(), object)));
+	}
+
+	@Test
+	void whatStripeTellsLateKeepsItsOwnDay() throws Exception {
+		add(client, tajine, 1);
+		Checkout c = checkout(client, quote(client, home));
+		String intent = payments.findByPurpose(Payment.Purpose.ORDER, c.id()).orElseThrow().getProviderIntentId();
+		Instant charged = Instant.parse("2026-03-31T10:00:00Z");
+		Instant refunded = Instant.parse("2026-04-30T10:00:00Z");
+		stripeSays("payment_intent.succeeded", charged, "{\"id\":\"%s\"}".formatted(intent));
+		stripeSays("charge.refunded", refunded,
+				"{\"id\":\"ch_1\",\"payment_intent\":\"%s\",\"amount_refunded\":1000}".formatted(intent));
+		Payment p = payments.findByPurpose(Payment.Purpose.ORDER, c.id()).orElseThrow();
+		assertThat(p.getCapturedAt()).isEqualTo(charged);
+		assertThat(p.getRefunds()).extracting(Payment.Refund::at).containsExactly(refunded);
+		getAs(admin, MONEY + "?from=2026-03-01&to=2026-04-30").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.months[*].figures.payments").value(contains(1, 0)))
+			.andExpect(jsonPath("$.data.months[*].figures.refunded").value(contains(0, 1_000)));
 	}
 
 	// ── Documents written by hand: dates and amounts chosen ──────────────────
@@ -359,9 +391,29 @@ class MoneyStatsTests extends OrderApiTest {
 		earning("GUIDE", allGivenBack, "2026-03-20T12:00", -5_000, "RELEASED");
 		ResultActions r = getAs(admin, MONEY + "?from=2026-03-01&to=2026-03-31").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.topArtisans[0].count").value(1))
-			.andExpect(jsonPath("$.data.topArtisans[0].name").value(org.hamcrest.Matchers.nullValue()))
+			.andExpect(jsonPath("$.data.topArtisans[0].name").value(nullValue()))
 			.andExpect(jsonPath("$.data.topGuides").isEmpty());
 		assertThat(MoneyStatsTests.<List<String>>read(r, "$.data.topArtisans[*].id")).isEqualTo(expected);
+	}
+
+	@Test
+	void aSaleGivenBackAfterItsPayoutIsNotCounted() throws Exception {
+		ObjectId guide = new ObjectId();
+		earning("GUIDE", guide, "2026-03-05T12:00", 50_000, "PAID");
+		Document givenBack = earning("GUIDE", guide, "2026-03-06T12:00", 100_000, "PAID");
+		adjust(earning("GUIDE", guide, "2026-03-20T12:00", -100_000, "RELEASED"), givenBack);
+		Document before = earning("GUIDE", guide, "2026-02-06T12:00", 30_000, "PAID");
+		adjust(earning("GUIDE", guide, "2026-03-21T12:00", -10_000, "RELEASED"), before);
+		getAs(admin, MONEY + "?from=2026-03-01&to=2026-03-31").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.topGuides").value(hasSize(1)))
+			.andExpect(jsonPath("$.data.topGuides[0].count").value(1))
+			.andExpect(jsonPath("$.data.topGuides[0].sales").value(40_000))
+			.andExpect(jsonPath("$.data.topGuides[0].commission").value(2_000));
+	}
+
+	void adjust(Document adjustment, Document sale) {
+		mongo.getCollection(Collections.EARNINGS).updateOne(new Document("_id", adjustment.get("_id")),
+				new Document("$set", new Document("adjusts", sale.get("_id"))));
 	}
 
 	// ── The period, and who may ask ──────────────────────────────────────────
@@ -399,8 +451,7 @@ class MoneyStatsTests extends OrderApiTest {
 
 	/** The query is already encoded: a {@code +} in it must reach the API. */
 	ResultActions mvcGet(String query) throws Exception {
-		return call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-			.get(java.net.URI.create(MONEY + "?" + query)), admin);
+		return call(get(URI.create(MONEY + "?" + query)), admin);
 	}
 
 	@ParameterizedTest

@@ -74,7 +74,8 @@ held is not charged.
 _Avoid_: payment (it may never be charged), sale, revenue
 
 **Commission**:
-MarocSphere's share of a completed sale, taken on what the client paid and kept paid, never on shipping.
+MarocSphere's share of a sale that is closed: a session done, a client who did not come or cancelled too late, an order
+delivered. Taken on what the client paid and did not get back, never on shipping.
 _Avoid_: fee, margin, revenue
 
 **Payment fee**:
