@@ -1,4 +1,5 @@
 import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
 import { withSaidNeeds } from "./agents/needs.ts";
 import { optimise } from "./agents/optimise.ts";
@@ -58,7 +59,8 @@ export class Boussole {
     const checked = (text: string) => {
       const clean = withoutOtherGuides(withoutStrayScripts(text, desire.language), said);
       const shown = withoutKeys(latinDarija ? toLatin(clean) : clean);
-      return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(shown, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);
+      const near = withoutFalseNearness(shown, items, message);
+      return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(near, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);
     };
     const trip = optimise(quest, list, desire, today, checked);
     const reply = checked(quest.reply);

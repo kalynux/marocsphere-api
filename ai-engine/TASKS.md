@@ -149,4 +149,4 @@ Critère : les forums et les avis existent dans l'API.
 - [x] « 7da jemaa el fna » compris sous ses différentes écritures, le plus proche d'abord. Preuve : `test/needs.test.ts`
 - [x] Un mot chinois au milieu d'une phrase. Preuve : `test/needs.test.ts`
 - [ ] Darija maladroite (« barcha », « dy », apostrophes) : exemples validés ajoutés aux consignes, à juger avec la vraie IA
-- [ ] Distance inventée entre deux lieux du catalogue (« Médersa Ben Youssef 7daha » pour la Koutoubia)
+- [x] Proximité inventée entre deux lieux du catalogue (« Médersa Ben Youssef 7daha » pour la Koutoubia, à 1,2 km) : chaque « à côté » est vérifié par le calcul, 800 m au plus. Preuve : `test/nearness.test.ts`

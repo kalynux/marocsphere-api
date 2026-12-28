@@ -31,14 +31,14 @@ export function readMap(file: string | URL = new URL("./osm/map.json", import.me
 }
 
 type Point = { lat: number; lng: number };
-const metres = (a: Point, b: Point) =>
+export const metres = (a: Point, b: Point) =>
   Math.hypot((a.lat - b.lat) * 111_320, (a.lng - b.lng) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
 
 const MAX_SHOWN = 10;
 const NEARBY = 500;
 
 /** "7da jemaa el fna" speaks of "Place Jemaa el-Fna". */
-const KIND_BEFORE = /^(?:place|mosquée|jardins?|palais|médersa|musée|tour|site|souks?|kasbah) (?:de la |de |du |des |d['’]|la |le )?/i;
+export const KIND_BEFORE = /^(?:place|mosquée|jardins?|palais|médersa|musée|tour|site|souks?|kasbah) (?:de la |de |du |des |d['’]|la |le )?/i;
 /** Its many spellings, in the city's most asked place. */
 const JEMAA = /(?<!\p{L})(?:j|dj)[ae]?m(?:a{1,2}|3|e3|aa3)[ -]*(?:e?l|al)?[ -]*fe?na(?!\p{L})|جامع الفنا/iu;
 

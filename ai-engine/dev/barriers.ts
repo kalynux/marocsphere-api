@@ -11,9 +11,9 @@ type Barrier = [what: string, file: string, code: string, without: string];
 const BARRIERS: Barrier[] = [
   // What the traveller reads
   ["reply is checked", "boussole.ts", "checked(quest.reply)", "quest.reply"],
-  ["invented prices leave", "boussole.ts", "withoutInventedPrices(shown, list, said)", "shown"],
-  ["invented times leave", "boussole.ts", "withoutInventedTimes(withoutInventedPrices(shown, list, said), said)", "withoutInventedPrices(shown, list, said)"],
-  ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(shown, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);", "return withoutInventedTimes(withoutInventedPrices(shown, list, said), said);"],
+  ["invented prices leave", "boussole.ts", "withoutInventedPrices(near, list, said)", "near"],
+  ["invented times leave", "boussole.ts", "withoutInventedTimes(withoutInventedPrices(near, list, said), said)", "withoutInventedPrices(near, list, said)"],
+  ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(near, list, said), said), quest.names, list.values(), said, [...traditions.values(), ...places.values()]);", "return withoutInventedTimes(withoutInventedPrices(near, list, said), said);"],
   ["the assistant's own past words prove nothing", "boussole.ts", `.filter((t) => t.role === "user")`, ""],
   ["a trip with nothing real is said, not shown", "boussole.ts", "if (quest.itinerary && !trip)", "if (false)"],
   ["an emptied reply is an error", "boussole.ts", "if (!reply && !trip && told.length === 0)", "if (false)"],
@@ -44,6 +44,8 @@ const BARRIERS: Barrier[] = [
   ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued(read, last), message)", "continued(read, last)"],
   ["no other guide is recommended", "boussole.ts", "withoutOtherGuides(withoutStrayScripts(text, desire.language), said)", "withoutStrayScripts(text, desire.language)"],
   ["no Chinese word slips in", "boussole.ts", "withoutStrayScripts(text, desire.language)", "text"],
+  ["two places far apart are never said to be next to each other", "boussole.ts", "withoutFalseNearness(shown, items, message)", "shown"],
+  ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   // What is given again
   ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !k.startsWith(\"T\"))", "false"],
   ["only general questions are given again", "knowledge/memory.ts", "key === null || !general ||", "key === null ||"],
