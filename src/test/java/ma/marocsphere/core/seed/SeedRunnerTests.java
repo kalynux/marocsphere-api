@@ -149,19 +149,32 @@ class SeedRunnerTests {
 
 		SeedRunner.Result result = production.run(false, PASSWORD);
 
+		assertThat(production.run(false, true, PASSWORD).ok()).isFalse(); // --preview opens nothing here
 		assertThat(result.ok()).isFalse();
 		assertThat(result.refusal()).contains("production");
 		assertThat(mongo.getDb().listCollectionNames().into(new java.util.ArrayList<>())).isEmpty();
 	}
 
-	/** A preview is on the internet: the seed's invented content and known password stay off it (D-73). */
+	/** A preview is on the internet: nothing goes in unless it was asked for (D-89). */
 	@Test
-	void refusesInPreviewAndWritesNothing() {
+	void refusesInPreviewWithoutTheFlagAndWritesNothing() {
 		SeedRunner.Result result = new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, PASSWORD);
 
 		assertThat(result.ok()).isFalse();
 		assertThat(result.refusal()).contains("preview");
 		assertThat(mongo.getDb().listCollectionNames().into(new java.util.ArrayList<>())).isEmpty();
+	}
+
+	@Test
+	void aPreviewGetsTheCatalogueWithoutAnyStaffAccount() {
+		SeedRunner.Result result = new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, true, PASSWORD);
+
+		assertThat(result.ok()).isTrue();
+		assertThat(mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>()))
+			.containsExactlyInAnyOrder("CLIENT", "ARTISAN", "GUIDE", "DMC");
+		assertThat(count(Collections.SUPPORT_AGENTS)).isZero();
+		assertThat(count(Collections.LANDMARKS)).isEqualTo(10);
+		assertThat(count(Collections.EXPERIENCES)).isEqualTo(4);
 	}
 
 	@Test

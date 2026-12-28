@@ -210,7 +210,7 @@ Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
 1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
-   hosting (the Secure cookie on `.marocsphere.com`, images on R2 over https, no seed, no
+   hosting (the Secure cookie on `.marocsphere.com`, images on R2 over https, no
    developer account without `--allow-production`) and allows the stand-ins.
 2. **File Mount:** `PAYMENT_PROVIDER=fake`, `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, and
    `FX_PROVIDER=url` (real rates; `fake` is allowed too). Nothing is charged, nothing is
@@ -229,6 +229,15 @@ engines list nothing (its deploy/README.md).
 
 **Everything entered in the preview is deleted before the launch** (owner, D-73): accounts,
 products, orders, photos. Tell anyone who tries it.
+
+**Simulated data (D-89).** After `migrate up`, `seed --preview` fills the preview with invented places, experiences,
+products and accounts (clients, artisans, guides, a DMC; never staff). They all sign in with `SEED_PASSWORD`, typed for that
+one command, 12 characters or more, new and used nowhere else: `docker compose -p <project> run --rm -e SEED_PASSWORD api seed --preview`.
+
+**The AI engine (D-89).** Instead of the canned answers: `COMPOSE_PROFILES=ai` in the Environment tab, the File Mount
+`ai/.env` from `ai-engine/.env.example`, and in `api/.env` `AI_PROVIDER=n8n`,
+`AI_ASSISTANT_WEBHOOK_URL=http://ai-engine:8090/webhook/assistant`, `AI_PRICING_WEBHOOK_URL=http://ai-engine:8090/webhook/pricing`
+(answers "unavailable" for now) and the same `AI_WEBHOOK_SECRET` in both files.
 
 Check it after each deploy:
 

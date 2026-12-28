@@ -1,7 +1,7 @@
-# Release — builds the two images (the API, and its database's backup, deploy/backup) and pushes them to GitHub Container Registry (GHCR).
+# Release — builds the three images (the API, its database's backup, deploy/backup, and the AI engine, ai-engine) and pushes them to GitHub Container Registry (GHCR).
 # The VPS never builds: Dokploy only pulls the finished image (same model as wi-mall).
 #
-# The backup's image is `marocsphere-backup`, with the same tags.
+# The others are `marocsphere-backup` and `marocsphere-ai-engine`, with the same tags.
 #
 #   branch `main`        → ghcr.io/<owner>/marocsphere-api:test        + :sha-xxxxxxx
 #   branch `production`  → ghcr.io/<owner>/marocsphere-api:production  + :latest + :sha-xxxxxxx
@@ -36,6 +36,7 @@ jobs:
         include:
           - { name: marocsphere-api, context: ., target: runtime, variable: API_TAG }
           - { name: marocsphere-backup, context: deploy/backup, target: '', variable: BACKUP_TAG }
+          - { name: marocsphere-ai-engine, context: ai-engine, target: '', variable: AI_ENGINE_TAG }
     steps:
       - uses: actions/checkout@v5
 

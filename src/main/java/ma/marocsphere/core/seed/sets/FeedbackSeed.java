@@ -52,8 +52,10 @@ public class FeedbackSeed implements SeedSet {
 			.append("comment", comment)
 			.append("status", approved ? "APPROVED" : "PENDING");
 		if (approved) {
-			review.append("moderatedAt", Date.from(MODERATED))
-				.append("moderatedBy", SeedIds.of(SeedIds.USERS, 1));
+			review.append("moderatedAt", Date.from(MODERATED));
+			if (ctx.staff()) {
+				review.append("moderatedBy", SeedIds.of(SeedIds.USERS, 1));
+			}
 		}
 		ctx.insertIfAbsent(Collections.PLATFORM_REVIEWS, review);
 	}

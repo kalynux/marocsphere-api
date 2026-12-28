@@ -15,8 +15,10 @@ import org.springframework.stereotype.Component;
 /**
  * Runs every {@link SeedSet} in id order. Refuses, before writing anything, when:
  * <ul>
- *   <li>{@code APP_ENV} is {@code production} or {@code preview}: a hosted database starts empty
- *       except the main admin (D-33, D-73);</li>
+ *   <li>{@code APP_ENV} is {@code production}: its database starts empty except the main admin
+ *       (D-33);</li>
+ *   <li>{@code APP_ENV} is {@code preview} and {@code --preview} was not given (D-89). With it, the
+ *       invented catalogue goes in without any staff account: a preview is on the internet;</li>
  *   <li>{@code SEED_PASSWORD} is missing or shorter than {@value #MIN_PASSWORD_LENGTH}
  *       characters. The repository is public, so a password written in the code would open every
  *       seeded account on any server that ran the seed, including the {@code :test} one.</li>
@@ -50,9 +52,19 @@ public class SeedRunner {
 	}
 
 	public Result run(boolean dryRun, String password) {
-		if (app.isHosted()) {
+		return run(dryRun, false, password);
+	}
+
+	/** {@code preview}: the caller knows that this database is a preview's, on the internet. */
+	public Result run(boolean dryRun, boolean preview, String password) {
+		if (app.isProduction()) {
 			return new Result("refusing to seed: APP_ENV is " + app.environment()
-					+ " (D-33, D-73: a hosted database starts empty)", List.of());
+					+ " (D-33: its database starts empty)", List.of());
+		}
+		if (app.isHosted() && !preview) {
+			return new Result("refusing to seed: APP_ENV is " + app.environment()
+					+ ", which is on the internet. Add --preview for the invented data without staff accounts (D-89)",
+					List.of());
 		}
 		if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
 			return new Result("SEED_PASSWORD must be set, at least " + MIN_PASSWORD_LENGTH
@@ -62,7 +74,7 @@ public class SeedRunner {
 		Instant now = Instant.now();
 		List<SetReport> reports = new ArrayList<>();
 		for (SeedSet set : sets) {
-			SeedContext ctx = new SeedContext(mongo, dryRun, log, hash, now);
+			SeedContext ctx = new SeedContext(mongo, dryRun, !app.isHosted(), log, hash, now);
 			set.apply(ctx);
 			reports.add(new SetReport(set.id(), ctx.inserted(), ctx.skipped()));
 			log.info("seed {}: {} {}, {} already there", set.id(), dryRun ? "would insert" : "inserted",

@@ -36,3 +36,38 @@ jobs:
 
       - name: Build the Docker image (no push)
         run: docker build --target runtime -t marocsphere-api:ci .
+
+  ai-engine:
+    name: AI engine · test · image
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-engine
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ai-engine/package-lock.json
+
+      - run: npm ci --ignore-scripts
+
+      - name: Types and tests (no model is called)
+        run: npm run check
+
+      - name: Every barrier is held by a test
+        run: npm run barriers
+
+      - name: The image starts and answers
+        run: |
+          docker build -t marocsphere-ai-engine:ci .
+          docker run -d --name engine -e BRAIN=alibaba -e ALIBABA_API_KEY=not-a-key \
+            -e ALIBABA_LLM_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1 \
+            -e API_BASE_URL=http://api.test -e AI_WEBHOOK_SECRET=only-for-this-check-0123456789abcdef marocsphere-ai-engine:ci
+          for i in $(seq 1 15); do
+            docker exec engine node -e "fetch('http://127.0.0.1:8090/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0
+            sleep 1
+          done
+          docker logs engine; exit 1

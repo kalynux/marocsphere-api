@@ -17,15 +17,17 @@ public final class SeedContext {
 
 	private final MongoTemplate mongo;
 	private final boolean dryRun;
+	private final boolean staff;
 	private final Logger log;
 	private final String passwordHash;
 	private final Date now;
 	private int inserted;
 	private int skipped;
 
-	SeedContext(MongoTemplate mongo, boolean dryRun, Logger log, String passwordHash, Instant now) {
+	SeedContext(MongoTemplate mongo, boolean dryRun, boolean staff, Logger log, String passwordHash, Instant now) {
 		this.mongo = mongo;
 		this.dryRun = dryRun;
+		this.staff = staff;
 		this.log = log;
 		this.passwordHash = passwordHash;
 		this.now = Date.from(now);
@@ -38,6 +40,11 @@ public final class SeedContext {
 
 	public boolean dryRun() {
 		return dryRun;
+	}
+
+	/** Whether staff accounts may be seeded: never on a server (D-89). */
+	public boolean staff() {
+		return staff;
 	}
 
 	public String passwordHash() {

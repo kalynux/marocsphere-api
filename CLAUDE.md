@@ -332,7 +332,7 @@ folder's `CHANGELOG.md`.
 - Never rename an id.
 - Run with `java -jar app.jar migrate up`, never at start-up.
 
-**Seed** (`java -jar app.jar seed [--dry-run]`, development and test only; refused in production, D-33).
+**Seed** (`java -jar app.jar seed [--preview] [--dry-run]`, development and test; refused in production, D-33; in a preview only with `--preview`, without staff accounts, D-89: a set checks `ctx.staff()` before it names one).
 - Each set is a `@Component` implementing `SeedSet` in `core/seed/sets/`, with id `NN-what`.
 - A module that needs seed data adds its own set when it is ported (catalog came with 3.3,
   experiences with 3.4, availability with 3.5).

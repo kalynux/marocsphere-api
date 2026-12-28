@@ -74,8 +74,8 @@ Critère : une nouvelle version n'est mise en service que si elle bat l'ancienne
 
 Critère : le site s'ouvre sur internet, avec un catalogue simulé, et l'assistant répond.
 
-- [ ] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique. À tester par GitHub : pas de Docker sur ce PC
-- [ ] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `SeedRunner` les refuse aujourd'hui (D-33, D-73)
+- [ ] Image Docker du moteur, et son service dans `deploy/docker-compose.prod.yml`, sans adresse publique. Écrit le 2026-12-28, à cocher quand GitHub l'a testé
+- [ ] Autoriser les données de test dans la préversion seulement, sans aucun compte d'équipe : `seed --preview` (D-89). Écrit le 2026-12-28, à cocher quand GitHub l'a testé
 - [ ] Simulateur de catalogue plus grand (villes, lieux, expériences, artisans, guides), partagé avec l'entraînement
 - [ ] Installer le serveur en suivant `deploy/SERVER.md`. Bloqué par : l'achat du serveur, l'accès au domaine et une version publiée par GitHub (utilisateur)
 

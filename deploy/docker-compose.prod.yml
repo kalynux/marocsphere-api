@@ -26,7 +26,7 @@
 # 3. EVERY CONTAINER HAS A MEMORY CEILING. Uncapped, mongod's WiredTiger cache takes
 #    (RAM/2 - 1 GB) and never gives it back. `mem_limit` is what plain compose reads;
 #    `deploy.resources.limits` is what Swarm reads. Both are set so neither mode ignores it.
-#    Budget: mongo 2048 + api 768 + backup 384 = 3200 MB of CAPS (not reservations).
+#    Budget: mongo 2048 + api 768 + backup 384 = 3200 MB of CAPS (not reservations), and 256 for the AI engine.
 #
 # 4. NO TOOLBOX SERVICE (D-30). Migrations are Java classes inside app.jar, so the api
 #    image runs them itself: `run --rm api migrate up`. They never run at start-up.
@@ -198,6 +198,29 @@ services:
           memory: 384M
     mem_limit: 384m
     # `internal` to read Mongo; it is a plain bridge, so the bucket is reachable from it too.
+    networks: [internal]
+    logging: *logging
+    restart: unless-stopped
+
+  # The assistant's engine (ai-engine/, D-89). Only with COMPOSE_PROFILES=ai in the Environment tab, so that
+  # the stack starts without it. No Traefik label and no port: only the API reaches it, at
+  # http://ai-engine:8090/webhook/assistant. Its settings are a File Mount, `ai/.env` (ai-engine/.env.example).
+  ai-engine:
+    image: ghcr.io/${GHCR_OWNER}/marocsphere-ai-engine:${AI_ENGINE_TAG:-production}
+    profiles: [ai]
+    pull_policy: always
+    env_file:
+      - path: ../files/ai/.env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8090"
+      API_BASE_URL: http://api:8080
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    mem_limit: 256m
     networks: [internal]
     logging: *logging
     restart: unless-stopped

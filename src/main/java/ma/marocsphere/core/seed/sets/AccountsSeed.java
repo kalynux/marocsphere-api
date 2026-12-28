@@ -35,17 +35,9 @@ public class AccountsSeed implements SeedSet {
 
 	@Override
 	public void apply(SeedContext ctx) {
-		// ── Platform staff: `users` only, plus the support agent's profile. The staff levels (D-64):
-		// developer 0, super admin 1, admin 2, support 3; ADMIN_DATA reads only ──
-		user(ctx, 12, "developer@marocsphere.test", Role.DEVELOPER, "Driss", "Developer", "fr", null);
-		user(ctx, 13, "superadmin@marocsphere.test", Role.SUPER_ADMIN, "Nadia", "Superadmin", "fr", null);
-		user(ctx, 1, "admin@marocsphere.test", Role.ADMIN, "Amina", "Admin", "fr", null);
-		user(ctx, 2, "data@marocsphere.test", Role.ADMIN_DATA, "Omar", "Data", "fr", null);
-		user(ctx, 3, "support@marocsphere.test", Role.SUPPORT, "Salma", "Support", "fr", null);
-		ctx.insertIfAbsent(Collections.SUPPORT_AGENTS, new Document("_id", SeedIds.of(SeedIds.SUPPORT_AGENTS, 1))
-			.append("userId", userId(3))
-			.append("specialty", "Comptes et paiements")
-			.append("coverageArea", "Maroc"));
+		if (ctx.staff()) {
+			staff(ctx);
+		}
 
 		// ── Clients, each with a delivery address ──
 		user(ctx, 4, "client1@marocsphere.test", Role.CLIENT, "Sophie", "Martin", "fr", "FR");
@@ -82,6 +74,22 @@ public class AccountsSeed implements SeedSet {
 			.append("userId", userId(11))
 			.append("companyName", "Atlas Journeys")
 			.append("coverageArea", "Marrakech-Safi"));
+	}
+
+	/**
+	 * Platform staff: `users` only, plus the support agent's profile. The staff levels (D-64):
+	 * developer 0, super admin 1, admin 2, support 3; ADMIN_DATA reads only. Never on a server (D-89).
+	 */
+	private static void staff(SeedContext ctx) {
+		user(ctx, 12, "developer@marocsphere.test", Role.DEVELOPER, "Driss", "Developer", "fr", null);
+		user(ctx, 13, "superadmin@marocsphere.test", Role.SUPER_ADMIN, "Nadia", "Superadmin", "fr", null);
+		user(ctx, 1, "admin@marocsphere.test", Role.ADMIN, "Amina", "Admin", "fr", null);
+		user(ctx, 2, "data@marocsphere.test", Role.ADMIN_DATA, "Omar", "Data", "fr", null);
+		user(ctx, 3, "support@marocsphere.test", Role.SUPPORT, "Salma", "Support", "fr", null);
+		ctx.insertIfAbsent(Collections.SUPPORT_AGENTS, new Document("_id", SeedIds.of(SeedIds.SUPPORT_AGENTS, 1))
+			.append("userId", userId(3))
+			.append("specialty", "Comptes et paiements")
+			.append("coverageArea", "Maroc"));
 	}
 
 	static ObjectId userId(int n) {
