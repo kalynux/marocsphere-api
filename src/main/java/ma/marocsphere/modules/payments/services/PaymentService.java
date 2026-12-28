@@ -135,6 +135,7 @@ public class PaymentService {
 		}
 		payment.setStatus(PaymentStatus.CAPTURED);
 		payment.setAmountCaptured(payment.getAmount());
+		payment.setCapturedAt(clock.instant());
 		payment.setFee(fee);
 		Payment saved = save(payment);
 		events.publishEvent(new PaymentEvents.Captured(saved.getId(), saved.getPurpose(), saved.getPurposeId(),
@@ -196,6 +197,7 @@ public class PaymentService {
 		}
 		payment.setStatus(PaymentStatus.CAPTURED);
 		payment.setAmountCaptured(payment.getAmount());
+		payment.setCapturedAt(clock.instant());
 		payment.setFee(captured.fee());
 		return save(payment);
 	}

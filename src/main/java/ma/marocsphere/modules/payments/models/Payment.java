@@ -85,6 +85,9 @@ public class Payment {
 
 	private long amountCaptured;
 
+	/** When the client was charged; null while nothing was (P3.3). The money figures count the charge on that day. */
+	private Instant capturedAt;
+
 	private long amountRefunded;
 
 	private List<Refund> refunds = new ArrayList<>();
@@ -200,6 +203,14 @@ public class Payment {
 
 	public void setAmountCaptured(long amountCaptured) {
 		this.amountCaptured = amountCaptured;
+	}
+
+	public Instant getCapturedAt() {
+		return capturedAt;
+	}
+
+	public void setCapturedAt(Instant capturedAt) {
+		this.capturedAt = capturedAt;
 	}
 
 	public long getAmountRefunded() {
