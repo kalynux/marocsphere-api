@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AssistantRequest } from "../contract.ts";
+import { NEEDS } from "../knowledge/map.ts";
 import type { Meter } from "./meter.ts";
 
 /** A1's reading of the traveller. */
@@ -18,6 +19,8 @@ export const Desire = z.object({
   pace: z.enum(["slow", "normal", "full"]).describe("slow: calm, rest, children, older people. full: wants to see a lot"),
   topics: z.array(z.string())
     .describe("Moroccan traditions their wish touches (music, dish, craft, symbol, feast), as short English keywords like 'gnawa music'. Empty if none"),
+  needs: z.array(z.enum(NEEDS))
+    .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
   underlying: z.string().nullable().describe("What they really want beyond their words, one short sentence"),
 });
 export type Desire = z.infer<typeof Desire>;
@@ -56,6 +59,8 @@ export interface QuestInput {
   catalog: string;
   /** Background on traditions, one per line, each starting with its key. Empty when none fits. */
   traditions: string;
+  /** Places of the map, not verified, one per line, each starting with its key. Empty when none is asked for. */
+  places: string;
   /** The trip proposed before, day by day, with catalogue keys. Empty when there is none. */
   currentTrip: string;
   today: string;

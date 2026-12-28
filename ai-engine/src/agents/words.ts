@@ -5,6 +5,7 @@ import type { Unplaced } from "./optimise.ts";
 /** The few sentences the engine writes itself, because they must be exact. */
 const WORDS = {
   fr: {
+    fromMap: "Lieux trouvés sur la carte (© OpenStreetMap), pas encore vérifiés par MarocSphere : confirmez l'adresse et l'ouverture avant d'y aller.",
     budget: (total: string, n: number) => `Budget vérifié : ${total} MAD par personne pour les entrées et expériences de cet itinéraire (${n} payantes). Transport, repas, hébergement et visites privées ne sont pas compris.`,
     times: "Les heures sont des propositions : vérifiez l'ouverture des lieux et la disponibilité avant de réserver.",
     none: "Je n'ai pas pu tracer d'itinéraire avec les lieux vérifiés de MarocSphere. Essayez une autre ville.",
@@ -13,6 +14,7 @@ const WORDS = {
     once: (name: string, day: number) => `${name} est prévu une seule fois, le jour ${day}.`,
   },
   en: {
+    fromMap: "Places found on the map (© OpenStreetMap), not yet verified by MarocSphere: check the address and opening hours before you go.",
     budget: (total: string, n: number) => `Verified budget: ${total} MAD per person for the entries and experiences of this trip (${n} paid). Transport, meals, accommodation and private tours are not included.`,
     times: "Times are suggestions: check opening hours and availability before you book.",
     none: "I could not trace an itinerary with MarocSphere's verified places. Try another city.",
@@ -21,6 +23,7 @@ const WORDS = {
     once: (name: string, day: number) => `${name} is planned once, on day ${day}.`,
   },
   es: {
+    fromMap: "Lugares encontrados en el mapa (© OpenStreetMap), aún sin verificar por MarocSphere: confirme la dirección y el horario antes de ir.",
     budget: (total: string, n: number) => `Presupuesto verificado: ${total} MAD por persona para las entradas y experiencias de este itinerario (${n} de pago). No incluye transporte, comidas, alojamiento ni visitas privadas.`,
     times: "Las horas son propuestas: compruebe la apertura y la disponibilidad antes de reservar.",
     none: "No he podido trazar un itinerario con los lugares verificados de MarocSphere. Pruebe con otra ciudad.",
@@ -29,6 +32,7 @@ const WORDS = {
     once: (name: string, day: number) => `${name} está previsto una sola vez, el día ${day}.`,
   },
   ar: {
+    fromMap: "أماكن من الخريطة (© OpenStreetMap) لم تتحقق منها MarocSphere بعد: تأكدوا من العنوان ومواعيد الفتح قبل الذهاب.",
     budget: (total: string, n: number) => `الميزانية المؤكدة: ${total} درهم للشخص لرسوم الدخول والتجارب في هذا البرنامج (المدفوعة منها: ${n}). لا تشمل النقل والوجبات والإقامة والجولات الخاصة.`,
     times: "الأوقات مقترحة: تحققوا من مواعيد الفتح والتوفر قبل الحجز.",
     none: "لم أتمكن من رسم برنامج بالأماكن المؤكدة لدى MarocSphere. جربوا مدينة أخرى.",

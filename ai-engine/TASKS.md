@@ -121,3 +121,10 @@ Critère : les forums et les avis existent dans l'API.
 - [ ] 10 phrases comprises sur 12 : « kat3ya » (se fatigue) lu « âgée », « ntsara » (me promener) lu « survivre »
 - [ ] Faits ajoutés de mémoire dans les réponses (siècle de la Tour Hassan, saison des roses) : à refuser ou à vérifier
 - [ ] Sa darija écrite reste maladroite, avec des mots qui n'existent pas : réponses corrigées par une personne, puis entraînement
+
+### La carte (OpenStreetMap)
+
+- [x] Marrakech et Fès : 5 249 lieux, donnés selon le besoin et la proximité, marqués « pas encore vérifiés » par le code (2026-12-28). Preuve : `test/map.test.ts`
+- [ ] Essai avec le vrai modèle (`npm run dialogues`)
+- [ ] Lieux vérifiés par le propriétaire : passer dans le catalogue de la plateforme
+- [ ] Les autres villes du Maroc

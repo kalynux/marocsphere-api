@@ -59,3 +59,11 @@ stopped by the deadline has no count.
 - An unverified name in free text is removed when the model declares it, or when it reads as a place ("Riad X", "X Restaurant").
   A bare name the model does not declare ("La Mamounia"), or one in Arabic script, still passes.
 - Slots are not read: experiences and tours are proposed "to be booked".
+
+## The map (OpenStreetMap)
+
+`src/knowledge/osm/map.json` holds places of Marrakech and Fès (restaurants, hotels, exchange offices, evenings out…), so that the
+assistant can answer about what the catalogue does not have. © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): this file alone, never mixed with MarocSphere's own data.
+`npm run import:map` writes it again; a city is one line of `dev/import-map.ts`. Nobody verified these places: they never enter an
+itinerary, and the code adds that and the credit below each reply that names one.

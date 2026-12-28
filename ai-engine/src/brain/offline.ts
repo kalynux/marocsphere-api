@@ -27,6 +27,7 @@ export class OfflineBrain implements Brain {
       startDate: /\b\d{4}-\d{2}-\d{2}\b/.exec(message)?.[0] ?? null,
       pace: /calme|calm|tranquille|repos|slow|quiet/.test(lower) ? "slow" : "normal",
       topics: [],
+      needs: [],
       underlying: null,
     };
   }
