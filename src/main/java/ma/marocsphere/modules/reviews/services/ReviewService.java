@@ -105,8 +105,20 @@ public class ReviewService {
 		return new Written(saved, existing.isEmpty());
 	}
 
-	public Page<Review> clientPage(String userId, Pageable pageable) {
-		return page(Criteria.where("clientId").is(clients.requireOwn(userId).getId()), pageable);
+	/** {@code type} and {@code targetId} go together: the client's review of that artisan or guide, if any. */
+	public Page<Review> clientPage(String userId, ProviderType type, String targetId, Pageable pageable) {
+		Criteria mine = Criteria.where("clientId").is(clients.requireOwn(userId).getId());
+		if (type == null && targetId == null) {
+			return page(mine, pageable);
+		}
+		if (type == null) {
+			throw UserService.invalidField("targetType", "targetType goes with targetId (ARTISAN or GUIDE)");
+		}
+		if (targetId == null) {
+			throw UserService.invalidField("targetId", "targetId goes with targetType");
+		}
+		return page(mine.and("targetType").is(type).and("targetId").is(UserService.validId(targetId, "targetId")),
+				pageable);
 	}
 
 	/**

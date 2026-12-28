@@ -409,6 +409,12 @@ public class ReservationService {
 			.and("status").is(ReservationStatus.COMPLETED)), Reservation.class);
 	}
 
+	/** Whether this client had a completed booking, with anyone. */
+	public boolean hasCompleted(String clientId) {
+		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId)
+			.and("status").is(ReservationStatus.COMPLETED)), Reservation.class);
+	}
+
 	/** Whether this client ever booked this artisan or guide, whatever came of it: who the provider may write to first (3.7, D-58). */
 	public boolean hasBooked(String clientId, ProviderType type, String providerId) {
 		return mongo.exists(Query.query(Criteria.where("clientId").is(clientId)

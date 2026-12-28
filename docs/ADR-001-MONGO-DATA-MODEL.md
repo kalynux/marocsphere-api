@@ -166,8 +166,9 @@ its event no longer holds.
 | Field | Type | Notes |
 |---|---|---|
 | **userId** | String | unique |
+| platformReviewLaterAt? | Instant | when the client last put off reviewing MarocSphere (P2.7, D-89) |
 
-Nothing else for now: the client's identity lives on `users`. It stays a collection because
+The client's identity lives on `users`. It stays a collection because
 orders, carts and addresses (ADR-002) hang off it.
 Indexes: `{userId: 1}` unique.
 
