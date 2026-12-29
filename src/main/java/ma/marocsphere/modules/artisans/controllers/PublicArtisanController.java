@@ -8,6 +8,7 @@ import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
 import ma.marocsphere.modules.artisans.dto.ArtisanFilters;
 import ma.marocsphere.modules.artisans.dto.PublicArtisanResponse;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -31,10 +32,10 @@ public class PublicArtisanController {
 		this.artisans = artisans;
 	}
 
-	/** {@code ?city=Safi&craftCategory=Poterie&cooperativeId=…&page=1&limit=20}. */
+	/** {@code ?city=Safi&craftCategory=POTTERY&cooperativeId=…&page=1&limit=20}. */
 	@GetMapping
 	public ApiResponse<List<PublicArtisanResponse>> list(@Valid PageQuery paging,
-			@RequestParam(required = false) String city, @RequestParam(required = false) String craftCategory,
+			@RequestParam(required = false) String city, @RequestParam(required = false) Craft craftCategory,
 			@RequestParam(required = false) String cooperativeId) {
 		Page<PublicArtisanResponse> page = artisans.publicPage(city, craftCategory, cooperativeId,
 				paging.pageable(BEST_FIRST));

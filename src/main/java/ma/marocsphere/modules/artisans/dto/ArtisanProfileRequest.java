@@ -1,9 +1,10 @@
 package ma.marocsphere.modules.artisans.dto;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import ma.marocsphere.core.common.AddressRequest;
+import ma.marocsphere.modules.artisans.models.Craft;
 
 /**
  * An artisan's profile as it is edited: by the artisan ({@code PUT /api/artisan/me}) or as the
@@ -15,7 +16,7 @@ import ma.marocsphere.core.common.AddressRequest;
  * {@code pickupAddress} must be in Morocco: the carrier collects there (ADR-002 D-5).
  */
 public record ArtisanProfileRequest(
-		@NotBlank(message = "Craft is required") @Size(max = 80, message = "Craft is too long") String craftCategory,
+		@NotNull(message = "Craft is required") Craft craftCategory,
 		@Size(max = 2000, message = "Bio is at most 2000 characters") String bio,
 		@Size(max = 80, message = "City is too long") String city,
 		String cooperativeId,

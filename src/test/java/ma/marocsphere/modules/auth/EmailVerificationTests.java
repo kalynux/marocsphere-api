@@ -51,7 +51,7 @@ class EmailVerificationTests extends ApiTest {
 
 	User signUp(Role role) throws Exception {
 		String email = role.name().toLowerCase() + "@example.test";
-		String details = role == Role.ARTISAN ? ",\"artisan\":{\"craftCategory\":\"Rugs\",\"city\":\"Fes\"}" : "";
+		String details = role == Role.ARTISAN ? ",\"artisan\":{\"craftCategory\":\"CARPETS\",\"city\":\"Fes\"}" : "";
 		postAs(null, "/api/auth/register", """
 				{"email":"%s","password":"a-good-password","firstName":"Hind","lastName":"Idrissi",
 				 "preferredLanguage":"en","role":"%s"%s}""".formatted(email, role, details)).andExpect(status().isCreated())
@@ -206,7 +206,7 @@ class EmailVerificationTests extends ApiTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
 			clients  |
-			artisans | ,"profile":{"craftCategory":"Rugs","city":"Fes"}
+			artisans | ,"profile":{"craftCategory":"CARPETS","city":"Fes"}
 			guides   | ,"profile":{"city":"Fes","languages":["fr"]}
 			""")
 	void anAccountCreatedByStaffGetsTheLinkToo(String kind, String profile) throws Exception {

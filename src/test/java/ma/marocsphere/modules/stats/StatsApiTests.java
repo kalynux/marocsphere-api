@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.stats;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -63,7 +64,7 @@ class StatsApiTests extends ApiTest {
 			.andExpect(jsonPath("$.data.breakdowns.guideLanguages[0].count").value(2))
 			.andExpect(jsonPath("$.data.breakdowns.clientNationalities[?(@.key=='FR')].count").value(1))
 			.andExpect(jsonPath("$.data.breakdowns.clientNationalities[?(@.key=='GB')].count").value(1))
-			.andExpect(jsonPath("$.data.breakdowns.artisanCrafts.length()").value(3));
+			.andExpect(jsonPath("$.data.breakdowns.artisanCrafts[*].key").value(contains("LEATHERWORK", "POTTERY", "WEAVING")));
 	}
 
 	@Test

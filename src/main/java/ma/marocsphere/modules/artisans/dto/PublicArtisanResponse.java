@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.artisans.dto;
 
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.cooperatives.dto.CooperativeSummary;
 import ma.marocsphere.modules.users.models.User;
 
@@ -12,7 +13,7 @@ public record PublicArtisanResponse(
 		String id,
 		String firstName,
 		String lastName,
-		String craftCategory,
+		Craft craftCategory,
 		String bio,
 		String city,
 		CooperativeSummary cooperative,

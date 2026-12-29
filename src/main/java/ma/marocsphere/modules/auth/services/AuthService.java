@@ -120,7 +120,7 @@ public class AuthService {
 		userService.insertWithProfile(user, () -> {
 			switch (req.role()) {
 				case CLIENT -> clients.createFor(userId);
-				case ARTISAN -> artisans.createFor(userId, a.craftCategory().trim(), blankToNull(a.city()), cooperativeId,
+				case ARTISAN -> artisans.createFor(userId, a.craftCategory(), blankToNull(a.city()), cooperativeId,
 						a.exportsAbroad());
 				case GUIDE -> guides.createFor(userId, req.guide() == null ? null : blankToNull(req.guide().city()),
 						req.guide() == null ? null : req.guide().languages());

@@ -1,12 +1,12 @@
 # Sign-up
 
-> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: the landing site (visitors who become clients, artisans or guides). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P4.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 A visitor creates an account as a client, an artisan or a guide, and is signed in at once. An artisan
-names their craft and, if they belong to one, their cooperative. A guide is not on the marketplace yet:
+chooses their craft in a list and, if they belong to one, their cooperative. A guide is not on the marketplace yet:
 staff certify them first.
 
 **Screens that need it:** sign-up page, with a step for artisans and one for guides.
@@ -145,7 +145,7 @@ Creates the account and its profile, and signs the person in.
 | `preferredLanguage` | string | no | a tag like `fr`, `ar` or `en-GB` | `fr` | Language of the person |
 | `role` | string | yes | `CLIENT`, `ARTISAN`, `GUIDE` | — | The kind of account |
 | `artisan` | object | yes when `role` is `ARTISAN` | — | none | The craft business; ignored for the other roles |
-| `artisan.craftCategory` | string | yes | not blank, ≤ 80 characters | — | The craft, as the artisan names it |
+| `artisan.craftCategory` | string | yes | a code of [the crafts](artisans-and-guides.md#the-crafts) | — | The craft |
 | `artisan.city` | string | no | ≤ 80 characters | none | City |
 | `artisan.cooperativeId` | string | no | — | none | The cooperative picked from the search |
 | `artisan.cooperativeName` | string | no | ≤ 120 characters; not with `cooperativeId` | none | The cooperative typed by hand when the search did not find it: created, or joined when it exists |
@@ -155,7 +155,7 @@ Creates the account and its profile, and signs the person in.
 | `guide.languages` | string array | no | ≤ 10 entries; tags like `fr`, `ar`, `en-GB` | none | Languages spoken |
 
 The example is a client. For an artisan add, for example,
-`"artisan": { "craftCategory": "Tissage", "city": "Fès", "cooperativeName": "Coopérative Al Amal", "exportEligible": true }`;
+`"artisan": { "craftCategory": "WEAVING", "city": "Fès", "cooperativeName": "Coopérative Al Amal", "exportEligible": true }`;
 for a guide, `"guide": { "city": "Fès", "languages": ["fr", "en", "ar"] }`.
 
 **Example request**
@@ -210,8 +210,8 @@ Content-Type: application/json
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
-| 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one (`artisan` when an artisan sent none; `artisan.cooperativeId` when it is unknown) | Show each message under its field |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type, or the craft is not a code of [the crafts](artisans-and-guides.md#the-crafts) (an empty text included) | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one (`artisan` when an artisan sent none; `artisan.craftCategory` when it is left out or `null`; `artisan.cooperativeId` when it is unknown) | Show each message under its field |
 | 400 | `AUTH_ROLE_NOT_ALLOWED` | `role` is a staff role or `DMC`: those accounts are not created by sign-up | A bug in the app: offer only the three roles |
 | 409 | `AUTH_EMAIL_TAKEN` | An account already uses this email | Under the email, with a link to the sign-in |
 | 429 | `RATE_LIMITED` | Too many sign-ups from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)); keep the form filled in |
@@ -254,8 +254,10 @@ Example, `409 AUTH_EMAIL_TAKEN`:
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`AUTH_EMAIL_TAKEN`, `AUTH_ROLE_NOT_ALLOWED`), and the texts of the
   screens. Suggested names: `SIGN_UP.ERROR.<CODE>` and `SIGN_UP.<KEY>`.
-- **Rules to respect:** send either `cooperativeId` or `cooperativeName`, never both; count the password in bytes too (72 at most); tell a new guide that staff must certify them before visitors see them.
+  The 14 [crafts](artisans-and-guides.md#the-crafts) in fr, en and ar.
+- **Rules to respect:** ask for the craft before sending (send no empty text for "nothing chosen"); send either `cooperativeId` or `cooperativeName`, never both; count the password in bytes too (72 at most); tell a new guide that staff must certify them before visitors see them.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+**Since P4.3 (2026-12-29), `artisan.craftCategory` is a code.** To change: the list of the form sends the [codes](artisans-and-guides.md#the-crafts) instead of the
+French words (`Tapis`, `Poterie`…), which are now refused, and shows the 14 crafts translated.

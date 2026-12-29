@@ -14,6 +14,7 @@ import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.SaleOption;
@@ -106,7 +107,7 @@ public abstract class OrderApiTest extends ApiTest {
 	}
 
 	protected String artisan(User u, boolean exports, Address pickup) {
-		Artisan a = new Artisan(u.getId(), "POTTERY", pickup == null ? "Safi" : pickup.city(), null, exports);
+		Artisan a = new Artisan(u.getId(), Craft.POTTERY, pickup == null ? "Safi" : pickup.city(), null, exports);
 		a.setPickupAddress(pickup);
 		return artisans.save(a).getId();
 	}

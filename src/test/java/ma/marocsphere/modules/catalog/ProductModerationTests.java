@@ -12,6 +12,7 @@ import java.util.Map;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
@@ -126,7 +127,7 @@ class ProductModerationTests extends BookingApiTest {
 	@Test
 	void theListFiltersEveryProductThatIsNotDeleted() throws Exception {
 		User tanner = user(Role.ARTISAN);
-		String tannerId = artisans.save(new Artisan(tanner.getId(), "LEATHER", "Fès", null, false)).getId();
+		String tannerId = artisans.save(new Artisan(tanner.getId(), Craft.LEATHERWORK, "Fès", null, false)).getId();
 		String bag = draft(tannerId, "Sac (cuir) d'ÉTÉ", ProductCategory.LEATHERWORK);
 		String gone = draft(tannerId, "Gone", ProductCategory.LEATHERWORK);
 		deleteAs(tanner, "/api/artisan/products/" + gone).andExpect(status().isOk());

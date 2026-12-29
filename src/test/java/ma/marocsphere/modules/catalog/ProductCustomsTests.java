@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
@@ -34,7 +35,7 @@ class ProductCustomsTests extends ApiTest {
 
 	User artisan(boolean exports) {
 		User u = user(Role.ARTISAN);
-		artisans.save(new Artisan(u.getId(), "Poterie", "Safi", null, exports));
+		artisans.save(new Artisan(u.getId(), Craft.POTTERY, "Safi", null, exports));
 		return u;
 	}
 

@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P4.3 | sign-up.md | `artisan.craftCategory` is a code of a list of 14 crafts, no longer a free text | yes: the form sends the codes; the French words are refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P4.3 | artisans-and-guides.md | `craftCategory` and the choices of the craft filter are codes; the list, with suggested texts in English, French and Arabic. The favorites show the same artisan | yes: show the translation of the code, filter with the code; another text is refused with `400 REQUEST_MALFORMED` |
 | 2026-12-29 | P2.2 | cart-and-checkout.md | A quote to an address abroad may have a new `problem`, `NO_CUSTOMS_DATA`, on the group and on each product concerned (`items[].problem`, new) | yes: add its text in fr, en and ar before this version of the API, or the page shows a raw key |
 | 2026-12-29 | P4.4 | sitemap.md | New document: `GET /api/public/sitemap/{type}` gives the pages search engines should know, with the date of their last change. To build: `sitemap.xml` written by the site's server, refreshed every hour | no |
 | 2026-12-29 | P3.4 | reports.md | New document: a client reports a product, an experience, an artisan, a guide, a review or a message with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |

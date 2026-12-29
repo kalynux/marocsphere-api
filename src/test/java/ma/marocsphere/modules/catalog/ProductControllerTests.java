@@ -11,6 +11,7 @@ import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
@@ -39,12 +40,12 @@ class ProductControllerTests extends ApiTest {
 	@BeforeEach
 	void anArtisan() {
 		artisan = user(Role.ARTISAN);
-		artisanId = artisans.save(new Artisan(artisan.getId(), "Poterie", "Safi", null, false)).getId();
+		artisanId = artisans.save(new Artisan(artisan.getId(), Craft.POTTERY, "Safi", null, false)).getId();
 	}
 
 	User anotherArtisan() {
 		User other = user(Role.ARTISAN);
-		artisans.save(new Artisan(other.getId(), "Cuir", "Fès", null, false));
+		artisans.save(new Artisan(other.getId(), Craft.LEATHERWORK, "Fès", null, false));
 		return other;
 	}
 

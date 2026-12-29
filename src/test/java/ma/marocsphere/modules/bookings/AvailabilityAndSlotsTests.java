@@ -9,6 +9,8 @@ import java.time.LocalDate;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.users.models.User;
 import org.junit.jupiter.api.Test;
@@ -59,7 +61,7 @@ class AvailabilityAndSlotsTests extends BookingApiTest {
 	@Test
 	void onlyTheOwnerSetsAnOfferingsAvailability() throws Exception {
 		User other = user(Role.ARTISAN);
-		artisans.save(new ma.marocsphere.modules.artisans.models.Artisan(other.getId(), "RUGS", "Taznakht", null, false));
+		artisans.save(new Artisan(other.getId(), Craft.CARPETS, "Taznakht", null, false));
 		getAs(other, "/api/artisan/products/" + productId + "/availability").andExpect(status().isNotFound());
 		putAs(other, "/api/artisan/products/" + productId + "/availability", week("09:00", "11:00"))
 			.andExpect(status().isNotFound());

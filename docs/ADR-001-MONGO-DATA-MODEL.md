@@ -177,9 +177,9 @@ Indexes: `{userId: 1}` unique.
 | Field | Type | Notes |
 |---|---|---|
 | **userId** | String | unique |
-| craftCategory? | String | legacy `categorie_artisanat` |
+| craftCategory? | String | legacy `categorie_artisanat`; a code of `Craft` since **P4.3** (D-92) |
 | bio?, city? | String | **new**: the public profile needs them, and legacy had none |
-| cityKey?, craftKey? | String | **P2.8** (D-88): `NameKey.of(city)` and of `craftCategory`, so the public filters ignore case and accents |
+| cityKey? | String | **P2.8** (D-88): `NameKey.of(city)`, so the public filter ignores case and accents |
 | cooperativeId? | String | → `cooperatives` |
 | independent | boolean | legacy `independant` |
 | exportEligible | boolean | legacy `eligible_export` |

@@ -1,6 +1,6 @@
 # Statistics
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P3.3).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P4.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -69,7 +69,7 @@ Host: api.marocsphere.com
 | `data.breakdowns.guideLanguages[].key` | string | no | The value |
 | `data.breakdowns.guideLanguages[].count` | integer | no | How many |
 | `data.breakdowns.artisanCrafts[]` | array of objects | no | Crafts of the artisans |
-| `data.breakdowns.artisanCrafts[].key` | string | no | The value |
+| `data.breakdowns.artisanCrafts[].key` | string | no | The craft: a code of [the crafts](artisan-accounts.md#the-crafts) |
 | `data.breakdowns.artisanCrafts[].count` | integer | no | How many |
 | `data.breakdowns.clientNationalities[]` | array of objects | no | Nationalities of the clients |
 | `data.breakdowns.clientNationalities[].key` | string | no | The value |
@@ -126,9 +126,9 @@ Host: api.marocsphere.com
         { "key": "es", "count": 1 }
       ],
       "artisanCrafts": [
-        { "key": "Tissage", "count": 2 },
-        { "key": "Maroquinerie", "count": 1 },
-        { "key": "Poterie", "count": 1 }
+        { "key": "WEAVING", "count": 2 },
+        { "key": "LEATHERWORK", "count": 1 },
+        { "key": "POTTERY", "count": 1 }
       ],
       "clientNationalities": [{ "key": "FR", "count": 2 }, { "key": "GB", "count": 1 }],
       "productCategories": [
@@ -292,13 +292,15 @@ Host: api.marocsphere.com
 - **States:** loading, empty, error (with a retry), success.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
-  screens, including one text per role, booking status, product and experience category; languages and countries from their codes; one text per order status and per money figure. Suggested names: `STATS.ERROR.<CODE>` and `STATS.<KEY>`.
+  screens, including one text per role, booking status, craft, product and experience category; languages and countries from their codes; one text per order status and per money figure. Suggested names: `STATS.ERROR.<CODE>` and `STATS.<KEY>`.
 - **Rules to respect:** ask once when the page opens, not in a loop: everything is counted each time. Show the money only to those
   who have `STATS_VIEW`. Say what "net" is where it is shown: the commission less the payment fees. When `paymentsWithoutFee`
   is above 0, say beside `fees` and `net` that the fee of so many payments is not known (always the case on a test site).
   Say that `owed` is the state of now: it does not follow the period.
 
 ## What changed for existing screens
+
+2026-12-29 (P4.3): the keys of `artisanCrafts` are codes, no longer the texts artisans typed. To change: show their translation in the chart.
 
 2026-12-28 (P3.3): the new call for the money. `GET /api/admin/stats` is the same.
 
