@@ -11,6 +11,7 @@ import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.services.BookingService;
@@ -83,7 +84,7 @@ public abstract class BookingApiTest extends ApiTest {
 	@BeforeEach
 	protected void aBookableWorld() throws Exception {
 		artisan = user(Role.ARTISAN);
-		String artisanId = artisans.save(new Artisan(artisan.getId(), "POTTERY", "Safi", null, false)).getId();
+		String artisanId = artisans.save(new Artisan(artisan.getId(), Craft.POTTERY, "Safi", null, false)).getId();
 		Product product = new Product(artisanId);
 		product.setName("Tajine workshop");
 		product.setStatus(PublicationStatus.PUBLISHED);

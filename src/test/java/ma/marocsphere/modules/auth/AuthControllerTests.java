@@ -155,9 +155,9 @@ class AuthControllerTests {
 	@Test
 	void artisanTypingANewCooperativeCreatesItOnceForEveryone() throws Exception {
 		register(artisan("a1@example.com",
-				"{\"craftCategory\":\"Poterie\",\"city\":\"Safi\",\"cooperativeName\":\"Coopérative  Al Fakhar\"}"))
+				"{\"craftCategory\":\"POTTERY\",\"city\":\"Safi\",\"cooperativeName\":\"Coopérative  Al Fakhar\"}"))
 			.andExpect(status().isCreated());
-		register(artisan("a2@example.com", "{\"craftCategory\":\"Poterie\",\"cooperativeName\":\"cooperative al-fakhar\"}"))
+		register(artisan("a2@example.com", "{\"craftCategory\":\"POTTERY\",\"cooperativeName\":\"cooperative al-fakhar\"}"))
 			.andExpect(status().isCreated());
 
 		List<Document> coops = mongo.getCollection(Collections.COOPERATIVES).find().into(new java.util.ArrayList<>());
@@ -180,7 +180,7 @@ class AuthControllerTests {
 		mongo.getCollection(Collections.COOPERATIVES)
 			.insertOne(new Document("_id", coop).append("name", "Zellige Fès").append("nameKey", "zelligefes"));
 
-		register(artisan("a3@example.com", "{\"craftCategory\":\"Zellige\",\"cooperativeId\":\"%s\"}".formatted(coop)))
+		register(artisan("a3@example.com", "{\"craftCategory\":\"ZELLIGE\",\"cooperativeId\":\"%s\"}".formatted(coop)))
 			.andExpect(status().isCreated());
 
 		Document artisan = mongo.getCollection(Collections.ARTISANS).find().first();
@@ -189,7 +189,7 @@ class AuthControllerTests {
 
 	@Test
 	void artisanWithNoCooperativeIsIndependent() throws Exception {
-		register(artisan("a4@example.com", "{\"craftCategory\":\"Cuir\",\"exportEligible\":true}"))
+		register(artisan("a4@example.com", "{\"craftCategory\":\"LEATHERWORK\",\"exportEligible\":true}"))
 			.andExpect(status().isCreated());
 
 		Document artisan = mongo.getCollection(Collections.ARTISANS).find().first();
@@ -200,15 +200,15 @@ class AuthControllerTests {
 
 	@Test
 	void artisanCooperativeMistakesAreValidationErrors() throws Exception {
-		register(artisan("a5@example.com", "{\"craftCategory\":\"Cuir\",\"cooperativeId\":\"%s\"}".formatted(new ObjectId())))
+		register(artisan("a5@example.com", "{\"craftCategory\":\"LEATHERWORK\",\"cooperativeId\":\"%s\"}".formatted(new ObjectId())))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
 			.andExpect(jsonPath("$.error.details.fields['artisan.cooperativeId']").exists());
 		register(artisan("a5@example.com",
-				"{\"craftCategory\":\"Cuir\",\"cooperativeId\":\"%s\",\"cooperativeName\":\"X\"}".formatted(new ObjectId())))
+				"{\"craftCategory\":\"LEATHERWORK\",\"cooperativeId\":\"%s\",\"cooperativeName\":\"X\"}".formatted(new ObjectId())))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields['artisan.cooperativeName']").exists());
-		register(artisan("a5@example.com", "{\"craftCategory\":\"Cuir\",\"cooperativeName\":\"  !!  \"}"))
+		register(artisan("a5@example.com", "{\"craftCategory\":\"LEATHERWORK\",\"cooperativeName\":\"  !!  \"}"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.details.fields['artisan.cooperativeName']").exists());
 		register(artisan("a5@example.com", "{\"cooperativeName\":\"X\"}"))

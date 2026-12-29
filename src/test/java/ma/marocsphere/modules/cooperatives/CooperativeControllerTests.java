@@ -34,7 +34,7 @@ class CooperativeControllerTests extends ApiTest {
 	/** An artisan of the given cooperative: its profile id. */
 	String artisanOf(String cooperativeId, String email) throws Exception {
 		return read(postAs(admin, "/api/admin/artisans", """
-				{"account":%s,"profile":{"craftCategory":"Argan oil","cooperativeId":"%s"}}"""
+				{"account":%s,"profile":{"craftCategory":"COSMETICS","cooperativeId":"%s"}}"""
 			.formatted(newAccount(email), cooperativeId)).andExpect(status().isCreated()), "$.data.id");
 	}
 

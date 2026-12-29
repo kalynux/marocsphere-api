@@ -12,6 +12,7 @@ import java.util.List;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.cart.models.Cart;
 import ma.marocsphere.modules.cart.models.CartLine;
@@ -64,8 +65,8 @@ class CartApiTests extends ApiTest {
 
 	@BeforeEach
 	void aShop() {
-		artisan1 = artisans.save(new Artisan(user(Role.ARTISAN).getId(), "POTTERY", "Safi", null, false)).getId();
-		artisan2 = artisans.save(new Artisan(user(Role.ARTISAN).getId(), "LEATHER", "Fès", null, false)).getId();
+		artisan1 = artisans.save(new Artisan(user(Role.ARTISAN).getId(), Craft.POTTERY, "Safi", null, false)).getId();
+		artisan2 = artisans.save(new Artisan(user(Role.ARTISAN).getId(), Craft.LEATHERWORK, "Fès", null, false)).getId();
 		tajine = product(artisan1, "Tajine", PublicationStatus.PUBLISHED, sale(35_000, 5));
 		bag = product(artisan2, "Bag", PublicationStatus.PUBLISHED, sale(120_000, 1));
 		draft = product(artisan1, "Draft", PublicationStatus.DRAFT, sale(10_000, 3));

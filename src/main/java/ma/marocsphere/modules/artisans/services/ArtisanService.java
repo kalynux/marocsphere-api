@@ -20,6 +20,7 @@ import ma.marocsphere.modules.artisans.dto.ArtisanProfileRequest;
 import ma.marocsphere.modules.artisans.dto.ArtisanResponse;
 import ma.marocsphere.modules.artisans.dto.PublicArtisanResponse;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.cooperatives.dto.CooperativeSummary;
 import ma.marocsphere.modules.cooperatives.models.Cooperative;
@@ -68,7 +69,7 @@ public class ArtisanService implements AccountProfile {
 	// ── AccountProfile ───────────────────────────────────────────────────────
 
 	/** {@code cooperativeId} null = independent. */
-	public Artisan createFor(String userId, String craftCategory, String city, String cooperativeId,
+	public Artisan createFor(String userId, Craft craftCategory, String city, String cooperativeId,
 			boolean exportEligible) {
 		return save(new Artisan(userId, craftCategory, city, cooperativeId, exportEligible));
 	}
@@ -124,17 +125,17 @@ public class ArtisanService implements AccountProfile {
 	// ── Marketplace ──────────────────────────────────────────────────────────
 
 	/**
-	 * The public list: artisans whose account is enabled, best rated first. Filters match whole
-	 * values, ignoring case and accents ({@code city=fes} finds "Fès").
+	 * The public list: artisans whose account is enabled, best rated first. The city matches
+	 * whole, ignoring case and accents ({@code city=fes} finds "Fès").
 	 */
-	public Page<PublicArtisanResponse> publicPage(String city, String craftCategory, String cooperativeId,
+	public Page<PublicArtisanResponse> publicPage(String city, Craft craftCategory, String cooperativeId,
 			Pageable pageable) {
 		Criteria criteria = publicCriteria();
 		if (city != null && !city.isBlank()) {
 			criteria = criteria.and("cityKey").is(NameKey.of(city));
 		}
-		if (craftCategory != null && !craftCategory.isBlank()) {
-			criteria = criteria.and("craftKey").is(NameKey.of(craftCategory));
+		if (craftCategory != null) {
+			criteria = criteria.and("craftCategory").is(craftCategory);
 		}
 		if (cooperativeId != null && !cooperativeId.isBlank()) {
 			if (!ObjectId.isValid(cooperativeId)) {
@@ -162,7 +163,7 @@ public class ArtisanService implements AccountProfile {
 			.sorted(Comparator.comparing(c -> NameKey.of(c.name())))
 			.toList();
 		return new ArtisanFilters(FilterChoices.typed(mongo, Artisan.class, publicCriteria(), "city", "cityKey"),
-				FilterChoices.typed(mongo, Artisan.class, publicCriteria(), "craftCategory", "craftKey"), named);
+				FilterChoices.of(mongo, Artisan.class, publicCriteria(), "craftCategory"), named);
 	}
 
 	public PublicArtisanResponse publicProfile(String id) {
@@ -256,7 +257,7 @@ public class ArtisanService implements AccountProfile {
 		}
 		artisan.setCooperativeId(cooperatives.resolveForArtisan(req.cooperativeId(), req.cooperativeName(), req.city(),
 				creatorUserId, fieldPrefix));
-		artisan.setCraftCategory(req.craftCategory().trim());
+		artisan.setCraftCategory(req.craftCategory());
 		artisan.setBio(blankToNull(req.bio()));
 		artisan.setCity(blankToNull(req.city()));
 		artisan.setExportEligible(Boolean.TRUE.equals(req.exportEligible()));

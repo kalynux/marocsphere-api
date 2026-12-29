@@ -12,6 +12,7 @@ import java.util.Map;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.experiences.models.Experience;
@@ -125,7 +126,7 @@ class SitemapTests extends BookingApiTest {
 
 	@Test
 	void anArtisanIsListedOnceTheyHaveAProductOnTheMarketplace() throws Exception {
-		String potter = artisans.save(new Artisan(user(Role.ARTISAN).getId(), "POTTERY", "Fès", null, false)).getId();
+		String potter = artisans.save(new Artisan(user(Role.ARTISAN).getId(), Craft.POTTERY, "Fès", null, false)).getId();
 		assertThat(ids("ARTISAN")).containsExactly(artisanId);
 
 		published(potter);
