@@ -21,6 +21,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [sign-up.md](sign-up.md) | Creating a client, artisan or guide account, with the cooperative search |
 | [my-addresses.md](my-addresses.md) | The client's profile and delivery addresses |
 | [products.md](products.md) | Browsing products, a product's page, an artisan's products and sustainability |
+| [photos.md](photos.md) | The three sizes of every photo, and how to show them |
 | [artisans-and-guides.md](artisans-and-guides.md) | Artisan and guide lists and pages, with their reviews |
 | [experiences.md](experiences.md) | Browsing the guides' experiences and an experience's page |
 | [landmarks.md](landmarks.md) | Landmarks: list, map, zones and one landmark |

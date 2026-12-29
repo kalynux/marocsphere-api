@@ -203,3 +203,17 @@ _Avoid_: test restore, simulation
 **Sign of life**:
 The regular call that tells the outside watcher that the errors and the jobs are being watched. Its silence is the alert.
 _Avoid_: ping, health check (a question somebody asks the platform)
+
+## Photos
+
+**Size**:
+One of the three pictures made from a photo, by how large it is shown: card, page, full. Never larger than the photo.
+_Avoid_: thumbnail, variant, resolution, format
+
+**Original**:
+A photo as it was sent, with its hidden data. Kept by MarocSphere to make other **sizes** later; its address is given to nobody.
+_Avoid_: full size (one of the three sizes), source, raw file
+
+**Hidden data**:
+What a phone or a camera writes in a photo besides the picture: the place, the date, the device. No **size** has any.
+_Avoid_: metadata, EXIF (in what users read)

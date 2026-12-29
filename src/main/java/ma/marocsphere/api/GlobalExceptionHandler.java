@@ -68,7 +68,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(AppException.class)
 	ResponseEntity<ApiError> app(AppException ex, HttpServletRequest request) {
-		if (ex.code().status().is5xxServerError() && !TURNED_OFF.contains(ex.code())) {
+		if (ex.code() == ErrorCode.UPLOAD_BUSY) {
+			// Nothing is broken: no alert.
+			log.warn("{} on {} {}", ex.code(), request.getMethod(), request.getRequestURI());
+		}
+		else if (ex.code().status().is5xxServerError() && !TURNED_OFF.contains(ex.code())) {
 			log.error("{} on {} {}", ex.code(), request.getMethod(), request.getRequestURI(), ex);
 		}
 		return errors.entity(request, ex.code(), ex.getMessage(), ex.details());

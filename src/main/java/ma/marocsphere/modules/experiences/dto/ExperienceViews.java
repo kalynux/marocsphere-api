@@ -44,6 +44,7 @@ public final class ExperienceViews {
 			String hiddenReason,
 			List<ImageView> images,
 			String coverUrl,
+			ImageView.Sizes coverSizes,
 			int bookingsCount,
 			Instant createdAt,
 			Instant updatedAt) {
@@ -65,6 +66,7 @@ public final class ExperienceViews {
 			Long pricePerPerson,
 			String currency,
 			String coverUrl,
+			ImageView.Sizes coverSizes,
 			GuideRef guide,
 			Instant createdAt,
 			Instant updatedAt) {
@@ -97,6 +99,7 @@ public final class ExperienceViews {
 			List<String> publishProblems,
 			List<ImageView> images,
 			String coverUrl,
+			ImageView.Sizes coverSizes,
 			GuideRef guide,
 			int bookingsCount,
 			Instant createdAt,
@@ -119,6 +122,7 @@ public final class ExperienceViews {
 			ExperienceCategory category,
 			String city,
 			String coverUrl,
+			ImageView.Sizes coverSizes,
 			long pricePerPerson,
 			String currency,
 			int durationMinutes,
@@ -147,6 +151,7 @@ public final class ExperienceViews {
 			int minNoticeHours,
 			List<ImageView> images,
 			String coverUrl,
+			ImageView.Sizes coverSizes,
 			GuideRef guide,
 			int bookingsCount,
 			Instant publishedAt) {
