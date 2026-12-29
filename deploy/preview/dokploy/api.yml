@@ -1,0 +1,161 @@
+# The API of the test site and its database. Settings: the Environment tab of this service.
+# ⚠ The data lives in the volume marocsphere_mongo-data, which existed before Dokploy: never delete it, and never run two
+#   MongoDB on it. The backup starts only with COMPOSE_PROFILES=backup and its own settings (deploy/backup).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  internal:
+    driver: bridge
+  fatima:
+    external: true
+    name: marocsphere-fatima
+  dokploy-network:
+    external: true
+    name: dokploy-network
+
+services:
+  mongo:
+    image: mongo:8.0
+    # `--wiredTigerCacheSizeGB 1` is the most important line here: without it Mongo's cache
+    # grows to half the host's RAM minus 1 GB and is never returned.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "1"]
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # "Does mongod answer", not `rs.status().ok`: checking the set here would deadlock
+      # against mongo-init, which waits for this check before initiating the set.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    mem_limit: 2g
+    networks: [internal]
+    logging: *logging
+    restart: unless-stopped
+
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+    command: >
+      mongosh --host mongo:27017 --quiet --eval '
+        try { rs.status(); print("rs0 already initiated"); }
+        catch (e) { print("initiating rs0"); rs.initiate({_id: "rs0", members: [{_id: 0, host: "mongo:27017"}]}); }
+        while (!db.hello().isWritablePrimary) { sleep(200); }
+        print("rs0 primary ready");
+      '
+    networks: [internal]
+    logging: *logging
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-api:${API_TAG:-production}
+    # The tag `production` MOVES on every release. Without `always`, compose reuses the copy
+    # it already has and the deploy "succeeds" while serving the previous build (measured on
+    # wi-mall, 2026-09-13). To roll back or hold still, pin `API_TAG=sha-xxxxxxx`.
+    pull_policy: always
+    env_file:
+      - path: .env
+        required: true
+    # Only the wiring is overridden here; everything else comes from the env file.
+    # Literal values, APP_ENV aside: a ${...} here is filled from the stack's Environment tab,
+    # never from the env file, so a setting meant for the API must go in the env file instead.
+    environment:
+      # production, or preview while Stripe and DHL do not exist yet (D-73):
+      # hosted the same way, with the stand-ins and a "test site" banner in every app. Set
+      # APP_ENV=preview in the Environment tab for that; left out, it is production.
+      APP_ENV: ${APP_ENV:-production}
+      PORT: "8080"
+      MONGO_URI: mongodb://mongo:27017/marocsphere?replicaSet=rs0
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    # Longer than Spring's 25 s graceful shutdown (application.yml), so in-flight requests
+    # finish before Docker sends SIGKILL.
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 768M
+    # The JVM takes 75 % of this as heap (MaxRAMPercentage in the Dockerfile): ~576 MB.
+    mem_limit: 768m
+    networks:
+      internal:
+      fatima:
+      dokploy-network:
+        # The name the landing server reads the API by (its API_INTERNAL_URL). `api` alone is
+        # too common a name on a network every project on the host shares.
+        aliases: [marocsphere-api]
+    logging: *logging
+    restart: unless-stopped
+    # The image's own HEALTHCHECK (/api/health/live) drives restarts.
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+
+      # ─── HTTPS ─────────────────────────────────────────────────────────────
+      traefik.http.routers.marocsphere-api.rule: Host(`${API_HOST:?set API_HOST}`)
+      traefik.http.routers.marocsphere-api.entrypoints: websecure
+      traefik.http.routers.marocsphere-api.tls.certresolver: letsencrypt
+      traefik.http.routers.marocsphere-api.service: marocsphere-api
+      traefik.http.services.marocsphere-api.loadbalancer.server.port: "8080"
+      # Depooling: Traefik sends traffic only once the JVM answers, so a deploy does not 502
+      # during start-up. `/live`, not `/ready`: on one host with one Mongo, a readiness probe
+      # would depool every copy at once on a database blip and hide the API's own 503 envelope.
+      traefik.http.services.marocsphere-api.loadbalancer.healthcheck.path: "/api/health/live"
+      traefik.http.services.marocsphere-api.loadbalancer.healthcheck.interval: "5s"
+      traefik.http.services.marocsphere-api.loadbalancer.healthcheck.timeout: "3s"
+
+      # ─── Plain HTTP → HTTPS ────────────────────────────────────────────────
+      # ⚠ Check at Step 5.1: this is safe as-is when Traefik's certificate resolver uses the
+      #   DNS-01 challenge (as on wi-mall's host). With HTTP-01, confirm renewals still work
+      #   after the first deploy.
+      traefik.http.routers.marocsphere-api-http.rule: Host(`${API_HOST}`)
+      traefik.http.routers.marocsphere-api-http.entrypoints: web
+      traefik.http.routers.marocsphere-api-http.middlewares: marocsphere-api-https
+      traefik.http.middlewares.marocsphere-api-https.redirectscheme.scheme: https
+      traefik.http.middlewares.marocsphere-api-https.redirectscheme.permanent: "true"
+
+  backup:
+    profiles: [backup]
+    image: ghcr.io/${GHCR_OWNER}/marocsphere-backup:${BACKUP_TAG:-production}
+    pull_policy: always
+    env_file:
+      - path: ../files/backup/.env
+        required: false
+    environment:
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+      DATABASE: marocsphere
+    depends_on:
+      mongo-init:
+        condition: service_completed_successfully
+    # It keeps nothing: the MongoDB image declares these two volumes, which would pile up here.
+    tmpfs: [/data/db, /data/configdb]
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    mem_limit: 384m
+    # `internal` to read Mongo; it is a plain bridge, so the bucket is reachable from it too.
+    networks: [internal]
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+    external: true
+    name: marocsphere_mongo-data

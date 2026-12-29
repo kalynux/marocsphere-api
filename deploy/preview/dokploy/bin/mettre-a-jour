@@ -1,0 +1,15 @@
+#!/bin/bash
+# Installs a published version of the API and of Fatima on the test site: mettre-a-jour v0.1.15-preview
+. /usr/local/lib/marocsphere.sh
+V=${1:-}; version "$V"; publiee api "$V"; publiee ai-engine "$V"
+OLD=$(lire api API_TAG); OLDF=$(lire fatima AI_ENGINE_TAG); [ -n "$OLD" ] || non "Dokploy ne repond pas. Rien n'a change."
+retour(){ regler api API_TAG "$OLD"; regler fatima AI_ENGINE_TAG "$OLDF"; deployer api "Retour a $OLD"; deployer fatima "Retour a $OLDF"; non "Echec : $1. La version $OLD est remise. Details : $LOG, et l'onglet Deployments dans Dokploy."; }
+echo "Installation de $V, deux a trois minutes."; : > $LOG
+docker pull -q "ghcr.io/kalynux/marocsphere-api:$V" >>$LOG 2>&1 || non "Telechargement impossible. Rien n'a change."
+outil "$V" migrate up >>$LOG 2>&1 || non "La base de donnees refuse la mise a jour. La version $OLD tourne toujours. Details : $LOG"
+SEED_PASSWORD=$(cat /root/marocsphere-seed-password); export SEED_PASSWORD; OPT=(-e SEED_PASSWORD)
+outil "$V" seed --preview >>$LOG 2>&1 || non "Les donnees simulees n'ont pas ete ajoutees. La version $OLD tourne toujours. Details : $LOG"; unset SEED_PASSWORD
+regler api API_TAG "$V" && regler fatima AI_ENGINE_TAG "$V" || retour "reglages"
+deployer api "Version $V" || retour "demarrage de l'API"
+deployer fatima "Version $V" || retour "demarrage de Fatima"
+echo "C'EST FAIT : $V est en ligne. Lieux visibles : $(curl -s -m 20 $HOTE/api/public/landmarks | jq -r '.meta.total // .pagination.total')"

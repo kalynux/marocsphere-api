@@ -1,0 +1,7 @@
+#!/bin/bash
+# Installs a published version of the partner dashboard on the test site: mettre-a-jour-partenaire v0.1.15-preview
+. /usr/local/lib/marocsphere.sh
+V=${1:-}; version "$V"; publiee partner-dash "$V"; OLD=$(lire partenaire PARTNER_TAG); [ -n "$OLD" ] || non "Dokploy ne repond pas. Rien n'a change."
+echo "Installation de $V, environ une minute."
+if regler partenaire PARTNER_TAG "$V" && deployer partenaire "Version $V"; then echo "C'EST FAIT : $V est en ligne sur https://partner.preview.marocsphere.com"; exit 0; fi
+regler partenaire PARTNER_TAG "$OLD"; deployer partenaire "Retour a $OLD"; non "Echec. La version $OLD est remise. Details : l'onglet Deployments dans Dokploy."

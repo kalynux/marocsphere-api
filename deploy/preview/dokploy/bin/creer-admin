@@ -1,0 +1,11 @@
+#!/bin/bash
+# Creates the main admin of the test site. The password is typed here, never shown nor kept.
+. /usr/local/lib/marocsphere.sh
+read -rp "Ton adresse email pour l'administration : " EMAIL
+[[ "$EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || non "Cette adresse n'est pas valable. Rien n'a change."
+read -rsp "Choisis un mot de passe (12 caracteres ou plus, rien ne s'affiche) : " MAIN_ADMIN_PASSWORD; echo
+[ ${#MAIN_ADMIN_PASSWORD} -ge 12 ] || non "Il faut au moins 12 caracteres. Rien n'a change."
+read -rsp "Retape le meme mot de passe : " AGAIN; echo; [ "$MAIN_ADMIN_PASSWORD" = "$AGAIN" ] || non "Les deux mots de passe sont differents. Rien n'a change."
+export MAIN_ADMIN_PASSWORD; OPT=(-e MAIN_ADMIN_PASSWORD)
+outil "$(lire api API_TAG)" admin create-main --email "$EMAIL" 2>&1 | grep -iE "main super admin|already|error|refus|must|invalid" | tail -3
+echo "Connecte-toi ensuite sur https://admin.preview.marocsphere.com avec cette adresse."

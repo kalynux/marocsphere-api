@@ -1,0 +1,40 @@
+# The admin dashboard of the test site. Its image holds the real addresses: PREVIEW_HOST replaces them when it starts.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  dokploy-network:
+    external: true
+    name: dokploy-network
+
+services:
+  admin-dash:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/marocsphere-admin-dash:${WEB_TAG:-test}
+    pull_policy: always
+    command:
+      - sh
+      - -c
+      - |
+        find /usr/share/nginx/html -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g' {} + &&
+        exec nginx -g 'daemon off;'
+    mem_limit: 64m
+    networks: [dokploy-network]
+    logging: *logging
+    restart: unless-stopped
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.ms-test-admin.rule: Host(`admin.${PREVIEW_HOST:?set PREVIEW_HOST}`)
+      traefik.http.routers.ms-test-admin.entrypoints: websecure
+      traefik.http.routers.ms-test-admin.tls.certresolver: letsencrypt
+      traefik.http.routers.ms-test-admin.service: ms-test-admin
+      traefik.http.services.ms-test-admin.loadbalancer.server.port: "80"
+      traefik.http.routers.ms-test-admin-http.rule: Host(`admin.${PREVIEW_HOST:?set PREVIEW_HOST}`)
+      traefik.http.routers.ms-test-admin-http.entrypoints: web
+      traefik.http.routers.ms-test-admin-http.middlewares: ms-test-admin-https
+      traefik.http.routers.ms-test-admin-http.service: ms-test-admin
+      traefik.http.middlewares.ms-test-admin-https.redirectscheme.scheme: https

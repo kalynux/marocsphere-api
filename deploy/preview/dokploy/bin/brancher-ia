@@ -1,0 +1,14 @@
+#!/bin/bash
+# Connects Fatima to Alibaba with a key typed here, never shown. `brancher-ia stop` goes back to canned answers.
+. /usr/local/lib/marocsphere.sh
+couper(){ regler fatima ALIBABA_API_KEY ""; regler api AI_PROVIDER fake; deployer api "IA debranchee"; jq -n --arg i "$(id fatima)" '{composeId:$i}' | dk compose.stop >/dev/null; }
+[ "${1:-}" = stop ] && { couper && echo "IA debranchee, reponses toutes faites remises, cle effacee des reglages."; exit; }
+cle Alibaba; KEY=$C; C=
+URL=$(lire fatima ALIBABA_LLM_URL); URL=${URL:-https://dashscope-intl.aliyuncs.com/compatible-mode/v1}
+code=$(curl -4 -s -m 20 -K <(printf 'header = "Authorization: Bearer %s"\n' "$KEY") -o /dev/null -w '%{http_code}' "$URL/models")
+[ "$code" = 200 ] || non "Alibaba refuse cette cle (code $code). Rien n'a change."
+echo "Cle acceptee. Je branche l'IA, une a deux minutes."
+AVANT=$(lire fatima ALIBABA_API_KEY); regler fatima ALIBABA_API_KEY "$KEY"; regler fatima ALIBABA_LLM_URL "$URL"; regler fatima BRAIN alibaba; KEY=
+if deployer fatima "Nouvelle cle Alibaba" && regler api AI_PROVIDER n8n && deployer api "IA branchee" && question "Bonjour, que voir a Fes en une journee ?"; then echo "L'IA A REPONDU :"; reponse; exit 0; fi
+if [ -n "$AVANT" ]; then regler fatima ALIBABA_API_KEY "$AVANT"; deployer fatima "Retour a l'ancienne cle"; non "L'IA n'a pas repondu. L'ancienne cle est remise."; fi
+couper; non "L'IA n'a pas repondu. Tout est remis comme avant, et la cle est effacee."

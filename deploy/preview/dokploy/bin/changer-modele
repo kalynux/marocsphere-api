@@ -1,0 +1,9 @@
+#!/bin/bash
+# Changes the Alibaba model of Fatima: changer-modele qwen4-max. Tries it first; puts the old one back if it fails.
+. /usr/local/lib/marocsphere.sh
+NEW=${1:-}; [[ "$NEW" =~ ^[a-z0-9][a-z0-9.-]{2,60}$ ]] || non "Exemple : changer-modele qwen4-max"
+OLD=$(lire fatima LLM_MODEL); URL=$(lire fatima ALIBABA_LLM_URL); [ -n "$OLD" ] || non "Dokploy ne repond pas. Rien n'a change."
+R=$(mktemp); code=$(jq -n --arg m "$NEW" '{model:$m,messages:[{role:"user",content:"Say ok"}],max_tokens:5,enable_thinking:false}' | curl -4 -s -m 30 -K <(printf 'header = "Authorization: Bearer %s"\n' "$(lire fatima ALIBABA_API_KEY)") -o "$R" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$URL/chat/completions")
+[ "$code" = 200 ] || { M=$(jq -r '.error.code // .error.message // .code // empty' "$R" 2>/dev/null | head -c 200); rm -f "$R"; non "Alibaba refuse $NEW (code $code) : $M. Le modele $OLD reste."; }; rm -f "$R"
+if regler fatima LLM_MODEL "$NEW" && deployer fatima "Modele $NEW" && question "Que voir a Fes en une journee, sans courir ?"; then echo "C'EST FAIT : Fatima repond avec $NEW."; reponse; exit 0; fi
+regler fatima LLM_MODEL "$OLD"; deployer fatima "Retour au modele $OLD"; non "Fatima n'a pas repondu avec $NEW. Le modele $OLD est remis."

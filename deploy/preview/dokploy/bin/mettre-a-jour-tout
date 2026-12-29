@@ -1,0 +1,5 @@
+#!/bin/bash
+# Installs one version everywhere on the test site (API, Fatima, public site, partner dashboard): mettre-a-jour-tout v0.1.15-preview
+. /usr/local/lib/marocsphere.sh
+V=${1:-}; version "$V"; for n in api ai-engine landing partner-dash; do publiee $n "$V"; done
+mettre-a-jour "$V" && mettre-a-jour-site "$V" && mettre-a-jour-partenaire "$V"

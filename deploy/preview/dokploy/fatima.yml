@@ -1,0 +1,33 @@
+# Fatima, the assistant's engine. Settings: the Environment tab of this service (LLM_MODEL is the model).
+# Only the API reaches it, on the private network marocsphere-fatima.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  fatima:
+    external: true
+    name: marocsphere-fatima
+
+services:
+  ai-engine:
+    image: ghcr.io/${GHCR_OWNER}/marocsphere-ai-engine:${AI_ENGINE_TAG:-production}
+    pull_policy: always
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8090"
+      API_BASE_URL: http://api:8080
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    mem_limit: 256m
+    networks: [fatima]
+    logging: *logging
+    restart: unless-stopped

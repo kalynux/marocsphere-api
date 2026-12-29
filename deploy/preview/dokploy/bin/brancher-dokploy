@@ -1,0 +1,7 @@
+#!/bin/bash
+# Keeps the Dokploy key on the server, for the commands of the test site. The key is typed here and never shown.
+. /usr/local/lib/marocsphere.sh
+cle Dokploy
+[ -f $CLE ] && cp $CLE $CLE.avant; printf %s "$C" > $CLE; C=
+if dk project.all lire >/dev/null; then rm -f $CLE.avant; echo "C'EST FAIT : Dokploy accepte cette cle."; exit 0; fi
+rm -f $CLE; [ -f $CLE.avant ] && mv $CLE.avant $CLE; non "Dokploy refuse cette cle. Rien n'a change."

@@ -40,3 +40,25 @@ curl -s https://api.preview.marocsphere.com/api/public/platform        # "enviro
 curl -sI https://preview.marocsphere.com/ | grep -i x-robots-tag       # noindex
 curl -sI https://marocsphere.com/ | head -1                         # the current site still answers
 ```
+
+## One Dokploy service per program
+
+Since 2026-12-29 the test site runs from the Dokploy project `deploy`, in five Compose services of source type **Raw**, one file each in [`dokploy/`](dokploy):
+
+| Service | File | What to change in its Environment tab |
+|---|---|---|
+| 1. API et base de donnees | `api.yml` | `API_TAG`, and every setting of `api/.env` |
+| 2. Fatima (IA) | `fatima.yml` | `AI_ENGINE_TAG`, `LLM_MODEL`, and every setting of `ai/.env` |
+| 3. Site public | `site.yml` | `LANDING_TAG` |
+| 4. Espace partenaire | `partenaire.yml` | `PARTNER_TAG` |
+| 5. Espace admin | `admin.yml` | `WEB_TAG` |
+
+The settings live in the **Environment** tab, not in File Mounts: change a line, Save, then Deploy. The API and Fatima speak on the
+Docker network `marocsphere-fatima`, made once by hand (`docker network create marocsphere-fatima`). The database keeps its volume,
+`marocsphere_mongo-data`, which Dokploy does not own: never delete it.
+
+[`dokploy/bin/`](dokploy/bin) holds the server's commands (`mettre-a-jour`, `mettre-a-jour-site`, `mettre-a-jour-partenaire`,
+`mettre-a-jour-tout`, `changer-modele`, `brancher-ia`, `creer-admin`). They change the same settings through Dokploy's API and deploy;
+a failed start puts the previous version back. `marocsphere.sh` goes to `/usr/local/lib/`, the others to `/usr/local/bin/`, with LF line ends.
+`brancher-dokploy` keeps the Dokploy key they use, in a file only root can read. Prefer `mettre-a-jour` to a change of `API_TAG` by hand:
+it also runs the database migrations.
