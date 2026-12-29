@@ -16,5 +16,5 @@ test("the API's contract page still shows the request we read and the answer we 
   assert.deepEqual(Object.keys(response), ["reply", "sources", "intent", "itinerary"]);
   assert.deepEqual(Object.keys(response.itinerary), ["title", "startDate", "notes", "days"]);
   assert.deepEqual(Object.keys(response.itinerary.days[0]), ["city", "note", "stops"]);
-  assert.deepEqual(response.itinerary.days[0].stops.map((s: object) => Object.keys(s)), [["kind", "refId", "time"], ["kind", "title", "time"]]);
+  assert.deepEqual(response.itinerary.days[0].stops.map((s: object) => Object.keys(s)), [["kind", "refId", "title", "time"], ["kind", "title", "time"]]);
 });

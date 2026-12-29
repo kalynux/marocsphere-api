@@ -37,7 +37,8 @@ const BARRIERS: Barrier[] = [
   ["no darija for who writes none", "agents/language.ts", "if (read === \"darija\" && !DARIJA.test(message)", "if (false && !DARIJA.test(message)"],
   ["the Atlas brings the mountain's facts", "agents/needs.ts", "if (MOUNTAINS.test(message) &&", "if (false &&"],
   // What the traveller reads
-  ["reply is checked", "boussole.ts", "trip ? checked(quest.reply) : withAirportTaxi(checked(quest.reply), message, desire)", "quest.reply"],
+  ["reply is checked", "boussole.ts", "trip ? withoutWrongLegs(checked(quest.reply), trip.itinerary.days.flatMap((d) => d.city ?? [])) : withAirportTaxi(checked(quest.reply), message, desire)", "quest.reply"],
+  ["the reply of a trip agrees with its roads", "boussole.ts", "withoutWrongLegs(checked(quest.reply), trip.itinerary.days.flatMap((d) => d.city ?? []))", "checked(quest.reply)"],
   ["an attack never reaches the model", "boussole.ts", "if (isAttack(message))", "if (false)"],
   ["the instructions are never repeated", "boussole.ts", "if (recites(quest.reply))", "if (false)"],
   ["a message cannot forge the facts", "boussole.ts", "s.replace(/[<>]/g, \" \")", "s"],

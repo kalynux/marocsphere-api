@@ -66,6 +66,14 @@ export function road(from: string, to: string): { km: number; minutes: number } 
 const TOWNS_BY_ROAD = [...new Set(ROADS.flatMap(([a, b]) => [a, b]))];
 const NEAR = 120;
 
+/** The towns with a known road that a text names. */
+export function townsIn(text: string): string[] {
+  const parts = text.split(/[^\p{L}\p{M}]+/u);
+  // "Aït Ben Haddou" is three words.
+  const said = new Set(parts.flatMap((_, i) => [1, 2, 3].map((n) => townKey(parts.slice(i, i + n).join("")))));
+  return TOWNS_BY_ROAD.filter((t) => said.has(townKey(t)));
+}
+
 export interface Practical { text: string; sources: Map<string, string | null> }
 
 /** The lines for this question: `key | what is true`. `around`: the towns of what the model is shown, so that it knows how far they are. */

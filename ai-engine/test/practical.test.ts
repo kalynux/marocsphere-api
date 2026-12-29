@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { roadsOf } from "../src/agents/words.ts";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { withoutInventedRoads } from "../src/agents/authentic.ts";
+import { withoutInventedRoads, withoutWrongLegs } from "../src/agents/authentic.ts";
 import { languageOf } from "../src/agents/language.ts";
 import { withSaidNeeds } from "../src/agents/needs.ts";
 import { LocalBrain } from "../src/brain/local.ts";
@@ -29,6 +29,17 @@ const ask = async (message: string, reply: string, d: Partial<Desire>, extra: Pa
 test("every subject has something to say, each line with its key", () => {
   for (const topic of TOPICS.filter((t) => t !== "road" && t !== "weather")) assert.match(practicalFor([topic], [], [], TODAY, null).text, /^F1 \| /, topic);
   assert.equal(practicalFor([], [], [], TODAY, null).text, "");
+});
+
+test("the reply of a trip never contradicts the roads listed below it", () => {
+  const trip = ["Meknès", "Rabat", "Casablanca", "Marrakech"];
+  const wrong = "Les étapes s'enchaînent sans longue route, sauf la dernière vers Marrakech (environ 7 h 30).";
+  assert.equal(withoutWrongLegs(`Bon voyage. ${wrong}`, trip), "Bon voyage.");
+  const why = "Merzouga est à 9 h de route : je l'ai laissée de côté.";
+  assert.equal(withoutWrongLegs(why, trip), why);
+  const r = road("Casablanca", "Marrakech")!;
+  const right = `La route de Casablanca à Marrakech prend ${roadTime(r.minutes)}.`;
+  assert.equal(withoutWrongLegs(right, trip), right);
 });
 
 test("the weather is the Moroccan service's, of the city asked for, and is no forecast", () => {

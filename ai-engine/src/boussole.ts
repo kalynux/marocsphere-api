@@ -1,4 +1,4 @@
-import { describe, shortlist, toldProducts, usedItems, withoutInventedPrices, withoutInventedRoads, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { describe, shortlist, toldProducts, usedItems, withoutInventedPrices, withoutInventedRoads, withoutWrongLegs, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
 import { isAttack, recites, refusal } from "./agents/attacks.ts";
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
@@ -86,7 +86,7 @@ export class Boussole {
       return withoutUnknownNames(withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values()), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }]);
     };
     const trip = optimise(quest, list, desire, today, checked);
-    const reply = trip ? checked(quest.reply) : withAirportTaxi(checked(quest.reply), message, desire);
+    const reply = trip ? withoutWrongLegs(checked(quest.reply), trip.itinerary.days.flatMap((d) => d.city ?? [])) : withAirportTaxi(checked(quest.reply), message, desire);
     if (quest.itinerary && !trip) {
       return { reply: words(desire.language, inLatin(message)).none, sources: [], intent: desire.intent };
     }

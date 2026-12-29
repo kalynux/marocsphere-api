@@ -82,7 +82,7 @@ webhooks reachable only by the API (same Docker network, or the secret over HTTP
         "city": "Marrakech",
         "note": "La médina.",
         "stops": [
-          { "kind": "LANDMARK", "refId": "5eed00080000000000000001", "time": "10:00" },
+          { "kind": "LANDMARK", "refId": "5eed00080000000000000001", "title": "Palais de la Bahia", "time": "10:00" },
           { "kind": "NOTE", "title": "Thé à la menthe dans les souks", "time": "15:00" }
         ]
       }

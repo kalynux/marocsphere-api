@@ -1,6 +1,7 @@
 import type { Desire, Quest } from "../brain/brain.ts";
 import { type Item, isPlace } from "../knowledge/catalog.ts";
 import { LIMITS } from "../contract.ts";
+import { road, townsIn } from "../knowledge/practical.ts";
 import { rotated } from "./rotate.ts";
 import { cut, nameKey, sentences, townKey } from "../text.ts";
 
@@ -127,6 +128,17 @@ export function withoutInventedRoads(text: string, quotable: string, shown: Iter
   }
   for (const i of shown) if (i.minutes) known.add(Math.floor(i.minutes / 60)).add(Math.ceil(i.minutes / 60));
   return sentences(text).filter((s) => !ON_THE_ROAD.test(s) || [...s.matchAll(HOURS)].every((m) => known.has(Number(m[1])))).join("").trim();
+}
+
+/**
+ * In the reply of a trip: the exact roads are listed below it, so "without a long road, except the last day (3 h 30)" must agree with
+ * them. A sentence on a town that is not in the trip stays: it says why the town was left out.
+ */
+export function withoutWrongLegs(text: string, cities: string[]): string {
+  const legs = new Set(cities.flatMap((to, i) => { const r = i > 0 ? road(cities[i - 1]!, to) : null; return r ? [Math.ceil(r.minutes / 30)] : []; }));
+  const trip = new Set(cities.map(townKey));
+  return sentences(text).filter((s) => !ON_THE_ROAD.test(s) || townsIn(s).some((t) => !trip.has(townKey(t)))
+    || [...s.matchAll(HOURS)].every((m) => legs.has(2 * Number(m[1]) + (/^[ .,]*30/.test(s.slice(m.index + m[0].length)) || /[.,]5/.test(m[0]) ? 1 : 0)))).join("").trim();
 }
 
 /** The entries the answer really relies on, in order, each once. */

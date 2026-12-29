@@ -129,7 +129,7 @@ export function optimise(quest: Quest, list: Shortlist, desire: Desire, today: s
       const note = prose(p.stop.note, LIMITS.note);
       stops.push({
         kind: p.item?.kind ?? "NOTE",
-        ...(p.item ? { refId: p.item.id } : { title: p.stop.title! }),
+        ...(p.item ? { refId: p.item.id, title: p.item.name.slice(0, LIMITS.stopTitle) } : { title: p.stop.title! }),
         time: clock(at),
         ...(note ? { note } : {}),
       });

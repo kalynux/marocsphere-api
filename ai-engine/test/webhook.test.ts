@@ -44,7 +44,7 @@ test("a trip follows the contract, with real ids only and an exact budget", asyn
   let total = 0;
   for (const s of answer.itinerary!.days.flatMap((d) => d.stops)) {
     if (s.kind === "NOTE") { assert.ok(s.title && !s.refId); continue; }
-    assert.ok(known.has(s.refId!));
+    assert.ok(known.has(s.refId!) && s.title);
     total += known.get(s.refId!)!.entryFee ?? known.get(s.refId!)!.pricePerPerson ?? 0;
   }
   assert.ok(total > 0 && answer.reply.includes(`${total / 100} MAD`), answer.reply);
