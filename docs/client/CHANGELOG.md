@@ -6,6 +6,11 @@ change.
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
 | 2026-12-29 | P4.4 | sitemap.md | New document: `GET /api/public/sitemap/{type}` gives the pages search engines should know, with the date of their last change. To build: `sitemap.xml` written by the site's server, refreshed every hour | no |
+| 2026-12-29 | P3.4 | reports.md | New document: a client reports a product, an experience, an artisan, a guide, a review or a message with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
+| 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |
+| 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
+| 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The landing site must ship its icons itself, give Angular's inline scripts a nonce, then send the policy | no |
+| 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
 | 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
 | 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
 | 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |

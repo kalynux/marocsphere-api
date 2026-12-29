@@ -87,6 +87,26 @@ In the figures for staff, the **Commission** less the **Payment fee**s of a peri
 guide, the net of an earning is another thing: what they receive.
 _Avoid_: profit, turnover
 
+## Reports
+
+**Report**:
+What a client, an artisan or a guide tells MarocSphere about something wrong they saw: a **Listing**, an artisan, a guide,
+a review or a message. Not an **Error report** (an app's own error).
+_Avoid_: complaint, flag, dispute (about a booking or an order)
+
+**Report case**:
+Every **Report** on one item until staff decide. An item has at most one open; reported again later, it gets a new one.
+_Avoid_: ticket, support conversation
+
+**Decision**:
+What staff do about a **Report case**, once and for every **Report** in it: dismiss it, hide the item, or suspend the
+account of its owner.
+_Avoid_: verdict, sanction
+
+**Outcome**:
+What the people who reported are told of the **Decision**: action was taken, or no problem was found. Never which action.
+_Avoid_: result, decision
+
 ## Payouts
 
 **RIB**:

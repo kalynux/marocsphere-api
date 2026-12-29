@@ -248,6 +248,8 @@ class OrderTests extends OrderApiTest {
 		assertThat(mongo.count(new Query(), Shipment.class)).as("shipping twice books one parcel").isEqualTo(1);
 		getAs(potter, ARTISAN_ORDERS + "/" + o.getId() + "/label").andExpect(status().isOk())
 			.andExpect(header().string("Content-Type", "application/pdf"))
+			.andExpect(header().string("Content-Security-Policy", startsWith("default-src 'none'")))
+			.andExpect(header().string("Referrer-Policy", "no-referrer"))
 			.andExpect(content().string(startsWith("%PDF-")));
 		getAs(tanner, ARTISAN_ORDERS + "/" + o.getId() + "/label").andExpect(status().isNotFound());
 		assertThat(kinds(client)).contains(NotificationKind.CLIENT_ORDER_SHIPPED);

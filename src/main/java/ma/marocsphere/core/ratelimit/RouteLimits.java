@@ -65,6 +65,8 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("POST /api/client/reviews", LimitedAction.REVIEW),
 			entry("POST /api/account/platform-review", LimitedAction.REVIEW),
 
+			entry("POST /api/account/reports", LimitedAction.REPORT),
+
 			entry("POST /api/artisan/products/{id}/images", LimitedAction.UPLOAD),
 			entry("PUT /api/artisan/products/{id}/images/{imageId}", LimitedAction.UPLOAD),
 			entry("POST /api/guide/experiences/{id}/images", LimitedAction.UPLOAD),

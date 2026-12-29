@@ -25,7 +25,7 @@ import org.springframework.validation.annotation.Validated;
  * <ul>
  *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
  *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
- *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
+ *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_REPORTS} (10/1h, P3.4), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>
  * Error reports of the apps (P1.13, D-85): {@code RATE_LIMIT_ERROR_REPORTS} (20/10m) per internet address,
@@ -57,6 +57,7 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS " + Limit.EXPECTED) Limit newConversations,
 		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS " + Limit.EXPECTED) Limit supportRequests,
 		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,
+		@NotNull(message = "RATE_LIMIT_REPORTS " + Limit.EXPECTED) Limit reports,
 		@NotNull(message = "RATE_LIMIT_UPLOADS " + Limit.EXPECTED) Limit uploads,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE " + Limit.EXPECTED) Limit passwordChange,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET " + Limit.EXPECTED) Limit passwordReset,

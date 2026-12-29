@@ -24,6 +24,7 @@ public enum Job {
 	ORDERS_CANCEL_UNSHIPPED("orders-cancel-unshipped", Duration.ofHours(3)),
 	ORDERS_REMIND("orders-remind", Duration.ofHours(3)),
 	REVIEWS_INVITE("reviews-invite", Duration.ofHours(3)),
+	REPORTS_ERASE("reports-erase", Duration.ofDays(3)),
 	SHIPMENTS_TRACK("shipments-track", Duration.ofHours(6)),
 	EARNINGS_RELEASE("earnings-release", Duration.ofHours(3)),
 	/** Late one hour after the 1st or the 15th at 07:00, however long ago the last run. */

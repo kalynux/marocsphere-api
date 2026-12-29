@@ -135,6 +135,7 @@ marocsphere:
     new-conversations: ${RATE_LIMIT_NEW_CONVERSATIONS:30/1h}
     support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5/1h}
     reviews: ${RATE_LIMIT_REVIEWS:10/1h}
+    reports: ${RATE_LIMIT_REPORTS:10/1h}
     uploads: ${RATE_LIMIT_UPLOADS:60/10m}
     password-change: ${RATE_LIMIT_PASSWORD_CHANGE:10/1h}
     login-delay:

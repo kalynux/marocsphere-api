@@ -18,7 +18,8 @@ internet address.
 2. The call fails, or answers `429` → the app forgets the report. It never tries again and never reports that failure.
 
 **What to report:** an error the code did not expect: an exception in a component, a promise nobody caught, a
-page the landing server could not render, an API answer `500` to `599`.
+page the landing server could not render, an API answer `500` to `599`, an address the browser blocked because of the
+Content-Security-Policy ([security-headers.md](security-headers.md)).
 
 **What not to report:** an answer `400` to `499` (a wrong field, a session that ended, a limit), no network, a call the
 app cancelled itself.
@@ -99,4 +100,4 @@ Content-Type: application/json
 
 ## What changed for existing screens
 
-Nothing.
+2026-12-29 (P5.1): the apps also report what the Content-Security-Policy blocks. The endpoint did not change.

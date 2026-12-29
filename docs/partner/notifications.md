@@ -1,6 +1,6 @@
 # Notifications
 
-> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: only support agents receive some). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
+> For: every app: the landing site (clients), partner-dash (artisans, guides) and admin-dash (staff: only support agents receive some). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P3.4).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -57,6 +57,7 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `SUPPORT_CONVERSATION_CLOSED` | client, artisan, guide | Support closed their request | `conversationId` |
 | `PROVIDER_LISTING_HIDDEN` | artisan, guide | MarocSphere hid one of their products or experiences, or changed the reason | `listingType` (`PRODUCT` or `EXPERIENCE`), `listingId`, `title`, `reason` (as staff wrote it) |
 | `PROVIDER_LISTING_SHOWN` | artisan, guide | MarocSphere shows it again: visitors see it if it is published | `listingType`, `listingId`, `title` |
+| `REPORT_DECIDED` | client, artisan, guide | MarocSphere looked at something they reported | `outcome` (`ACTION_TAKEN` or `NO_PROBLEM_FOUND`), `itemType` (`PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW` or `MESSAGE`), `itemId`; `conversationId` for a message |
 
 **Booking data** is `reference`, `offeringType`, `offeringId`, `title`, `providerType`, `providerId`,
 `startAt`, `timezone` and `participants`. Amounts are in centimes; a `refundAmount` of `0` is a late
@@ -68,7 +69,7 @@ not at all when the booking or the order moved first. The notification does not 
 is on the page of the booking, when the artisan or guide gave one.
 
 **Which ones are also emails.** Every kind of this table also sends an email in the person's language, except
-`CLIENT_BOOKING_COMPLETED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
+`CLIENT_BOOKING_COMPLETED` and `REPORT_DECIDED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
 email with all of them. A message gives its email only if it is still unread 10 minutes later. The emails of
 `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED` and `SUPPORT_CONVERSATION_CLOSED` can be switched off:
 [email-preferences.md](email-preferences.md). The notification comes in every case.
@@ -83,19 +84,22 @@ already. Its button opens the booking or the order; the `reviews` switch stops i
 |---|---|---|
 | `RESERVATION` | the booking | the booking |
 | `ORDER` | the order | the order |
-| `REVIEW` | the review | the reviews received |
+| `REVIEW` | the review | the reviews received; with the kind `REPORT_DECIDED`, nothing |
 | `CONVERSATION` | the conversation | the conversation; `data.conversationType` says whether it is a direct one or the support chat |
 | `PAYOUT` | the payout | the payout |
 | `PAYOUT_ACCOUNT` | the bank account | the bank account page |
 | `PRODUCT` | the product | the product; it may have been deleted since |
 | `EXPERIENCE` | the experience | the experience; it may have been deleted since |
+| `ARTISAN`, `GUIDE`, `MESSAGE` | what they reported | nothing |
+
+**`REPORT_DECIDED` opens nothing**, whatever its `refType`: the item may have been hidden, and it is not the person's own.
 
 ## A notification
 
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `id` | string | no | Its id |
-| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`, `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED` |
+| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`, `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED`, `REPORT_DECIDED` |
 | `category` | string | no | The group it belongs to, for tabs or icons. One of `RESERVATION`, `REVIEW`, `ORDER`, `PAYMENT`, `MESSAGE`, `FAVORITE`, `SYSTEM` |
 | `title` | string | no | A French text, only for a `kind` the app does not know |
 | `message` | string | no | A French text, only for a `kind` the app does not know |
@@ -407,6 +411,8 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
+- **2026-12-29 (P3.4):** a new kind to translate on the landing site and in partner-dash, `REPORT_DECIDED`, one text per
+  `outcome`; it opens nothing. `refType` can also be `ARTISAN`, `GUIDE` or `MESSAGE`. admin-dash: nothing.
 - **2026-12-28 (P2.6):** five new kinds to translate: `CLIENT_BOOKING_REMINDER` on the landing site;
   `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `PROVIDER_PAYOUT_PREPARED` and `PROVIDER_PAYOUT_FAILED` in
   partner-dash. Until then the app shows their French `title` and `message`. admin-dash: nothing.

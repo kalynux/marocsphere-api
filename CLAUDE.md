@@ -71,6 +71,8 @@ src/main/java/ma/marocsphere/
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6);
     │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
+    ├── reports/        "report this item": ReportService (one open case per item), ReportCaseService (the staff's one decision,
+    │                   the reported conversation), ReportedItems (who sees what, hide), events/ReportEvents, jobs/ (erase) (P3.4)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
@@ -126,7 +128,8 @@ fails the build. When the permission depends on the record (a staff target's rol
 certification), use `@RequiresPermission(inService = true)` and call `StaffAccess.require(...)`
 in the service. A new admin action gets a new `Permission` constant with its default level and
 ceiling, and a row in `docs/ADMIN-PERMISSIONS.md`. Writes made through `/api/admin/**` are
-audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`.
+audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`. A read of private messages is audited too:
+the service that reads them calls `StaffAccess.requireAudited(X)`.
 
 **"My own data" comes from the token**, never from an id in the URL. Use
 `@AuthenticationPrincipal Jwt jwt`, then `jwt.getSubject()` for the user id, in
@@ -147,7 +150,7 @@ audited automatically (`audit_log`); add context with `StaffAccess.note(key, val
 - Writes that must succeed together go in one transaction (`TransactionTemplate` on the
   `MongoTransactionManager`). A change whose event writes a mail goes through `core.database.Transactions`:
   `write` turns MongoDB's write conflict into `OptimisticLockingFailureException` (→ `CONFLICT`),
-  `writeAgainOnConflict` is for an atomic update that may simply run again. No transaction around an insert that may hit a
+  `writeAgainOnConflict` is for an atomic update that may simply run again (inside another transaction it runs once: the outer one runs the whole again). No transaction around an insert that may hit a
   unique index on purpose: the duplicate-key error aborts everything.
 
 **Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
@@ -162,6 +165,11 @@ outside any transaction), because their route also finds an existing one, and re
 `ClientAddress` only. Every password sign-in passes through `LoginGuard`: `countTry` before the password
 is read, `forget(email)` once it is right (a password reset calls it too). Counts hold fingerprints, never an email or an
 address. A test about a period moves `support/MovingClock` instead of waiting.
+
+**Headers for browsers** (P5.1, D-95). Every answer carries `SecurityConfig.ANSWERS_LOAD_NOTHING`, save the bare `400` of an address
+refused before Spring's filters (`/api//x`): the API never serves a page, and one that did would need a policy of its own. HSTS comes from Traefik only (`HSTS_SECONDS`), never from here. When a browser must reach a new
+address (a payment provider, a map, another host for the images), the policy of each app concerned changes first:
+`security-headers.md` in the three role folders.
 
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
 with the user read in it: it ends the sessions, cancels a reset link and a change of address still waiting and writes the mail to the owner.
@@ -267,7 +275,7 @@ provider's rating through `ArtisanService` / `GuideService.setRating` (an update
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
 from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`,
-`ProductEvents.Moderated`, `ExperienceEvents.Moderated`): a module that needs a new one
+`ProductEvents.Moderated`, `ExperienceEvents.Moderated`, `ReportEvents.Decided`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
 the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
@@ -276,6 +284,13 @@ one's platform review goes through `PlatformReviewService.remove`, which counts 
 after its creation, write only the field that changes, never the whole profile.
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
+
+**Reports** (P3.4, D-94). A report joins the item's open case, or opens it, in one atomic upsert (`ReportService`); the unique index on
+the open cases decides who was first. Staff decide once per case, only through `ReportCaseService.decide`: closing the case, the
+effect and the event are one transaction, and the effect goes through the service that owns it (`hide`, `suspend`), with its own
+permission. A new kind of item is a branch in each method of `ReportedItems`: what a person may report is what they can see. The reporter is
+told the outcome, never the action; nobody is told who reported. Staff read a client's conversation only through
+`ReportCaseService.messages`, while the case is open.
 
 **Messaging** (3.7, D-58, D-59). Conversations have no `version`: every change is one atomic
 update in `MessageService` (send moves the last-message fields and both `unread` counters) or

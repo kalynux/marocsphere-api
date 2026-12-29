@@ -94,6 +94,9 @@ public final class Collections {
 
 	public static final String NOTIFICATIONS = "notifications";
 
+	/** The reports on one item until staff decide (launch plan P3.4, D-94); at most one open per item. */
+	public static final String REPORT_CASES = "report_cases";
+
 	// ── Messaging and support (ADR-001 § 11). Owned by 3.7; the assistant joins in 3.9. ──
 
 	/** A client and an artisan or guide, or a user and support: who talks, and the list's summary. */
