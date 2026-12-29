@@ -7,9 +7,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collections;
+import java.util.List;
 
 import ma.marocsphere.config.ShippingProperties;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.modules.shipping.carriers.FakeShippingCarrier;
 import ma.marocsphere.modules.shipping.carriers.ShippingCarrier;
 import ma.marocsphere.modules.shipping.models.ShipmentStatus;
@@ -29,6 +32,11 @@ class FakeShippingCarrierTests {
 				Clock.fixed(now, ZoneOffset.UTC));
 	}
 
+	static final List<ShippingCarrier.Item> ITEMS = List.of(
+			new ShippingCarrier.Item("Sac", 2, 120_050, "MAD", 1_200,
+					new CustomsData("42022100", "Handmade leather handbag", "Goat leather", "MA")),
+			new ShippingCarrier.Item("Ceinture (brodée)", 1, 30_000, "MAD", 300, null));
+
 	@Test
 	void pricesOnTheLargerOfTheRealAndTheVolumeWeight() {
 		FakeShippingCarrier c = carrier(ShippingProperties.FakeResult.DELIVERED, NOW);
@@ -46,7 +54,7 @@ class FakeShippingCarrierTests {
 	@Test
 	void theParcelMovesOneStepEveryStepMinutes() {
 		ShippingCarrier.Created created = carrier(ShippingProperties.FakeResult.RETURNED, NOW)
-			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01");
+			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01", ITEMS);
 		assertThat(created.trackingNumber()).startsWith("FAKE-" + NOW.getEpochSecond() + "-R");
 		assertThat(carrier(ShippingProperties.FakeResult.DELIVERED, NOW.plus(Duration.ofMinutes(65)))
 			.track(created.trackingNumber())).extracting(ShippingCarrier.TrackingEvent::status)
@@ -60,9 +68,36 @@ class FakeShippingCarrierTests {
 	@Test
 	void theLabelIsAPdfWithTheTrackingNumber() {
 		ShippingCarrier.Created created = carrier(ShippingProperties.FakeResult.DELIVERED, NOW)
-			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01");
+			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01", ITEMS);
 		String pdf = new String(created.label(), StandardCharsets.US_ASCII);
 		assertThat(pdf).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains(created.trackingNumber())
 			.contains("Client \\(Test\\)");
+	}
+
+	@Test
+	void aParcelThatCrossesABorderHasACommercialInvoice() {
+		ShippingCarrier.Created created = carrier(ShippingProperties.FakeResult.DELIVERED, NOW)
+			.create(new ShippingCarrier.Parcel(2_700, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01", ITEMS);
+		String pdf = new String(created.commercialInvoice(), StandardCharsets.US_ASCII);
+		assertThat(pdf).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("Invoice: MS-O-TEST01", "Date: 2026-12-23",
+				created.trackingNumber(), "Atelier", "Client \\(Test\\)", "75001 Paris, FR", "Handmade leather handbag",
+				"HS code: 42022100", "Material: Goat leather", "Origin: MA", "Unit value: 1200.50 MAD", "Value: 2401.00 MAD",
+				"2. Ceinture \\(brodee\\)", "HS code: not given", "Total value: 2701.00 MAD", "Total weight: 2.700 kg");
+	}
+
+	@Test
+	void aParcelInMoroccoHasNone() {
+		assertThat(carrier(ShippingProperties.FakeResult.DELIVERED, NOW)
+			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, SAFI, "MS-O-TEST01", ITEMS)
+			.commercialInvoice()).isNull();
+	}
+
+	@Test
+	void aLongInvoiceGoesOnOtherPagesAndLosesNoLine() {
+		String pdf = new String(carrier(ShippingProperties.FakeResult.DELIVERED, NOW)
+			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01",
+					Collections.nCopies(40, ITEMS.getFirst()))
+			.commercialInvoice(), StandardCharsets.US_ASCII);
+		assertThat(pdf).contains("/Count 3").contains("40. Handmade leather handbag").contains("Total value: 96040.00 MAD");
 	}
 }

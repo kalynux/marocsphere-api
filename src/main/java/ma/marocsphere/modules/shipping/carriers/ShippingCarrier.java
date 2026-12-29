@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.modules.shipping.models.ShipmentStatus;
 
 /**
@@ -23,14 +24,24 @@ public interface ShippingCarrier {
 	/** The price and service to send this parcel between these places. */
 	Quote quote(Parcel parcel, Place from, Place to);
 
-	/** Books the parcel: a tracking number, the label (a PDF) and the pick-up. */
-	Created create(Parcel parcel, Address from, Address to, String reference);
+	/**
+	 * Books the parcel: a tracking number, the label (a PDF) and the pick-up; for a parcel that crosses a
+	 * border, the commercial invoice too, made from {@code items}.
+	 */
+	Created create(Parcel parcel, Address from, Address to, String reference, List<Item> items);
 
 	/** Everything that happened to the parcel so far, oldest first. */
 	List<TrackingEvent> track(String trackingNumber);
 
 	/** Grams and centimetres, as carriers price them. */
 	record Parcel(int weightGrams, int lengthCm, int widthCm, int heightCm) {
+	}
+
+	/**
+	 * A product in the parcel. {@code unitValue}: what the client paid for one, in minor units of
+	 * {@code currency}. {@code customs}: complete for a parcel abroad, except in an order made before D-97.
+	 */
+	record Item(String name, int quantity, long unitValue, String currency, int weightGrams, CustomsData customs) {
 	}
 
 	/** Where, without who: enough to price, and kept on the shipment. */
@@ -48,8 +59,9 @@ public interface ShippingCarrier {
 	record Quote(long fee, String currency, String service, int estimatedDays, boolean international) {
 	}
 
-	record Created(String trackingNumber, String service, byte[] label, String pickupReference,
-			LocalDate pickupDate) {
+	/** {@code commercialInvoice}: a PDF, for a parcel that crosses a border; null otherwise. */
+	record Created(String trackingNumber, String service, byte[] label, byte[] commercialInvoice,
+			String pickupReference, LocalDate pickupDate) {
 	}
 
 	record TrackingEvent(ShipmentStatus status, Instant at, String description, String location) {
