@@ -413,7 +413,7 @@ Example, `400 VALIDATION_ERROR`:
 
 ## Where travellers may come
 
-`PUT /api/artisan/visit-point` saves the workshop's place on the map (D-101). It has its own routes: `PUT /api/artisan/me` never changes it.
+`PUT /api/artisan/visit-point` saves the workshop's place on the map (D-204). It has its own routes: `PUT /api/artisan/me` never changes it.
 Called by a signed-in `ARTISAN`, for their own point, with the session cookie.
 
 | Field | Type | Required | Limits | Meaning |
@@ -467,7 +467,7 @@ included; the assistant forgets it within five minutes.
 
 ## What changed for existing screens
 
-Since D-101 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
+Since D-204 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
 
 **Since P4.3 (2026-12-29), `craftCategory` is a code.** To change: a list of the 14 crafts, translated, in place of the text field
 with its suggestions; the French words (`Tapis`, `Poterie`…) are now refused. The profiles that exist already have their code.

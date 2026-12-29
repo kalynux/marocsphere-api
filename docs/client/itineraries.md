@@ -1,6 +1,6 @@
 # Itineraries
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (D-104).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (D-207).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -667,7 +667,7 @@ A shared trip, for whoever has the link.
 
 ## What changed for existing screens
 
-2026-12-29 (D-104): a trip can be shared by a link; new field `shareToken`.
+2026-12-29 (D-207): a trip can be shared by a link; new field `shareToken`.
 
 2026-12-26 (P1.15): `PUT /api/client/itineraries/{id}` answers `409 CONFLICT` when the itinerary is saved from two
 places at the same moment (it was a `500`): offer to reload it.

@@ -25,12 +25,12 @@ import org.springframework.validation.annotation.Validated;
  * <ul>
  *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
  *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
- *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-100);
- *       {@code RATE_LIMIT_ASSISTANT_DAY} (10/1d): the same over a day (D-106);</li>
+ *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-203);
+ *       {@code RATE_LIMIT_ASSISTANT_DAY} (10/1d): the same over a day (D-209);</li>
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_REPORTS} (10/1h, P3.4), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>
- * The AI assistant for everybody together (D-106): {@code RATE_LIMIT_ASSISTANT_TOTAL} (300/1d), the most the model may
+ * The AI assistant for everybody together (D-209): {@code RATE_LIMIT_ASSISTANT_TOTAL} (300/1d), the most the model may
  * cost in a day. Past it the assistant answers {@code 503 ASSISTANT_UNAVAILABLE}.
  *
  * <p>Error reports of the apps (P1.13, D-85): {@code RATE_LIMIT_ERROR_REPORTS} (20/10m) per internet address,

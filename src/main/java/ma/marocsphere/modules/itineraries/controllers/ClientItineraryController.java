@@ -66,7 +66,7 @@ public class ClientItineraryController {
 		return ApiResponse.ok(itineraries.view(itineraries.update(jwt.getSubject(), id, body)));
 	}
 
-	/** Makes the public link, or answers the one there is (D-104). */
+	/** Makes the public link, or answers the one there is (D-207). */
 	@PostMapping("/{id}/share")
 	public ApiResponse<ItineraryDtos.Share> share(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		return ApiResponse.ok(new ItineraryDtos.Share(itineraries.share(jwt.getSubject(), id)));

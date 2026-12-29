@@ -10,7 +10,7 @@ The first deploy is a **preview** (D-73): the real addresses, the real setup, th
 Stripe, DHL and the assistant, a "test site" banner everywhere, and data that is deleted before
 the launch.
 
-**On a sub-domain (D-99):** the preview is on `preview.marocsphere.com`, beside the current site. [`preview/README.md`](preview/README.md)
+**On a sub-domain (D-202):** the preview is on `preview.marocsphere.com`, beside the current site. [`preview/README.md`](preview/README.md)
 gives what changes in the steps below; steps 5 and 6 as written here are for the launch.
 
 ## 1 · Choose the server (5.1)

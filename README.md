@@ -61,7 +61,7 @@ It creates one account per role (`admin@marocsphere.test`, `client1@…`, `artis
 see `core/seed/sets/AccountsSeed.java`), cooperatives and landmarks. Every account logs in with
 `SEED_PASSWORD` from your `.env`. Running it twice changes nothing, and it never overwrites what
 you edited. **It refuses to run when `APP_ENV` is `production`**: that database starts empty except the main
-admin (D-33). In a `preview` it needs `--preview`, and creates no staff account (D-98).
+admin (D-33). In a `preview` it needs `--preview`, and creates no staff account (D-201).
 
 To try the login from the command line (the session travels in the `ms_session` cookie):
 

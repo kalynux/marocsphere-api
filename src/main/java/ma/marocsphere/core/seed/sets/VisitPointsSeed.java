@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * Where a preview's guides meet travellers and where its artisans work, so the map and the AI engine have something to
  * lead to. The partners are invented; the points are public places of their city, APPROXIMATE, nobody's address.
  *
- * <p>Only the seeded partners without a point get one: a preview seeded before D-101 is completed, and a point moved in
+ * <p>Only the seeded partners without a point get one: a preview seeded before D-204 is completed, and a point moved in
  * the dashboard stays where it was put. One removed there comes back with the next run.
  */
 @Component

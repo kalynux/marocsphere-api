@@ -42,7 +42,7 @@ public class Itinerary {
 
 	private List<Day> days = new ArrayList<>();
 
-	/** The secret of the public link, absent while the trip is private (D-104). */
+	/** The secret of the public link, absent while the trip is private (D-207). */
 	private String shareToken;
 
 	@CreatedDate

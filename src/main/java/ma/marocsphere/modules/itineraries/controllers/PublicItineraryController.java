@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** A trip its client shares by a link (D-104), for whoever has the link. */
+/** A trip its client shares by a link (D-207), for whoever has the link. */
 @RestController
 @RequestMapping("/api/public/itineraries")
 public class PublicItineraryController {

@@ -42,7 +42,7 @@ public final class SeedContext {
 		return dryRun;
 	}
 
-	/** Whether staff accounts may be seeded: never on a server (D-98). */
+	/** Whether staff accounts may be seeded: never on a server (D-201). */
 	public boolean staff() {
 		return staff;
 	}

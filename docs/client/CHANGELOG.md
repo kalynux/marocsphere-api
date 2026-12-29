@@ -5,9 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
-| 2026-12-29 | D-106 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
-| 2026-12-29 | D-105 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
-| 2026-12-29 | D-104 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
+| 2026-12-29 | D-209 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
+| 2026-12-29 | D-208 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
+| 2026-12-29 | D-207 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
 | 2026-12-29 | P4.3 | sign-up.md | `artisan.craftCategory` is a code of a list of 14 crafts, no longer a free text | yes: the form sends the codes; the French words are refused with `400 REQUEST_MALFORMED` |
 | 2026-12-29 | P4.3 | artisans-and-guides.md | `craftCategory` and the choices of the craft filter are codes; the list, with suggested texts in English, French and Arabic. The favorites show the same artisan | yes: show the translation of the code, filter with the code; another text is refused with `400 REQUEST_MALFORMED` |
 | 2026-12-29 | P2.2 | cart-and-checkout.md | A quote to an address abroad may have a new `problem`, `NO_CUSTOMS_DATA`, on the group and on each product concerned (`items[].problem`, new) | yes: add its text in fr, en and ar before this version of the API, or the page shows a raw key |
@@ -17,9 +17,9 @@ change.
 | 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
 | 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The landing site must ship its icons itself, give Angular's inline scripts a nonce, then send the policy | no |
 | 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
-| 2026-12-28 | D-101 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
-| 2026-12-28 | D-100 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
-| 2026-12-28 | D-100 | basics.md | Limit of the messages to the assistant | no |
+| 2026-12-28 | D-204 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
+| 2026-12-28 | D-203 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
+| 2026-12-28 | D-203 | basics.md | Limit of the messages to the assistant | no |
 | 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
 | 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
 | 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |

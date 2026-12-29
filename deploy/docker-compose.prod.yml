@@ -207,7 +207,7 @@ services:
     logging: *logging
     restart: unless-stopped
 
-  # The assistant's engine (ai-engine/, D-98). Only with COMPOSE_PROFILES=ai in the Environment tab, so that
+  # The assistant's engine (ai-engine/, D-201). Only with COMPOSE_PROFILES=ai in the Environment tab, so that
   # the stack starts without it. No Traefik label and no port: only the API reaches it, at
   # http://ai-engine:8090/webhook/assistant. Its settings are a File Mount, `ai/.env` (ai-engine/.env.example).
   ai-engine:

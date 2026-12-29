@@ -476,7 +476,7 @@ Content-Type: application/json
 
 ## Where travellers may come
 
-`PUT /api/guide/visit-point` saves the place where the guide meets travellers (D-101). It has its own routes: `PUT /api/guide/me` never changes it.
+`PUT /api/guide/visit-point` saves the place where the guide meets travellers (D-204). It has its own routes: `PUT /api/guide/me` never changes it.
 Called by a signed-in `GUIDE`, for their own point, with the session cookie.
 
 | Field | Type | Required | Limits | Meaning |
@@ -529,6 +529,6 @@ included; the assistant forgets it within five minutes.
 
 ## What changed for existing screens
 
-Since D-101 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
+Since D-204 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

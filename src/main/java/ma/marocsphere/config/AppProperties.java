@@ -12,7 +12,7 @@ import org.springframework.validation.annotation.Validated;
  * <ul>
  *   <li>{@code development}, {@code test}: a laptop or CI. Anything goes.</li>
  *   <li>{@code preview}: on the internet with the stand-ins (D-73): hosted like production
- *       (secure cookie on the domain, images on R2, no seed unless asked for, D-98) while the fake payment provider,
+ *       (secure cookie on the domain, images on R2, no seed unless asked for, D-201) while the fake payment provider,
  *       carrier and assistant still answer. The frontends show a "test site" banner.</li>
  *   <li>{@code production}: real money, real parcels; every stand-in is refused.</li>
  * </ul>
