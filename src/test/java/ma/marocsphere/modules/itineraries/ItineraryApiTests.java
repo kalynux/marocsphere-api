@@ -212,7 +212,7 @@ class ItineraryApiTests extends BookingApiTest {
 
 		String token = read(postAs(client, path + "/share", "{}").andExpect(status().isOk()), "$.data.shareToken");
 		assertThat(token).hasSize(22);
-		assertThat(read(postAs(client, path + "/share", "{}"), "$.data.shareToken")).isEqualTo(token);
+		postAs(client, path + "/share", "{}").andExpect(jsonPath("$.data.shareToken").value(token));
 		getAs(client, "/api/client/itineraries").andExpect(jsonPath("$.data[0].shareToken").value(token));
 
 		String shared = getAs(null, "/api/public/itineraries/" + token).andExpect(status().isOk())
