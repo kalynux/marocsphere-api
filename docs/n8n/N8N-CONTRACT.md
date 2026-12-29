@@ -98,6 +98,7 @@ webhooks reachable only by the API (same Docker network, or the secret over HTTP
 | `intent` | optional short label (≤ 100), e.g. `recommendation`, `itinerary`, `price` |
 | `itinerary` | optional trip draft, exactly the body of `POST /api/client/itineraries` ([itineraries](../client/itineraries.md#post-apiclientitineraries)) |
 | `places` | optional list of points for the map, up to 60: `kind` (a stop's kind, or `MAP` for a place of OpenStreetMap), `refId` (none on `MAP`), `name`, `city`, `latitude`, `longitude`, `day` (from 1, or `null`), `verified`. A point that cannot be read is left out; an `ARTISAN`'s or a `GUIDE`'s is replaced by the one of their profile, and left out when they show none |
+| `products` | optional list of ids of marketplace products the reply proposes, up to 6 (`GET /api/public/products`). The client sees each one's card as it is now; one that is not on the marketplace is left out |
 
 **The itinerary draft.** Stops are `LANDMARK`, `EXPERIENCE`, `ARTISAN`, `GUIDE` (each needs the
 `refId` of a real one) or `NOTE` (a `title`, no `refId`). Up to 30 days, 20 stops a day, `time` as

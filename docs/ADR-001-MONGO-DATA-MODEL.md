@@ -459,7 +459,7 @@ their own (they have no sides or unread counters, but a title, sources and trip 
   `lastActivityAt`, `lastMessageAt`, `lastMessagePreview` (≤ 120), `createdAt`. No `version`:
   changed only by atomic updates. Index `client_recent` `{clientId, lastActivityAt: -1, _id: -1}`.
 - `assistant_messages`: `conversationId`, `clientId`, `role` (`USER` / `ASSISTANT`), `body`,
-  `sources?`, `intent?`, `itinerary?` (a trip draft in the itinerary request shape), `savedItineraryId?`,
+  `sources?`, `intent?`, `itinerary?` (a trip draft in the itinerary request shape), `products?` (ids), `savedItineraryId?`,
   `createdAt`. Indexes `conversation_time` `{conversationId, createdAt, _id}`, `client` `{clientId}`
   (account closing deletes them).
 

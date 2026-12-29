@@ -1,11 +1,11 @@
 import { type Desire, MOMENTS, type Quest } from "../brain/brain.ts";
 import { type Itinerary, LIMITS, type Stop } from "../contract.ts";
-import type { Item } from "../knowledge/catalog.ts";
+import { type Item, isPlace, type Place } from "../knowledge/catalog.ts";
 import { blankToNull, cut } from "../text.ts";
 import type { Shortlist } from "./authentic.ts";
 
 type QuestStop = NonNullable<Quest["itinerary"]>["days"][number]["stops"][number];
-interface Planned { stop: QuestStop; item: Item | null }
+interface Planned { stop: QuestStop; item: Place | null }
 type Position = NonNullable<Item["position"]>;
 
 const PACE = {
@@ -111,7 +111,7 @@ export function optimise(quest: Quest, list: Shortlist, desire: Desire, today: s
         continue;
       }
       const item = list.get(stop.key);
-      if (!item) continue;
+      if (!item || !isPlace(item)) continue;
       wanted.push({ item, day: index + 1 });
       if (seen.has(item.id)) continue;
       seen.add(item.id);

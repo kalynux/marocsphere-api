@@ -23,6 +23,9 @@ import ma.marocsphere.modules.assistant.models.AssistantMessage;
 import ma.marocsphere.modules.assistant.models.MessageRole;
 import ma.marocsphere.modules.assistant.repositories.AssistantConversationRepository;
 import ma.marocsphere.modules.assistant.repositories.AssistantMessageRepository;
+import ma.marocsphere.modules.catalog.dto.ProductViews;
+import ma.marocsphere.modules.catalog.services.ProductService;
+import ma.marocsphere.modules.catalog.services.ProductViewer;
 import ma.marocsphere.modules.clients.services.ClientService;
 import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
@@ -82,6 +85,8 @@ public class AssistantService {
 	private final UserService users;
 	private final ArtisanService artisans;
 	private final GuideService guides;
+	private final ProductService products;
+	private final ProductViewer productViewer;
 	private final AiClient ai;
 	private final MongoTemplate mongo;
 	private final ObjectMapper json;
@@ -90,7 +95,7 @@ public class AssistantService {
 
 	public AssistantService(AssistantConversationRepository conversations, AssistantMessageRepository messages,
 			ClientService clients, ItineraryService itineraries, UserService users, ArtisanService artisans,
-			GuideService guides, AiClient ai, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
+			GuideService guides, ProductService products, ProductViewer productViewer, AiClient ai, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
 		this.conversations = conversations;
 		this.messages = messages;
 		this.clients = clients;
@@ -98,6 +103,8 @@ public class AssistantService {
 		this.users = users;
 		this.artisans = artisans;
 		this.guides = guides;
+		this.products = products;
+		this.productViewer = productViewer;
 		this.ai = ai;
 		this.mongo = mongo;
 		this.json = json;
@@ -190,14 +197,22 @@ public class AssistantService {
 		return m;
 	}
 
-	/** The messages as the client sees them: an artisan's or a guide's point only while they show it (D-92). */
+	/**
+	 * The messages as the client sees them: an artisan's or a guide's point only while they show it (D-92), a product
+	 * at today's price and only while it is on the marketplace (D-96).
+	 */
 	public List<AssistantDtos.MessageView> views(List<AssistantMessage> list) {
 		Map<String, VisitPoint.Public> shown = new HashMap<>();
 		artisans.publicProfiles(partners(list, "ARTISAN")).forEach((id, a) -> shown.put("ARTISAN " + id, a.visitPoint()));
 		guides.publicProfiles(partners(list, "GUIDE")).forEach((id, g) -> shown.put("GUIDE " + id, g.visitPoint()));
+		Map<String, ProductViews.ProductCard> cards = productViewer
+			.cards(products.publicByIds(list.stream().flatMap(m -> m.getProducts().stream()).toList()))
+			.stream()
+			.collect(Collectors.toMap(ProductViews.ProductCard::id, c -> c));
 		return list.stream()
 			.map(m -> AssistantDtos.MessageView.of(m,
-					m.getPlaces().stream().map(p -> placeNow(p, shown)).filter(Objects::nonNull).toList()))
+					m.getPlaces().stream().map(p -> placeNow(p, shown)).filter(Objects::nonNull).toList(),
+					m.getProducts().stream().map(cards::get).filter(Objects::nonNull).toList()))
 			.toList();
 	}
 
@@ -257,7 +272,7 @@ public class AssistantService {
 			}
 			AssistantMessage question = messages.insert(AssistantMessage.question(conversationId, clientId, text, asked));
 			AssistantMessage reply = messages.insert(AssistantMessage.reply(conversationId, clientId, answer.reply(),
-					answer.sources(), answer.intent(), draft, answer.places(), answered));
+					answer.sources(), answer.intent(), draft, answer.places(), answer.products(), answered));
 			mongo.updateFirst(Query.query(Criteria.where("_id").is(conversationId)),
 					new Update().inc("messageCount", 2)
 						.set("lastActivityAt", answered)

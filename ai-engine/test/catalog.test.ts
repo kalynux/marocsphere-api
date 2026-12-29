@@ -3,7 +3,7 @@ import { type Mock, type TestContext, test } from "node:test";
 import { LISTS } from "../dev/mock-api.ts";
 import { Catalog } from "../src/knowledge/catalog.ts";
 
-/** The API's four lists, changed for one test. `calls` keeps the paths asked. */
+/** The API's five lists, changed for one test. `calls` keeps the paths asked. */
 function api(t: TestContext, change: { landmarks?: unknown[]; artisans?: unknown[]; pages?: number } = {}) {
   const state = { status: 200, calls: [] as string[] };
   t.mock.method(globalThis, "fetch", async (url: string) => {
@@ -44,10 +44,10 @@ test("simultaneous requests read the lists once, and the copy serves until it is
   const catalog = new Catalog("http://api", 5 * MINUTE);
   await Promise.all([catalog.all(), catalog.all(), catalog.all()]);
   await catalog.all();
-  assert.equal(state.calls.length, 4);
+  assert.equal(state.calls.length, 5);
   later(t, 6 * MINUTE);
   await catalog.all();
-  assert.equal(state.calls.length, 8);
+  assert.equal(state.calls.length, 10);
 });
 
 test("without the API the last copy serves for an hour, not more", async (t) => {

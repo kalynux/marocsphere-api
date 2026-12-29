@@ -1,5 +1,6 @@
 import type { Desire, Quest } from "../brain/brain.ts";
-import type { Item } from "../knowledge/catalog.ts";
+import { type Item, isPlace } from "../knowledge/catalog.ts";
+import { LIMITS } from "../contract.ts";
 import { rotated } from "./rotate.ts";
 import { cut, nameKey, sentences, townKey } from "../text.ts";
 
@@ -9,9 +10,11 @@ import { cut, nameKey, sentences, townKey } from "../text.ts";
  */
 export type Shortlist = Map<string, Item>;
 
-const PER_CITY = { LANDMARK: 40, EXPERIENCE: 15, ARTISAN: 8, GUIDE: 8 } as const;
-const ELSEWHERE = { LANDMARK: 60, EXPERIENCE: 25, ARTISAN: 12, GUIDE: 12 } as const;
-const PREFIX = { LANDMARK: "L", EXPERIENCE: "E", ARTISAN: "A", GUIDE: "G" } as const;
+const PER_CITY = { LANDMARK: 40, EXPERIENCE: 15, ARTISAN: 8, GUIDE: 8, PRODUCT: 0 } as const;
+const ELSEWHERE = { LANDMARK: 60, EXPERIENCE: 25, ARTISAN: 12, GUIDE: 12, PRODUCT: 0 } as const;
+const PREFIX = { LANDMARK: "L", EXPERIENCE: "E", ARTISAN: "A", GUIDE: "G", PRODUCT: "M" } as const;
+/** Bought on the site, so from any city: those of the cities asked for only come first. */
+const PRODUCTS = 30;
 
 /** The entries worth showing the model: those of the trip under discussion, then the cities asked for first, then
  * elsewhere if they may travel. What they name comes first; the rest takes turns, because the API lists people by rating. */
@@ -26,7 +29,7 @@ export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<str
   const rest = rotated(items.filter((i) => !inTrip.has(i.id)), (i) => i.id, seed);
   const others = [...rest.filter(named), ...rest.filter((i) => !named(i))];
   const take = (from: Item[], limits: Record<Item["kind"], number>) => {
-    const taken = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0 };
+    const taken = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0, PRODUCT: 0 };
     for (const item of from) if (taken[item.kind]++ < limits[item.kind]) chosen.push(item);
   };
   for (const city of wanted) take(others.filter((i) => townKey(i.city) === city), PER_CITY);
@@ -34,7 +37,12 @@ export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<str
   if (desire.openToOtherCities || chosen.length === 0) {
     take(others.filter((i) => !wanted.includes(townKey(i.city))), ELSEWHERE);
   }
-  const count = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0 };
+  if (desire.needs.includes("products")) {
+    const products = others.filter((i) => i.kind === "PRODUCT");
+    const here = (i: Item) => named(i) || wanted.includes(townKey(i.city));
+    chosen.push(...[...products.filter(here), ...products.filter((i) => !here(i))].slice(0, PRODUCTS));
+  }
+  const count = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0, PRODUCT: 0 };
   return new Map(chosen.map((item) => [`${PREFIX[item.kind]}${++count[item.kind]}`, item]));
 }
 
@@ -46,7 +54,8 @@ const mad = (centimes: number) => `${centimes / 100} MAD`;
 export function describe(list: Shortlist): string {
   return [...list].map(([key, i]) => {
     const facts = [key, i.kind, oneLine(i.name), oneLine(i.city), oneLine(i.category)];
-    if (i.price !== null) facts.push(i.price === 0 ? "free entry" : `${mad(i.price)} per person`);
+    if (i.price !== null && !isPlace(i)) facts.push(mad(i.price));
+    else if (i.price !== null) facts.push(i.price === 0 ? "free entry" : `${mad(i.price)} per person`);
     if (i.hourlyPrice !== null) facts.push(`private tour ${mad(i.hourlyPrice)} an hour for the group`);
     if (i.minutes !== null) facts.push(`${i.minutes} minutes`);
     if (i.rating && i.rating.count > 0) facts.push(`rated ${i.rating.average}/5 by ${i.rating.count}`);
@@ -57,7 +66,7 @@ export function describe(list: Shortlist): string {
 
 /** The keys mean nothing to a traveller: "Palais de la Bahia (L3)". */
 export function withoutKeys(text: string): string {
-  return text.replace(/\s?[([][LEAGTP]\d{1,3}(?:\s?[,;/]\s?[LEAGTP]\d{1,3})*[)\]]/g, "");
+  return text.replace(/\s?[([][LEAGTPM]\d{1,3}(?:\s?[,;/]\s?[LEAGTPM]\d{1,3})*[)\]]/g, "");
 }
 
 const AMOUNT = /(\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu;
@@ -110,4 +119,11 @@ export function withoutInventedTimes(text: string, said: string): string {
 export function usedItems(quest: Quest, list: Shortlist): Item[] {
   const keys = [...quest.used, ...(quest.itinerary?.days.flatMap((d) => d.stops.map((s) => s.key ?? "")) ?? [])];
   return [...new Set(keys)].flatMap((k) => list.get(k) ?? []);
+}
+
+/** The products the answer speaks of, whether the model listed their key or not. */
+export function toldProducts(used: string[], reply: string, list: Shortlist): Item[] {
+  const said = nameKey(reply);
+  return [...list].filter(([key, i]) => !isPlace(i) && (used.includes(key) || (nameKey(i.name).length > 3 && said.includes(nameKey(i.name)))))
+    .map(([, i]) => i).slice(0, LIMITS.products);
 }

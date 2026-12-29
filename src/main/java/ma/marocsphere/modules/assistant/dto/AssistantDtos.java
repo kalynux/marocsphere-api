@@ -10,6 +10,7 @@ import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.modules.assistant.models.AssistantConversation;
 import ma.marocsphere.modules.assistant.models.AssistantMessage;
 import ma.marocsphere.modules.assistant.models.MessageRole;
+import ma.marocsphere.modules.catalog.dto.ProductViews;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 
 /** What {@code /api/client/assistant} reads and answers (3.9, inventory #12–16, #31, #104). */
@@ -68,13 +69,16 @@ public final class AssistantDtos {
 	 * {@code sources}, {@code intent}, {@code itinerary}: replies only. {@code itinerary}: a trip
 	 * draft to save with {@code POST /messages/{id}/itinerary}; {@code savedItineraryId} once saved.
 	 * {@code places}: the points to show on the map, empty when there are none.
+	 * {@code products}: the marketplace cards of the products proposed, as they are now.
 	 */
 	public record MessageView(String id, MessageRole role, String body, List<String> sources, String intent,
-			ItineraryDtos.Request itinerary, List<PlaceView> places, String savedItineraryId, Instant createdAt) {
+			ItineraryDtos.Request itinerary, List<PlaceView> places, List<ProductViews.ProductCard> products,
+			String savedItineraryId, Instant createdAt) {
 
-		public static MessageView of(AssistantMessage m, List<PlaceView> places) {
+		public static MessageView of(AssistantMessage m, List<PlaceView> places,
+				List<ProductViews.ProductCard> products) {
 			return new MessageView(m.getId(), m.getRole(), m.getBody(), m.getSources(), m.getIntent(),
-					m.getItinerary(), places, m.getSavedItineraryId(), m.getCreatedAt());
+					m.getItinerary(), places, products, m.getSavedItineraryId(), m.getCreatedAt());
 		}
 	}
 

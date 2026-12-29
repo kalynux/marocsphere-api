@@ -34,7 +34,7 @@ export type LastItinerary = z.infer<typeof LastItinerary>;
 export type AssistantRequest = z.infer<typeof AssistantRequest>;
 
 export const LIMITS = {
-  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20, places: 60,
+  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20, places: 60, products: 6,
 } as const;
 
 export type LinkedKind = "LANDMARK" | "EXPERIENCE" | "ARTISAN" | "GUIDE";
@@ -78,4 +78,6 @@ export interface AssistantResponse {
   intent: string;
   itinerary?: Itinerary;
   places?: Point[];
+  /** Ids of the products the answer proposes; the API shows each as it is now. */
+  products?: string[];
 }

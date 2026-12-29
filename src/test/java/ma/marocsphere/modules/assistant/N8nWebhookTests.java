@@ -18,6 +18,8 @@ import com.sun.net.httpserver.HttpServer;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.BookingApiTest;
+import ma.marocsphere.core.common.PublicationStatus;
+import ma.marocsphere.modules.catalog.models.Product;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -198,6 +200,27 @@ class N8nWebhookTests extends BookingApiTest {
 		putAs(artisan, "/api/artisan/visit-point", point.formatted(false)).andExpect(status().isOk());
 		getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data[1].places.length()").value(0));
+	}
+
+	/** The site shows a card with today's price: never one that left the marketplace, nor an id the workflow made up. */
+	@Test
+	void theProductsOfTheReplyAreShownAsTheyAreNow() throws Exception {
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"A workshop.","products":["%s","%s","%s","not-an-id",7]}"""
+			.formatted(productId, "a".repeat(24), productId) });
+		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"What to buy?\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.message.products").isEmpty())
+			.andExpect(jsonPath("$.data.reply.products.length()").value(1))
+			.andExpect(jsonPath("$.data.reply.products[0].id").value(productId))
+			.andExpect(jsonPath("$.data.reply.products[0].name").value("Tajine workshop"))
+			.andExpect(jsonPath("$.data.reply.products[0].artisan.city").value("Safi")), "$.data.conversation.id");
+
+		Product product = products.findById(productId).orElseThrow();
+		product.setStatus(PublicationStatus.DRAFT);
+		products.save(product);
+		getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data[1].products.length()").value(0));
 	}
 
 	@Test

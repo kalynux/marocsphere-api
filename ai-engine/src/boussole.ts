@@ -1,4 +1,4 @@
-import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { describe, shortlist, toldProducts, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
@@ -12,7 +12,7 @@ import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
 import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
-import type { Catalog } from "./knowledge/catalog.ts";
+import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
 
@@ -72,18 +72,21 @@ export class Boussole {
     const named = toldPlaces(places, quest.used, reply);
     const told = named.length > 0 || trip ? named : forgotten(places);
     if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
+    const products = toldProducts(quest.used, reply, list);
+    const used = [...new Set([...usedItems({ ...quest, itinerary: null }, list).filter(isPlace), ...products])];
     const answer: AssistantResponse = {
       reply: [withMapList(reply, told, items, words(desire.language, inLatin(message))),
         ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
         ...(trip ? [tripFooter(trip.items, trip.unplaced, desire.language, inLatin(message))] : [])].filter(Boolean).join("\n\n"),
       sources: [...new Set([
-        ...[...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list)].map((i) => `MarocSphere · ${i.name} (${i.city})`),
+        ...[...(trip?.items ?? []), ...used].map((i) => `MarocSphere · ${i.name} (${i.city})`),
         ...told.map((p) => `OpenStreetMap · ${p.name} (${p.city})`),
         ...quest.used.flatMap((k) => traditions.get(k) ?? []).map((t) => (t.source ? `${t.name} · ${new URL(t.source).hostname}` : t.name)),
       ])].slice(0, LIMITS.sources),
       intent: trip ? "itinerary" : desire.intent,
       ...(trip ? { itinerary: trip.itinerary } : {}),
-      ...pointsOf(trip?.itinerary ?? null, usedItems({ ...quest, itinerary: null }, list), told, items),
+      ...pointsOf(trip?.itinerary ?? null, used, told, items),
+      ...(products.length > 0 ? { products: products.map((p) => p.id) } : {}),
     };
     this.memory.keep(key, answer, desire, quest, now.getTime());
     return answer;

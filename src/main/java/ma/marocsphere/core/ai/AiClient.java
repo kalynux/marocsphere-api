@@ -44,7 +44,8 @@ public interface AiClient {
 	 * {@code POST /api/client/itineraries}; the assistant module checks it. {@code places}: where the
 	 * places the reply speaks of stand, for the map; empty when there are none.
 	 */
-	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary, List<Place> places) {
+	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary, List<Place> places,
+			List<String> products) {
 	}
 
 	/**

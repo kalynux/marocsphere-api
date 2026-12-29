@@ -38,7 +38,7 @@ const BARRIERS: Barrier[] = [
   ["each conversation has its own turn", "boussole.ts", "placesOf(last), request.conversationId, message)", "placesOf(last), \"\", message)"],
   ["each conversation has its own turn on the map", "boussole.ts", "desire, message, request.conversationId)", "desire, message)"],
   ["the model never describes a place of the map", "knowledge/map.ts", "part.filter((s) => !told.some((p) => names(s, p)))", "part"],
-  ["what to see comes from the catalogue first", "knowledge/map.ts", "here.length > 0 ? desire.needs.filter((n) => n !== \"sight\") : desire.needs", "desire.needs"],
+  ["what to see comes from the catalogue first", "knowledge/map.ts", "here.length > 0 ? [\"sight\"] : []", "[]"], //needs", "desire.needs"],
   ["a verified place is not shown as unverified", "knowledge/map.ts", " && !verified.has(nameKey(p.name))", ""],
   ["the map answers even when the model forgets it", "boussole.ts", "named.length > 0 || trip ? named : forgotten(places)", "named"],
   ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued({ ...read, language: languageOf(message, read.language) }, last), message)", "continued({ ...read, language: languageOf(message, read.language) }, last)"],
@@ -48,7 +48,7 @@ const BARRIERS: Barrier[] = [
   ["a point dropped in another city is not followed", "knowledge/catalog.ts", "(misplaced(i, landmarks) ? { ...i, position: null } : i)", "i"],
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language) }", "read"],
-  ["a place without a position is never put on the map", "agents/points.ts", "(i.position\n  ?", "(true\n  ?"],
+  ["a place without a position is never put on the map", "agents/points.ts", "(i.position && isPlace(i)", "(isPlace(i)"],
   ["an unverified point says so", "agents/points.ts", "day: null, verified: false", "day: null, verified: true"],
   // What is given again
   ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !k.startsWith(\"T\"))", "false"],
@@ -60,7 +60,7 @@ const BARRIERS: Barrier[] = [
   ["the memory forgets", "knowledge/memory.ts", " || found.until <= now", ""],
   ["the memory is limited", "knowledge/memory.ts", "if (this.answers.size > this.max)", "if (false)"],
   // The trip
-  ["an unknown key leaves", "agents/optimise.ts", "      if (!item) continue;\n", "      if (!item) { planned.push({ stop: { ...stop, title: \"?\" }, item: null }); continue; }\n"],
+  ["an unknown key leaves", "agents/optimise.ts", "      if (!item || !isPlace(item)) continue;\n", "      if (item && !isPlace(item)) continue;\n      if (!item) { planned.push({ stop: { ...stop, title: \"?\" }, item: null }); continue; }\n"],
   ["a place is used once", "agents/optimise.ts", "if (seen.has(item.id)) continue;", ""],
   ["a far place leaves the day", "agents/optimise.ts", "km > SAME_DAY_KM ||", ""],
   ["nothing starts too late", "agents/optimise.ts", "|| at > LAST_START", ""],
