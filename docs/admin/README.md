@@ -31,6 +31,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [payments.md](payments.md) | Every payment: list and detail |
 | [payout-management.md](payout-management.md) | Earnings, who is owed what, bank transfers |
 | [listing-moderation.md](listing-moderation.md) | Every product and experience: find, open, hide with a reason, show again |
+| [photos.md](photos.md) | The three sizes of every photo, and how to show them |
 | [review-moderation.md](review-moderation.md) | Reviews of artisans, guides and MarocSphere: hide, approve, refuse |
 | [report-cases.md](report-cases.md) | What people reported: look, then dismiss, hide the item or suspend the account |
 | [price-predictions.md](price-predictions.md) | Predicted prices month by month, for the charts |

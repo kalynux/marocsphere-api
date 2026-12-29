@@ -1,6 +1,6 @@
 # Products on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -26,6 +26,7 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
 | `name` | string | no | Name |
 | `category` | string | no | Category. One of `TEXTILES`, `HOME_DECOR`, `JEWELRY`, `POTTERY_CERAMICS`, `LEATHERWORK`, `METALWORK`, `WOODWORK`, `BEAUTY_WELLNESS`, `FOOD_SPICES`, `MUSICAL_INSTRUMENTS`, `CARPETS_RUGS`, `BASKETRY`, `OTHER` |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `sale` | object | yes | Buying it online; `null` when it is not sold |
 | `sale.price` | integer | no | Price in centimes |
 | `sale.currency` | string | no | Always `MAD` |
@@ -56,6 +57,7 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
   "name": "Assiette décorée",
   "category": "POTTERY_CERAMICS",
   "coverUrl": null,
+  "coverSizes": null,
   "sale": { "price": 18000, "currency": "MAD", "stock": 30, "inStock": true },
   "workshop": null,
   "sustainabilityBadge": null,
@@ -97,9 +99,11 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
 | `workshop.city` | string | yes | Where it takes place; the full address is given once a booking is confirmed |
 | `images[]` | array of objects | no | The images, in display order |
 | `images[].id` | string | no | The image's id |
-| `images[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `images[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `images[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `sustainability` | object | yes | The sustainability form and score; `null` when the product was not assessed |
 | `sustainability.materials` | object | no | The materials |
 | `sustainability.materials.mainMaterial` | string | yes | Main material |
@@ -166,11 +170,21 @@ of enabled artisans are there, and MarocSphere can hide one: it is then gone for
   "images": [
     {
       "id": "6b2e446130a1b2a0d4b9fddf",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      }
     }
   ],
-  "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+  "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+  "coverSizes": {
+    "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+    "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+    "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+  },
   "sustainability": {
     "materials": {
       "mainMaterial": "argile",
@@ -280,6 +294,7 @@ Host: api.marocsphere.com
       "name": "Assiette décorée",
       "category": "POTTERY_CERAMICS",
       "coverUrl": null,
+      "coverSizes": null,
       "sale": { "price": 18000, "currency": "MAD", "stock": 30, "inStock": true },
       "workshop": null,
       "sustainabilityBadge": null,
@@ -385,11 +400,21 @@ Host: api.marocsphere.com
     "images": [
       {
         "id": "6b2e446130a1b2a0d4b9fddf",
-        "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-        "cover": true
+        "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+        "cover": true,
+        "sizes": {
+          "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+          "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+          "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+        }
       }
     ],
-    "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+    "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+    "coverSizes": {
+      "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+      "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+      "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+    },
     "sustainability": {
       "materials": {
         "mainMaterial": "argile",
@@ -499,7 +524,12 @@ Host: api.marocsphere.com
       "id": "6b2e446030a1b2a0d4b9fddc",
       "name": "Tajine en terre cuite",
       "category": "POTTERY_CERAMICS",
-      "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+      "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "coverSizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      },
       "sale": { "price": 45000, "currency": "MAD", "stock": 12, "inStock": true },
       "workshop": {
         "pricePerPerson": 30000,

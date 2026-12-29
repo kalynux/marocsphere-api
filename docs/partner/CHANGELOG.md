@@ -6,6 +6,8 @@ change.
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
 | 2026-12-29 | P4.3 | artisan-profile.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English, French and Arabic | yes: a list in place of the text field, translated; another text is refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P5.2 | photos.md | New document: the three sizes of a photo (480, 960, 1600 pixels wide) and how to give them to the browser with `srcset`. One shared photo component to build | no |
+| 2026-12-29 | P5.2 | my-products.md, my-experiences.md | `sizes` on each image and `coverSizes` beside `coverUrl`. An upload lasts a few seconds more. Two new errors to translate: `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS` | no |
 | 2026-12-29 | P2.2 | my-products.md | Customs data on the sale option, `sale.customs`: required to publish, or to save a published product, when the artisan ships abroad | yes: the product form must send `sale.customs`, or it erases it and an artisan who ships abroad cannot publish. Online before this version of the API, or with it |
 | 2026-12-29 | P2.2 | my-orders.md | New call: `GET /api/artisan/orders/{id}/commercial-invoice`, a PDF to print for a parcel sent abroad | no |
 | 2026-12-29 | P3.4 | reports.md | New document: an artisan or a guide reports a review or a message received with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |

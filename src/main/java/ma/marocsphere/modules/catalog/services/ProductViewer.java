@@ -62,7 +62,8 @@ public class ProductViewer {
 		ArtisanRef artisan = artisanRefs(List.of(p.getArtisanId())).get(p.getArtisanId());
 		return new ProductViews.StaffProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(),
-				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p), coverSizes(p),
+				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p),
+				coverUrl(p), coverSizes(p),
 				p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad(p)), artisan,
 				p.getCreatedAt(), p.getUpdatedAt(), p.getDeletedAt());
 	}

@@ -1,6 +1,6 @@
 # Cart and checkout
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P2.2).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -73,6 +73,7 @@ Every call on the cart answers the whole cart: draw it again from the answer. Pr
 | `groups[].lines[].productId` | string | no | The product |
 | `groups[].lines[].name` | string | yes | Name; `null` when the product is unknown |
 | `groups[].lines[].coverUrl` | string | yes | Image; `null` without one, or when `UNAVAILABLE` |
+| `groups[].lines[].coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `groups[].lines[].unitPrice` | integer | yes | Today's price, in centimes; `null` when `UNAVAILABLE` |
 | `groups[].lines[].currency` | string | no | Always `MAD` |
 | `groups[].lines[].quantity` | integer | no | Quantity wanted |
@@ -105,6 +106,7 @@ Every call on the cart answers the whole cart: draw it again from the answer. Pr
           "productId": "5eed00090000000000000001",
           "name": "Tajine émaillé de Safi",
           "coverUrl": null,
+          "coverSizes": null,
           "unitPrice": 35000,
           "currency": "MAD",
           "quantity": 2,
@@ -329,6 +331,7 @@ Host: api.marocsphere.com
             "productId": "5eed00090000000000000001",
             "name": "Tajine émaillé de Safi",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 35000,
             "currency": "MAD",
             "quantity": 2,
@@ -353,6 +356,7 @@ Host: api.marocsphere.com
             "productId": "5eed00090000000000000003",
             "name": "Sac en cuir de Chouara",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 120000,
             "currency": "MAD",
             "quantity": 1,
@@ -365,6 +369,7 @@ Host: api.marocsphere.com
             "productId": "5eed00090000000000000004",
             "name": "Babouches brodées",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 45000,
             "currency": "MAD",
             "quantity": 1,
@@ -454,6 +459,7 @@ Content-Type: application/json
             "productId": "5eed00090000000000000001",
             "name": "Tajine émaillé de Safi",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 35000,
             "currency": "MAD",
             "quantity": 2,
@@ -556,6 +562,7 @@ Host: api.marocsphere.com
             "productId": "5eed00090000000000000001",
             "name": "Tajine émaillé de Safi",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 35000,
             "currency": "MAD",
             "quantity": 2,
@@ -580,6 +587,7 @@ Host: api.marocsphere.com
             "productId": "5eed00090000000000000005",
             "name": "Tapis de Taznakht",
             "coverUrl": null,
+            "coverSizes": null,
             "unitPrice": 650000,
             "currency": "MAD",
             "quantity": 1,
@@ -728,6 +736,7 @@ Content-Type: application/json
               "productId": "5eed00090000000000000001",
               "name": "Tajine émaillé de Safi",
               "coverUrl": null,
+              "coverSizes": null,
               "unitPrice": 35000,
               "currency": "MAD",
               "quantity": 2,
@@ -752,6 +761,7 @@ Content-Type: application/json
               "productId": "5eed00090000000000000005",
               "name": "Tapis de Taznakht",
               "coverUrl": null,
+              "coverSizes": null,
               "unitPrice": 650000,
               "currency": "MAD",
               "quantity": 1,
@@ -776,6 +786,7 @@ Content-Type: application/json
               "productId": "5eed00090000000000000003",
               "name": "Sac en cuir de Chouara",
               "coverUrl": null,
+              "coverSizes": null,
               "unitPrice": 120000,
               "currency": "MAD",
               "quantity": 5,

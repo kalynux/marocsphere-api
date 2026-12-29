@@ -1,6 +1,6 @@
 # My products
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P2.2).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -94,9 +94,11 @@ it is and its main material **in English**, and its country of origin. They are 
 | `workshop.meetingAddress.isDefault` | boolean | yes | Whether it is the default; `null` on a pick-up or meeting address |
 | `images[]` | array of objects | no | The images, in display order |
 | `images[].id` | string | no | The image's id |
-| `images[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `images[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `images[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `sustainability` | object | yes | The sustainability form and score; `null` until it is filled in |
 | `sustainability.materials` | object | no | The materials |
 | `sustainability.materials.mainMaterial` | string | yes | Main material |
@@ -187,11 +189,21 @@ it is and its main material **in English**, and its country of origin. They are 
   "images": [
     {
       "id": "6b2e446130a1b2a0d4b9fddf",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      }
     }
   ],
-  "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
+  "coverUrl": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+  "coverSizes": {
+    "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+    "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+    "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+  },
   "sustainability": {
     "materials": {
       "mainMaterial": "argile",
@@ -302,6 +314,7 @@ Host: api.marocsphere.com
       "status": "PUBLISHED",
       "publishedAt": "2026-12-01T11:00:00Z",
       "coverUrl": null,
+      "coverSizes": null,
       "publishProblems": [],
       "…": "the other fields, as above"
     }
@@ -474,6 +487,7 @@ Content-Type: application/json
     },
     "images": [],
     "coverUrl": null,
+    "coverSizes": null,
     "sustainability": null,
     "publishProblems": [],
     "hiddenAt": null,
@@ -934,8 +948,9 @@ Host: api.marocsphere.com
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -943,13 +958,23 @@ Host: api.marocsphere.com
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fdde",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/faa8eeff-67a2-428c-a1d9-c35e82d440af.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/17eeddc8-51af-42ff-969d-cd4d02390efa.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp", "width": 1600, "height": 1200 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fddf",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      }
     }
   ]
 }
@@ -992,7 +1017,7 @@ Uploads an image. It goes to the end of the list.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB, ≤ 50 million pixels (25 for a progressive JPEG); the type is read from the content | — | The photo, as the phone took it: the API turns it the right way up and makes the three sizes ([photos.md](photos.md)) |
 
 Do not set the `Content-Type` header yourself: the browser adds the boundary.
 
@@ -1017,16 +1042,22 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | `data` | object | no | The new image |
 | `data.id` | string | no | The image's id |
-| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data.sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
   "success": true,
   "data": {
     "id": "6b2e446130a1b2a0d4b9fdde",
-    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
-    "cover": true
+    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp",
+    "cover": true,
+    "sizes": {
+      "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/faa8eeff-67a2-428c-a1d9-c35e82d440af.webp", "width": 480, "height": 360 },
+      "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/17eeddc8-51af-42ff-969d-cd4d02390efa.webp", "width": 960, "height": 720 },
+      "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp", "width": 1600, "height": 1200 }
+    }
   }
 }
 ```
@@ -1038,6 +1069,8 @@ Content-Type: multipart/form-data; boundary=…
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
 | 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 400 | `UPLOAD_IMAGE_UNREADABLE` | An image, but damaged, cut, animated (WebP) or in colours for print (CMYK) | "This photo cannot be read. Save it again as a JPEG, or choose another one" |
+| 400 | `UPLOAD_IMAGE_TOO_MANY_PIXELS` | More than 50 million pixels (25 million for a progressive JPEG). `details`: `width`, `height`, `maxMegapixels` | "This photo is too large (… × …). Make it smaller, or choose another one" |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
@@ -1046,7 +1079,7 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
-| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer, or too many photos arrived at once: nothing changed | "Try again" |
 
 Example, `400 UPLOAD_NOT_AN_IMAGE`:
 
@@ -1103,8 +1136,9 @@ Content-Type: application/json
 |---|---|---|---|
 | `data` | array of objects | no | The images in their new order |
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -1112,13 +1146,23 @@ Content-Type: application/json
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fddf",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fdde",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/51c38ad7-1ee7-44f8-88ec-148f02959c15.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/faa8eeff-67a2-428c-a1d9-c35e82d440af.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/17eeddc8-51af-42ff-969d-cd4d02390efa.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/aaa51258-96cb-47b6-a07d-28832707be36.webp", "width": 1600, "height": 1200 }
+      }
     }
   ]
 }
@@ -1159,7 +1203,7 @@ Replaces an image's file; it keeps its id, its place and its cover flag.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB, ≤ 50 million pixels (25 for a progressive JPEG); the type is read from the content | — | The photo, as the phone took it: the API turns it the right way up and makes the three sizes ([photos.md](photos.md)) |
 
 **Example request**
 
@@ -1177,16 +1221,22 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | `data` | object | no | The image, with its new `url` |
 | `data.id` | string | no | The image's id |
-| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data.sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
   "success": true,
   "data": {
     "id": "6b2e446130a1b2a0d4b9fdde",
-    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bd708748-b925-4093-8f74-50e6b0dd4534.png",
-    "cover": true
+    "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/8bdc194a-9e58-46f1-bc8e-0a204fdc6e1e.webp",
+    "cover": true,
+    "sizes": {
+      "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/348fbbba-ac9f-4a03-a5d1-276fcfb9c5f5.webp", "width": 480, "height": 320 },
+      "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bf985888-8b66-4366-91ad-72f13713c7d6.webp", "width": 960, "height": 640 },
+      "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/8bdc194a-9e58-46f1-bc8e-0a204fdc6e1e.webp", "width": 1600, "height": 1067 }
+    }
   }
 }
 ```
@@ -1197,6 +1247,8 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
 | 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 400 | `UPLOAD_IMAGE_UNREADABLE` | An image, but damaged, cut, animated (WebP) or in colours for print (CMYK) | "This photo cannot be read. Save it again as a JPEG, or choose another one" |
+| 400 | `UPLOAD_IMAGE_TOO_MANY_PIXELS` | More than 50 million pixels (25 million for a progressive JPEG). `details`: `width`, `height`, `maxMegapixels` | "This photo is too large (… × …). Make it smaller, or choose another one" |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such product of mine, or no such image in it | Reload the images |
@@ -1204,7 +1256,7 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
-| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer, or too many photos arrived at once: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -1241,8 +1293,9 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | `data` | array of objects | no | All the images |
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -1250,13 +1303,23 @@ Host: api.marocsphere.com
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fddf",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/09d6c09d-7308-4f7d-8cf1-4f09d23f33e4.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/74b90965-1e44-41ff-9839-56982fddb3e6.webp", "width": 480, "height": 640 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/f4fc8d4c-5e5c-4457-8741-d05e18badb31.webp", "width": 960, "height": 1280 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/c046e1f8-81df-4a6a-9f32-0ee7e3d99f68.webp", "width": 1600, "height": 2133 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fdde",
-      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bd708748-b925-4093-8f74-50e6b0dd4534.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/8bdc194a-9e58-46f1-bc8e-0a204fdc6e1e.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/348fbbba-ac9f-4a03-a5d1-276fcfb9c5f5.webp", "width": 480, "height": 320 },
+        "page": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/bf985888-8b66-4366-91ad-72f13713c7d6.webp", "width": 960, "height": 640 },
+        "full": { "url": "https://images.marocsphere.com/products/6b2e446030a1b2a0d4b9fddc/8bdc194a-9e58-46f1-bc8e-0a204fdc6e1e.webp", "width": 1600, "height": 1067 }
+      }
     }
   ]
 }
@@ -1323,11 +1386,11 @@ Host: api.marocsphere.com
 ## What the frontend must build
 
 - **Screens:** the list, the form with its two options, the image manager (upload, order, cover, replace, remove).
-- **States:** loading, empty, error (with a retry), success; no product yet, draft with what is missing, published, taken out, hidden by MarocSphere, 10 images reached.
+- **States:** loading, empty, error (with a retry), success; a photo being sent (a few seconds each: show it, and send several one after the other); no product yet, draft with what is missing, published, taken out, hidden by MarocSphere, 10 images reached.
 - **Hidden by MarocSphere** (`hiddenAt` is set): on the list, a mark on the line; on its page, "Hidden by MarocSphere since …" with
   `hiddenReason`, and the publish button disabled. The two notifications: [notifications.md](notifications.md).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `PRODUCT_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `PRODUCT_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`, `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `PRODUCT.ERROR.<CODE>` and `PRODUCT.<KEY>`.
 - **Customs data:** four fields under the sale option, shown as required when the artisan ships abroad, with a help text and
   examples per category (for pottery: `6912.00`, "Glazed earthenware cooking pot", "Clay"), and a reminder to check the code with
@@ -1336,6 +1399,10 @@ Host: api.marocsphere.com
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save, `sale.customs` included; ask before deleting.
 
 ## What changed for existing screens
+
+Since P5.2 (2026-12-29), each photo has three `sizes`, and the cover `coverSizes`: show `card` in the list and the image manager
+([photos.md](photos.md)). An upload lasts a few seconds more, and two new errors exist: `UPLOAD_IMAGE_UNREADABLE`,
+`UPLOAD_IMAGE_TOO_MANY_PIXELS`. The photo as it was sent is no longer published. Today's code keeps working.
 
 Since P2.2 (2026-12-29), `sale.customs` exists. **Breaking for an artisan who ships abroad:** they can no longer publish a
 product, nor save a published one, without it. A form that does not send `sale.customs` erases it. Put the new form online

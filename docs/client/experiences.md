@@ -1,6 +1,6 @@
 # Experiences on the marketplace
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -27,6 +27,7 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 | `category` | string | no | Category. One of `CULTURAL`, `ADVENTURE`, `CULINARY`, `NATURE`, `WELLNESS`, `HISTORICAL`, `OTHER` |
 | `city` | string | no | City |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `pricePerPerson` | integer | no | Price per person in centimes |
 | `currency` | string | no | Always `MAD` |
 | `durationMinutes` | integer | no | Length of one session |
@@ -47,7 +48,12 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
   "title": "Les ateliers cachés de la médina",
   "category": "CULTURAL",
   "city": "Marrakech",
-  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+  "coverSizes": {
+    "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+    "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+    "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+  },
   "pricePerPerson": 30000,
   "currency": "MAD",
   "durationMinutes": 180,
@@ -86,9 +92,11 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
 | `minNoticeHours` | integer | no | How long before a session it can still be booked, in hours |
 | `images[]` | array of objects | no | The images, in display order |
 | `images[].id` | string | no | The image's id |
-| `images[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `images[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `images[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `guide` | object | no | Who gives it |
 | `guide.id` | string | no | The guide's id |
 | `guide.firstName` | string | yes | First name; `null` once the account is closed |
@@ -119,11 +127,21 @@ who are listed, except one that MarocSphere hid: it is gone for everyone, at onc
   "images": [
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      }
     }
   ],
-  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+  "coverSizes": {
+    "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+    "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+    "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+  },
   "guide": {
     "id": "5eed00040000000000000001",
     "firstName": "Hassan",
@@ -194,7 +212,12 @@ Host: api.marocsphere.com
       "title": "Les ateliers cachés de la médina",
       "category": "CULTURAL",
       "city": "Marrakech",
-      "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+      "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "coverSizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      },
       "pricePerPerson": 30000,
       "currency": "MAD",
       "durationMinutes": 180,
@@ -340,11 +363,21 @@ Host: api.marocsphere.com
     "images": [
       {
         "id": "6b2e446130a1b2a0d4b9fde4",
-        "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-        "cover": true
+        "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+        "cover": true,
+        "sizes": {
+          "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+          "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+          "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+        }
       }
     ],
-    "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+    "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+    "coverSizes": {
+      "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+      "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+      "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+    },
     "guide": {
       "id": "5eed00040000000000000001",
       "firstName": "Hassan",
@@ -415,7 +448,12 @@ Host: api.marocsphere.com
       "title": "Les ateliers cachés de la médina",
       "category": "CULTURAL",
       "city": "Marrakech",
-      "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+      "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "coverSizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      },
       "pricePerPerson": 30000,
       "currency": "MAD",
       "durationMinutes": 180,
