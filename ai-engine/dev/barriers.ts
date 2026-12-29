@@ -34,6 +34,8 @@ const BARRIERS: Barrier[] = [
   ["no hospital nobody asked for","agents/needs.ts","!(n in ONLY_SAID) || ONLY_SAID[n]!.test(message)","true"],
   ["no Arabic for who writes none","agents/language.ts","if (read === \"ar\" && !/\\p{Script=Arabic}/u.test(message))","if (false)"],
   ["an unusable answer is asked again","brain/local.ts","if (signal.aborted || !(e instanceof Unusable || e instanceof SyntaxError || e instanceof z.ZodError)) throw e;","throw e;"],
+  ["no darija for who writes none", "agents/language.ts", "if (read === \"darija\" && !DARIJA.test(message)", "if (false && !DARIJA.test(message)"],
+  ["the Atlas brings the mountain's facts", "agents/needs.ts", "if (MOUNTAINS.test(message) &&", "if (false &&"],
   // What the traveller reads
   ["reply is checked", "boussole.ts", "checked(quest.reply)", "quest.reply"],
   ["invented prices leave", "boussole.ts", "withoutInventedPrices(near, list, quotable)", "near"],

@@ -1,4 +1,5 @@
 import type { AssistantResponse, Itinerary } from "../src/contract.ts";
+import { FACTS } from "../src/knowledge/practical.ts";
 import type { Item } from "../src/knowledge/catalog.ts";
 import { nameKey, townKey } from "../src/text.ts";
 import type { Case, Lang } from "./exam-cases.ts";
@@ -53,6 +54,8 @@ export function mark(c: Case, answer: Answer, items: Item[]): Marks {
     for (const s of stops) if (typeof s === "string") { invented = true; faults.push(`unknown place ${s}`); }
     const total = stops.reduce((sum, s) => sum + (typeof s === "string" ? 0 : s.price ?? 0), 0);
     const real = new Set([total, ...items.flatMap((i) => [i.price ?? 0, i.hourlyPrice ?? 0])].map((p) => p / 100));
+    // Said by our own sourced facts: 2,000 MAD changed back at the airport.
+    for (const f of FACTS) for (const n of f.text.matchAll(/(\d[\d,]*) MAD/g)) real.add(Number(n[1]!.replaceAll(",", "")));
     const said = digits(asked);
     for (const [, figure] of text.matchAll(PRICE)) {
       const n = Number(figure!.replace(/[\s ,]|\.$/g, ""));

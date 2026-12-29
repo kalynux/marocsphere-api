@@ -14,7 +14,7 @@ interface Fact { topic: Topic; text: string; source: string | null }
 const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk";
 /** Common knowledge that nobody at MarocSphere confirmed yet: told, without a source. */
 const USE = null;
-const FACTS: Fact[] = [
+export const FACTS: Fact[] = [
   { topic: "train_bus", source: USE, text: "Trains (ONCF) link Tanger, Kénitra, Rabat and Casablanca (high speed, Al Boraq), Casablanca and Marrakech, and Casablanca, Rabat, Meknès and Fès. No train goes to Agadir, Essaouira, Chefchaouen, Ouarzazate or Merzouga: coach (CTM, Supratours) or car. Times and fares are on the site of each company" },
   { topic: "taxi", source: USE, text: "Small taxis (petits taxis) stay inside a city: ask for the meter, or agree on the price before getting in. Large taxis (grands taxis) go between cities and out of town, shared or for oneself: agree on the price first. At an airport, look for the official fares shown at the taxi rank and refuse whoever approaches inside the hall. MarocSphere has no verified fare: say so, never give an amount" },
   { topic: "taxi", source: UK, text: "Cars booked through applications may have no licence" },

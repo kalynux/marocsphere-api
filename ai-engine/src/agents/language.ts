@@ -14,6 +14,9 @@ const OWN: Partial<Record<Lang, string>> = {
 };
 const WORDS = Object.entries(OWN).map(([lang, words]) => [lang as Lang, new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, "giu")] as const);
 
+/** Darija in Latin letters: a figure inside a word, or one of its small words. */
+const DARIJA = /\p{L}[23579]|(?<!\p{L})[379]\p{L}{2}|(?<!\p{L})(?:wa[ck]?h|fin|fash|bghit|bghina|chno|chnou|kifach|ch7al|dyal|liya|ana|hna|ila|walakin|bzz?af|salam|labas|khoya|ghadi|wla|kayn|mzyan|men|nakol|nmchi|f)(?!\p{L})/iu;
+
 /**
  * The language to answer in: the one the model read, unless the message has no word of it and clearly has those of another. "2 giorni
  * a Fes all'insegna dell'artigianato" was read as French, and answered in French. Darija and Arabic are left to the model.
@@ -21,6 +24,8 @@ const WORDS = Object.entries(OWN).map(([lang, words]) => [lang as Lang, new RegE
 export function languageOf(message: string, read: Lang): Lang {
   // "Agafay o Merzouga?" was read as Arabic, and answered in it.
   if (read === "ar" && !/\p{Script=Arabic}/u.test(message)) return languageOf(message, "other");
+  // Then as darija. A long message is left to the model.
+  if (read === "darija" && !DARIJA.test(message) && !/\p{Script=Arabic}/u.test(message) && message.trim().split(/\s+/).length <= 6) return languageOf(message, "other");
   if (!(read in OWN) && read !== "other") return read;
   const found = WORDS.map(([lang, words]) => ({ lang, count: new Set([...message.toLowerCase().matchAll(words)].map((m) => m[0])).size })).sort((a, b) => b.count - a.count);
   const [first, second] = found;

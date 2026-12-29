@@ -15,8 +15,12 @@ const ONLY_SAID: Partial<Record<Need, RegExp>> = {
   transport: /(?<!\p{L})gares?(?!\p{L})|station|bahnhof|estaci[oó]n|stazion|esta[cç]|halte|haltestelle|terminal|arrêt|bus stop|la ?gare|محطة|لاكار/iu,
 };
 
+/** The mountains near Marrakech have their own facts, which the model did not ask for when "the Atlas" was only half of the wish. */
+const MOUNTAINS = /(?<!\p{L})(?:atlas|toubkal|imlil|ourika|hik(?:e|es|ing)|trek\p{L}*|randonn\p{L}+|senderismo|wander(?:n|ung|ungen)|escursion[ei]|caminhadas?|wandelen|الأطلس|توبقال)(?!\p{L})/iu;
+
 /** What they need: what the model read, and what the message says in so many words. A plan has its own free moments for meals. */
 export function withSaidNeeds(desire: Desire, message: string): Desire {
+  if (MOUNTAINS.test(message) && !desire.practical.includes("hiking")) desire = { ...desire, practical: [...desire.practical, "hiking"] };
   if (desire.intent === "itinerary") return desire;
   const said = SAID.filter(([, words]) => words.test(message)).map(([need]) => need);
   // A hospital or a bus station that nobody asked for came below "is Fès safe?" and "can a wheelchair go there?".

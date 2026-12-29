@@ -157,3 +157,16 @@ test("an invented road time never reaches the traveller", async () => {
   const { answer } = await ask("How far is Fes?", "It is far. The drive takes 9 hours.", { cities: ["Marrakech", "Fès"], practical: ["road"], language: "en" });
   assert.doesNotMatch(answer.reply, /9 hours/);
 });
+
+test("a few words with no darija in them are not answered in darija", () => {
+  assert.equal(languageOf("Agafay o Merzouga?", "darija"), "other");
+  assert.equal(languageOf("Dove possiamo dormire a Fes?", "darija"), "it");
+  for (const said of ["fin nakol f fes", "ch7al taxi l medina", "wach Merzouga b3ida", "salam", "bghit nmchi l Agafay"]) assert.equal(languageOf(said, "darija"), "darija", said);
+});
+
+test("a wish for the Atlas brings what we know of the mountains", async () => {
+  const { withSaidNeeds } = await import("../src/agents/needs.ts");
+  const read = { intent: "recommendation", needs: [], practical: [] } as unknown as Parameters<typeof withSaidNeeds>[0];
+  assert.deepEqual(withSaidNeeds(read, "We also want to visit the Atlas Mountains").practical, ["hiking"]);
+  assert.deepEqual(withSaidNeeds(read, "A riad in Marrakech").practical, []);
+});
