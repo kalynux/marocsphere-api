@@ -66,6 +66,21 @@ _Avoid_: active, live, online
 A **Listing** that staff took off the marketplace, with a reason its owner reads. Only staff can show it again.
 _Avoid_: unpublished (its owner's own choice), suspended (an account), deleted, banned
 
+## Parcels sent abroad
+
+**Customs data**:
+What customs ask of a product that leaves Morocco: its **HS code**, what it is and its main material in English, and its country
+of origin. Asked from an artisan who ships abroad.
+_Avoid_: customs declaration (a paper), export data, product details
+
+**HS code**:
+The international number that classifies goods for customs, 6 to 10 digits. The artisan gives it and answers for it.
+_Avoid_: tariff code, category (MarocSphere's own list)
+
+**Commercial invoice**:
+The paper that travels with a parcel abroad and tells customs what is inside and what it is worth. Not a bill to pay.
+_Avoid_: invoice alone, receipt (what the client keeps)
+
 ## Money figures
 
 **Charge**:

@@ -1,6 +1,6 @@
 # Orders I receive
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P2.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -9,7 +9,7 @@ A paid order must be shipped before `shipBy`, 5 days after the payment. One clic
 collects the parcel at the artisan's pick-up address, and gives a label to print. An artisan who cannot
 send it cancels, and the client gets everything back.
 
-**Screens that need it:** orders to ship, one order, label.
+**Screens that need it:** orders to ship, one order, label, commercial invoice.
 
 ## The flow
 
@@ -18,6 +18,8 @@ send it cancels, and the client gets everything back.
 2. One order → [`GET /api/artisan/orders/{id}`](#get-apiartisanordersid).
 3. They pack it and ship → [`POST /api/artisan/orders/{id}/ship`](#post-apiartisanordersidship) → `SHIPPED`, with its tracking number and pick-up day.
 4. They print the label → [`GET /api/artisan/orders/{id}/label`](#get-apiartisanordersidlabel) → stick it on the parcel.
+   A parcel that leaves Morocco (`shipping.international` is `true`) also has a commercial invoice, the paper that tells customs what
+   is inside and what it is worth → [`GET /api/artisan/orders/{id}/commercial-invoice`](#get-apiartisanordersidcommercial-invoice) → put it with the parcel.
 5. `409 ORDER_NO_PICKUP_ADDRESS` → send them to their profile ([artisan-profile.md](artisan-profile.md)).
 6. They cannot send it → [`POST /api/artisan/orders/{id}/cancel`](#post-apiartisanordersidcancel), with a reason.
 
@@ -212,6 +214,7 @@ An order not shipped by `shipBy` is cancelled by the server within the hour, and
 | [`GET /api/artisan/orders/{id}`](#get-apiartisanordersid) | One order. |
 | [`POST /api/artisan/orders/{id}/ship`](#post-apiartisanordersidship) | Books the parcel with the carrier. |
 | [`GET /api/artisan/orders/{id}/label`](#get-apiartisanordersidlabel) | The label to print, as a PDF file. |
+| [`GET /api/artisan/orders/{id}/commercial-invoice`](#get-apiartisanordersidcommercial-invoice) | The commercial invoice of a parcel sent abroad, as a PDF file. |
 | [`POST /api/artisan/orders/{id}/cancel`](#post-apiartisanordersidcancel) | Cancels an order I cannot send. |
 
 ### `GET /api/artisan/orders`
@@ -493,6 +496,59 @@ Example, `404 NOT_FOUND`:
 
 **Paging and sorting:** not a list.
 
+### `GET /api/artisan/orders/{id}/commercial-invoice`
+
+The commercial invoice of a parcel that leaves Morocco, to print and put with it, as a PDF file. It lists each product as it was
+ordered: its customs description, HS code, material, country of origin, quantity, value and weight.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `ARTISAN`, for their own data only |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | None |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The order |
+
+**Example request**
+
+```http
+GET /api/artisan/orders/6b2e446730a1b2a0d4b9fe25/commercial-invoice HTTP/1.1
+Host: api.marocsphere.com
+```
+
+**Success: `200 OK`** The answer is the PDF itself (`Content-Type: application/pdf`, shown in the browser, file name
+`invoice-<reference>.pdf`), not JSON. Errors are JSON as usual. Until DHL is connected it is a sample, marked "not for customs".
+
+```js
+const res = await fetch(`${API}/api/artisan/orders/${id}/commercial-invoice`, { credentials: 'include' });
+window.open(URL.createObjectURL(await res.blob()));
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such order of mine, not shipped yet, a parcel that stays in Morocco, shipped before 2026-12-29, or no longer kept (90 days) | Offer it only when the order is shipped and `shipping.international` is `true` |
+
+Example, `404 NOT_FOUND`:
+
+```json
+{
+  "success": false,
+  "requestId": "5b9724d9-77c9-4ba7-b419-408ba6a96918",
+  "error": { "code": "NOT_FOUND", "message": "Not shipped yet: no commercial invoice", "statusCode": 404 }
+}
+```
+
+**Paging and sorting:** not a list.
+
 ### `POST /api/artisan/orders/{id}/cancel`
 
 Cancels an order I cannot send.
@@ -565,14 +621,15 @@ Content-Type: application/json
 
 ## What the frontend must build
 
-- **Screens:** the list to ship with the time left, one order with "ship", "print the label" and "cancel".
+- **Screens:** the list to ship with the time left, one order with "ship", "print the label", "print the commercial invoice" (a shipped order with `shipping.international`) and "cancel".
 - **States:** loading, empty, error (with a retry), success; nothing to ship, no pick-up address.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`ORDER_INVALID_STATUS`, `ORDER_NO_PICKUP_ADDRESS`, `PAYMENT_UNAVAILABLE`, `SHIPPING_UNAVAILABLE`), and the texts of the
   screens, including one text per order status and tracking step. Suggested names: `ORDER.ERROR.<CODE>` and `ORDER.<KEY>`.
-- **Rules to respect:** offer the box's size only when it differs from the one worked out from the products; do not show the client's address more than needed; the label holds personal data: do not store it.
+- **Rules to respect:** offer the box's size only when it differs from the one worked out from the products; do not show the client's address more than needed; the label and the commercial invoice hold personal data: do not store them.
 
 ## What changed for existing screens
 
+- **2026-12-29 (P2.2):** a new file to print for an order sent abroad, the commercial invoice. No answer changes.
 - **2026-12-28 (P2.6):** no answer changes. The artisan gets one reminder of an order to ship
   (`PROVIDER_ORDER_REMINDER`, [notifications.md](notifications.md)): it opens the order.

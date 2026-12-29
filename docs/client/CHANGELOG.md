@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P2.2 | cart-and-checkout.md | A quote to an address abroad may have a new `problem`, `NO_CUSTOMS_DATA`, on the group and on each product concerned (`items[].problem`, new) | yes: add its text in fr, en and ar before this version of the API, or the page shows a raw key |
 | 2026-12-29 | P4.4 | sitemap.md | New document: `GET /api/public/sitemap/{type}` gives the pages search engines should know, with the date of their last change. To build: `sitemap.xml` written by the site's server, refreshed every hour | no |
 | 2026-12-29 | P3.4 | reports.md | New document: a client reports a product, an experience, an artisan, a guide, a review or a message with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
 | 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |

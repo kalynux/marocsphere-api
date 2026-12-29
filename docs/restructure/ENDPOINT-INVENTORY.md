@@ -405,6 +405,7 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Reports**: `POST /api/account/reports` (a client, artisan or guide reports an item); staff: `GET /api/admin/report-cases` (list, one), `GET …/{id}/messages` (the conversation of a reported message), `POST …/{id}/dismiss`, `/hide`, `/suspend` | D-94 | launch plan P3.4 |
 | The **choices of the marketplace's filters**, with the number of results of each: `GET /api/public/experiences/filters`, `/api/public/guides/filters`, `/api/public/artisans/filters` | D-88 | launch plan P2.8 |
 | The **pages search engines should know**, id and date of the last change, for the site's `sitemap.xml`: `GET /api/public/sitemap/{type}` | D-96 | launch plan P4.4 |
+| The **commercial invoice** of a parcel sent abroad, for its artisan: `GET /api/artisan/orders/{id}/commercial-invoice` | D-97 | launch plan P2.2 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
 | **Confirmation of an address**: `POST /api/auth/email-verification/confirm` (the link), `POST /api/account/email-verification` (send again), `PUT /api/admin/accounts/{id}/email-verified` (by hand). Until then seven existing calls answer `403 EMAIL_NOT_VERIFIED` | D-84 | launch plan P1.4 |

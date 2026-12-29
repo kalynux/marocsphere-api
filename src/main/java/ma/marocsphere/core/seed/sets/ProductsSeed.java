@@ -47,13 +47,18 @@ public class ProductsSeed implements SeedSet {
 				assessed(ctx, ProductCategory.POTTERY_CERAMICS, MaterialSource.LOCAL, EnergySource.MIXED, PackagingType.RECYCLED,
 						false, 80, 40.0));
 		product(ctx, 2, 1, "Assiette décorée", "Assiette peinte à la main, motifs de Safi.", ProductCategory.POTTERY_CERAMICS,
-				List.of("argile"), null, exported(sale(18_000, 30, 900, 28, 28, 6), "69120023", "Hand-painted earthenware plate", "Clay"), null, null);
+				List.of("argile"), null,
+				exported(sale(18_000, 30, 900, 28, 28, 6), "69120023", "Hand-painted earthenware plate", "Clay"),
+				null, null);
 		product(ctx, 3, 2, "Sac en cuir de Chouara", "Sac tanné et cousu à Fès.", ProductCategory.LEATHERWORK,
-				List.of("cuir de chèvre"), "Tannage végétal aux tanneries de Chouara.", exported(sale(120_000, 5, 1_200, 40, 30, 15), "42022100", "Handmade leather handbag", "Goat leather"),
+				List.of("cuir de chèvre"), "Tannage végétal aux tanneries de Chouara.",
+				exported(sale(120_000, 5, 1_200, 40, 30, 15), "42022100", "Handmade leather handbag", "Goat leather"),
 				null, assessed(ctx, ProductCategory.LEATHERWORK, MaterialSource.REGIONAL, EnergySource.FOSSIL,
 						PackagingType.STANDARD, false, 60, 250.0));
 		product(ctx, 4, 2, "Babouches brodées", "Babouches en cuir, broderie au fil de soie.", ProductCategory.LEATHERWORK,
-				List.of("cuir", "soie"), null, exported(sale(45_000, 0, 600, 30, 20, 12), "64035999", "Embroidered leather slippers", "Leather"), null, null);
+				List.of("cuir", "soie"), null,
+				exported(sale(45_000, 0, 600, 30, 20, 12), "64035999", "Embroidered leather slippers", "Leather"),
+				null, null);
 		product(ctx, 5, 3, "Tapis de Taznakht", "Tapis en laine, teintures naturelles au safran et au henné.",
 				ProductCategory.CARPETS_RUGS, List.of("laine", "henné", "safran"), "Tissé à la main en six semaines.",
 				sale(650_000, 2, 9_000, 120, 40, 40),

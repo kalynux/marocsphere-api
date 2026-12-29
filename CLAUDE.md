@@ -30,7 +30,7 @@ src/main/java/ma/marocsphere/
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
-│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus, FilterChoice)
+│   ├── common/     value types shared by modules (Address, AddressRequest, CustomsData, PublicationStatus, FilterChoice)
 │   ├── database/   Collections (names), Transactions (a change and its mails, saved together), FilterChoices (what a list can be filtered by, P2.8), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
 │   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
@@ -267,7 +267,12 @@ order's `refundable()`, never through `PaymentService.release` directly. Orders 
 `OrderService`, which publishes `OrderEvents` (earnings, notifications); the carrier's tracking
 moves them through `ShippingEvents`, so shipping never calls orders. A carrier is reached only
 through `ShippingCarrier`; production refuses `SHIPPING_CARRIER=fake` and `FX_PROVIDER=fake`.
-Labels hold personal data: they stay in `shipping_labels`, never in the public image storage.
+Labels and commercial invoices hold personal data: they stay in `shipping_labels`, never in the public image storage.
+
+**Customs data** (P2.2, D-97). `CustomsData` (`core/common`) is on a product's sale option, copied on the order's items, and given
+to the carrier. Whether it is needed is decided in `ProductRules.publishProblems` (the artisan exports, the sale is on) and in the
+quote (`CustomsData.isComplete`, abroad only), never by a mark kept on the product: an artisan may start to export at any time,
+and their published products then stay for sale in Morocco.
 
 **Reviews, favorites, notifications** (3.6, D-56, D-57). Only a client with a `COMPLETED`
 booking (or, for an artisan, a `DELIVERED` order, 3.13) reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the

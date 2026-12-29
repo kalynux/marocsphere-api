@@ -1,6 +1,6 @@
 # Products and experiences: moderation
 
-> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-28 (P2.8).
+> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-29 (P2.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -54,6 +54,11 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `sale.stock` | integer | yes | Pieces left |
 | `sale.weightGrams` | integer | yes | Weight, packed |
 | `sale.lengthCm`, `sale.widthCm`, `sale.heightCm` | integer | yes | Size of the box |
+| `sale.customs` | object | yes | What customs ask for a parcel abroad; `null` when nothing was filled in |
+| `sale.customs.hsCode` | string | yes | The HS code, the international number that classifies goods: 6 to 10 digits |
+| `sale.customs.description` | string | yes | What the product is, in English |
+| `sale.customs.material` | string | yes | The main material, in English |
+| `sale.customs.countryOfOrigin` | string | no | Where it was made (ISO 3166) |
 | `workshop` | object | yes | The workshop to book; `null` when never filled in |
 | `workshop.enabled` | boolean | no | Whether it can be booked |
 | `workshop.pricePerPerson` | integer | yes | Price per person in centimes |
@@ -101,7 +106,8 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
     "weightGrams": 2500,
     "lengthCm": 30,
     "widthCm": 30,
-    "heightCm": 25
+    "heightCm": 25,
+    "customs": null
   },
   "workshop": {
     "enabled": true,
@@ -180,7 +186,8 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
     "weightGrams": 2500,
     "lengthCm": 30,
     "widthCm": 30,
-    "heightCm": 25
+    "heightCm": 25,
+    "customs": null
   },
   "workshop": {
     "enabled": true,
@@ -921,6 +928,9 @@ Host: api.marocsphere.com
 - **Rules to respect:** write the reason for its artisan or guide: they read it as it is written, so say what to correct; ask before hiding, sales stop at once.
 
 ## What changed for existing screens
+
+Since P2.2 (2026-12-29), a product's `sale` has `customs`: show it on the product's page. A published product may now have
+`publishProblems`: its artisan started to ship abroad and has not given its customs data yet. It is sold in Morocco only.
 
 Since P2.8 (2026-12-28), a product and an experience have no `ratingAverage` and `ratingCount` any more: they were always `0`.
 An experience's `guide` keeps the guide's rating.
