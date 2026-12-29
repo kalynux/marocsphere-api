@@ -6,9 +6,10 @@ import { nameKey, sentences, townKey } from "../text.ts";
 import type { Item } from "./catalog.ts";
 
 /**
- * Useful places of OpenStreetMap: where to eat, sleep, change money, go out. Nobody at MarocSphere verified them, so they never
+ * Useful places of public maps: where to eat, sleep, change money, go out. Nobody at MarocSphere verified them, so they never
  * enter an itinerary's stops and the code itself says so below the reply. `osm/map.json` is under the ODbL, apart from
- * everything else: © OpenStreetMap contributors. Written by `npm run import:map`.
+ * everything else: © OpenStreetMap contributors. Written by `npm run import:map`. `overture/places.json`, of other towns, comes from
+ * Overture Maps under its own licences, in its own file: written by `npm run import:overture`.
  */
 export const NEEDS = ["eat", "cafe", "stay", "exchange", "going_out", "cinema", "shopping", "hammam", "health", "police", "transport", "sight"] as const;
 export type Need = (typeof NEEDS)[number];
@@ -22,13 +23,29 @@ export interface MapPlace {
   lng: number;
   /** How much the map knows of it, 0 to 5. That is fame, not quality: only `npm run exposure` reads it, never a ranking. */
   known: number;
+  /** Overture Maps instead of OpenStreetMap: each has its own credit. */
+  overture?: true;
 }
+export const mapName = (p: MapPlace) => (p.overture ? "Overture Maps" : "OpenStreetMap");
+/** The credit each licence asks for, of the places told only. */
+export const creditOf = (told: MapPlace[]): string => [
+  ...(told.some((p) => !p.overture) ? ["© OpenStreetMap"] : []),
+  ...(told.some((p) => p.overture) ? ["Overture Maps Foundation, Meta, Microsoft, Foursquare, overturemaps.org"] : []),
+].join(" ; ");
 const Row = z.tuple([z.enum(NEEDS), z.string(), z.string().min(1), z.string(), z.number(), z.number(), z.number()]);
 
 export function readMap(file: string | URL = new URL("./osm/map.json", import.meta.url)): MapPlace[] {
   return z.object({ places: z.array(Row) }).parse(JSON.parse(readFileSync(file, "utf8"))).places
     .map(([need, type, name, city, lat, lng, known]) => ({ need, type, name, city, lat, lng, known }));
 }
+
+const OvertureRow = z.tuple([z.enum(NEEDS), z.string(), z.string().min(1), z.string().min(1), z.number(), z.number()]);
+export function readOverture(file: string | URL = new URL("./overture/places.json", import.meta.url)): MapPlace[] {
+  return z.object({ places: z.array(OvertureRow) }).parse(JSON.parse(readFileSync(file, "utf8"))).places
+    .map(([need, type, name, city, lat, lng]) => ({ need, type, name, city, lat, lng, known: 0, overture: true }));
+}
+/** Every place the engine may tell of beside the verified catalogue. */
+export const readPlaces = (): MapPlace[] => [...readMap(), ...readOverture()];
 
 type Point = { lat: number; lng: number };
 export const metres = (a: Point, b: Point) =>

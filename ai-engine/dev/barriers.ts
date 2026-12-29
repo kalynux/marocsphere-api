@@ -9,6 +9,10 @@ import { join } from "node:path";
  */
 type Barrier = [what: string, file: string, code: string, without: string];
 const BARRIERS: Barrier[] = [
+  // Two maps, two credits
+  ["each map has its own credit","boussole.ts",".replace(\"{credit}\", creditOf(told))",".replace(\"{credit}\", \"© OpenStreetMap\")"],
+  ["a place says which map it comes from","boussole.ts","`${mapName(p)} · ","`OpenStreetMap · "],
+  ["an answer with a place of Overture is not shared","knowledge/memory.ts","|Overture Maps)",")"],
   // Fatima protects, and does not lie about herself
   ["trouble said in words needs no model","boussole.ts","if (trouble) return help(trouble.danger, trouble.language);",""],
   ["trouble the model understood gets the written help","boussole.ts","if (desire.danger !== \"none\" && desire.danger !== \"scam\") return help(desire.danger, desire.language);",""],

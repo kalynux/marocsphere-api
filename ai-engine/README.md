@@ -80,3 +80,8 @@ assistant can answer about what the catalogue does not have. © [OpenStreetMap](
 under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): this file alone, never mixed with MarocSphere's own data.
 `npm run import:map` writes it again; a city is one line of `dev/import-map.ts`. Nobody verified these places: they never enter an
 itinerary, and the code adds that and the credit below each reply that names one.
+
+`src/knowledge/overture/places.json` does the same for the other towns, with beds, meals and cafés only, from
+[Overture Maps](https://overturemaps.org) (Meta, Microsoft, Foursquare and others; CDLA-Permissive-2.0, Apache-2.0, CC0-1.0). It stays in its
+own file, with its own credit. `npm run import:overture -- <file.csv>` writes it again. A place well known online is more sure to exist in
+Overture's eyes, so the small ones without a page are missing: this is a first help, not the counter-visibility we are after.

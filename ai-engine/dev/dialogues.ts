@@ -10,7 +10,7 @@ import { brainOf } from "../src/brain/choose.ts";
 import { readConfig } from "../src/config.ts";
 import type { AssistantRequest, AssistantResponse } from "../src/contract.ts";
 import { Catalog } from "../src/knowledge/catalog.ts";
-import { readMap } from "../src/knowledge/map.ts";
+import { readPlaces } from "../src/knowledge/map.ts";
 import { DIALOGUES, type Turn } from "./dialogue-cases.ts";
 import { createMockApi } from "./mock-api.ts";
 
@@ -29,7 +29,7 @@ const talk = async (turns: Turn[], id: number): Promise<string[]> => {
     readDesire: async (...a) => (desire = await model.readDesire(...a)),
     traceQuest: (...a) => model.traceQuest(...a),
   };
-  const boussole = new Boussole(brain, catalog, [], undefined, readMap());
+  const boussole = new Boussole(brain, catalog, [], undefined, readPlaces());
   const history: AssistantRequest["history"] = [];
   let last: AssistantResponse["itinerary"] | null = null;
   for (const turn of turns) {

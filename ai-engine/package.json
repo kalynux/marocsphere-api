@@ -16,6 +16,7 @@
     "trial": "node --env-file-if-exists=.env dev/trial.ts",
     "exposure": "node dev/exposure.ts",
     "import:map": "node dev/import-map.ts",
+    "import:overture": "node dev/import-overture.ts",
     "import:traditions": "node dev/import-traditions.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",

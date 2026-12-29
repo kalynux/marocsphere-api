@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Boussole } from "../src/boussole.ts";
 import type { Brain, QuestInput } from "../src/brain/brain.ts";
-import { describePlaces, findPlaces, type MapPlace, readMap } from "../src/knowledge/map.ts";
+import { describePlaces, findPlaces, type MapPlace, readMap, readOverture } from "../src/knowledge/map.ts";
 import { desire, item, quest } from "./helpers.ts";
 
 const place = (n: number, extra: Partial<MapPlace> = {}): MapPlace =>
@@ -79,4 +79,26 @@ test("what the catalogue verifies is not shown again as unverified, and sights c
 test("a shop the model names without its key is still said to be unverified", async () => {
   const brain: Brain = { name: "says", readDesire: async () => desire({ intent: "question", needs: ["shopping"] }), traceQuest: async () => quest({ reply: "Essayez Tapis Atlas." }) };
   assert.match((await ask(brain, [place(1, { need: "shopping", type: "carpet", name: "Tapis Atlas" })])).reply, /^- Tapis Atlas : tapis\n\n.*OpenStreetMap/);
+});
+
+test("the other towns have beds and meals, never homes, chains nor the cities of the first map", () => {
+  const places = readOverture();
+  assert.ok(places.length > 3_500);
+  for (const city of ["Rabat", "Casablanca", "Tanger", "Agadir", "Essaouira", "Chefchaouen", "Merzouga"]) assert.ok(places.some((p) => p.city === city && p.need === "stay"), city);
+  assert.ok(places.every((p) => ["stay", "eat", "cafe"].includes(p.need) && !["Marrakech", "Fès"].includes(p.city)));
+  assert.ok(!places.some((p) => /apartment|mc ?donald|pizza ?hut|https?:/i.test(p.name)));
+  assert.ok(places.every((p) => p.lat > 20 && p.lat < 36.1 && p.lng > -17.5 && p.lng < -0.9), "in Morocco");
+});
+
+test("a place of Overture Maps has its own name and credit, and its answer is given to one person only", async () => {
+  let asked = 0;
+  const brain: Brain = { name: "says", readDesire: async () => { asked++; return desire({ intent: "question", needs: [], cities: ["Rabat"] }); }, traceQuest: async () => quest({ reply: "Voici.", used: ["P1"] }) };
+  const boussole = new Boussole(brain, { all: async () => [item(1)] }, [], undefined, [place(1, { need: "eat", type: "restaurant", name: "Dar Zitoun", city: "Rabat", overture: true })]);
+  const say = () => boussole.answer({ requestId: "r", conversationId: "c", clientId: "x", message: "où manger un tajine à Rabat ?", history: [], lastItinerary: null }, AbortSignal.timeout(5_000));
+  const answer = await say();
+  assert.match(answer.reply, /- Dar Zitoun : restaurant[\s\S]*\(Overture Maps Foundation, Meta, Microsoft, Foursquare, overturemaps\.org\), pas encore vérifiés/);
+  assert.doesNotMatch(answer.reply, /OpenStreetMap|\{credit\}/);
+  assert.deepEqual(answer.sources, ["Overture Maps · Dar Zitoun (Rabat)"]);
+  await say();
+  assert.equal(asked, 2);
 });

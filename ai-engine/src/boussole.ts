@@ -13,7 +13,7 @@ import { presentedBy, roadsOf, tripFooter, withAirportTaxi, words } from "./agen
 import type { Brain, Desire } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
+import { creditOf, describePlaces, findPlaces, forgotten, mapName, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import { sentences } from "./text.ts";
 import { type Catalog, isPlace } from "./knowledge/catalog.ts";
@@ -112,13 +112,13 @@ export class Boussole {
     const people = presentedBy(used, desire.language, inLatin(message));
     const answer: AssistantResponse = {
       reply: [withMapList(withTown(withoutEmptyPromise(reply, told), desire, words(desire.language, inLatin(message)).town), told, items, words(desire.language, inLatin(message))),
-        ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
+        ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap.replace("{credit}", creditOf(told))] : []),
         ...(trip ? [roadsOf(towns), tripFooter(trip.items, trip.unplaced, desire.language, inLatin(message))] : []),
         people, ill ? emergencyCalls(desire.language, inLatin(message)) : "", warn ? protect("scam", desire.language, inLatin(message)) : ""].filter(Boolean).join("\n\n"),
       sources: [...new Set([
         ...(ill ? EMERGENCY_SOURCES : []),
         ...used.map((i) => `MarocSphere · ${i.name} (${i.city})`),
-        ...told.map((p) => `OpenStreetMap · ${p.name} (${p.city})`),
+        ...told.map((p) => `${mapName(p)} · ${p.name} (${p.city})`),
         ...quest.used.flatMap((k) => facts.sources.get(k) ?? []),
         ...quest.used.flatMap((k) => traditions.get(k) ?? []).map((t) => (t.source ? `${t.name} · ${new URL(t.source).hostname}` : t.name)),
       ])].slice(0, LIMITS.sources),

@@ -61,7 +61,7 @@ export interface Itinerary {
 }
 /** Where a place the answer speaks of stands, for the site's map. */
 export interface Point {
-  /** MAP: a place of OpenStreetMap, which has no `refId` and that nobody verified. */
+  /** MAP: a place of OpenStreetMap or Overture Maps, which has no `refId` and that nobody verified. */
   kind: LinkedKind | "MAP";
   refId?: string;
   name: string;

@@ -43,7 +43,7 @@ export class AnswerMemory {
   keep(key: string | null, answer: AssistantResponse, desire: Desire, quest: Quest, now: number): void {
     const general = (desire.intent === "question" || desire.intent === "other") && desire.needs.length === 0 && desire.startDate === null;
     if (key === null || !general || answer.itinerary || quest.itinerary || quest.names.length > 0 || quest.used.some((k) => !/^[TF]/.test(k))
-      || answer.sources.some((s) => /^(MarocSphere|OpenStreetMap) · /.test(s))) return;
+      || answer.sources.some((s) => /^(MarocSphere|OpenStreetMap|Overture Maps) · /.test(s))) return;
     this.answers.delete(key);
     this.answers.set(key, { answer: structuredClone(answer), until: now + this.ttlMs });
     if (this.answers.size > this.max) this.answers.delete(this.answers.keys().next().value!);

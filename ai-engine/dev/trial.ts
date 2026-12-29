@@ -8,7 +8,7 @@ import { brainOf } from "../src/brain/choose.ts";
 import { Meter } from "../src/brain/meter.ts";
 import { readConfig } from "../src/config.ts";
 import { Catalog } from "../src/knowledge/catalog.ts";
-import { readMap } from "../src/knowledge/map.ts";
+import { readPlaces } from "../src/knowledge/map.ts";
 import type { Entry } from "./notebook.ts";
 
 const ASKED = [
@@ -35,7 +35,7 @@ for (const [i, say] of ASKED.entries()) {
   };
   const started = Date.now();
   try {
-    const answer = await new Boussole(brain, new Catalog(config.apiBaseUrl, 3_600_000), [], undefined, readMap()).answer(
+    const answer = await new Boussole(brain, new Catalog(config.apiBaseUrl, 3_600_000), [], undefined, readPlaces()).answer(
       { requestId: "trial", conversationId: `trial-${i}`, clientId: "trial", message: say, history: [], lastItinerary: null }, AbortSignal.timeout(config.answerTimeoutMs));
     console.info(`\n${i + 1}. ${say}\n   needs=${desire!.needs} cities=${desire!.cities} intent=${desire!.intent} language=${desire!.language} ${Date.now() - started}ms\n   ${calls.join(" | ")}\n   < ${answer.reply.replace(/\n+/g, "\n     ")}\n   sources: ${answer.sources.join(" ; ")}\n   raw: ${quest!.reply}`);
     records.push({ status: "simulated", say, reply: answer.reply, desire, quest });

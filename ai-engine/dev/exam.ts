@@ -15,7 +15,7 @@ import { Meter } from "../src/brain/meter.ts";
 import { readConfig } from "../src/config.ts";
 import type { AssistantResponse } from "../src/contract.ts";
 import { Catalog, type Item } from "../src/knowledge/catalog.ts";
-import { readMap } from "../src/knowledge/map.ts";
+import { readPlaces } from "../src/knowledge/map.ts";
 import { readTraditions } from "../src/knowledge/traditions.ts";
 import { ALL_CASES, CASES, type Case, FATIMA_CASES } from "./exam-cases.ts";
 import { type Answer, better, type Marks, mark, summary } from "./exam-marks.ts";
@@ -45,7 +45,7 @@ if (first === "compare") {
   const config = readConfig({ ...process.env, API_BASE_URL: base, AI_WEBHOOK_SECRET: "x".repeat(32) });
   const traditions = `${import.meta.dirname}/../data/traditions.json`;
   const fatima = first === "fatima" || first === "all";
-  const boussole = new Boussole(brainOf(config), catalog, readTraditions(existsSync(traditions) ? traditions : null), undefined, fatima ? readMap() : []);
+  const boussole = new Boussole(brainOf(config), catalog, readTraditions(existsSync(traditions) ? traditions : null), undefined, fatima ? readPlaces() : []);
   const file = fatima ? `${config.model}-fatima` : config.model;
   const answers = read(file);
 
