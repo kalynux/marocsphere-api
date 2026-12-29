@@ -86,7 +86,7 @@ public class ArtisanOrderController {
 	@GetMapping("/{id}/commercial-invoice")
 	public ResponseEntity<byte[]> commercialInvoice(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		Order o = orders.artisanOrder(jwt.getSubject(), id);
-		return paper("invoice-" + o.getReference() + ".pdf", MediaType.APPLICATION_PDF_VALUE,
+		return paper("commercial-invoice-" + o.getReference() + ".pdf", MediaType.APPLICATION_PDF_VALUE,
 				shipments.commercialInvoice(shipmentOf(o)));
 	}
 

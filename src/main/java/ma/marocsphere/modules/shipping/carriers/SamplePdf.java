@@ -23,8 +23,8 @@ final class SamplePdf {
 	/** A line too long for the page goes on the next one; lines too many go on the next page. */
 	static byte[] of(List<String> lines, int fontSize) {
 		int leading = fontSize * 3 / 2;
-		// Helvetica's letters are about half as wide as they are high.
-		int perLine = (595 - 2 * MARGIN) * 2 / fontSize;
+		// Capitals are the widest letters of Helvetica: about 0.7 of their height on average.
+		int perLine = (595 - 2 * MARGIN) * 10 / (7 * fontSize);
 		int perPage = (PAGE_HEIGHT - 2 * MARGIN) / leading;
 		List<String> wrapped = new ArrayList<>();
 		lines.forEach(l -> wrap(ascii(l), perLine, wrapped));

@@ -522,7 +522,7 @@ Host: api.marocsphere.com
 ```
 
 **Success: `200 OK`** The answer is the PDF itself (`Content-Type: application/pdf`, shown in the browser, file name
-`invoice-<reference>.pdf`), not JSON. Errors are JSON as usual. Until DHL is connected it is a sample, marked "not for customs".
+`commercial-invoice-<reference>.pdf`), not JSON. Errors are JSON as usual. Until DHL is connected it is a sample, marked "not for customs".
 
 ```js
 const res = await fetch(`${API}/api/artisan/orders/${id}/commercial-invoice`, { credentials: 'include' });

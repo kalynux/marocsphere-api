@@ -233,8 +233,7 @@ The orders a checkout makes. [orders.md](orders.md) shows what happens to them a
       "imageUrl": null,
       "unitPrice": 35000,
       "quantity": 2,
-      "lineTotal": 70000,
-      "problem": null
+      "lineTotal": 70000
     }
   ],
   "itemsSubtotal": 70000,

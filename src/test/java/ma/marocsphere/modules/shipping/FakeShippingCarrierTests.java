@@ -79,7 +79,7 @@ class FakeShippingCarrierTests {
 		ShippingCarrier.Created created = carrier(ShippingProperties.FakeResult.DELIVERED, NOW)
 			.create(new ShippingCarrier.Parcel(2_700, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01", ITEMS);
 		String pdf = new String(created.commercialInvoice(), StandardCharsets.US_ASCII);
-		assertThat(pdf).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("Invoice: MS-O-TEST01", "Date: 2026-12-23",
+		assertThat(pdf).startsWith("%PDF-1.4").endsWith("%%EOF\n").contains("Commercial invoice: MS-O-TEST01", "Date: 2026-12-23",
 				created.trackingNumber(), "Atelier", "Client \\(Test\\)", "75001 Paris, FR", "Handmade leather handbag",
 				"HS code: 42022100", "Material: Goat leather", "Origin: MA", "Unit value: 1200.50 MAD", "Value: 2401.00 MAD",
 				"2. Ceinture \\(brodee\\)", "HS code: not given", "Total value: 2701.00 MAD", "Total weight: 2.700 kg");
@@ -98,6 +98,6 @@ class FakeShippingCarrierTests {
 			.create(new ShippingCarrier.Parcel(1_000, 10, 10, 10), SAFI, PARIS, "MS-O-TEST01",
 					Collections.nCopies(40, ITEMS.getFirst()))
 			.commercialInvoice(), StandardCharsets.US_ASCII);
-		assertThat(pdf).contains("/Count 3").contains("40. Handmade leather handbag").contains("Total value: 96040.00 MAD");
+		assertThat(pdf).contains("/Count 4").contains("40. Handmade leather handbag").contains("Total value: 96040.00 MAD");
 	}
 }

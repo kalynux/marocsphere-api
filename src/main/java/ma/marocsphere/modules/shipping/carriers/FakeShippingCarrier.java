@@ -153,7 +153,7 @@ public class FakeShippingCarrier implements ShippingCarrier {
 	static byte[] commercialInvoice(String tracking, String reference, LocalDate date, Address from, Address to,
 			List<Item> items) {
 		List<String> lines = new ArrayList<>(List.of("SAMPLE COMMERCIAL INVOICE - NOT FOR CUSTOMS", "",
-				"Invoice: " + reference, "Date: " + date, "Tracking: " + tracking, ""));
+				"Commercial invoice: " + reference, "Date: " + date, "Tracking: " + tracking, ""));
 		party(lines, "Sender", from);
 		party(lines, "Recipient", to);
 		lines.add("Duties and taxes are paid by the recipient (DAP).");
@@ -167,9 +167,10 @@ public class FakeShippingCarrier implements ShippingCarrier {
 			lines.add((i + 1) + ". " + (c.description() == null ? item.name() : c.description()));
 			lines.add("   HS code: " + orNotGiven(c.hsCode()) + "   Material: " + orNotGiven(c.material())
 					+ "   Origin: " + orNotGiven(c.countryOfOrigin()));
-			lines.add("   Quantity: " + item.quantity() + "   Unit value: " + money(item.unitValue(), item.currency())
-					+ "   Value: " + money(value, item.currency()) + "   Weight: "
+			lines.add("   Quantity: " + item.quantity() + "   Weight: "
 					+ kilos((long) item.weightGrams() * item.quantity()));
+			lines.add("   Unit value: " + money(item.unitValue(), item.currency()) + "   Value: "
+					+ money(value, item.currency()));
 			total += value;
 			grams += (long) item.weightGrams() * item.quantity();
 		}

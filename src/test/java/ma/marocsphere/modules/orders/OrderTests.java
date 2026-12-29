@@ -147,7 +147,7 @@ class OrderTests extends OrderApiTest {
 
 		getAs(tanner, invoice).andExpect(status().isOk())
 			.andExpect(header().string("Content-Type", "application/pdf"))
-			.andExpect(header().string("Content-Disposition", containsString("invoice-" + o.getReference() + ".pdf")))
+			.andExpect(header().string("Content-Disposition", containsString("commercial-invoice-" + o.getReference() + ".pdf")))
 			.andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(content().string(startsWith("%PDF-")))
 			.andExpect(content().string(containsString("42022100")))

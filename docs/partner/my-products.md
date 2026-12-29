@@ -39,12 +39,13 @@ A parcel that leaves Morocco needs, for each product, an **HS code** (the intern
 it is and its main material **in English**, and its country of origin. They are printed on the commercial invoice
 ([my-orders.md](my-orders.md)).
 
-- It may be saved half filled in: `publishProblems` then names what is missing. Empty texts count as not filled in.
+- It may be saved half filled in: `publishProblems` then names what is missing. Empty texts count as not filled in, and a
+  country alone is not kept: `sale.customs` is then `null`.
 - The server checks the shape of the code, not that it is the right one. The artisan is responsible for it.
 - An artisan who sells in Morocco only may leave it empty.
 - **An artisan who starts to ship abroad** keeps their published products on the marketplace, for sale in Morocco. A client
   abroad cannot order the ones without customs data. Their `publishProblems` is then filled although `status` is
-  `PUBLISHED`, and the next edit of such a product is refused until the customs data is complete, or the product is taken out.
+  `PUBLISHED`, and the next save of its form (`PUT`; images and sustainability are not concerned) is refused until the customs data is complete, or the product is taken out.
 - An order keeps a copy: a change made later does not touch the orders already placed.
 
 ## A product
@@ -349,9 +350,9 @@ Creates a draft.
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
 | `sale.customs` | object | no | — | none | What customs ask for a parcel abroad: see [Customs data](#customs-data). Leaving it out removes it |
-| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed | none | The HS code |
-| `sale.customs.description` | string | no | ≤ 150 characters, no Arabic letters | none | What the product is, in English |
-| `sale.customs.material` | string | no | ≤ 60 characters, no Arabic letters | none | The main material, in English |
+| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed, ≤ 20 characters with them | none | The HS code |
+| `sale.customs.description` | string | no | ≤ 150 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | What the product is, in English |
+| `sale.customs.material` | string | no | ≤ 60 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | The main material, in English |
 | `sale.customs.countryOfOrigin` | string | no | 2 capital letters (ISO 3166) | `MA` | Where it was made |
 | `workshop` | object | no | — | none | Making it with the artisan |
 | `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
@@ -606,9 +607,9 @@ Saves the whole product: a field left out is cleared. Images and sustainability 
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
 | `sale.customs` | object | no | — | none | What customs ask for a parcel abroad: see [Customs data](#customs-data). Leaving it out removes it |
-| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed | none | The HS code |
-| `sale.customs.description` | string | no | ≤ 150 characters, no Arabic letters | none | What the product is, in English |
-| `sale.customs.material` | string | no | ≤ 60 characters, no Arabic letters | none | The main material, in English |
+| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed, ≤ 20 characters with them | none | The HS code |
+| `sale.customs.description` | string | no | ≤ 150 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | What the product is, in English |
+| `sale.customs.material` | string | no | ≤ 60 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | The main material, in English |
 | `sale.customs.countryOfOrigin` | string | no | 2 capital letters (ISO 3166) | `MA` | Where it was made |
 | `workshop` | object | no | — | none | Making it with the artisan |
 | `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
