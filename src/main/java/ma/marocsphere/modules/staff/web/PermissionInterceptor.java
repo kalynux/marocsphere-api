@@ -25,7 +25,8 @@ import org.springframework.web.servlet.HandlerMapping;
  * <ul>
  *   <li>Before: the route's {@link RequiresPermission} must be held. A route without one is
  *       refused (deny by default).</li>
- *   <li>After a successful write: one {@link AuditEntry}.</li>
+ *   <li>After a successful write, or a read of private messages ({@code requireAudited}): one
+ *       {@link AuditEntry}.</li>
  * </ul>
  */
 @Component
@@ -63,8 +64,8 @@ public class PermissionInterceptor implements HandlerInterceptor {
 	@SuppressWarnings("unchecked")
 	public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler,
 			Exception ex) {
-		if (ex != null || READS.contains(request.getMethod()) || response.getStatus() / 100 != 2
-				|| !(handler instanceof HandlerMethod)) {
+		if (ex != null || response.getStatus() / 100 != 2 || !(handler instanceof HandlerMethod)
+				|| (READS.contains(request.getMethod()) && !access.isAuditedRead())) {
 			return;
 		}
 		User caller = access.caller();

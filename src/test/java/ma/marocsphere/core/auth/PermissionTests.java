@@ -60,6 +60,14 @@ class PermissionTests {
 	}
 
 	@Test
+	void supportHandlesReportsAndTheDataTeamReadsNoPrivateMessage() {
+		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.REPORTS_VIEW, Permission.REPORTS_HANDLE,
+				Permission.REPORTED_CONVERSATIONS_VIEW);
+		assertThat(Permission.defaultsFor(Role.ADMIN_DATA)).contains(Permission.REPORTS_VIEW)
+			.doesNotContain(Permission.REPORTS_HANDLE, Permission.REPORTED_CONVERSATIONS_VIEW);
+	}
+
+	@Test
 	void supportFollowsOrdersAndAdminsCancelAndRefundThem() {
 		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.ORDERS_VIEW, Permission.SHIPMENTS_MANAGE)
 			.doesNotContain(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND);

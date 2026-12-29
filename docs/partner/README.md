@@ -27,4 +27,5 @@ with its fields, answers and errors, and what the app must build. Start with
 | [my-orders.md](my-orders.md) | Orders to ship: ship, print the label, cancel, follow |
 | [reviews-received.md](reviews-received.md) | What clients wrote about the artisan or guide |
 | [client-messages.md](client-messages.md) | Writing to clients |
+| [reports.md](reports.md) | Reporting a review or a message received |
 | [earnings-and-payouts.md](earnings-and-payouts.md) | What I earned, the transfers, my bank account |

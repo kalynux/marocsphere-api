@@ -3,6 +3,7 @@ package ma.marocsphere.modules.messaging.services;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Transactions;
@@ -130,6 +131,10 @@ public class MessageService {
 			.with(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("_id")))
 			.limit(size), Message.class);
 		return newestFirst.reversed();
+	}
+
+	public Optional<Message> find(String id) {
+		return id == null || !ObjectId.isValid(id) ? Optional.empty() : messages.findById(id);
 	}
 
 	/** {@code side} has read everything. Writes only when there was something unread. */

@@ -28,6 +28,9 @@ import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.payouts.events.PayoutEvents;
 import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
+import ma.marocsphere.modules.reports.events.ReportEvents;
+import ma.marocsphere.modules.reports.models.ReportAction;
+import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
@@ -67,7 +70,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *       or guide (P1.9), unless their account is closed.</li>
  *   <li>a deadline is near (P2.6): a booking to answer, an order to ship → the provider; a session
  *       tomorrow → the client. The invitation to review a day later is a mail only;</li>
- *   <li>a payout is prepared, or its transfer failed → the artisan or guide (P2.6).</li>
+ *   <li>a payout is prepared, or its transfer failed → the artisan or guide (P2.6);</li>
+ *   <li>staff decided about a report → everyone who reported the item, unless their account is closed (P3.4).</li>
  * </ul>
  */
 @Component
@@ -432,6 +436,34 @@ public class NotificationProducers {
 		else {
 			notifications.send(userId, NotificationKind.PROVIDER_LISTING_SHOWN, "Annonce rétablie",
 					"MarocSphere a rétabli " + what + ".", data, type, id);
+		}
+	}
+
+	/** Never which action was taken, nor anything about the person reported. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onReportDecided(ReportEvents.Decided event) {
+		ReportCase c = event.reportCase();
+		boolean acted = c.getDecision().action() != ReportAction.DISMISSED;
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("outcome", acted ? "ACTION_TAKEN" : "NO_PROBLEM_FOUND");
+		data.put("itemType", c.getItemType().name());
+		data.put("itemId", c.getItemId());
+		putIfSet(data, "conversationId", c.getConversationId());
+		String message = acted ? "Merci pour votre signalement : nous avons pris des mesures."
+				: "Merci pour votre signalement : nous n'avons pas trouvé de problème.";
+		for (User reporter : users.findByIds(c.getReports().stream().map(ReportCase.Report::reporterUserId).toList())
+			.values()) {
+			if (reporter.getStatus() == UserStatus.CLOSED) {
+				continue;
+			}
+			try {
+				notifications.send(reporter.getId(), NotificationKind.REPORT_DECIDED, "Votre signalement", message, data,
+						c.getItemType().name(), c.getItemId());
+			}
+			catch (RuntimeException ex) {
+				log.error("could not tell user {} the outcome of the report case {}: {}", reporter.getId(), c.getId(),
+						ex.toString());
+			}
 		}
 	}
 
