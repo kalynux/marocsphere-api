@@ -24,6 +24,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [artisans-and-guides.md](artisans-and-guides.md) | Artisan and guide lists and pages, with their reviews |
 | [experiences.md](experiences.md) | Browsing the guides' experiences and an experience's page |
 | [landmarks.md](landmarks.md) | Landmarks: list, map, zones and one landmark |
+| [sitemap.md](sitemap.md) | The pages search engines should know: the site's server writes `sitemap.xml` from it |
 | [platform-reviews.md](platform-reviews.md) | What people say about MarocSphere, for the public pages |
 | [bookings.md](bookings.md) | Free times, booking a workshop, an experience or a private tour, paying, cancelling |
 | [cart-and-checkout.md](cart-and-checkout.md) | The cart, the visitor's cart, the shipping quote, checkout and paying |
