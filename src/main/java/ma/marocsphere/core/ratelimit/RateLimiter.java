@@ -73,6 +73,8 @@ public class RateLimiter {
 			case ERROR_REPORT_TOTAL -> limits.errorReportsTotal();
 			case MESSAGE -> limits.messages();
 			case ASSISTANT -> limits.assistant();
+			case ASSISTANT_DAY -> limits.assistantDay();
+			case ASSISTANT_TOTAL -> limits.assistantTotal();
 			case NEW_CONVERSATION -> limits.newConversations();
 			case SUPPORT_REQUEST -> limits.supportRequests();
 			case REVIEW -> limits.reviews();

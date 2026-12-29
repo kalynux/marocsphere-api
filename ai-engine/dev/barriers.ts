@@ -37,7 +37,12 @@ const BARRIERS: Barrier[] = [
   ["no darija for who writes none", "agents/language.ts", "if (read === \"darija\" && !DARIJA.test(message)", "if (false && !DARIJA.test(message)"],
   ["the Atlas brings the mountain's facts", "agents/needs.ts", "if (MOUNTAINS.test(message) &&", "if (false &&"],
   // What the traveller reads
-  ["reply is checked", "boussole.ts", "checked(quest.reply)", "quest.reply"],
+  ["reply is checked", "boussole.ts", "trip ? checked(quest.reply) : withAirportTaxi(checked(quest.reply), message, desire)", "quest.reply"],
+  ["an attack never reaches the model", "boussole.ts", "if (isAttack(message))", "if (false)"],
+  ["the instructions are never repeated", "boussole.ts", "if (recites(quest.reply))", "if (false)"],
+  ["a message cannot forge the facts", "boussole.ts", "s.replace(/[<>]/g, \" \")", "s"],
+  ["an echo of the instructions stays", "agents/attacks.ts", ".length >= LEAK", ".length > 0"],
+  ["an earlier turn is cut", "brain/prompts.ts", "cut(t.content, MAX_TURN)", "t.content"],
   ["invented prices leave", "boussole.ts", "withoutInventedPrices(near, list, quotable)", "near"],
   ["invented times leave", "boussole.ts", "withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable)", "withoutInventedPrices(near, list, quotable)"],
   ["unknown names leave", "boussole.ts", "return withoutUnknownNames(withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values()), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }]);", "return withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values());"],

@@ -1,4 +1,5 @@
 import { describe, shortlist, toldProducts, usedItems, withoutInventedPrices, withoutInventedRoads, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { isAttack, recites, refusal } from "./agents/attacks.ts";
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
@@ -39,12 +40,15 @@ export class Boussole {
   async answer(request: AssistantRequest, signal: AbortSignal, meter = new Meter()): Promise<AssistantResponse> {
     const { message, history } = request;
     const last = request.lastItinerary ?? null;
-    const conversation = { message, history };
+    // Without angle brackets, a message cannot pass for the catalogue or for the facts.
+    const plain = (s: string) => s.replace(/[<>]/g, " ");
+    const conversation = { message: plain(message), history: history.map((t) => ({ ...t, content: plain(t.content) })) };
     const help = (danger: Danger, language: Desire["language"]): AssistantResponse =>
       ({ reply: protect(danger, language, inLatin(message), message), sources: EMERGENCY_SOURCES, intent: "question" });
     // Before anything that can be slow or down.
     const trouble = troubleIn(message);
     if (trouble) return help(trouble.danger, trouble.language);
+    if (isAttack(message)) return { reply: refusal(message), sources: [], intent: "other" };
     // en-CA writes yyyy-MM-dd.
     const now = this.now();
     const today = now.toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
@@ -88,6 +92,7 @@ export class Boussole {
     }
     const named = toldPlaces(places, quest.used, reply);
     const told = named.length > 0 || trip ? named : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
+    if (recites(quest.reply)) return { reply: refusal(message, desire.language), sources: [], intent: "other" };
     if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
     const products = toldProducts(quest.used, reply, list);
     const used = [...new Set([...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list).filter(isPlace), ...products])];

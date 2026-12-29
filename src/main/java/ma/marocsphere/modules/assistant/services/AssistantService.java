@@ -16,6 +16,9 @@ import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.ratelimit.LimitedAction;
+import ma.marocsphere.core.ratelimit.RateLimitedException;
+import ma.marocsphere.core.ratelimit.RateLimiter;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.assistant.dto.AssistantDtos;
 import ma.marocsphere.modules.assistant.models.AssistantConversation;
@@ -88,6 +91,7 @@ public class AssistantService {
 	private final ProductService products;
 	private final ProductViewer productViewer;
 	private final AiClient ai;
+	private final RateLimiter limiter;
 	private final MongoTemplate mongo;
 	private final ObjectMapper json;
 	private final Validator validator;
@@ -95,7 +99,7 @@ public class AssistantService {
 
 	public AssistantService(AssistantConversationRepository conversations, AssistantMessageRepository messages,
 			ClientService clients, ItineraryService itineraries, UserService users, ArtisanService artisans,
-			GuideService guides, ProductService products, ProductViewer productViewer, AiClient ai, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
+			GuideService guides, ProductService products, ProductViewer productViewer, AiClient ai, RateLimiter limiter, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
 		this.conversations = conversations;
 		this.messages = messages;
 		this.clients = clients;
@@ -106,6 +110,7 @@ public class AssistantService {
 		this.products = products;
 		this.productViewer = productViewer;
 		this.ai = ai;
+		this.limiter = limiter;
 		this.mongo = mongo;
 		this.json = json;
 		this.validator = validator;
@@ -238,6 +243,18 @@ public class AssistantService {
 	public record Exchange(AssistantConversation conversation, AssistantMessage message, AssistantMessage reply) {
 	}
 
+	/** The client's own day first: one refused there takes nothing from the others. */
+	private void countTheCost(String userId) {
+		limiter.count(LimitedAction.ASSISTANT_DAY, userId);
+		try {
+			limiter.count(LimitedAction.ASSISTANT_TOTAL, "everybody");
+		}
+		catch (RateLimitedException ex) {
+			log.warn("The assistant reached RATE_LIMIT_ASSISTANT_TOTAL: it rests for {} s", ex.retryAfterSeconds());
+			throw new AppException(ErrorCode.ASSISTANT_UNAVAILABLE, "The assistant answered enough for today");
+		}
+	}
+
 	/**
 	 * Sends the message to the assistant with the conversation so far, then saves both. Without
 	 * {@code conversationId} a conversation starts, named after the message.
@@ -252,6 +269,7 @@ public class AssistantService {
 					.map(m -> new AiClient.Turn(m.getRole() == MessageRole.USER ? "user" : "assistant", m.getBody(),
 							m.getCreatedAt()))
 					.toList();
+		countTheCost(userId);
 		Instant asked = Instant.now();
 		AiClient.AssistantReply answer;
 		try {

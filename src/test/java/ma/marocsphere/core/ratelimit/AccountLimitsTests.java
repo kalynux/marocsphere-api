@@ -53,6 +53,9 @@ class AccountLimitsTests extends ApiTest {
 	ClientRepository clients;
 
 	@Autowired
+	RateLimiter limiter;
+
+	@Autowired
 	ArtisanRepository artisans;
 
 	@BeforeEach
@@ -112,6 +115,45 @@ class AccountLimitsTests extends ApiTest {
 		// Reading goes on.
 		clients.save(new Client(client.getId()));
 		getAs(client, "/api/client/assistant/conversations").andExpect(status().isOk());
+	}
+
+	@Test
+	void thirtyAnswersADayFromTheAssistantAndOneClientDoesNotStopTheOthers() throws Exception {
+		User client = user(Role.CLIENT);
+		clients.save(new Client(client.getId()));
+		String hello = "{\"message\":\"Hello\"}";
+		for (int i = 0; i < 30; i++) {
+			if (i % 10 == 0) {
+				clock.forward(Duration.ofMinutes(1));
+			}
+			postAs(client, "/api/client/assistant/chat", hello).andExpect(status().isOk());
+		}
+		clock.forward(Duration.ofMinutes(1));
+		postAs(client, "/api/client/assistant/chat", hello).andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.error.details.retryAfterSeconds").value(org.hamcrest.Matchers.greaterThan(80_000)));
+		User other = user(Role.CLIENT);
+		clients.save(new Client(other.getId()));
+		postAs(other, "/api/client/assistant/chat", hello).andExpect(status().isOk());
+		clock.forward(Duration.ofDays(1));
+		postAs(client, "/api/client/assistant/chat", hello).andExpect(status().isOk());
+	}
+
+	@Test
+	void theAssistantRestsOnceItCostEnoughForTheDay() throws Exception {
+		User client = user(Role.CLIENT);
+		clients.save(new Client(client.getId()));
+		try {
+			while (true) {
+				limiter.count(LimitedAction.ASSISTANT_TOTAL, "everybody");
+			}
+		}
+		catch (RateLimitedException full) {
+			// The day is used up.
+		}
+		postAs(client, "/api/client/assistant/chat", "{\"message\":\"Hello\"}").andExpect(status().isServiceUnavailable())
+			.andExpect(jsonPath("$.error.code").value("ASSISTANT_UNAVAILABLE"));
+		clock.forward(Duration.ofDays(1));
+		postAs(client, "/api/client/assistant/chat", "{\"message\":\"Hello\"}").andExpect(status().isOk());
 	}
 
 	@Test

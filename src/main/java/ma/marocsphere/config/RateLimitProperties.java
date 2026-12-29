@@ -25,11 +25,15 @@ import org.springframework.validation.annotation.Validated;
  * <ul>
  *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
  *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
- *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-91);</li>
+ *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-91);
+ *       {@code RATE_LIMIT_ASSISTANT_DAY} (30/1d): the same over a day (D-97);</li>
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>
- * Error reports of the apps (P1.13, D-85): {@code RATE_LIMIT_ERROR_REPORTS} (20/10m) per internet address,
+ * The AI assistant for everybody together (D-97): {@code RATE_LIMIT_ASSISTANT_TOTAL} (300/1d), the most the model may
+ * cost in a day. Past it the assistant answers {@code 503 ASSISTANT_UNAVAILABLE}.
+ *
+ * <p>Error reports of the apps (P1.13, D-85): {@code RATE_LIMIT_ERROR_REPORTS} (20/10m) per internet address,
  * {@code RATE_LIMIT_ERROR_REPORTS_TOTAL} (500/1h) for everybody together.
  *
  * <p>Forgotten password (P1.3, D-83):
@@ -56,6 +60,8 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_EMAIL_STOP " + Limit.EXPECTED) Limit emailStop,
 		@NotNull(message = "RATE_LIMIT_MESSAGES " + Limit.EXPECTED) Limit messages,
 		@NotNull(message = "RATE_LIMIT_ASSISTANT " + Limit.EXPECTED) Limit assistant,
+		@NotNull(message = "RATE_LIMIT_ASSISTANT_DAY " + Limit.EXPECTED) Limit assistantDay,
+		@NotNull(message = "RATE_LIMIT_ASSISTANT_TOTAL " + Limit.EXPECTED) Limit assistantTotal,
 		@NotNull(message = "RATE_LIMIT_NEW_CONVERSATIONS " + Limit.EXPECTED) Limit newConversations,
 		@NotNull(message = "RATE_LIMIT_SUPPORT_REQUESTS " + Limit.EXPECTED) Limit supportRequests,
 		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,
