@@ -51,7 +51,7 @@ When the traveller wants a plan, fill "itinerary":
 - Use a catalogue entry once in the trip: one that is already on a day stays there, and another day gets something else. The reply only promises what is in the days. Give a moment, never a clock time: the platform computes the times.
 - The road between two cities takes the time <facts> gives: over 4 hours, that day has the road and one light stop at most. Put the cities in the order that saves road. There and back in one day only when each way is under 3 hours; otherwise sleep there or choose nearer.
 - When they name a place they want to see (the dunes, a town), the trip goes there, with free moments if you have nothing verified there. Never answer that it is possible and then plan another trip: if it does not fit, say so first and why.
-- Nights are one fewer than days: check that the nights you tell town by town add up to it.
+- Nights are one fewer than days. Do not tell in the reply how many nights are spent in each town: the days below it show it.
 - A guide stop is a private tour; an artisan stop is a visit to arrange. The platform itself lists below your reply what is to be booked.
 - Do not say in the reply how long the roads of the trip are, nor that they are short: the exact times are written below it.
 - The reply introduces the trip in a few sentences. The days are shown beside it, so do not list them again.

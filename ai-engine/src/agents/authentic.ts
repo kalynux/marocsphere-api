@@ -141,6 +141,14 @@ export function withoutWrongLegs(text: string, cities: string[]): string {
     || [...s.matchAll(HOURS)].every((m) => legs.has(2 * Number(m[1]) + (/^[ .,]*30/.test(s.slice(m.index + m[0].length)) || /[.,]5/.test(m[0]) ? 1 : 0)))).join("").trim();
 }
 
+const NIGHTS = /(?:\d+|(?<!\p{L})(?:une?|deux|trois|quatre|cinq|six|sept|one|two|three|four|five|seven|una|dos|tres|cuatro|cinco|eine|zwei|drei|vier|fünf|due|tre|quattro|cinque|uma|duas|três|quatro|een|twee|drie|vijf))\s+(?:nuits?|nights?|noches?|nächte|nacht|nachten|nott[ei]|noites?)(?!\p{L})/iu;
+
+/** "Four nights: two in Chefchaouen, one in Fès": the days written below say where one sleeps, and the model's count did not agree with them. */
+export function withoutNightCount(text: string, cities: string[]): string {
+  const trip = new Set(cities.map(townKey));
+  return sentences(text).filter((s) => !NIGHTS.test(s) || !townsIn(s).some((t) => trip.has(townKey(t)))).join("").trim();
+}
+
 /** The entries the answer really relies on, in order, each once. */
 export function usedItems(quest: Quest, list: Shortlist): Item[] {
   const keys = [...quest.used, ...(quest.itinerary?.days.flatMap((d) => d.stops.map((s) => s.key ?? "")) ?? [])];

@@ -37,7 +37,8 @@ test("the reply says which promised place is on another day or left out, and not
   const trip = optimise(quest([stop("L1"), stop("L3", "afternoon")], [stop("L2"), stop("L1", "afternoon")]), list, desire(), TODAY, same)!;
   const footer = tripFooter(trip.items, trip.unplaced, "fr");
   assert.match(footer, /Lieu 1 est prévu une seule fois, le jour 1/);
-  assert.match(footer, /Lieu 3 n'est pas dans ce programme/);
+  assert.match(footer, /Pas dans ce programme, faute de temps : Lieu 3\./);
+  assert.match(tripFooter([], [3, 4].map((n) => ({ item: item(n), keptOn: null })), "fr"), /: Lieu 3, Lieu 4\./);
   assert.doesNotMatch(footer, /Lieu 2/);
   assert.deepEqual(optimise(quest([stop("L1")], [stop("L2")]), list, desire(), TODAY, same)!.unplaced, []);
 });

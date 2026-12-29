@@ -18,7 +18,7 @@ const WORDS = {
     times: "Les heures sont des propositions : vérifiez l'ouverture des lieux et la disponibilité avant de réserver.",
     none: "Je n'ai pas pu tracer d'itinéraire avec les lieux vérifiés de MarocSphere. Essayez une autre ville.",
     book: (names: string) => `À réserver avant de partir : ${names}.`,
-    leftOut: (name: string) => `${name} n'est pas dans ce programme : il ne tenait pas dans la journée.`,
+    leftOut: (names: string) => `Pas dans ce programme, faute de temps : ${names}.`,
     once: (name: string, day: number) => `${name} est prévu une seule fois, le jour ${day}.`,
   },
   en: {
@@ -32,7 +32,7 @@ const WORDS = {
     times: "Times are suggestions: check opening hours and availability before you book.",
     none: "I could not trace an itinerary with MarocSphere's verified places. Try another city.",
     book: (names: string) => `To book before you go: ${names}.`,
-    leftOut: (name: string) => `${name} is not in this trip: it did not fit in the day.`,
+    leftOut: (names: string) => `Not in this trip, for lack of time: ${names}.`,
     once: (name: string, day: number) => `${name} is planned once, on day ${day}.`,
   },
   es: {
@@ -46,7 +46,7 @@ const WORDS = {
     times: "Las horas son propuestas: compruebe la apertura y la disponibilidad antes de reservar.",
     none: "No he podido trazar un itinerario con los lugares verificados de MarocSphere. Pruebe con otra ciudad.",
     book: (names: string) => `Hay que reservar antes de salir: ${names}.`,
-    leftOut: (name: string) => `${name} no está en este programa: no cabía en el día.`,
+    leftOut: (names: string) => `Fuera de este programa, por falta de tiempo: ${names}.`,
     once: (name: string, day: number) => `${name} está previsto una sola vez, el día ${day}.`,
   },
   de: {
@@ -60,7 +60,7 @@ const WORDS = {
     times: "Die Uhrzeiten sind Vorschläge: Bitte Öffnungszeiten und Verfügbarkeit vor der Buchung prüfen.",
     none: "Mit den geprüften Orten von MarocSphere konnte ich keine Route erstellen. Versuchen Sie es mit einer anderen Stadt.",
     book: (names: string) => `Vor der Reise zu buchen: ${names}.`,
-    leftOut: (name: string) => `${name} ist nicht in diesem Programm: Der Tag war zu voll.`,
+    leftOut: (names: string) => `Aus Zeitgründen nicht in diesem Programm: ${names}.`,
     once: (name: string, day: number) => `${name} ist nur einmal vorgesehen, an Tag ${day}.`,
   },
   it: {
@@ -74,7 +74,7 @@ const WORDS = {
     times: "Gli orari sono proposte: verificate apertura e disponibilità prima di prenotare.",
     none: "Non sono riuscita a creare un itinerario con i luoghi verificati di MarocSphere. Provate un'altra città.",
     book: (names: string) => `Da prenotare prima di partire: ${names}.`,
-    leftOut: (name: string) => `${name} non è in questo programma: non c'era posto nella giornata.`,
+    leftOut: (names: string) => `Non in questo programma, per mancanza di tempo: ${names}.`,
     once: (name: string, day: number) => `${name} è previsto una sola volta, il giorno ${day}.`,
   },
   pt: {
@@ -88,7 +88,7 @@ const WORDS = {
     times: "As horas são sugestões: verifique a abertura e a disponibilidade antes de reservar.",
     none: "Não consegui traçar um itinerário com os lugares verificados da MarocSphere. Experimente outra cidade.",
     book: (names: string) => `A reservar antes de partir: ${names}.`,
-    leftOut: (name: string) => `${name} não está neste programa: não cabia no dia.`,
+    leftOut: (names: string) => `Fora deste programa, por falta de tempo: ${names}.`,
     once: (name: string, day: number) => `${name} está previsto uma só vez, no dia ${day}.`,
   },
   nl: {
@@ -102,7 +102,7 @@ const WORDS = {
     times: "De tijden zijn voorstellen: controleer openingstijden en beschikbaarheid voordat u boekt.",
     none: "Ik kon geen route maken met de gecontroleerde plaatsen van MarocSphere. Probeer een andere stad.",
     book: (names: string) => `Vooraf te boeken: ${names}.`,
-    leftOut: (name: string) => `${name} staat niet in dit programma: het paste niet in de dag.`,
+    leftOut: (names: string) => `Niet in dit programma, wegens tijdgebrek: ${names}.`,
     once: (name: string, day: number) => `${name} staat één keer gepland, op dag ${day}.`,
   },
   ar: {
@@ -116,7 +116,7 @@ const WORDS = {
     times: "الأوقات مقترحة: تحققوا من مواعيد الفتح والتوفر قبل الحجز.",
     none: "لم أتمكن من رسم برنامج بالأماكن المؤكدة لدى MarocSphere. جربوا مدينة أخرى.",
     book: (names: string) => `يجب الحجز مسبقا: ${names}.`,
-    leftOut: (name: string) => `${name}: غير مدرج في هذا البرنامج لأن اليوم لا يتسع له.`,
+    leftOut: (names: string) => `غير مدرج في هذا البرنامج لضيق الوقت: ${names}.`,
     once: (name: string, day: number) => `${name}: مبرمج مرة واحدة، في اليوم ${day}.`,
   },
 };
@@ -140,7 +140,8 @@ export function tripFooter(items: Item[], unplaced: Unplaced[], language: Desire
   const toBook = items.filter((i) => i.kind !== "LANDMARK").map((i) => i.name);
   const paid = items.filter((i) => (i.price ?? 0) > 0);
   const total = paid.reduce((sum, i) => sum + i.price!, 0) / 100;
-  return [...unplaced.map(({ item, keptOn }) => (keptOn === null ? w.leftOut(item.name) : w.once(item.name, keptOn))),
+  const leftOut = unplaced.filter((u) => u.keptOn === null).map((u) => u.item.name);
+  return [...(leftOut.length > 0 ? [w.leftOut(leftOut.join(", "))] : []), ...unplaced.flatMap(({ item, keptOn }) => (keptOn === null ? [] : [w.once(item.name, keptOn)])),
     ...(toBook.length > 0 ? [w.book(toBook.join(", "))] : []),
     ...(paid.length > 0 ? [w.budget(String(total), paid.length)] : []), w.times].join("\n");
 }
