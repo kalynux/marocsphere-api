@@ -53,6 +53,11 @@ _Avoid_: review reminder, survey
 
 ## Marketplace
 
+**Craft**:
+What an artisan does, one of fourteen (pottery, weaving…), "other" included. A product has a category instead: what is sold.
+In the code: `craftCategory`.
+_Avoid_: trade, craft category, speciality
+
 **Listing**:
 A product or an experience, drafts included.
 _Avoid_: item, offer, ad

@@ -307,6 +307,20 @@ the day a payment is charged, which `0024-money-figures` fills only once. A paym
 deployment would be missing from the money figures for good. Stop the API the same way, then do steps 2 and 3. The payments
 charged after a rollback are missing too.
 
+**The release of P4.3, on a server that already runs an earlier version**, is the same kind: `0025-craft-codes` turns the crafts of
+the artisans into codes, and the new version cannot read a craft that is a typed word. The earlier version would still write such
+words. Put the three apps that send the codes online with it, stop the API the same way, then do steps 2 and 3. After a rollback,
+the earlier version shows the codes as they are, finds an artisan by craft only once they have saved their profile again, and
+writes words again. So make the migration run a second time before deploying the new one again: stop the API,
+then
+
+```bash
+docker compose -p <project> exec mongo mongosh marocsphere --quiet --eval \
+  'db.schema_migrations.deleteMany({ name: "0025-craft-codes" })'
+```
+
+and steps 2 and 3. It changes only the crafts that are not codes.
+
 ## Changing the encryption key
 
 When `DATA_ENCRYPTION_KEY` may have leaked, or when someone who had it leaves:
@@ -442,7 +456,9 @@ It was rehearsed: `deploy/rehearsal/rehearse.sh drill` makes a backup, follows t
 (`API_TAG=sha-1a2b3c4`). Put the previous one in the Environment tab and press **Deploy**.
 Migrations are forward-only, so a rollback never undoes one. Each migration must keep working
 with the previous image. One exception: **never roll back to an image from before P1.11** once `0017-encrypt-ribs`
-has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves.
+has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves. An image from before
+P4.3 works after `0025-craft-codes`, but shows the crafts as codes, and going forward again takes one more step: see its release
+above.
 
 ## Verifying
 

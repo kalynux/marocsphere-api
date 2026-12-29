@@ -229,7 +229,8 @@ public page is a `PageType`, its line there and its address in `docs/client/site
 
 **Marketplace filters** (P2.8, D-88). The choices of a public list's filter come from `core/database/FilterChoices`, given the
 criteria of the list itself, or a choice would lead to an empty page. A text that people type is filtered by a `NameKey` stored
-beside it, set by the model's own setter (`Artisan.setCity`). Products and experiences have no rating (D-56): show the
+beside it, set by the model's own setter (`Artisan.setCity`). A fixed list is an enum compared as it is (`ProductCategory`, `Craft`: P4.3, D-92);
+never rename one of its codes: they are stored, and the apps translate them. Products and experiences have no rating (D-56): show the
 artisan's or the guide's.
 
 **Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,

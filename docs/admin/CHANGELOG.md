@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P4.3 | artisan-accounts.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English and French | yes: a list in place of the text field, translated also in the accounts list; another text is refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P4.3 | statistics.md | The keys of `artisanCrafts` are codes | yes: show their translation in the chart |
 | 2026-12-29 | P3.4 | report-cases.md | New document: the items people reported, `/api/admin/report-cases`: list, one case, the conversation of a reported message, dismiss, hide, suspend. The pages to build | no |
 | 2026-12-29 | P3.4 | staff-and-permissions.md | Three more permissions: `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW` | no |
 | 2026-12-29 | P3.4 | audit-log.md | Each reading of a reported message or its conversation is an entry too, with the method `GET`: two sentences to add | no |

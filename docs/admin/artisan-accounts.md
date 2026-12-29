@@ -1,6 +1,6 @@
 # Artisan accounts
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P4.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -40,7 +40,7 @@ reactivated.
 | `account.emailUndeliverableReason` | string | yes | `ADDRESS_REFUSED` when the line above has a time, otherwise `null` |
 | `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
 | `account.createdAt` | string (UTC time) | no | When the account was created |
-| `craftCategory` | string | no | The craft |
+| `craftCategory` | string | no | The craft: a code of [the crafts](#the-crafts) |
 | `bio` | string | yes | Presentation |
 | `city` | string | yes | City |
 | `cooperative` | object | yes | The cooperative; `null` when independent |
@@ -84,7 +84,7 @@ reactivated.
     "lastLoginAt": null,
     "createdAt": "2026-12-25T10:26:04.401Z"
   },
-  "craftCategory": "Bijouterie",
+  "craftCategory": "JEWELRY",
   "bio": null,
   "city": "Tiznit",
   "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -97,6 +97,30 @@ reactivated.
   "createdAt": "2026-12-25T10:26:04.506Z"
 }
 ```
+
+## The crafts
+
+An artisan has one craft, a code of this list. It is not a product category: a craft is what the person does.
+Show the code in the reader's language; these texts are suggestions.
+
+| Code | English | French |
+|---|---|---|
+| `CARPETS` | Carpets and rugs | Tapis |
+| `WEAVING` | Weaving | Tissage |
+| `EMBROIDERY` | Embroidery | Broderie |
+| `POTTERY` | Pottery and ceramics | Poterie et céramique |
+| `ZELLIGE` | Zellige | Zellige |
+| `LEATHERWORK` | Leatherwork | Maroquinerie |
+| `JEWELRY` | Jewelry | Bijouterie |
+| `WOODWORK` | Woodwork | Menuiserie |
+| `METALWORK` | Metalwork | Dinanderie et ferronnerie |
+| `BASKETRY` | Basketry | Vannerie |
+| `MUSICAL_INSTRUMENTS` | Musical instruments | Instruments de musique |
+| `COSMETICS` | Natural cosmetics | Cosmétiques naturels |
+| `FOOD` | Local food products | Produits du terroir |
+| `OTHER` | Other craft | Autre métier |
+
+With `OTHER`, the artisan describes their work in `bio`: nothing more is asked.
 
 ## Endpoints
 
@@ -167,7 +191,7 @@ Host: api.marocsphere.com
         "lastLoginAt": null,
         "createdAt": "2026-12-25T10:26:04.401Z"
       },
-      "craftCategory": "Bijouterie",
+      "craftCategory": "JEWELRY",
       "bio": null,
       "city": "Tiznit",
       "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -230,7 +254,7 @@ Host: api.marocsphere.com
   "success": true,
   "data": {
     "id": "6b2e44bc30a1b2a0d4b9fe99",
-    "craftCategory": "Bijouterie",
+    "craftCategory": "JEWELRY",
     "dmcId": "5eed00050000000000000001",
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
@@ -288,7 +312,7 @@ Creates a artisan: the account and its profile.
 | `account.nationality` | string | no | ≤ 80 characters | none | Nationality |
 | `account.preferredLanguage` | string | no | a tag like `fr`, `ar` or `en-GB` | `fr` | Language of the person |
 | `profile` | object | yes | — | — | The craft business |
-| `profile.craftCategory` | string | yes | not blank, ≤ 80 characters | — | The craft, as the artisan names it |
+| `profile.craftCategory` | string | yes | a code of [the crafts](#the-crafts) | — | The craft |
 | `profile.bio` | string | no | ≤ 2 000 characters | none | Presentation |
 | `profile.city` | string | no | ≤ 80 characters | none | City |
 | `profile.cooperativeId` | string | no | — | none | The cooperative picked from the search |
@@ -322,7 +346,7 @@ Content-Type: application/json
     "nationality": "MA",
     "preferredLanguage": "fr"
   },
-  "profile": { "craftCategory": "Bijouterie", "city": "Tiznit", "exportEligible": true },
+  "profile": { "craftCategory": "JEWELRY", "city": "Tiznit", "exportEligible": true },
   "dmcId": null
 }
 ```
@@ -338,7 +362,7 @@ Content-Type: application/json
   "success": true,
   "data": {
     "id": "6b2e44bc30a1b2a0d4b9fe99",
-    "craftCategory": "Bijouterie",
+    "craftCategory": "JEWELRY",
     "dmcId": null,
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
@@ -366,7 +390,7 @@ Content-Type: application/json
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type, or the craft is not a code of [the crafts](#the-crafts) (an empty text included) | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
@@ -402,7 +426,7 @@ Changes the artisan's identity, profile and DMC. It replaces the whole of it: a 
 | `account.nationality` | string | no | ≤ 80 characters | none | Nationality |
 | `account.preferredLanguage` | string | no | a tag like `fr`, `ar` or `en-GB` | `fr` | Language of the person |
 | `profile` | object | yes | — | — | The craft business, whole |
-| `profile.craftCategory` | string | yes | not blank, ≤ 80 characters | — | The craft, as the artisan names it |
+| `profile.craftCategory` | string | yes | a code of [the crafts](#the-crafts) | — | The craft |
 | `profile.bio` | string | no | ≤ 2 000 characters | none | Presentation |
 | `profile.city` | string | no | ≤ 80 characters | none | City |
 | `profile.cooperativeId` | string | no | — | none | The cooperative picked from the search |
@@ -435,7 +459,7 @@ Content-Type: application/json
     "preferredLanguage": "fr"
   },
   "profile": {
-    "craftCategory": "Bijouterie",
+    "craftCategory": "JEWELRY",
     "city": "Tiznit",
     "exportEligible": true,
     "cooperativeId": "5eed00070000000000000001"
@@ -455,7 +479,7 @@ Content-Type: application/json
   "success": true,
   "data": {
     "id": "6b2e44bc30a1b2a0d4b9fe99",
-    "craftCategory": "Bijouterie",
+    "craftCategory": "JEWELRY",
     "dmcId": "5eed00050000000000000001",
     "account": {
       "userId": "6b2e44bc30a1b2a0d4b9fe98",
@@ -483,7 +507,7 @@ Content-Type: application/json
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type, or the craft is not a code of [the crafts](#the-crafts) (an empty text included) | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | A field is missing or wrong: `details.fields` names each one | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | The permission is missing (`details.permission` names it), or the person is not staff | "You cannot do this"; read the permissions again ([basics.md](basics.md)) |
@@ -704,8 +728,13 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`ACCOUNT_CLOSED`, `AUTH_EMAIL_TAKEN`), and the texts of the
   screens. Suggested names: `ARTISAN_ACCOUNT.ERROR.<CODE>` and `ARTISAN_ACCOUNT.<KEY>`.
-- **Rules to respect:** hide what the person's permissions do not allow ([staff-and-permissions.md](staff-and-permissions.md)); ask twice before closing: it cannot be undone.
+  The 14 [crafts](#the-crafts) in fr and en.
+- **Rules to respect:** choose the craft in a list, not in a text field; hide what the person's permissions do not allow ([staff-and-permissions.md](staff-and-permissions.md)); ask twice before closing: it cannot be undone.
 
 ## What changed for existing screens
+
+**Since P4.3 (2026-12-29), `craftCategory` is a code.** To change: a list of the 14 crafts, translated, in place of the text field of
+the account page; the translation in the accounts list. The French words (`Tapis`, `Poterie`…) are now refused.
+The profiles that exist already have their code.
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

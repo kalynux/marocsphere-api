@@ -1,6 +1,6 @@
 # Artisans and guides
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P4.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -25,7 +25,7 @@ the best rated first. Contact details are never shown.
 | `id` | string | no | The artisan's id |
 | `firstName` | string | no | First name |
 | `lastName` | string | no | Last name |
-| `craftCategory` | string | no | The craft |
+| `craftCategory` | string | no | The craft: a code of [the crafts](#the-crafts) |
 | `bio` | string | yes | Presentation |
 | `city` | string | yes | City |
 | `cooperative` | object | yes | The cooperative; `null` when independent |
@@ -41,7 +41,7 @@ the best rated first. Contact details are never shown.
   "id": "5eed00030000000000000001",
   "firstName": "Fatima",
   "lastName": "Zahra",
-  "craftCategory": "Poterie",
+  "craftCategory": "POTTERY",
   "bio": "Potière depuis vingt ans, émaux traditionnels de Safi.",
   "city": "Safi",
   "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -50,6 +50,30 @@ the best rated first. Contact details are never shown.
   "ratingCount": 0
 }
 ```
+
+## The crafts
+
+An artisan has one craft, a code of this list. It is not a product category: a craft is what the person does.
+Show the code in the reader's language; these texts are suggestions.
+
+| Code | English | French | Arabic |
+|---|---|---|---|
+| `CARPETS` | Carpets and rugs | Tapis | الزرابي |
+| `WEAVING` | Weaving | Tissage | النسيج |
+| `EMBROIDERY` | Embroidery | Broderie | التطريز |
+| `POTTERY` | Pottery and ceramics | Poterie et céramique | الفخار والخزف |
+| `ZELLIGE` | Zellige | Zellige | الزليج |
+| `LEATHERWORK` | Leatherwork | Maroquinerie | الصناعة الجلدية |
+| `JEWELRY` | Jewelry | Bijouterie | صياغة المجوهرات |
+| `WOODWORK` | Woodwork | Menuiserie | النجارة |
+| `METALWORK` | Metalwork | Dinanderie et ferronnerie | الصناعة المعدنية |
+| `BASKETRY` | Basketry | Vannerie | صناعة السلال |
+| `MUSICAL_INSTRUMENTS` | Musical instruments | Instruments de musique | الآلات الموسيقية |
+| `COSMETICS` | Natural cosmetics | Cosmétiques naturels | مستحضرات التجميل الطبيعية |
+| `FOOD` | Local food products | Produits du terroir | المنتجات المحلية |
+| `OTHER` | Other craft | Autre métier | حرفة أخرى |
+
+With `OTHER`, the artisan describes their work in `bio`: nothing more is asked.
 
 ## A guide
 
@@ -139,7 +163,7 @@ The artisans on the marketplace.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `city` | string | no | none | the whole name; case, accents, spaces and punctuation do not count | One city: `fes` finds "Fès" |
-| `craftCategory` | string | no | none | the whole text; case, accents, spaces and punctuation do not count | One craft |
+| `craftCategory` | string | no | none | a code of [the crafts](#the-crafts), exactly; empty: no filter | One craft |
 | `cooperativeId` | string | no | none | a cooperative's id | One cooperative's artisans |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
 | `limit` | integer | no | 20 | 1 to 100 | Entries per page |
@@ -166,7 +190,7 @@ Host: api.marocsphere.com
       "id": "5eed00030000000000000001",
       "firstName": "Fatima",
       "lastName": "Zahra",
-      "craftCategory": "Poterie",
+      "craftCategory": "POTTERY",
       "bio": "Potière depuis vingt ans, émaux traditionnels de Safi.",
       "city": "Safi",
       "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -184,7 +208,7 @@ Host: api.marocsphere.com
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | `page` is below 1, or `limit` is not 1 to 100 | A bug in the app: show a generic error |
-| 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
+| 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value, such as a craft that is not one of the 14 codes | A generic error: it is a bug in the app, which checks the craft of an old address first |
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
 
 **Paging and sorting:** paged; best rated first, then newest. `meta.total` is the number of results to show.
@@ -216,7 +240,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | `data.cities[].value` | string | no | A city: send it as `city` |
 | `data.cities[].count` | integer | no | How many results it gives, with no other filter |
-| `data.crafts[].value` | string | no | A craft, as artisans wrote it: send it as `craftCategory` |
+| `data.crafts[].value` | string | no | A craft that somebody practises, a code of [the crafts](#the-crafts): show it translated, send it as `craftCategory` |
 | `data.crafts[].count` | integer | no | How many results it gives, with no other filter |
 | `data.cooperatives[].id` | string | no | A cooperative: send it as `cooperativeId` |
 | `data.cooperatives[].name` | string | no | Its name |
@@ -232,9 +256,9 @@ Host: api.marocsphere.com
       { "value": "Taznakht", "count": 1 }
     ],
     "crafts": [
-      { "value": "Maroquinerie", "count": 1 },
-      { "value": "Poterie", "count": 1 },
-      { "value": "Tissage", "count": 1 }
+      { "value": "LEATHERWORK", "count": 1 },
+      { "value": "POTTERY", "count": 1 },
+      { "value": "WEAVING", "count": 1 }
     ],
     "cooperatives": [
       { "id": "5eed00070000000000000002", "name": "Coopérative de Tissage de Taznakht", "count": 1 },
@@ -250,7 +274,7 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | 429 | `RATE_LIMITED` | Too many lists and searches from this internet address | Hide the filter lists, keep the page, and try again later |
 
-**Paging and sorting:** not paged. The three lists are in alphabetical order. People typed these texts: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
+**Paging and sorting:** not paged. Cities and cooperatives are in alphabetical order, crafts in the order of their codes: sort them again by their translation. People typed the cities: the same one written with other capitals, accents, spaces or punctuation is one choice, shown as most of them write it.
 
 ### `GET /api/public/artisans/{id}`
 
@@ -289,7 +313,7 @@ Host: api.marocsphere.com
     "id": "5eed00030000000000000001",
     "firstName": "Fatima",
     "lastName": "Zahra",
-    "craftCategory": "Poterie",
+    "craftCategory": "POTTERY",
     "bio": "Potière depuis vingt ans, émaux traditionnels de Safi.",
     "city": "Safi",
     "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -626,9 +650,12 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
   screens. Suggested names: `PROVIDER.ERROR.<CODE>` and `PROVIDER.<KEY>`.
-- **Rules to respect:** an author without a name shows as "A former client".
+  The 14 [crafts](#the-crafts) in fr, en and ar.
+- **Rules to respect:** an address of the site may still hold an old craft (`Poterie`): the API answers `400 REQUEST_MALFORMED`, so leave out of the call a craft that is not one of the 14 codes; an author without a name shows as "A former client".
 
 ## What changed for existing screens
 
-Since P2.8 (2026-12-28), `city` and `craftCategory` ignore accents too, and two routes give the choices of the filters. Today's
-code keeps working.
+**Since P4.3 (2026-12-29), `craftCategory` is a code**, no longer the text the artisan typed. To change: show its translation on
+the artisan's page (also in `jobTitle` of its JSON-LD, or search engines read `POTTERY`), in the favorites and in the craft filter; send the code to filter. A text that is not a code is refused.
+
+Since P2.8 (2026-12-28), `city` ignores accents too, and two routes give the choices of the filters.
