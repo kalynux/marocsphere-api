@@ -15,7 +15,7 @@ import type { Desire, QuestInput } from "../src/brain/brain.ts";
 import { withoutEmptyPromise } from "../src/knowledge/map.ts";
 import { practicalFor, road, roadTime, TOPICS } from "../src/knowledge/practical.ts";
 import { townKey } from "../src/text.ts";
-import { desire, item, quest, trip } from "./helpers.ts";
+import { desire, item, quest, trip, visit } from "./helpers.ts";
 
 const TODAY = "2026-12-28";
 const ask = async (message: string, reply: string, d: Partial<Desire>, extra: Parameters<typeof quest>[0] = {}) => {
@@ -40,6 +40,14 @@ test("the reply of a trip never contradicts the roads listed below it", () => {
   const r = road("Casablanca", "Marrakech")!;
   const right = `La route de Casablanca à Marrakech prend ${roadTime(r.minutes)}.`;
   assert.equal(withoutWrongLegs(right, trip), right);
+});
+
+test("a trip's answer is held to its own roads", async () => {
+  const free = { key: null, title: "Promenade", moment: "morning" as const, note: null };
+  const days = [{ city: "Casablanca", note: null, stops: [free] }, { city: "Marrakech", note: null, stops: [visit("L1")] }];
+  const { answer } = await ask("2 jours, 7 h de route au plus", "Bon voyage. La route vers Marrakech prend 7 h.", { intent: "itinerary", days: 2, cities: ["Casablanca", "Marrakech"] },
+    { itinerary: { title: "Voyage", notes: null, days } });
+  assert.match(answer.reply, /^Bon voyage\.\n\nCasablanca → Marrakech/);
 });
 
 test("the weather is the Moroccan service's, of the city asked for, and is no forecast", () => {
