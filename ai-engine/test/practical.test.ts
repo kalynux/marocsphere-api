@@ -173,8 +173,12 @@ test("a wish for the Atlas brings what we know of the mountains", async () => {
 
 test("the taxi fares of Marrakech airport are said, and no other", async () => {
   const text = practicalFor(["taxi"], ["Marrakech"], [], "2026-12-29", null).text;
-  assert.match(text, /Marrakech airport.*50 to 70 MAD/);
+  assert.match(text, /Marrakech airport.*50 to 70 MAD.*never over 10 euros/);
   const asked = () => ({ cities: ["Marrakech"], practical: ["taxi" as const], language: "en" as const });
-  assert.match((await ask("How much is a taxi from the airport?", "Count 50 to 70 MAD at most.", asked())).answer.reply, /50 to 70 MAD/);
+  assert.match((await ask("How much is a taxi from the airport?", "Count 50 to 70 MAD, never over 10 euros.", asked())).answer.reply, /50 to 70 MAD, never over 10 euros/);
   assert.doesNotMatch((await ask("How much is a taxi from the airport?", "Take a taxi. It costs 150 MAD.", asked())).answer.reply, /150/);
+});
+
+test("who asks about money learns that euros are often accepted", () => {
+  assert.match(practicalFor(["money"], ["Marrakech"], [], "2026-12-29", null).text, /Euros are often accepted/);
 });
