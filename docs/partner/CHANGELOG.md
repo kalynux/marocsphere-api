@@ -8,6 +8,8 @@ change.
 | 2026-12-29 | P3.4 | reports.md | New document: an artisan or a guide reports a review or a message received with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
 | 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |
 | 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
+| 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The production build must stop putting an inline script in `index.html`, or the policy removes the styles | no |
+| 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
 | 2026-12-28 | P2.6 | notifications.md | Four new kinds to translate: `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED` | no |
 | 2026-12-28 | P2.6 | my-bookings.md, my-orders.md | One reminder of a booking to answer, of an order to ship. The client now reads the phone number of the artisan or guide once the booking is confirmed: tell them | no |
 | 2026-12-28 | P2.6 | earnings-and-payouts.md | The person is told when a transfer is prepared and when it failed: show `failureReason` on the payout | no |

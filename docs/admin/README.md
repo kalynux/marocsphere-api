@@ -14,6 +14,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
 | [error-reports.md](error-reports.md) | Telling the team of an unexpected error of the app, without the person seeing it |
+| [security-headers.md](security-headers.md) | What the app's server must send with its pages: what they may load, https only |
 | [client-accounts.md](client-accounts.md) | Clients: list, create, change, suspend, close |
 | [artisan-accounts.md](artisan-accounts.md) | Artisans: list, create, change, suspend, close |
 | [guide-accounts.md](guide-accounts.md) | Guides: list, create, change, certify, suspend, close |

@@ -14,6 +14,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [notifications.md](notifications.md) | The bell: list, unread count, mark read, delete; every kind of notification |
 | [email-preferences.md](email-preferences.md) | The two kinds of emails a person can switch off, from the profile or from a mail |
 | [error-reports.md](error-reports.md) | Telling the team of an unexpected error of the app, without the person seeing it |
+| [security-headers.md](security-headers.md) | What the app's server must send with its pages: what they may load, https only |
 | [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
 | [platform-review.md](platform-review.md) | My review of MarocSphere itself |
 | [platform-review-prompt.md](platform-review-prompt.md) | When to ask a client to review MarocSphere, and "later" |
