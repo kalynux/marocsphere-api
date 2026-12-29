@@ -3,22 +3,27 @@ import type { LinkedKind } from "../contract.ts";
 import { nameKey, townKey } from "../text.ts";
 import { metres } from "./map.ts";
 
-/** Something real of the platform an itinerary may point at. Prices are in centimes of MAD. */
+/** Something real of the platform: what an itinerary may point at, or a product on sale. Prices are in centimes of MAD. */
 export interface Item {
-  kind: LinkedKind;
+  kind: LinkedKind | "PRODUCT";
   id: string;
   name: string;
   city: string;
   category: string;
   description: string | null;
-  /** Per person: a landmark's entry fee, an experience's price. */
+  /** Per person for a landmark's entry fee or an experience; the piece itself for a product. */
   price: number | null;
   /** A guide's private tour, per hour, for the whole group. */
   hourlyPrice: number | null;
   minutes: number | null;
   position: { lat: number; lng: number } | null;
   rating: { average: number; count: number } | null;
+  /** A product's artisan. */
+  madeBy?: string;
 }
+/** Somewhere to go: a product is bought, never visited. */
+export type Place = Item & { kind: LinkedKind };
+export const isPlace = (i: Item): i is Place => i.kind !== "PRODUCT";
 
 const text = z.string().nullish().transform((v) => v ?? null);
 const Landmark = z.object({
@@ -41,6 +46,12 @@ const Guide = Person.extend({
   specialties: z.array(z.string()),
   privateTour: z.object({ pricePerHour: z.number() }).nullish(),
 });
+const Product = z.object({
+  id: z.string(), name: z.string(), category: z.string(),
+  /** Null when the artisan only offers a workshop around it. */
+  sale: z.object({ price: z.number(), inStock: z.boolean() }).nullish(),
+  artisan: z.object({ id: z.string(), firstName: text, lastName: text, city: text }),
+});
 const Page = z.object({ data: z.array(z.unknown()), meta: z.object({ pages: z.number() }) });
 
 const PAGE_SIZE = 100;
@@ -62,7 +73,7 @@ function misplaced(person: Item, landmarks: Item[]): boolean {
 
 /**
  * The verified knowledge: only what the platform's public API lists (certified guides, enabled artisans,
- * published experiences, landmarks). Read whole, then kept for a few minutes.
+ * published experiences and products, landmarks). Read whole, then kept for a few minutes.
  */
 export class Catalog {
   private items: Item[] | null = null;
@@ -100,7 +111,7 @@ export class Catalog {
       position: p.visitPoint ? { lat: p.visitPoint.latitude, lng: p.visitPoint.longitude } : null,
       rating: { average: p.ratingAverage, count: p.ratingCount },
     });
-    const [landmarks, experiences, artisans, guides] = await Promise.all([
+    const [landmarks, experiences, artisans, guides, products] = await Promise.all([
       this.list("landmarks", Landmark, (l): Item => ({
         kind: "LANDMARK", id: l.id, name: l.name, city: l.zone, category: l.category, description: l.description,
         price: l.entryFee, hourlyPrice: null, minutes: null,
@@ -118,14 +129,20 @@ export class Catalog {
         ...person(g), kind: "GUIDE", category: g.specialties.join(", "), description: g.bio,
         hourlyPrice: g.privateTour?.pricePerHour ?? null,
       })),
+      // What cannot be bought today is not proposed.
+      this.list("products", Product, (p): Item | null => (p.sale?.inStock ? {
+        kind: "PRODUCT", id: p.id, name: p.name, city: p.artisan.city ?? "", category: p.category,
+        description: `made by ${[p.artisan.firstName, p.artisan.lastName].filter(Boolean).join(" ")}`,
+        price: p.sale.price, hourlyPrice: null, minutes: null, position: null, rating: null, madeBy: p.artisan.id,
+      } : null)),
     ]);
     const people = [...artisans, ...guides].map((i) => (misplaced(i, landmarks) ? { ...i, position: null } : i));
-    this.items = [...landmarks, ...experiences, ...people].filter((i) => i.name && nameKey(i.city));
+    this.items = [...landmarks, ...experiences, ...people, ...products].filter((i) => i.name && nameKey(i.city));
     this.readAt = Date.now();
     return this.items;
   }
 
-  private async list<T>(path: string, schema: z.ZodType<T>, toItem: (entry: T) => Item): Promise<Item[]> {
+  private async list<T>(path: string, schema: z.ZodType<T>, toItem: (entry: T) => Item | null): Promise<Item[]> {
     const items: Item[] = [];
     for (let page = 1, pages = 1; page <= pages; page++) {
       const res = await fetch(`${this.baseUrl}/api/public/${path}?limit=${PAGE_SIZE}&page=${page}`, {
@@ -134,7 +151,10 @@ export class Catalog {
       });
       if (!res.ok) throw new Error(`The API answered ${res.status} for ${path}`);
       const body = Page.parse(await res.json());
-      for (const entry of body.data) items.push(toItem(schema.parse(entry)));
+      for (const entry of body.data) {
+        const item = toItem(schema.parse(entry));
+        if (item) items.push(item);
+      }
       if (body.meta.pages > MAX_PAGES && page === 1) {
         console.warn(`Only the first ${MAX_PAGES * PAGE_SIZE} ${path} are read, of ${body.meta.pages} pages`);
       }

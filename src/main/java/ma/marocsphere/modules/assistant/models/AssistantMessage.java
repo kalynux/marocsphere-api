@@ -43,6 +43,9 @@ public class AssistantMessage {
 	/** Where the places of the reply stand, for the map; absent when there are none. */
 	private List<AiClient.Place> places;
 
+	/** Ids of the products the reply proposes; absent when there are none. */
+	private List<String> products;
+
 	/** The itinerary last saved from this draft. */
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String savedItineraryId;
@@ -63,7 +66,8 @@ public class AssistantMessage {
 	}
 
 	public static AssistantMessage reply(String conversationId, String clientId, String body, List<String> sources,
-			String intent, ItineraryDtos.Request itinerary, List<AiClient.Place> places, Instant at) {
+			String intent, ItineraryDtos.Request itinerary, List<AiClient.Place> places, List<String> products,
+			Instant at) {
 		AssistantMessage m = new AssistantMessage();
 		m.conversationId = conversationId;
 		m.clientId = clientId;
@@ -73,6 +77,7 @@ public class AssistantMessage {
 		m.intent = intent;
 		m.itinerary = itinerary;
 		m.places = places == null || places.isEmpty() ? null : List.copyOf(places);
+		m.products = products == null || products.isEmpty() ? null : List.copyOf(products);
 		m.createdAt = at;
 		return m;
 	}
@@ -111,6 +116,10 @@ public class AssistantMessage {
 
 	public List<AiClient.Place> getPlaces() {
 		return places == null ? List.of() : places;
+	}
+
+	public List<String> getProducts() {
+		return products == null ? List.of() : products;
 	}
 
 	public String getSavedItineraryId() {

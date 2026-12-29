@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | D-96 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
 | 2026-12-29 | D-95 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
 | 2026-12-28 | D-92 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
 | 2026-12-28 | D-91 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |

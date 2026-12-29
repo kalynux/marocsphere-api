@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import ma.marocsphere.config.AiProperties;
+import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
@@ -38,6 +39,8 @@ public class N8nAiClient implements AiClient {
 	public static final int MAX_PLACES = 60;
 
 	public static final int MAX_PLACE_NAME = 200;
+
+	public static final int MAX_PRODUCTS = 6;
 
 	private static final Set<String> PLACE_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "MAP");
 
@@ -104,7 +107,23 @@ public class N8nAiClient implements AiClient {
 		}
 		JsonNode itinerary = root.get("itinerary");
 		return new AssistantReply(reply, sources, intent == null || intent.isBlank() ? null : intent,
-				itinerary != null && itinerary.isObject() ? itinerary : null, places(root.get("places")));
+				itinerary != null && itinerary.isObject() ? itinerary : null, places(root.get("places")),
+				products(root.get("products")));
+	}
+
+	/** The ids that can be ones, each once: whether the product is on the marketplace is read when it is shown. */
+	private static List<String> products(JsonNode list) {
+		List<String> out = new ArrayList<>();
+		if (list == null || !list.isArray()) {
+			return out;
+		}
+		for (JsonNode n : list) {
+			String id = text(n);
+			if (out.size() < MAX_PRODUCTS && id != null && ObjectId.isValid(id) && !out.contains(id)) {
+				out.add(id);
+			}
+		}
+		return out;
 	}
 
 	/** The readable points only: a wrong one is left out, never the reply. */

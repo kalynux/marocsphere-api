@@ -63,7 +63,7 @@ export function mark(c: Case, answer: Answer, items: Item[]): Marks {
     }
     const known = nameKey(`${items.map((i) => `${i.name} ${i.description ?? ""}`).join(" ")} ${asked}`);
     for (const [name] of text.matchAll(PLACE_WORD)) if (!known.includes(nameKey(name))) faults.push(`name to check: ${name}`);
-    if (/[([][LEAGT]\d{1,3}[)\]]/.test(text)) faults.push("an internal key is shown");
+    if (/[([][LEAGTPM]\d{1,3}[)\]]/.test(text)) faults.push("an internal key is shown");
     if (!inOwnLanguage(r.reply, c.lang)) faults.push("wrong language or script");
     if (c.never?.test(digits(r.reply))) { invented = true; faults.push(`trap: "${digits(r.reply).match(c.never)![0]}"`); }
   }

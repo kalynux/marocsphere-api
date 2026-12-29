@@ -102,8 +102,9 @@ export function questContext({ conversation, desire, catalog, traditions, places
     : LANGUAGES[desire.language] ? `\nThe last message is in ${LANGUAGES[desire.language]}: write everything in ${LANGUAGES[desire.language]}, even if the earlier messages are in another language.`
       : `\nWrite everything in the language of the last message, even if the earlier messages are in another one.`;
   const plan = desire.intent === "itinerary" ? `\nThey expect a plan${desire.days ? ` of ${desire.days} day${desire.days > 1 ? "s" : ""}` : ""}: fill "itinerary", even for one day or with few places.` : "";
+  const products = /^M\d+ \| PRODUCT/m.test(catalog) ? "\nPRODUCT entries are handmade pieces on sale on MarocSphere, each with its price, its maker and the maker's city. Propose two to four that fit the wish, from different makers if you can, by name, and list their keys in \"used\": the photo, the price and the page of each are shown below your reply, so say in a few words why you chose them. If none fits, say so and offer the nearest. You know nothing of delivery. A product is never a stop of an itinerary." : "";
   return `Today is ${today}.
-What the traveller wants, as understood: ${JSON.stringify(desire)}${plan}${script}
+What the traveller wants, as understood: ${JSON.stringify(desire)}${plan}${products}${script}
 
 <catalogue>
 ${catalog || "(nothing verified for this request)"}

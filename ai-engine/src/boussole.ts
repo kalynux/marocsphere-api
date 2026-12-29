@@ -1,4 +1,4 @@
-import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedRoads, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { describe, shortlist, toldProducts, usedItems, withoutInventedPrices, withoutInventedRoads, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
@@ -14,7 +14,7 @@ import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
 import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
-import type { Catalog } from "./knowledge/catalog.ts";
+import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { practicalFor } from "./knowledge/practical.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
@@ -89,7 +89,8 @@ export class Boussole {
     const named = toldPlaces(places, quest.used, reply);
     const told = named.length > 0 || trip ? named : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
     if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
-    const used = [...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list)];
+    const products = toldProducts(quest.used, reply, list);
+    const used = [...new Set([...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list).filter(isPlace), ...products])];
     const people = presentedBy(used, desire.language, inLatin(message));
     const answer: AssistantResponse = {
       reply: [withMapList(withTown(withoutEmptyPromise(reply, told), desire, words(desire.language, inLatin(message)).town), told, items, words(desire.language, inLatin(message))),
@@ -105,7 +106,8 @@ export class Boussole {
       ])].slice(0, LIMITS.sources),
       intent: trip ? "itinerary" : desire.intent,
       ...(trip ? { itinerary: trip.itinerary } : {}),
-      ...pointsOf(trip?.itinerary ?? null, usedItems({ ...quest, itinerary: null }, list), told, items),
+      ...pointsOf(trip?.itinerary ?? null, used, told, items),
+      ...(products.length > 0 ? { products: products.map((p) => p.id) } : {}),
     };
     this.memory.keep(key, answer, desire, quest, now.getTime());
     return answer;

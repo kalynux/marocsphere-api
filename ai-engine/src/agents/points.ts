@@ -1,8 +1,8 @@
 import { type AssistantResponse, type Itinerary, LIMITS, type Point } from "../contract.ts";
-import type { Item } from "../knowledge/catalog.ts";
+import { type Item, isPlace } from "../knowledge/catalog.ts";
 import { MAX_LISTED, type MapPlace } from "../knowledge/map.ts";
 
-const pointOf = (i: Item, day: number | null): Point[] => (i.position
+const pointOf = (i: Item, day: number | null): Point[] => (i.position && isPlace(i)
   ? [{ kind: i.kind, refId: i.id, name: i.name, city: i.city, latitude: i.position.lat, longitude: i.position.lng, day, verified: true }] : []);
 
 /**
@@ -16,7 +16,9 @@ export function pointsOf(itinerary: Itinerary | null, used: Item[], told: MapPla
     const item = byId.get(`${s.kind} ${s.refId}`);
     return item ? pointOf(item, n + 1) : [];
   }));
-  const places = [...(stops ?? used.flatMap((i) => pointOf(i, null))), ...told.slice(0, MAX_LISTED).map((p): Point =>
+  // A product stands where its artisan receives.
+  const where = [...new Set(used.flatMap((i) => (isPlace(i) ? i : byId.get(`ARTISAN ${i.madeBy}`) ?? [])))];
+  const places = [...(stops ?? where.flatMap((i) => pointOf(i, null))), ...told.slice(0, MAX_LISTED).map((p): Point =>
     ({ kind: "MAP", name: p.name, city: p.city, latitude: p.lat, longitude: p.lng, day: null, verified: false }))];
   return places.length > 0 ? { places: places.slice(0, LIMITS.places) } : {};
 }

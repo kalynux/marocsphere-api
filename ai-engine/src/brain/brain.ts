@@ -21,8 +21,8 @@ export const Desire = z.object({
   pace: z.enum(["slow", "normal", "full"]).describe("slow: calm, rest, children, older people. full: wants to see a lot"),
   topics: z.array(z.string())
     .describe("Moroccan traditions their wish touches (music, dish, craft, symbol, feast), as short English keywords like 'gnawa music'. Empty if none"),
-  needs: z.array(z.enum(NEEDS))
-    .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
+  needs: z.array(z.enum([...NEEDS, "products"]))
+    .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), products (to buy something handmade: craft, rug, pottery, jewel, souvenir, gift), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
   practical: z.array(z.enum(TOPICS))
     .describe("What the last message asks to know: road (how far, how to go from one town to another), train_bus, taxi (also from an airport), driving (hire a car, licence), money (cash, cards, changing, budget), entry (visa, immigration, passport rules, length of stay), phone (SIM, internet), weather (season, heat, clothes, swimming), desert, mosque, ramadan, law (alcohol, photos, couples), alone (safety, a woman or a person alone), guide, hiking (the mountains), manners (greeting, being invited, gifts, table). Empty if none"),
   danger: z.enum(DANGERS)
