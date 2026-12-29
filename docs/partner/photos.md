@@ -42,6 +42,7 @@ Both have the same shape:
 - `coverSizes` is `null` when there is no image. Both are `null` for an image stored before 2026-12-29: show `url` or
   `coverUrl` then.
 - `url` and `coverUrl` are still there: they are the `full` size.
+- The products of a checkout and of an order have no sizes yet: only `imageUrl`, the `full` size.
 
 ## Showing a photo
 

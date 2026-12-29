@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 import ma.marocsphere.core.errors.AppException;
@@ -18,7 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
  * The rules every image list follows (ADR-001): at most {@link #MAX_IMAGES}, exactly one cover
  * once there is one image, the list order is the display order.
  *
- * <p>The caller has already checked that the owner is the caller's, and passes how to save it.
+ * <p>The caller checks that the owner is the caller's, and passes how to save it. For a new photo it passes how to
+ * read the owner: preparing a photo lasts seconds, so the owner is read again after it, or whatever changed in the
+ * meantime would be a conflict.
  * A new photo is stored in every size ({@link Photos}) before the save, and removed again when the save fails. A
  * replaced or deleted one is removed only once the document no longer points at it.
  */
@@ -36,34 +40,43 @@ public class ImageGallery {
 	}
 
 	/** Adds one image at the end. The first image, or one sent with {@code cover=true}, is the cover. */
-	public <T extends HasGallery> GalleryImage add(T owner, String folder, MultipartFile upload, boolean cover,
-			ErrorCode limitReached, UnaryOperator<T> save) {
-		if (owner.getImages().size() >= MAX_IMAGES) {
-			throw new AppException(limitReached);
-		}
-		Photo photo = photos.store(folder, upload);
-		List<GalleryImage> list = new ArrayList<>(owner.getImages());
-		boolean isCover = list.isEmpty() || cover;
-		if (isCover) {
-			list.replaceAll(i -> i.withCover(false));
-		}
-		GalleryImage added = GalleryImage.of(new ObjectId().toHexString(), isCover, photo);
-		list.add(added);
-		saveOrUndo(owner, list, photo, save);
-		return added;
+	public <T extends HasGallery> GalleryImage add(Supplier<T> owner, Function<T, String> folder, MultipartFile upload,
+			boolean cover, ErrorCode limitReached, UnaryOperator<T> save) {
+		T before = owner.get();
+		requireRoom(before, limitReached);
+		return storeThen(folder.apply(before), upload, photo -> {
+			T now = owner.get();
+			requireRoom(now, limitReached);
+			List<GalleryImage> list = new ArrayList<>(now.getImages());
+			boolean isCover = list.isEmpty() || cover;
+			if (isCover) {
+				list.replaceAll(i -> i.withCover(false));
+			}
+			GalleryImage added = GalleryImage.of(new ObjectId().toHexString(), isCover, photo);
+			list.add(added);
+			now.setImages(list);
+			save.apply(now);
+			return added;
+		});
 	}
 
 	/** Replaces the file of one image; its id, place and cover flag stay. */
-	public <T extends HasGallery> GalleryImage replace(T owner, String folder, String imageId, MultipartFile upload,
-			UnaryOperator<T> save) {
-		List<GalleryImage> list = new ArrayList<>(owner.getImages());
-		int index = indexOf(list, imageId);
-		Photo photo = photos.store(folder, upload);
-		GalleryImage old = list.get(index);
-		GalleryImage replaced = old.withPhoto(photo);
-		list.set(index, replaced);
-		saveOrUndo(owner, list, photo, save);
-		deleteFiles(old);
+	public <T extends HasGallery> GalleryImage replace(Supplier<T> owner, Function<T, String> folder, String imageId,
+			MultipartFile upload, UnaryOperator<T> save) {
+		T before = owner.get();
+		indexOf(before.getImages(), imageId);
+		List<GalleryImage> gone = new ArrayList<>();
+		GalleryImage replaced = storeThen(folder.apply(before), upload, photo -> {
+			T now = owner.get();
+			List<GalleryImage> list = new ArrayList<>(now.getImages());
+			int index = indexOf(list, imageId);
+			gone.add(list.get(index));
+			list.set(index, list.get(index).withPhoto(photo));
+			now.setImages(list);
+			save.apply(now);
+			return list.get(index);
+		});
+		deleteFiles(gone);
 		return replaced;
 	}
 
@@ -143,15 +156,21 @@ public class ImageGallery {
 		}
 	}
 
-	private <T extends HasGallery> void saveOrUndo(T owner, List<GalleryImage> list, Photo added,
-			UnaryOperator<T> save) {
-		owner.setImages(list);
+	/** Stores the photo, then writes it in its owner; its files go again when that fails. */
+	private GalleryImage storeThen(String folder, MultipartFile upload, Function<Photo, GalleryImage> write) {
+		Photo photo = photos.store(folder, upload);
 		try {
-			save.apply(owner);
+			return write.apply(photo);
 		}
 		catch (RuntimeException ex) {
-			photos.deleteQuietly(added);
+			photos.deleteQuietly(photo);
 			throw ex;
+		}
+	}
+
+	private static void requireRoom(HasGallery owner, ErrorCode limitReached) {
+		if (owner.getImages().size() >= MAX_IMAGES) {
+			throw new AppException(limitReached);
 		}
 	}
 

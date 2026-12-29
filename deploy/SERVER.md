@@ -66,7 +66,8 @@ Then:
    (`https://<account id>.r2.cloudflarestorage.com`) for the API's File Mount.
 4. **The domain → Security → Security rules → Create rule → Custom rule**, action *Block*, for the photos kept as they were
    sent, which can hold the place where they were taken (D-102):
-   `(http.host eq "images.marocsphere.com" and starts_with(http.request.uri.path, "/originals/"))`.
+   `(http.host eq "images.marocsphere.com" and starts_with(http.request.uri.path, "/originals"))`
+   (no slash after `originals`: written `%2F`, it would pass).
    Check it: `curl -sI https://images.marocsphere.com/originals/x` answers `403`, and `/x` answers `404`.
    The rule belongs to the domain: it stays when the production bucket replaces this one.
 

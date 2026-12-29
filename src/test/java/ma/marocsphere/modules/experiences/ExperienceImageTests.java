@@ -118,6 +118,22 @@ class ExperienceImageTests extends ApiTest {
 	}
 
 	@Test
+	void theOriginalsAddressIsGivenToNobody() throws Exception {
+		add();
+		postAs(guide, "/api/guide/experiences/" + experienceId + "/publish", null).andExpect(status().isOk());
+		String original = stored().getFirst().photo().original();
+		String name = original.substring(original.lastIndexOf('/') + 1, original.lastIndexOf('.'));
+		User staff = user(Role.SUPER_ADMIN);
+		for (ResultActions answer : List.of(getAs(guide, images()), getAs(guide, "/api/guide/experiences"),
+				getAs(guide, "/api/guide/experiences/" + experienceId), getAs(null, "/api/public/experiences"),
+				getAs(null, "/api/public/experiences/" + experienceId), getAs(staff, "/api/admin/experiences"),
+				getAs(staff, "/api/admin/experiences/" + experienceId))) {
+			assertThat(answer.andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+				.contains(storage.base()).doesNotContain(name).doesNotContain("originals");
+		}
+	}
+
+	@Test
 	void atMostTenImages() throws Exception {
 		for (int i = 0; i < 10; i++) {
 			add();

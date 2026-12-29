@@ -809,7 +809,8 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
-| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer, or too many photos arrived at once: nothing changed | "Try again" |
+| 503 | `UPLOAD_BUSY` | Too many photos arrived at once and this one did not get its turn within 45 seconds: nothing changed | "Many photos are being sent. Try again in a minute" |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -972,7 +973,8 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
-| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer, or too many photos arrived at once: nothing changed | "Try again" |
+| 503 | `UPLOAD_BUSY` | Too many photos arrived at once and this one did not get its turn within 45 seconds: nothing changed | "Many photos are being sent. Try again in a minute" |
+| 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.
 
@@ -1106,14 +1108,14 @@ Host: api.marocsphere.com
 - **Hidden by MarocSphere** (`hiddenAt` is set): on the list, a mark on the line; on its page, "Hidden by MarocSphere since …" with
   `hiddenReason`, and the publish button disabled. The two notifications: [notifications.md](notifications.md).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `EXPERIENCE_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`, `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `EXPERIENCE_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`, `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS`, `UPLOAD_BUSY`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `EXPERIENCE.ERROR.<CODE>` and `EXPERIENCE.<KEY>`.
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole experience on save; ask before deleting.
 
 ## What changed for existing screens
 
 Since P5.2 (2026-12-29), each photo has three `sizes`, and the cover `coverSizes`: show `card` in the list and the image manager
-([photos.md](photos.md)). An upload lasts a few seconds more, and two new errors exist: `UPLOAD_IMAGE_UNREADABLE`,
+([photos.md](photos.md)). An upload lasts a few seconds more, and three new errors exist: `UPLOAD_BUSY`, `UPLOAD_IMAGE_UNREADABLE`,
 `UPLOAD_IMAGE_TOO_MANY_PIXELS`. The photo as it was sent is no longer published. Today's code keeps working.
 
 Since P2.8 (2026-12-28), `ratingAverage` and `ratingCount` are gone: they were always `0`, experiences have no rating of their own.

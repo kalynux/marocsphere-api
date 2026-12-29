@@ -3,10 +3,16 @@ package ma.marocsphere.core.images;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import ma.marocsphere.config.StorageProperties;
+import ma.marocsphere.core.errors.AppException;
+import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.storage.FileStorage;
 import ma.marocsphere.core.storage.ImageFile;
 import ma.marocsphere.core.storage.StorageException;
@@ -43,8 +49,10 @@ class PhotosTests {
 
 	private final Memory storage = new Memory();
 
-	private final Photos photos = new Photos(new StoredFiles(storage, new StorageProperties(StorageProperties.Provider.LOCAL,
-			"https://images.example.com", "unused", null, null, null, null)), new PhotoResizer());
+	private final StoredFiles stored = new StoredFiles(storage, new StorageProperties(StorageProperties.Provider.LOCAL,
+			"https://images.example.com", "unused", null, null, null, null));
+
+	private final Photos photos = new Photos(stored, new PhotoResizer());
 
 	private Photo store(byte[] bytes) {
 		return photos.store("products/p1", new MockMultipartFile("file", "a.jpg", "image/jpeg", bytes));
@@ -86,5 +94,33 @@ class PhotosTests {
 		// The next photo still gets its turn.
 		storage.failAt = Integer.MAX_VALUE;
 		assertThat(store(Pictures.png(10, 10)).full().width()).isEqualTo(10);
+	}
+
+	@Test
+	void aPhotoWhoseTurnDoesNotComeIsRefusedAndTheNextOneIsTaken() throws Exception {
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch finish = new CountDownLatch(1);
+		Photos busy = new Photos(stored, new PhotoResizer() {
+			@Override
+			public Map<PhotoSize, Picture> resize(ImageFile photo) {
+				started.countDown();
+				try {
+					assertThat(finish.await(20, TimeUnit.SECONDS)).isTrue();
+				}
+				catch (InterruptedException ex) {
+					throw new IllegalStateException(ex);
+				}
+				return super.resize(photo);
+			}
+		}, Duration.ofMillis(50));
+		MockMultipartFile photo = new MockMultipartFile("file", "a.png", "image/png", Pictures.png(10, 10));
+
+		CompletableFuture<Photo> first = CompletableFuture.supplyAsync(() -> busy.store("products/p1", photo));
+		assertThat(started.await(20, TimeUnit.SECONDS)).isTrue();
+		assertThatThrownBy(() -> busy.store("products/p1", photo)).isInstanceOfSatisfying(AppException.class,
+				ex -> assertThat(ex.code()).isEqualTo(ErrorCode.UPLOAD_BUSY));
+		finish.countDown();
+		assertThat(first.get(20, TimeUnit.SECONDS).card().width()).isEqualTo(10);
+		assertThat(busy.store("products/p1", photo).card().width()).isEqualTo(10);
 	}
 }

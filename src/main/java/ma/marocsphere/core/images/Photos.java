@@ -2,6 +2,7 @@ package ma.marocsphere.core.images;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -14,6 +15,7 @@ import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.images.PhotoResizer.Picture;
 import ma.marocsphere.core.storage.ImageFile;
 import ma.marocsphere.core.storage.StoredFiles;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,17 +27,25 @@ import org.springframework.web.multipart.MultipartFile;
 public class Photos {
 
 	/** How long an upload waits for its turn. */
-	private static final long PATIENCE_SECONDS = 45;
+	private static final Duration PATIENCE = Duration.ofSeconds(45);
 
 	private final StoredFiles files;
 	private final PhotoResizer resizer;
+	private final Duration patience;
 
 	/** One photo at a time: its pixels take up to about 100 MB, and the container has 768 MB for everything. */
 	private final Semaphore turn = new Semaphore(1, true);
 
+	@Autowired
 	public Photos(StoredFiles files, PhotoResizer resizer) {
+		this(files, resizer, PATIENCE);
+	}
+
+	/** For the tests, which do not wait 45 seconds. */
+	Photos(StoredFiles files, PhotoResizer resizer, Duration patience) {
 		this.files = files;
 		this.resizer = resizer;
+		this.patience = patience;
 	}
 
 	private record Prepared(ImageFile original, Map<PhotoSize, Picture> pictures) {
@@ -100,14 +110,14 @@ public class Photos {
 
 	private void waitForTurn() {
 		try {
-			if (turn.tryAcquire(PATIENCE_SECONDS, TimeUnit.SECONDS)) {
+			if (turn.tryAcquire(patience.toMillis(), TimeUnit.MILLISECONDS)) {
 				return;
 			}
 		}
 		catch (InterruptedException ex) {
 			Thread.currentThread().interrupt();
 		}
-		throw new AppException(ErrorCode.STORAGE_UNAVAILABLE, "Too many photos are being prepared, try again");
+		throw new AppException(ErrorCode.UPLOAD_BUSY);
 	}
 
 	/** The bytes decide the type: a renamed text file is not an image. */

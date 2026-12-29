@@ -26,14 +26,13 @@ public class ProductImageService {
 	}
 
 	public ImageView add(String userId, String productId, MultipartFile upload, boolean cover) {
-		Product product = products.requireOwn(userId, productId);
-		return gallery.view(gallery.add(product, folder(product), upload, cover, ErrorCode.PRODUCT_IMAGE_LIMIT_REACHED,
-				products::save));
+		return gallery.view(gallery.add(() -> products.requireOwn(userId, productId), ProductImageService::folder, upload,
+				cover, ErrorCode.PRODUCT_IMAGE_LIMIT_REACHED, products::save));
 	}
 
 	public ImageView replace(String userId, String productId, String imageId, MultipartFile upload) {
-		Product product = products.requireOwn(userId, productId);
-		return gallery.view(gallery.replace(product, folder(product), imageId, upload, products::save));
+		return gallery.view(gallery.replace(() -> products.requireOwn(userId, productId), ProductImageService::folder,
+				imageId, upload, products::save));
 	}
 
 	public void delete(String userId, String productId, String imageId) {

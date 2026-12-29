@@ -2,9 +2,18 @@ package ma.marocsphere.core.images;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
+import java.awt.Color;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
+import java.awt.color.ICC_Profile;
 import java.awt.image.BufferedImage;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
+import java.awt.image.WritableRaster;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
@@ -125,6 +134,92 @@ class PhotoResizerTests {
 		assertRefused(rubbish, ErrorCode.UPLOAD_IMAGE_UNREADABLE);
 		byte[] jpeg = Pictures.jpeg(1200, 900);
 		assertRefused(Arrays.copyOf(jpeg, jpeg.length / 2), ErrorCode.UPLOAD_IMAGE_UNREADABLE);
+		for (byte[] photo : List.of(jpeg, Pictures.progressiveJpeg(1200, 900))) {
+			byte[] cutAndClosed = Arrays.copyOf(photo, photo.length / 2);
+			cutAndClosed[cutAndClosed.length - 2] = (byte) 0xFF;
+			cutAndClosed[cutAndClosed.length - 1] = (byte) 0xD9;
+			assertRefused(cutAndClosed, ErrorCode.UPLOAD_IMAGE_UNREADABLE);
+		}
+	}
+
+	@Test
+	void aPhotoThatLacksOnlyItsEndMarkIsTaken() {
+		byte[] jpeg = Pictures.jpeg(1200, 900);
+		assertSize(resize(Arrays.copyOf(jpeg, jpeg.length - 2)).get(PhotoSize.CARD), 480, 360);
+	}
+
+	private void assertGrey(byte[] photo, int grey) {
+		int rgb = Pictures.readWebp(resize(photo).get(PhotoSize.CARD).webp()).getRGB(20, 20);
+		assertThat(rgb >> 16 & 0xFF).isCloseTo(grey, within(3));
+		assertThat(rgb >> 8 & 0xFF).isCloseTo(grey, within(3));
+		assertThat(rgb & 0xFF).isCloseTo(grey, within(3));
+	}
+
+	/** In a profile that counts light, the middle grey is 188 on a screen. */
+	@Test
+	void coloursBecomeThoseOfTheWeb() {
+		byte[] light = ICC_Profile.getInstance(ColorSpace.CS_LINEAR_RGB).getData();
+		Color middle = new Color(128, 128, 128);
+		byte[] png = Pictures.png(Pictures.plain(BufferedImage.TYPE_INT_RGB, 100, middle));
+		assertGrey(png, 128);
+		assertGrey(Pictures.withPart(png, "iCCP", Pictures.compressedPart(light)), 188);
+		assertGrey(Pictures.webpWithProfile(100, middle, light), 188);
+		// A profile that cannot be used changes nothing.
+		assertGrey(Pictures.withPart(png, "iCCP", Pictures.compressedPart(new byte[500])), 128);
+	}
+
+	@Test
+	void theGreysOfAPngStayTheSame() {
+		assertGrey(Pictures.png(Pictures.plain(BufferedImage.TYPE_BYTE_GRAY, 100, Color.BLACK)), 0);
+		for (int type : new int[] { BufferedImage.TYPE_BYTE_GRAY, BufferedImage.TYPE_USHORT_GRAY }) {
+			BufferedImage image = new BufferedImage(100, 100, type);
+			fill(image.getRaster(), type == BufferedImage.TYPE_BYTE_GRAY ? new int[] { 128 } : new int[] { 128 << 8 });
+			assertGrey(Pictures.png(image), 128);
+		}
+		var greyAndAlpha = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_GRAY), true, false,
+				Transparency.TRANSLUCENT, DataBuffer.TYPE_BYTE);
+		WritableRaster raster = greyAndAlpha.createCompatibleWritableRaster(100, 100);
+		fill(raster, new int[] { 128, 255 });
+		assertGrey(Pictures.png(new BufferedImage(greyAndAlpha, raster, false, null)), 128);
+	}
+
+	private static void fill(WritableRaster raster, int[] pixel) {
+		for (int y = 0; y < raster.getHeight(); y++) {
+			for (int x = 0; x < raster.getWidth(); x++) {
+				raster.setPixel(x, y, pixel);
+			}
+		}
+	}
+
+	/** A few KB can become gigabytes once opened: the libraries never see these parts. */
+	@Test
+	void theTextsAndTheEndlessProfileOfAPngAreNeverOpened() {
+		byte[] png = Pictures.png(100, 100);
+		byte[] zeros = Pictures.compressedPart(new byte[20_000_000]);
+		assertThat(zeros.length).isLessThan(50_000);
+		byte[] trap = png;
+		for (String name : List.of("zTXt", "iTXt", "iCCP")) {
+			trap = Pictures.withPart(trap, name, zeros);
+		}
+		PhotoContent content = PhotoContent.of(new ImageFile(trap, ImageFile.Type.PNG));
+		assertThat(content.pixels()).hasSizeLessThanOrEqualTo(png.length);
+		assertThat(new String(content.pixels(), StandardCharsets.ISO_8859_1)).doesNotContain("zTXt", "iTXt", "iCCP");
+		assertThat(content.profile()).isNull();
+		assertSize(resize(trap).get(PhotoSize.CARD), 100, 100);
+	}
+
+	@Test
+	void aPngOrAWebpIsTurnedToo() {
+		byte[] jpeg = Pictures.phoneJpeg(800, 600, 6);
+		// After the JPEG's own start, the name and the length of the part, and "Exif": the hidden data itself.
+		int length = ((jpeg[4] & 0xFF) << 8 | jpeg[5] & 0xFF) - 8;
+		byte[] exif = Arrays.copyOfRange(jpeg, 12, 12 + length);
+		assertSize(resize(Pictures.withPart(Pictures.png(800, 600), "eXIf", exif)).get(PhotoSize.FULL), 600, 800);
+		byte[] webp = Pictures.webp(800, 600);
+		ByteBuffer turned = ByteBuffer.allocate(webp.length + 8 + exif.length + exif.length % 2).order(ByteOrder.LITTLE_ENDIAN);
+		turned.put(webp).put("EXIF".getBytes(StandardCharsets.US_ASCII)).putInt(exif.length).put(exif);
+		turned.putInt(4, turned.capacity() - 8);
+		assertSize(resize(turned.array()).get(PhotoSize.FULL), 600, 800);
 	}
 
 	@Test

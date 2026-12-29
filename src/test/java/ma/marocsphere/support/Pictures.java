@@ -8,7 +8,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -87,6 +90,67 @@ public final class Pictures {
 		out.writeBytes(tiff.array());
 		out.write(jpeg, 2, jpeg.length - 2);
 		return out.toByteArray();
+	}
+
+	/** One colour everywhere, of the given kind of {@link BufferedImage}. */
+	public static BufferedImage plain(int type, int size, Color colour) {
+		BufferedImage image = new BufferedImage(size, size, type);
+		Graphics2D g = image.createGraphics();
+		g.setColor(colour);
+		g.fillRect(0, 0, size, size);
+		g.dispose();
+		return image;
+	}
+
+	public static byte[] png(BufferedImage image) {
+		return write(image, "png");
+	}
+
+	/** The PNG with one more part after its first one. */
+	public static byte[] withPart(byte[] png, String name, byte[] content) {
+		byte[] named = ByteBuffer.allocate(4 + content.length).put(name.getBytes(StandardCharsets.US_ASCII)).put(content).array();
+		CRC32 crc = new CRC32();
+		crc.update(named);
+		int afterFirst = 8 + 25;
+		return ByteBuffer.allocate(png.length + 12 + content.length)
+			.put(png, 0, afterFirst).putInt(content.length).put(named).putInt((int) crc.getValue())
+			.put(png, afterFirst, png.length - afterFirst).array();
+	}
+
+	/** A name, a zero, the kind of compression, then the content compressed: a PNG's profile or long text. */
+	public static byte[] compressedPart(byte[] content) {
+		Deflater deflater = new Deflater();
+		deflater.setInput(content);
+		deflater.finish();
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		out.writeBytes(new byte[] { 'n', 0, 0 });
+		byte[] buffer = new byte[8192];
+		while (!deflater.finished()) {
+			out.write(buffer, 0, deflater.deflate(buffer));
+		}
+		deflater.end();
+		return out.toByteArray();
+	}
+
+	/** A WebP of one colour that carries a colour profile. */
+	public static byte[] webpWithProfile(int size, Color colour, byte[] profile) {
+		ImageWriter writer = new WebPImageWriterSpi().createWriterInstance(null);
+		byte[] webp = write(writer, writer.getDefaultWriteParam(), plain(BufferedImage.TYPE_INT_RGB, size, colour));
+		int padded = profile.length + profile.length % 2;
+		int length = webp.length + 18 + 8 + padded;
+		ByteBuffer out = ByteBuffer.allocate(length).order(ByteOrder.LITTLE_ENDIAN);
+		out.put(ascii("RIFF")).putInt(length - 8).put(ascii("WEBP"));
+		out.put(ascii("VP8X")).putInt(10).putInt(0x20).put(threeBytes(size - 1)).put(threeBytes(size - 1));
+		out.put(ascii("ICCP")).putInt(profile.length).put(profile).position(12 + 18 + 8 + padded);
+		return out.put(webp, 12, webp.length - 12).array();
+	}
+
+	private static byte[] ascii(String name) {
+		return name.getBytes(StandardCharsets.US_ASCII);
+	}
+
+	private static byte[] threeBytes(int value) {
+		return new byte[] { (byte) value, (byte) (value >> 8), (byte) (value >> 16) };
 	}
 
 	/** Reads a WebP back. */

@@ -73,7 +73,7 @@ Every call on the cart answers the whole cart: draw it again from the answer. Pr
 | `groups[].lines[].productId` | string | no | The product |
 | `groups[].lines[].name` | string | yes | Name; `null` when the product is unknown |
 | `groups[].lines[].coverUrl` | string | yes | Image; `null` without one, or when `UNAVAILABLE` |
-| `groups[].lines[].coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
+| `groups[].lines[].coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, when `UNAVAILABLE`, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `groups[].lines[].unitPrice` | integer | yes | Today's price, in centimes; `null` when `UNAVAILABLE` |
 | `groups[].lines[].currency` | string | no | Always `MAD` |
 | `groups[].lines[].quantity` | integer | no | Quantity wanted |

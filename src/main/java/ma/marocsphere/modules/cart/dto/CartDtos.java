@@ -52,8 +52,8 @@ public final class CartDtos {
 	 * One product. {@code unitPrice} is today's price, {@code null} when unavailable;
 	 * {@code lineTotal} only when {@code AVAILABLE}. {@code stock}: how many can be bought now.
 	 */
-	public record Line(String productId, String name, String coverUrl, ImageView.Sizes coverSizes, Long unitPrice, String currency, int quantity,
-			Long lineTotal, Integer stock, LineStatus status, Instant addedAt) {
+	public record Line(String productId, String name, String coverUrl, ImageView.Sizes coverSizes, Long unitPrice,
+			String currency, int quantity, Long lineTotal, Integer stock, LineStatus status, Instant addedAt) {
 	}
 
 	/** One artisan's products: at checkout, one order and one parcel (D-22). */
