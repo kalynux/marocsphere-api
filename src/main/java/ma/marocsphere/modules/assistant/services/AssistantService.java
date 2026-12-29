@@ -203,8 +203,8 @@ public class AssistantService {
 	}
 
 	/**
-	 * The messages as the client sees them: an artisan's or a guide's point only while they show it (D-92), a product
-	 * at today's price and only while it is on the marketplace (D-96).
+	 * The messages as the client sees them: an artisan's or a guide's point only while they show it (D-101), a product
+	 * at today's price and only while it is on the marketplace (D-105).
 	 */
 	public List<AssistantDtos.MessageView> views(List<AssistantMessage> list) {
 		Map<String, VisitPoint.Public> shown = new HashMap<>();
@@ -303,7 +303,7 @@ public class AssistantService {
 		});
 	}
 
-	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-91). */
+	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-100). */
 	private JsonNode lastDraft(String conversationId) {
 		AssistantMessage m = mongo.findOne(
 				Query.query(Criteria.where("conversationId").is(conversationId).and("itinerary").ne(null))

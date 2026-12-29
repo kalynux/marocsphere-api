@@ -12,7 +12,7 @@ import ma.marocsphere.modules.experiences.models.ExperienceCategory;
 import org.springframework.stereotype.Component;
 
 /**
- * The larger catalogue of a preview (D-89): enough cities, places, guides, experiences and crafts for the
+ * The larger catalogue of a preview (D-98): enough cities, places, guides, experiences and crafts for the
  * test site to look alive and for the AI engine to draw real trips. A laptop keeps the small one.
  *
  * <p>The places exist; their coordinates and entry fees are APPROXIMATE. The people, their

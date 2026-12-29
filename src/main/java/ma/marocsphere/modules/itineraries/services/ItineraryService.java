@@ -125,7 +125,7 @@ public class ItineraryService {
 		itineraries.delete(own(userId, id));
 	}
 
-	// ── The public link (D-95) ──────────────────────────────────────────────
+	// ── The public link (D-104) ──────────────────────────────────────────────
 
 	/** The link follows the trip: whoever has it sees the changes made since. */
 	public String share(String userId, String id) {

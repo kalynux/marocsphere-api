@@ -5,7 +5,7 @@ import java.time.Instant;
 /**
  * Where travellers may come: an artisan's workshop, or the place where a guide meets people. The partner puts it on the
  * map themselves; it is never worked out from an address. {@code shownAt}: when they agreed to show it to everyone;
- * null, only they and the admins see it (D-92).
+ * null, only they and the admins see it (D-101).
  */
 public record VisitPoint(double latitude, double longitude, String directions, String hours, Instant shownAt) {
 

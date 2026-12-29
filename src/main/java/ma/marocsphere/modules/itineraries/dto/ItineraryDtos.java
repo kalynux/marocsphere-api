@@ -62,7 +62,7 @@ public final class ItineraryDtos {
 	public record DayView(int number, LocalDate date, String city, String note, List<StopView> stops) {
 	}
 
-	/** {@code shareToken}: the public link's, null while the trip is private (D-95). */
+	/** {@code shareToken}: the public link's, null while the trip is private (D-104). */
 	public record ItineraryView(String id, String title, LocalDate startDate, LocalDate endDate, String notes,
 			boolean generatedByAi, List<DayView> days, String shareToken, Instant createdAt, Instant updatedAt) {
 	}
@@ -73,7 +73,7 @@ public final class ItineraryDtos {
 			Instant updatedAt) {
 	}
 
-	// ── The public link (D-95) ───────────────────────────────────────────────
+	// ── The public link (D-104) ───────────────────────────────────────────────
 
 	public record Share(String shareToken) {
 	}

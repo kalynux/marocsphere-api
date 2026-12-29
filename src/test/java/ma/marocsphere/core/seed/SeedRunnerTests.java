@@ -186,7 +186,7 @@ class SeedRunnerTests {
 		assertThat(mongo.getDb().listCollectionNames().into(new java.util.ArrayList<>())).isEmpty();
 	}
 
-	/** A preview is on the internet: nothing goes in unless it was asked for (D-89). */
+	/** A preview is on the internet: nothing goes in unless it was asked for (D-98). */
 	@Test
 	void refusesInPreviewWithoutTheFlagAndWritesNothing() {
 		SeedRunner.Result result = new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, PASSWORD);

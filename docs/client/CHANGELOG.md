@@ -5,12 +5,12 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
-| 2026-12-29 | D-97 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
-| 2026-12-29 | D-96 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
-| 2026-12-29 | D-95 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
-| 2026-12-28 | D-92 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
-| 2026-12-28 | D-91 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
-| 2026-12-28 | D-91 | basics.md | Limit of the messages to the assistant | no |
+| 2026-12-29 | D-106 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
+| 2026-12-29 | D-105 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
+| 2026-12-29 | D-104 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
+| 2026-12-28 | D-101 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
+| 2026-12-28 | D-100 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
+| 2026-12-28 | D-100 | basics.md | Limit of the messages to the assistant | no |
 | 2026-12-28 | P2.8 | experiences.md, artisans-and-guides.md | New: `GET /api/public/experiences/filters`, `/api/public/artisans/filters` and `/api/public/guides/filters` give the choices of each filter, with the number of results. The city and craft filters ignore accents for artisans and guides too | no |
 | 2026-12-28 | P2.8 | products.md, experiences.md, favorites.md | `ratingAverage` and `ratingCount` are gone from products and experiences (always `0`), and `sort=rating` is refused | yes, remove them; show the artisan's or the guide's rating |
 | 2026-12-28 | P2.8 | products.md, favorites.md | A product's `artisan` has two more fields: `ratingAverage`, `ratingCount` | no |

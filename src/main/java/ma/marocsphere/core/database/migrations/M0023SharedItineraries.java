@@ -8,7 +8,7 @@ import org.springframework.data.mongodb.core.index.PartialIndexFilter;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Component;
 
-/** The public link of an itinerary (D-95): one trip a token. Private trips have none and stay out of the index. */
+/** The public link of an itinerary (D-104): one trip a token. Private trips have none and stay out of the index. */
 @Component
 public class M0023SharedItineraries implements Migration {
 

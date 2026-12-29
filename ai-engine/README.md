@@ -35,14 +35,14 @@ The key belongs to one region and one workspace. The travellers' messages then l
 `npm run import:traditions -- "<folder>"` turns the collected `morocco_data*.csv` files into `data/traditions.json`, which stays
 out of git: its texts come from other sites. The engine picks up to four entries that fit the wish, and cites those it uses.
 
-## What is known besides the catalogue (D-94)
+## What is known besides the catalogue (D-103)
 
 `src/knowledge/practical.ts`: roads, trains, taxis, money, papers, weather, desert, mosques, Ramadan, law, safety. The model picks the
 subjects, the code gives it the lines, and it may quote only their figures. Temperatures are the means 1991-2020 of the Moroccan weather
 service (worldweather.wmo.int); `osm/roads.json` was worked out on OpenStreetMap's roads (ODbL). A line without a source is common
 knowledge nobody confirmed yet. `npm run exam -- all` asks 55 questions of 22 families, plus Fatima's. Read them again before each season.
 
-## Fatima (D-93)
+## Fatima (D-102)
 
 `src/agents/protection.ts` holds the texts for a traveller in trouble and the emergency numbers: they are Morocco's own (protectioncivile.ma,
 the French embassy in Rabat). Read them again before each season. `src/agents/persona.ts` removes what would give her a past. Her character is in `src/brain/prompts.ts`.
@@ -63,7 +63,7 @@ Each answer leaves one line in the log, a failed one too: its tokens and its cos
 `src/brain/meter.ts`. After a refusal, an attempt that was not billed is counted too: the cost is then an upper estimate. A call
 stopped by the deadline has no count.
 
-"Change day 2" works from `lastItinerary`, the last trip draft, which the API sends (D-91).
+"Change day 2" works from `lastItinerary`, the last trip draft, which the API sends (D-100).
 
 ## Not done yet
 

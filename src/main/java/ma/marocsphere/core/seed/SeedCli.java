@@ -7,7 +7,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 /**
- * The {@code seed} command line (development and test, and a preview when asked for, D-33, D-89):
+ * The {@code seed} command line (development and test, and a preview when asked for, D-33, D-98):
  *
  * <pre>
  *   java -jar app.jar seed

@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>{@code APP_ENV} is {@code production}: its database starts empty except the main admin
  *       (D-33);</li>
- *   <li>{@code APP_ENV} is {@code preview} and {@code --preview} was not given (D-89). With it, the
+ *   <li>{@code APP_ENV} is {@code preview} and {@code --preview} was not given (D-98). With it, the
  *       invented catalogue goes in without any staff account: a preview is on the internet;</li>
  *   <li>{@code SEED_PASSWORD} is missing or shorter than {@value #MIN_PASSWORD_LENGTH}
  *       characters. The repository is public, so a password written in the code would open every
@@ -63,7 +63,7 @@ public class SeedRunner {
 		}
 		if (app.isHosted() && !preview) {
 			return new Result("refusing to seed: APP_ENV is " + app.environment()
-					+ ", which is on the internet. Add --preview for the invented data without staff accounts (D-89)",
+					+ ", which is on the internet. Add --preview for the invented data without staff accounts (D-98)",
 					List.of());
 		}
 		if (password == null || password.length() < MIN_PASSWORD_LENGTH) {

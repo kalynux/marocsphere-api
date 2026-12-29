@@ -21,9 +21,9 @@ public enum LimitedAction {
 	ERROR_REPORT_TOTAL(false),
 	/** Messages to artisans, guides, clients and support, all together. */
 	MESSAGE(false),
-	/** Messages to the AI assistant: each one is work for the model, or a cost (D-91). */
+	/** Messages to the AI assistant: each one is work for the model, or a cost (D-100). */
 	ASSISTANT(false),
-	/** Counted by the service, for one account: what one client may cost in a day (D-97). */
+	/** Counted by the service, for one account: what one client may cost in a day (D-106). */
 	ASSISTANT_DAY(false),
 	/** Counted by the service, for everybody together: what the model may cost in a day, whatever the number of accounts. */
 	ASSISTANT_TOTAL(false),
