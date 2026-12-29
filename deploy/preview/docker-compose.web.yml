@@ -1,10 +1,12 @@
 # The three web apps of a preview on a sub-domain (D-202), in one Dokploy Compose service. README.md, beside this file.
 #
-# Their images are built with the real addresses inside (www., api., partner. and admin.marocsphere.com). Here each
+# Their images are built with the real addresses inside (www., api., partner., admin. and images.marocsphere.com), in the
+# pages and in the security policy that nginx sends (it says where a page may load from). Here each
 # container replaces them when it starts, before it serves anything: the same images, and no change in their repositories.
 # Without that, the test site would call the real API. A second start finds nothing left to replace.
 #
-# Environment tab: GHCR_OWNER=kalynux, PREVIEW_HOST=preview.marocsphere.com.
+# Environment tab: GHCR_OWNER=kalynux, PREVIEW_HOST=preview.marocsphere.com; PREVIEW_IMAGES_HOST when the photos are not
+# on images-preview.marocsphere.com.
 
 name: marocsphere-preview-web
 
@@ -27,7 +29,7 @@ services:
       - sh
       - -c
       - |
-        find /app/dist/landing -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g' {} + &&
+        find /app/dist/landing -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#images[.]marocsphere[.]com#${PREVIEW_IMAGES_HOST:-images-preview.marocsphere.com}#g' {} + &&
         exec node dist/landing/server/server.mjs
     environment:
       API_INTERNAL_URL: http://marocsphere-api:8080
@@ -61,7 +63,7 @@ services:
       - sh
       - -c
       - |
-        find /usr/share/nginx/html -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g' {} + &&
+        find /usr/share/nginx/html /etc/nginx/conf.d -type f \( -name '*.conf' -o -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#images[.]marocsphere[.]com#${PREVIEW_IMAGES_HOST:-images-preview.marocsphere.com}#g' {} + &&
         exec nginx -g 'daemon off;'
     mem_limit: 64m
     networks: [dokploy-network]
@@ -88,7 +90,7 @@ services:
       - sh
       - -c
       - |
-        find /usr/share/nginx/html -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g' {} + &&
+        find /usr/share/nginx/html /etc/nginx/conf.d -type f \( -name '*.conf' -o -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.txt' -o -name '*.xml' \) -exec sed -i -E 's#www[.]marocsphere[.]com#${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#(api|partner|admin)[.]marocsphere[.]com#\1.${PREVIEW_HOST:?set PREVIEW_HOST}#g; s#images[.]marocsphere[.]com#${PREVIEW_IMAGES_HOST:-images-preview.marocsphere.com}#g' {} + &&
         exec nginx -g 'daemon off;'
     mem_limit: 64m
     networks: [dokploy-network]

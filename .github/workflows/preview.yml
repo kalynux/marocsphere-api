@@ -1,5 +1,5 @@
 # The preview's web apps on their sub-domain (deploy/preview): starts the published images as the server would, and
-# checks that no real address is left in what a browser receives.
+# checks that no real address is left in what a browser receives, the security policy of the dashboards included.
 name: Preview web apps
 
 on:
@@ -29,11 +29,13 @@ jobs:
         run: |
           docker compose restart
           docker compose up -d --wait --wait-timeout 120
-          for app in landing:/app/dist/landing partner-dash:/usr/share/nginx/html admin-dash:/usr/share/nginx/html; do
+          for app in landing:/app/dist/landing partner-dash:/usr/share/nginx/html admin-dash:/usr/share/nginx/html \
+                     partner-dash:/etc/nginx/conf.d admin-dash:/etc/nginx/conf.d; do
             name=${app%%:*} dir=${app#*:}
-            if docker compose exec -T "$name" grep -rlE "(www|api|partner|admin)[.]marocsphere[.]com" "$dir"; then
+            if docker compose exec -T "$name" grep -rlE "(www|api|partner|admin|images)[.]marocsphere[.]com" "$dir"; then
               echo "::error::$name still has a real address"; exit 1
             fi
+            [ "$dir" = /etc/nginx/conf.d ] && continue
             docker compose exec -T "$name" grep -rlq "https://api.preview.marocsphere.com" "$dir" || { echo "::error::$name does not call the test API"; exit 1; }
           done
 
