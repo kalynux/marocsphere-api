@@ -85,6 +85,14 @@ public class ItineraryService {
 			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Itinerary not found"));
 	}
 
+	/** Those of these trips that are shared by a link, by id (the posts that point at one, D-103). */
+	public Map<String, Itinerary> sharedByIds(Collection<String> ids) {
+		return itineraries.findAllById(ids.stream().filter(ObjectId::isValid).distinct().toList())
+			.stream()
+			.filter(it -> it.getShareToken() != null)
+			.collect(Collectors.toMap(Itinerary::getId, it -> it));
+	}
+
 	public Itinerary create(String userId, ItineraryDtos.Request req) {
 		return create(userId, req, false);
 	}

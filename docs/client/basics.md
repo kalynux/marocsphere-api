@@ -142,6 +142,9 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Opening a new support conversation | 5 an hour | account |
 | Writing reviews | 10 an hour | account |
 | [Reporting something](reports.md) to MarocSphere | 10 an hour | account |
+| Starting a [post](community.md), drafts included | 10 an hour | account |
+| Liking, joining or leaving a group, blocking, all together | 60 a minute | account |
+| Uploading photos | 60 in 10 minutes | account |
 | Changing the password | 10 an hour | account |
 | Asking for a [password reset](password-reset.md) link | 3 an hour | email address, account or not |
 | The same, whatever the email | 10 an hour | internet address |
@@ -217,13 +220,13 @@ document says which.
 |---|---|
 | `environment` | `development`, `test`, `preview` or `production` |
 | `simulated` | The stand-ins in use: `PAYMENTS` (nothing is charged), `SHIPPING` (nothing is shipped), `ASSISTANT` (canned answers), `EXCHANGE_RATES` (made-up EUR and USD rates). Always empty in production |
-| `disabled` | What the owner turned off: `ASSISTANT` (the client's AI assistant), `PRICE_PREDICTIONS` (the predicted prices staff read). Empty when everything runs; both or none today. Production may have some |
+| `disabled` | What the owner turned off: `ASSISTANT` (the client's AI assistant), `PRICE_PREDICTIONS` (the predicted prices staff read), always together with the assistant, `COMMUNITY` (the travellers' posts and interest groups). Empty when everything runs. Production may have some |
 
 **The "test site" banner.** While `simulated` holds `PAYMENTS` or `SHIPPING`, show on every page a banner saying that this is
 a test site where nothing is charged, shipped or paid out. If the call fails, show nothing and do
 not retry.
 
 **What is turned off.** Hide everything that leads to a function named in `disabled`: its page, its menu entry,
-its buttons. Its routes answer `503` with a code of their own (`ASSISTANT_DISABLED`, `PRICING_DISABLED`): trying again
+its buttons. Its routes answer `503` with a code of their own (`ASSISTANT_DISABLED`, `PRICING_DISABLED`, `COMMUNITY_DISABLED`): trying again
 changes nothing, so never offer it. Ignore a name you do not know. If the call fails, show the function as usual: its
 own error says that it is off.

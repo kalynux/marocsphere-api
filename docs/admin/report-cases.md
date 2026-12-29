@@ -1,11 +1,11 @@
 # Reported items
 
-> For: admin-dash (staff with `REPORTS_VIEW`; deciding needs `REPORTS_HANDLE`). Added 2026-12-29 (P3.4), last changed 2026-12-29 (P3.4).
+> For: admin-dash (staff with `REPORTS_VIEW`; deciding needs `REPORTS_HANDLE`). Added 2026-12-29 (P3.4), last changed 2026-12-30 (P6.1).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
-Clients, artisans and guides report products, experiences, artisans, guides, reviews and messages. Every report on one item is
+Clients, artisans and guides report products, experiences, artisans, guides, reviews, messages and the travellers' posts. Every report on one item is
 in one **case**. Staff open the case, look, and decide **once for everybody who reported it**: dismiss, hide the item, or
 suspend the account of its owner. Each person who reported it is then told, in the app, that action was taken or that no problem
 was found, never which action. The owner is never told that there were reports, nor by whom.
@@ -22,7 +22,7 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 3. For a message → [`GET /api/admin/report-cases/{id}/messages`](#get-apiadminreport-casesidmessages) → the conversation around it.
 4. They decide, one of:
    - nothing wrong → [`POST …/{id}/dismiss`](#post-apiadminreport-casesiddismiss);
-   - a product, an experience or a review → [`POST …/{id}/hide`](#post-apiadminreport-casesidhide);
+   - a product, an experience, a review or a post → [`POST …/{id}/hide`](#post-apiadminreport-casesidhide);
    - the person behind it → [`POST …/{id}/suspend`](#post-apiadminreport-casesidsuspend).
 5. The case leaves the open list and appears in the decided ones. If a colleague decided first (`409 REPORT_CASE_DECIDED`), read the case again and show their decision.
 
@@ -34,6 +34,7 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 | Read a reported message and its conversation | `REPORTED_CONVERSATIONS_VIEW` | `SUPPORT`, `ADMIN` and above |
 | Dismiss | `REPORTS_HANDLE` | `SUPPORT`, `ADMIN` and above |
 | Hide a review | `REPORTS_HANDLE` and `REVIEWS_MODERATE` | `SUPPORT`, `ADMIN` and above |
+| Hide a post | `REPORTS_HANDLE` and `COMMUNITY_MODERATE` | `SUPPORT`, `ADMIN` and above |
 | Hide a product or an experience | `REPORTS_HANDLE` and `CATALOG_MODERATE` | `ADMIN` and above |
 | Suspend the account | `REPORTS_HANDLE` and `ACCOUNTS_SUSPEND` | `SUPPORT`, `ADMIN` and above |
 
@@ -47,6 +48,7 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 | `GUIDE` | A guide's public page | [the guide](guide-accounts.md) | no |
 | `REVIEW` | A review of an artisan or a guide | [the review](review-moderation.md) | yes |
 | `MESSAGE` | A message between a client and an artisan or a guide | the conversation, on this page only | no |
+| `POST` | A traveller's post | [the post](community-management.md) | yes |
 
 | `reason` | The person says |
 |---|---|
@@ -63,7 +65,7 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 |---|---|
 | `ON_SITE` | Visitors see it |
 | `OFF_SITE` | Its owner unpublished it, or the account or the page of its artisan or guide is not shown |
-| `HIDDEN` | Staff hid it, from here or from its own page |
+| `HIDDEN` | Staff hid it, from here or from its own page; or, a post only, its reports did, until staff decide. Dismissing the case then shows it again |
 | `DELETED` | Its owner deleted it: hiding it only closes the case |
 
 | `decision.action` | What was done | What the people who reported are told |
@@ -141,7 +143,7 @@ The open cases, or the decided ones.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `open` | boolean | no | `true` | `true`, `false` | The open ones, or the decided ones |
-| `itemType` | string | no | none | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE` | Only this kind |
+| `itemType` | string | no | none | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST` | Only this kind |
 | `reason` | string | no | none | one of [the reasons](#values) | Cases with at least one report for this reason |
 | `ownerUserId` | string | no | none | an account id | Every case about what one person made |
 | `page` | integer | no | 1 | ≥ 1 | Page number |
@@ -502,7 +504,7 @@ also where it is shown again.
 
 | | |
 |---|---|
-| Who may call it | Staff with the permission `REPORTS_HANDLE`, and `CATALOG_MODERATE` for a product or an experience or `REVIEWS_MODERATE` for a review |
+| Who may call it | Staff with the permission `REPORTS_HANDLE`, and `CATALOG_MODERATE` for a product or an experience `REVIEWS_MODERATE` for a review or `COMMUNITY_MODERATE` for a post |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
 | Side effects | The item leaves the site at once. The artisan or guide of a listing gets a notification and an email **with the reason as typed**; the author of a review reads it in their list of reviews. Everyone who reported it gets `REPORT_DECIDED` with `ACTION_TAKEN`, unless their account is closed; an entry in the audit log. When its owner deleted the item meanwhile, there is nothing to hide: the case is closed and the people who reported are told the same |

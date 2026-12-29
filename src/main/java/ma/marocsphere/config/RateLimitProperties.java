@@ -28,7 +28,9 @@ import org.springframework.validation.annotation.Validated;
  *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-203);
  *       {@code RATE_LIMIT_ASSISTANT_DAY} (10/1d): the same over a day (D-209);</li>
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_REPORTS} (10/1h, P3.4), {@code RATE_LIMIT_UPLOADS} (60/10m),
- *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
+ *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h);</li>
+ *   <li>{@code RATE_LIMIT_POSTS} (10/1h): posts started; {@code RATE_LIMIT_COMMUNITY} (60/1m): likes, groups
+ *       joined and left, people blocked, all together (P6.1).</li>
  * </ul>
  * The AI assistant for everybody together (D-209): {@code RATE_LIMIT_ASSISTANT_TOTAL} (300/1d), the most the model may
  * cost in a day. Past it the assistant answers {@code 503 ASSISTANT_UNAVAILABLE}.
@@ -67,6 +69,8 @@ public record RateLimitProperties(
 		@NotNull(message = "RATE_LIMIT_REVIEWS " + Limit.EXPECTED) Limit reviews,
 		@NotNull(message = "RATE_LIMIT_REPORTS " + Limit.EXPECTED) Limit reports,
 		@NotNull(message = "RATE_LIMIT_UPLOADS " + Limit.EXPECTED) Limit uploads,
+		@NotNull(message = "RATE_LIMIT_POSTS " + Limit.EXPECTED) Limit posts,
+		@NotNull(message = "RATE_LIMIT_COMMUNITY " + Limit.EXPECTED) Limit community,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_CHANGE " + Limit.EXPECTED) Limit passwordChange,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET " + Limit.EXPECTED) Limit passwordReset,
 		@NotNull(message = "RATE_LIMIT_PASSWORD_RESET_EMAIL " + Limit.EXPECTED) Limit passwordResetEmail,

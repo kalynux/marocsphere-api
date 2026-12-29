@@ -111,7 +111,7 @@ _Avoid_: profit, turnover
 
 **Report**:
 What a client, an artisan or a guide tells MarocSphere about something wrong they saw: a **Listing**, an artisan, a guide,
-a review or a message. Not an **Error report** (an app's own error).
+a review, a message or a **Post**. Not an **Error report** (an app's own error).
 _Avoid_: complaint, flag, dispute (about a booking or an order)
 
 **Report case**:
@@ -126,6 +126,25 @@ _Avoid_: verdict, sanction
 **Outcome**:
 What the people who reported are told of the **Decision**: action was taken, or no problem was found. Never which action.
 _Avoid_: result, decision
+
+## Community
+
+**Post**:
+What a traveller shares on the site: a text, photos, and links to a landmark, a guide, an artisan, an experience or a trip. A draft
+until it is published, then never changed. The site may call it a "moment".
+_Avoid_: publication, story, article (the blog)
+
+**Interest group**:
+Travellers who share an interest, such as hiking. Staff create it, people join and leave it, members post in it.
+_Avoid_: community (all of it), club, conversation
+
+**Block**:
+One traveller no longer sees another one's **Post**s. The other is not told. Not a suspension, which is staff's.
+_Avoid_: ban, mute
+
+**Hidden post**:
+A **Post** only its author still sees: staff hid it, or enough **Report**s did, until staff look at it.
+_Avoid_: deleted, unpublished
 
 ## Payouts
 

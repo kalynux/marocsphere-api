@@ -158,7 +158,22 @@ public enum ErrorCode {
 	/** Another staff member decided first, or the conversation of a decided case is asked for. */
 	REPORT_CASE_DECIDED(HttpStatus.CONFLICT, "This case is already decided"),
 	/** An artisan, a guide or a message: only the account can be suspended. */
-	REPORT_NOT_HIDEABLE(HttpStatus.CONFLICT, "Only products, experiences and reviews can be hidden"),
+	REPORT_NOT_HIDEABLE(HttpStatus.CONFLICT, "Only products, experiences, reviews and posts can be hidden"),
+
+	// ── Community (P6.1, D-103) ────────────────────────────────────────────────
+	/** Turned off on this deployment ({@code COMMUNITY_ENABLED=false}): trying again changes nothing. */
+	COMMUNITY_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "The community is turned off"),
+	/** Neither text nor photo. */
+	POST_EMPTY(HttpStatus.CONFLICT, "Write something or add a photo before you publish"),
+	/** A published post is never changed, only deleted. */
+	POST_ALREADY_PUBLISHED(HttpStatus.CONFLICT, "This post is published: it can be deleted, not changed"),
+	POST_IMAGE_LIMIT_REACHED(HttpStatus.CONFLICT, "A post has at most 10 photos"),
+	/** Only members post in a group. */
+	GROUP_NOT_JOINED(HttpStatus.CONFLICT, "Join this group before you post in it"),
+	/** Another group has this slug, maybe an archived one. */
+	GROUP_EXISTS(HttpStatus.CONFLICT, "A group already has this address"),
+	BLOCK_NOT_ALLOWED(HttpStatus.CONFLICT, "You cannot block yourself"),
+	BLOCK_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 500 people can be blocked"),
 
 	// ── Landmarks and itineraries ─────────────────────────────────────────────
 	/** Another landmark has this name in this zone. */

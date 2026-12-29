@@ -13,6 +13,8 @@ import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.services.ProductService;
+import ma.marocsphere.modules.community.models.Post;
+import ma.marocsphere.modules.community.services.PostService;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.services.ExperienceService;
 import ma.marocsphere.modules.guides.models.Guide;
@@ -40,15 +42,17 @@ public class ReportedItems {
 	private final GuideService guides;
 	private final ReviewService reviews;
 	private final DirectConversationService conversations;
+	private final PostService posts;
 
 	public ReportedItems(ProductService products, ExperienceService experiences, ArtisanService artisans,
-			GuideService guides, ReviewService reviews, DirectConversationService conversations) {
+			GuideService guides, ReviewService reviews, DirectConversationService conversations, PostService posts) {
 		this.products = products;
 		this.experiences = experiences;
 		this.artisans = artisans;
 		this.guides = guides;
 		this.reviews = reviews;
 		this.conversations = conversations;
+		this.posts = posts;
 	}
 
 	/** @throws AppException NOT_FOUND when this person cannot see it: a report never tells that it exists */
@@ -95,6 +99,10 @@ public class ReportedItems {
 				Message m = conversations.messageOf(userId, id);
 				yield new Item(m.getId(), m.getSenderUserId(), m.getConversationId(), copy(null, null, m.getBody()));
 			}
+			case POST -> {
+				Post p = posts.requireVisible(null, id);
+				yield new Item(p.getId(), p.getAuthorUserId(), null, copy(null, null, p.getText()));
+			}
 		};
 	}
 
@@ -117,6 +125,10 @@ public class ReportedItems {
 				yield state(r.isEmpty(), r.map(Review::isHidden).orElse(false), r.map(this::isOnAPage).orElse(false));
 			}
 			case MESSAGE -> null;
+			case POST -> {
+				Optional<Post> p = posts.find(id);
+				yield state(p.isEmpty(), p.map(Post::isHidden).orElse(false), p.map(Post::isPublic).orElse(false));
+			}
 		};
 	}
 
@@ -125,6 +137,7 @@ public class ReportedItems {
 		return switch (type) {
 			case PRODUCT, EXPERIENCE -> Permission.CATALOG_MODERATE;
 			case REVIEW -> Permission.REVIEWS_MODERATE;
+			case POST -> Permission.COMMUNITY_MODERATE;
 			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
 		};
 	}
@@ -138,7 +151,22 @@ public class ReportedItems {
 			case PRODUCT -> products.hide(staffUserId, c.getItemId(), reason);
 			case EXPERIENCE -> experiences.hide(staffUserId, c.getItemId(), reason);
 			case REVIEW -> reviews.hide(staffUserId, c.getItemId(), reason);
+			case POST -> posts.hide(staffUserId, c.getItemId(), reason);
 			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
+		}
+	}
+
+	/** One more person reported it: enough of them hide a post until staff decide. */
+	void reported(ReportCase c) {
+		if (c.getItemType() == ReportItemType.POST) {
+			posts.reported(c.getItemId(), c.getReports().stream().map(ReportCase.Report::reporterUserId).toList());
+		}
+	}
+
+	/** Staff found no problem: a post its reports had hidden is shown again. */
+	void dismissed(ReportCase c) {
+		if (c.getItemType() == ReportItemType.POST) {
+			posts.reportsDismissed(c.getItemId());
 		}
 	}
 

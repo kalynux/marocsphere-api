@@ -81,7 +81,14 @@ public enum NotificationKind {
 	 * Staff decided about what this person reported (P3.4): {@code data.outcome} is ACTION_TAKEN or
 	 * NO_PROBLEM_FOUND, never which action.
 	 */
-	REPORT_DECIDED(NotificationCategory.SYSTEM);
+	REPORT_DECIDED(NotificationCategory.SYSTEM),
+	/**
+	 * A post is hidden (P6.1): {@code data.automatic} true when its reports did it, until staff look at it, else
+	 * {@code data.reason} is what staff wrote.
+	 */
+	CLIENT_POST_HIDDEN(NotificationCategory.SYSTEM),
+	/** The post is on the site again. */
+	CLIENT_POST_SHOWN(NotificationCategory.SYSTEM);
 
 	private final NotificationCategory category;
 

@@ -68,6 +68,15 @@ class PermissionTests {
 	}
 
 	@Test
+	void supportLooksAfterThePostsAndAdminsKeepTheGroups() {
+		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.COMMUNITY_VIEW, Permission.COMMUNITY_MODERATE)
+			.doesNotContain(Permission.COMMUNITY_GROUPS_EDIT);
+		assertThat(Permission.defaultsFor(Role.ADMIN)).contains(Permission.COMMUNITY_GROUPS_EDIT);
+		assertThat(Permission.defaultsFor(Role.ADMIN_DATA)).contains(Permission.COMMUNITY_VIEW)
+			.doesNotContain(Permission.COMMUNITY_MODERATE);
+	}
+
+	@Test
 	void supportFollowsOrdersAndAdminsCancelAndRefundThem() {
 		assertThat(Permission.defaultsFor(Role.SUPPORT)).contains(Permission.ORDERS_VIEW, Permission.SHIPMENTS_MANAGE)
 			.doesNotContain(Permission.ORDERS_CANCEL, Permission.ORDERS_REFUND);

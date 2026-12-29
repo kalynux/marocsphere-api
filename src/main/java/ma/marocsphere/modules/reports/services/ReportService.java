@@ -12,6 +12,8 @@ import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reports.models.ReportReason;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -28,6 +30,8 @@ import org.springframework.stereotype.Service;
 public class ReportService {
 
 	static final Set<Role> REPORTERS = Set.of(Role.CLIENT, Role.ARTISAN, Role.GUIDE);
+
+	private static final Logger log = LoggerFactory.getLogger(ReportService.class);
 
 	private static final int MAX_ATTEMPTS = 10;
 
@@ -59,7 +63,14 @@ public class ReportService {
 		// To the millisecond, as MongoDB keeps it.
 		Instant now = Instant.ofEpochMilli(clock.millis());
 		ReportCase.Report report = new ReportCase.Report(userId, reporter.getRole(), req.reason(), note, now);
-		add(req, item, report);
+		ReportCase joined = add(req, item, report);
+		try {
+			items.reported(joined);
+		}
+		catch (RuntimeException ex) {
+			// The report is saved, and the next one tries again; until then staff see it in the queue.
+			log.error("could not hide the item of the report case {} after its reports", joined.getId(), ex);
+		}
 		return report;
 	}
 
@@ -67,7 +78,7 @@ public class ReportService {
 	 * One atomic update: it joins the open case, or creates it. When this person is in it already, or it is full,
 	 * nothing matches, so MongoDB tries to create a second open case and the unique index refuses.
 	 */
-	private void add(ReportDtos.NewReport req, ReportedItems.Item item, ReportCase.Report report) {
+	private ReportCase add(ReportDtos.NewReport req, ReportedItems.Item item, ReportCase.Report report) {
 		Query joinable = openCase(req, item)
 			.addCriteria(Criteria.where("reports.reporterUserId").ne(report.reporterUserId()))
 			.addCriteria(Criteria.where("reports." + (ReportCase.MAX_REPORTS - 1)).exists(false));
@@ -83,9 +94,8 @@ public class ReportService {
 		}
 		for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 			try {
-				mongo.findAndModify(joinable, update, FindAndModifyOptions.options().upsert(true).returnNew(true),
-						ReportCase.class);
-				return;
+				return mongo.findAndModify(joinable, update,
+						FindAndModifyOptions.options().upsert(true).returnNew(true), ReportCase.class);
 			}
 			catch (DuplicateKeyException ex) {
 				ReportCase open = mongo.findOne(openCase(req, item), ReportCase.class);

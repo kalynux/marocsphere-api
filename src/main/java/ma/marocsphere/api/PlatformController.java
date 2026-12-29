@@ -5,6 +5,7 @@ import java.util.List;
 
 import ma.marocsphere.config.AiProperties;
 import ma.marocsphere.config.AppProperties;
+import ma.marocsphere.config.CommunityProperties;
 import ma.marocsphere.config.FxProperties;
 import ma.marocsphere.config.PaymentProperties;
 import ma.marocsphere.config.ShippingProperties;
@@ -29,7 +30,7 @@ public class PlatformController {
 	}
 
 	public enum Disabled {
-		ASSISTANT, PRICE_PREDICTIONS
+		ASSISTANT, PRICE_PREDICTIONS, COMMUNITY
 	}
 
 	public record PlatformView(String environment, List<Simulated> simulated, List<Disabled> disabled) {
@@ -38,7 +39,7 @@ public class PlatformController {
 	private final PlatformView view;
 
 	public PlatformController(AppProperties app, PaymentProperties payments, ShippingProperties shipping,
-			AiProperties ai, FxProperties fx) {
+			AiProperties ai, FxProperties fx, CommunityProperties community) {
 		List<Simulated> simulated = new ArrayList<>();
 		if (payments.provider() == PaymentProperties.Provider.FAKE) {
 			simulated.add(Simulated.PAYMENTS);
@@ -52,9 +53,16 @@ public class PlatformController {
 		if (fx.provider() == FxProperties.Provider.FAKE) {
 			simulated.add(Simulated.EXCHANGE_RATES);
 		}
-		// One setting for both.
-		List<Disabled> disabled = ai.isOff() ? List.of(Disabled.ASSISTANT, Disabled.PRICE_PREDICTIONS) : List.of();
-		this.view = new PlatformView(app.environment(), List.copyOf(simulated), disabled);
+		List<Disabled> disabled = new ArrayList<>();
+		if (ai.isOff()) {
+			// One setting for both.
+			disabled.add(Disabled.ASSISTANT);
+			disabled.add(Disabled.PRICE_PREDICTIONS);
+		}
+		if (community.isOff()) {
+			disabled.add(Disabled.COMMUNITY);
+		}
+		this.view = new PlatformView(app.environment(), List.copyOf(simulated), List.copyOf(disabled));
 	}
 
 	@GetMapping

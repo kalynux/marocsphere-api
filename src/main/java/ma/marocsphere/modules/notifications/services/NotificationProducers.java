@@ -14,6 +14,8 @@ import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.catalog.events.ProductEvents;
 import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.community.events.CommunityEvents;
+import ma.marocsphere.modules.community.models.Post;
 import ma.marocsphere.modules.experiences.events.ExperienceEvents;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.guides.services.GuideService;
@@ -71,7 +73,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *   <li>a deadline is near (P2.6): a booking to answer, an order to ship → the provider; a session
  *       tomorrow → the client. The invitation to review a day later is a mail only;</li>
  *   <li>a payout is prepared, or its transfer failed → the artisan or guide (P2.6);</li>
- *   <li>staff decided about a report → everyone who reported the item, unless their account is closed (P3.4).</li>
+ *   <li>staff decided about a report → everyone who reported the item, unless their account is closed (P3.4);</li>
+ *   <li>a post is hidden, by staff or by its reports, or shown again → its author (P6.1). A like tells no one.</li>
  * </ul>
  */
 @Component
@@ -87,6 +90,7 @@ public class NotificationProducers {
 	static final String ORDER = "ORDER";
 	static final String PRODUCT = "PRODUCT";
 	static final String EXPERIENCE = "EXPERIENCE";
+	static final String POST = "POST";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
@@ -436,6 +440,30 @@ public class NotificationProducers {
 		else {
 			notifications.send(userId, NotificationKind.PROVIDER_LISTING_SHOWN, "Annonce rétablie",
 					"MarocSphere a rétabli " + what + ".", data, type, id);
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onPostModerated(CommunityEvents.PostModerated event) {
+		Post p = event.post();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("postId", p.getId());
+			if (!p.isHidden()) {
+				notifications.send(p.getAuthorUserId(), NotificationKind.CLIENT_POST_SHOWN, "Publication rétablie",
+						"Votre publication est de nouveau visible.", data, POST, p.getId());
+				return;
+			}
+			data.put("automatic", p.isHiddenAutomatically());
+			putIfSet(data, "reason", p.getHiddenReason());
+			notifications.send(p.getAuthorUserId(), NotificationKind.CLIENT_POST_HIDDEN, "Publication masquée",
+					p.isHiddenAutomatically()
+							? "Plusieurs personnes ont signalé votre publication : elle est masquée le temps que nous la vérifiions."
+							: "MarocSphere a masqué votre publication : " + p.getHiddenReason(),
+					data, POST, p.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify the moderation of the post {}: {}", p.getId(), ex.toString());
 		}
 	}
 

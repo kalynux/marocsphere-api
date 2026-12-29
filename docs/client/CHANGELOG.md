@@ -5,6 +5,11 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | P6.1 | community.md | New document: travellers post text and photos, like, share, join interest groups, block a person. Everybody reads. Pages to build: the feed, a post (made on the server, for shared links), the groups, "new post", "my posts" | no |
+| 2026-12-30 | P6.1 | reports.md | One more `itemType`, `POST` | no |
+| 2026-12-30 | P6.1 | notifications.md | New kinds `CLIENT_POST_HIDDEN` and `CLIENT_POST_SHOWN`: translate them, they open "my posts" | no |
+| 2026-12-30 | P6.1 | email-verification.md | A client's post waits for a confirmed address too | no |
+| 2026-12-30 | P6.1 | basics.md | `disabled` can hold `COMMUNITY`; the limits of the posts, the likes and the uploads | no |
 | 2026-12-29 | D-209 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
 | 2026-12-29 | D-208 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
 | 2026-12-29 | D-207 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |

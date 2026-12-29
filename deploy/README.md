@@ -100,6 +100,10 @@ settings mean, and what production needs:
   health address are then not read. The
   apps hide the assistant and the price predictions, `/api/public/platform` lists both in `disabled`, and
   `/api/health/ready` shows `ai: OFF`. To turn them on later: the `n8n` settings above, then deploy again.
+- **Community (launch plan P6.1, D-103):** the travellers' posts and interest groups are on without any setting. Someone reads the
+  reports every day (admin-dash, "Reports"). Optional: `COMMUNITY_AUTO_HIDE_REPORTS` (3): how many people must report a post before it is
+  hidden until staff look; `COMMUNITY_ENABLED=false` turns it all off: the landing site hides its pages, nothing is deleted, staff keep
+  theirs. `migrate up` creates the eight first groups; staff change them in admin-dash.
 - **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
   any hosted API refuses a mail server without encryption and sign-in. Set:
   - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.

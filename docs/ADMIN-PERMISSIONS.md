@@ -122,6 +122,8 @@ Reviews of MarocSphere are shown on the public site, so choosing them belongs to
 
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
+| `COMMUNITY_VIEW` | List and open every published post and the interest groups (`/api/admin/community`), never a draft (P6.1, D-103) | SUPPORT + DATA | SUPPORT |
+| `COMMUNITY_MODERATE` | Hide a post with a reason its author reads, show it again | SUPPORT | SUPPORT |
 | `CATALOG_VIEW` | List and open every product and experience (`/api/admin/products`, `/api/admin/experiences`), drafts included | SUPPORT + DATA | SUPPORT |
 | `CATALOG_MODERATE` | Hide one with a reason, show it again | **ADMIN** | SUPPORT |
 
@@ -132,7 +134,7 @@ Hiding a listing stops its owner's sales, so it starts at ADMIN; a senior suppor
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
 | `REPORTS_VIEW` | List and open the reported items, with who reported them and why (`/api/admin/report-cases`) | SUPPORT + DATA | SUPPORT |
-| `REPORTS_HANDLE` | Decide: dismiss, hide the item, suspend the account. Hiding also needs `CATALOG_MODERATE` (a listing) or `REVIEWS_MODERATE` (a review), suspending `ACCOUNTS_SUSPEND` | SUPPORT | SUPPORT |
+| `REPORTS_HANDLE` | Decide: dismiss, hide the item, suspend the account. Hiding also needs `CATALOG_MODERATE` (a listing) , `REVIEWS_MODERATE` (a review) or `COMMUNITY_MODERATE` (a post), suspending `ACCOUNTS_SUSPEND` | SUPPORT | SUPPORT |
 | `REPORTED_CONVERSATIONS_VIEW` | Read a reported message (its copy stays in the case for 12 months after the decision) and, while the case is open, its whole conversation | SUPPORT | SUPPORT |
 
 Handling reports is everyday support work; hiding a listing stays with ADMIN, as everywhere. Private messages have a
@@ -174,6 +176,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | `LANDMARKS_IMPORT` | Import landmarks from a CSV file | ADMIN | SUPPORT |
 | `COOPERATIVES_VIEW` | The admin list of cooperatives | SUPPORT + DATA | SUPPORT |
 | `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives | ADMIN | SUPPORT |
+| `COMMUNITY_GROUPS_EDIT` | Create, change, archive and restore the interest groups, their covers | ADMIN | SUPPORT |
 
 ### Analytics
 

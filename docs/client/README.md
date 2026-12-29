@@ -33,7 +33,8 @@ with its fields, answers and errors, and what the app must build. Start with
 | [favorites.md](favorites.md) | Hearts: products, experiences, artisans and guides the client keeps |
 | [reviews.md](reviews.md) | Reviewing an artisan or a guide after a session or a delivery |
 | [messages.md](messages.md) | Writing to an artisan or a guide |
-| [reports.md](reports.md) | Reporting a product, an experience, an artisan, a guide, a review or a message |
+| [community.md](community.md) | The travellers' posts, their likes and the interest groups |
+| [reports.md](reports.md) | Reporting a product, an experience, an artisan, a guide, a review, a message or a post |
 | [itineraries.md](itineraries.md) | Planning a trip: days and stops |
 | [assistant.md](assistant.md) | The AI assistant: chat, conversations, saving a trip draft |
 | [exchange-rates.md](exchange-rates.md) | Approximate prices in euros and dollars |
