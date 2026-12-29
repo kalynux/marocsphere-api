@@ -32,7 +32,7 @@ public class LocalFileController {
 	@GetMapping("/api/public/files/{*key}")
 	public ResponseEntity<Resource> get(@PathVariable String key) {
 		String k = key.startsWith("/") ? key.substring(1) : key;
-		if (!(storage instanceof LocalFileStorage local)) {
+		if (!(storage instanceof LocalFileStorage local) || k.startsWith(StoredFiles.ORIGINALS)) {
 			throw new AppException(ErrorCode.NOT_FOUND);
 		}
 		Path file = local.resolve(k).filter(Files::isRegularFile)

@@ -16,6 +16,13 @@ public class StoredFiles {
 
 	private static final Logger log = LoggerFactory.getLogger(StoredFiles.class);
 
+	/**
+	 * Where photos are kept as they were sent (P5.2, D-102). No answer ever gives such a key: the file can hold the
+	 * place where the photo was taken. The images' domain refuses this prefix (deploy/SERVER.md), and so does
+	 * {@link LocalFileController}.
+	 */
+	static final String ORIGINALS = "originals/";
+
 	private final FileStorage storage;
 	private final StorageProperties props;
 
@@ -29,6 +36,11 @@ public class StoredFiles {
 		String key = folder + "/" + UUID.randomUUID() + "." + image.type().extension();
 		storage.put(key, image.bytes(), image.type().contentType());
 		return key;
+	}
+
+	/** Stores a photo as it was sent, under a name that cannot be guessed from its pictures. Returns the key. */
+	public String putOriginal(String folder, ImageFile image) {
+		return putImage(ORIGINALS + folder, image);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.modules.catalog.dto.ProductViews.ArtisanRef;
 
 /** What {@code /api/client/cart} takes and answers (3.11, ADR-002 D-4, D-66). */
@@ -51,7 +52,7 @@ public final class CartDtos {
 	 * One product. {@code unitPrice} is today's price, {@code null} when unavailable;
 	 * {@code lineTotal} only when {@code AVAILABLE}. {@code stock}: how many can be bought now.
 	 */
-	public record Line(String productId, String name, String coverUrl, Long unitPrice, String currency, int quantity,
+	public record Line(String productId, String name, String coverUrl, ImageView.Sizes coverSizes, Long unitPrice, String currency, int quantity,
 			Long lineTotal, Integer stock, LineStatus status, Instant addedAt) {
 	}
 

@@ -181,6 +181,10 @@ public enum ErrorCode {
 	// ── Uploads ────────────────────────────────────────────────────────────────
 	UPLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "The file is too large (at most 10 MB)"),
 	UPLOAD_NOT_AN_IMAGE(HttpStatus.BAD_REQUEST, "The file must be a JPEG, PNG or WebP image"),
+	/** An image by its first bytes, but damaged, animated or in colours that cannot be read (P5.2). */
+	UPLOAD_IMAGE_UNREADABLE(HttpStatus.BAD_REQUEST, "This photo cannot be read: save it again as a JPEG and retry"),
+	/** {@code details}: its {@code width} and {@code height}, and {@code maxMegapixels} (P5.2). */
+	UPLOAD_IMAGE_TOO_MANY_PIXELS(HttpStatus.BAD_REQUEST, "This photo has too many pixels: make it smaller and retry"),
 	STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "File storage is unavailable, try again"),
 
 	// ── System ─────────────────────────────────────────────────────────────────

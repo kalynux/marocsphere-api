@@ -23,12 +23,19 @@ import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.core.images.GalleryImage;
+import ma.marocsphere.core.images.Photo;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
+import ma.marocsphere.support.Pictures;
+import org.bson.Document;
+import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
@@ -36,9 +43,9 @@ import org.springframework.test.web.servlet.ResultActions;
 /** {@code /api/artisan/products/{id}/images} and serving the files back (3.3, inventory #88–#92). */
 class ProductImageTests extends ApiTest {
 
-	static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 'I', 'H', 'D', 'R' };
+	static final byte[] PNG = Pictures.png(60, 40);
 
-	static final byte[] JPEG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0x10, 'J', 'F', 'I', 'F', 0, 1 };
+	static final byte[] JPEG = Pictures.phoneJpeg(1200, 900, 6);
 
 	@Autowired
 	ArtisanRepository artisans;
@@ -90,21 +97,22 @@ class ProductImageTests extends ApiTest {
 			.andExpect(jsonPath("$.data.url", startsWith("http://localhost/api/public/files/products/" + productId + "/")));
 		String url = read(r, "$.data.url");
 		GalleryImage image = stored().getFirst();
-		assertThat(image.key()).endsWith(".png");
+		assertThat(image.key()).endsWith(".webp");
 		assertThat(fileOf(image.key())).exists();
 
 		mvc.perform(get(url.substring("http://localhost".length()))).andExpect(status().isOk())
-			.andExpect(content().contentType("image/png"))
-			.andExpect(content().bytes(PNG))
+			.andExpect(content().contentType("image/webp"))
+			.andExpect(content().bytes(Files.readAllBytes(fileOf(image.key()))))
 			.andExpect(header().string("X-Content-Type-Options", "nosniff"))
 			.andExpect(header().string("Content-Security-Policy", startsWith("default-src 'none'")))
 			.andExpect(header().string("Referrer-Policy", "no-referrer"));
 		mvc.perform(get("/api/public/files/products/" + productId + "/missing.png")).andExpect(status().isNotFound());
 
-		// The type comes from the bytes: a JPEG named .png is stored as .jpg.
+		// The type comes from the bytes: a JPEG named .png is read as a JPEG.
 		upload(artisan, images(), JPEG, "lies.png").andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.cover").value(false))
-			.andExpect(jsonPath("$.data.url", org.hamcrest.Matchers.endsWith(".jpg")));
+			.andExpect(jsonPath("$.data.sizes.full.width").value(900));
+		assertThat(stored().getLast().photo().original()).endsWith(".jpg");
 		getAs(null, "/api/public/products/" + productId).andExpect(status().isNotFound());
 		postAs(artisan, "/api/artisan/products/" + productId + "/publish", null);
 		getAs(null, "/api/public/products/" + productId).andExpect(jsonPath("$.data.images", hasSize(2)))
@@ -125,6 +133,80 @@ class ProductImageTests extends ApiTest {
 		upload(artisan, images(), big, "big.png").andExpect(status().isContentTooLarge())
 			.andExpect(jsonPath("$.error.code").value("UPLOAD_TOO_LARGE"));
 		assertThat(stored()).isEmpty();
+	}
+
+	@Test
+	void aPhotoIsAnsweredInThreeSizesWithItsOwnPlaceInThePage() throws Exception {
+		upload(artisan, images(), JPEG, "phone.jpg").andExpect(status().isCreated())
+			// The phone was held upright: 1200 × 900 turned a quarter.
+			.andExpect(jsonPath("$.data.sizes.card.width").value(480))
+			.andExpect(jsonPath("$.data.sizes.card.height").value(640))
+			.andExpect(jsonPath("$.data.sizes.page.width").value(900))
+			.andExpect(jsonPath("$.data.sizes.page.height").value(1200));
+		Photo photo = stored().getFirst().photo();
+		String card = storage.base() + "/" + photo.card().key();
+		String full = storage.base() + "/" + photo.full().key();
+		postAs(artisan, "/api/artisan/products/" + productId + "/publish", null).andExpect(status().isOk());
+
+		getAs(null, "/api/public/products").andExpect(jsonPath("$.data[0].coverSizes.card.url").value(card))
+			.andExpect(jsonPath("$.data[0].coverUrl").value(full));
+		getAs(null, "/api/public/products/" + productId).andExpect(jsonPath("$.data.coverSizes.card.url").value(card))
+			.andExpect(jsonPath("$.data.images[0].sizes.full.url").value(full))
+			.andExpect(jsonPath("$.data.images[0].url").value(full));
+		getAs(artisan, "/api/artisan/products").andExpect(jsonPath("$.data[0].coverSizes.card.url").value(card));
+	}
+
+	@Test
+	void theOriginalIsKeptButItsAddressIsGivenToNobody() throws Exception {
+		String uploaded = body(upload(artisan, images(), JPEG, "phone.jpg"));
+		postAs(artisan, "/api/artisan/products/" + productId + "/publish", null).andExpect(status().isOk());
+		String original = stored().getFirst().photo().original();
+		assertThat(Files.readAllBytes(fileOf(original))).isEqualTo(JPEG);
+
+		User admin = user(Role.ADMIN);
+		String name = original.substring(original.lastIndexOf('/') + 1, original.lastIndexOf('.'));
+		for (String answer : List.of(uploaded, body(getAs(artisan, images())), body(getAs(artisan, "/api/artisan/products")),
+				body(getAs(artisan, "/api/artisan/products/" + productId)), body(getAs(null, "/api/public/products")),
+				body(getAs(null, "/api/public/products/" + productId)), body(getAs(admin, "/api/admin/products")),
+				body(getAs(admin, "/api/admin/products/" + productId)))) {
+			assertThat(answer).contains("\"success\":true", ".webp").doesNotContain("original", name);
+		}
+		mvc.perform(get("/api/public/files/" + stored().getFirst().key())).andExpect(status().isOk());
+		mvc.perform(get("/api/public/files/" + original)).andExpect(status().isNotFound());
+	}
+
+	private static String body(ResultActions r) throws Exception {
+		return r.andReturn().getResponse().getContentAsString();
+	}
+
+	@Test
+	void anImageStoredBeforeTheSizesStillShowsAndGoes() throws Exception {
+		String id = new ObjectId().toHexString();
+		String key = "products/" + productId + "/before.png";
+		Files.createDirectories(fileOf(key).getParent());
+		Files.write(fileOf(key), PNG);
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(new ObjectId(productId))), new Update().set("images",
+				List.of(new Document("id", id).append("key", key).append("cover", true))), "products");
+
+		getAs(artisan, images()).andExpect(jsonPath("$.data[0].url").value(storage.base() + "/" + key))
+			.andExpect(jsonPath("$.data[0].sizes").doesNotExist());
+		getAs(artisan, "/api/artisan/products").andExpect(jsonPath("$.data[0].coverSizes").doesNotExist());
+		call(multipart(HttpMethod.PUT, images() + "/" + id).file(new MockMultipartFile("file", "b.png", "image/png", PNG)), artisan)
+			.andExpect(jsonPath("$.data.sizes.card.width").value(60));
+		assertThat(fileOf(key)).doesNotExist();
+	}
+
+	@Test
+	void aPhotoThatCannotBeReadIsRefusedAndNothingIsStored() throws Exception {
+		upload(artisan, images(), Arrays.copyOf(JPEG, JPEG.length / 2), "cut.jpg").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("UPLOAD_IMAGE_UNREADABLE"));
+		upload(artisan, images(), Pictures.progressiveJpeg(5100, 5000), "huge.jpg").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("UPLOAD_IMAGE_TOO_MANY_PIXELS"))
+			.andExpect(jsonPath("$.error.details.maxMegapixels").value(25))
+			.andExpect(jsonPath("$.error.details.width").value(5100));
+		assertThat(stored()).isEmpty();
+		assertThat(fileOf("products/" + productId)).doesNotExist();
+		assertThat(fileOf("originals/products/" + productId)).doesNotExist();
 	}
 
 	@Test
@@ -157,15 +239,17 @@ class ProductImageTests extends ApiTest {
 	void replacingAnImageSwapsTheFile() throws Exception {
 		String id = add(PNG);
 		String oldKey = stored().getFirst().key();
+		String oldOriginal = stored().getFirst().photo().original();
 		call(multipart(HttpMethod.PUT, images() + "/" + id).file(new MockMultipartFile("file", "b.jpg", "image/jpeg", JPEG)),
 				artisan)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.id").value(id))
 			.andExpect(jsonPath("$.data.cover").value(true));
 		String newKey = stored().getFirst().key();
-		assertThat(newKey).isNotEqualTo(oldKey).endsWith(".jpg");
+		assertThat(newKey).isNotEqualTo(oldKey).endsWith(".webp");
 		assertThat(fileOf(oldKey)).doesNotExist();
-		assertThat(Files.readAllBytes(fileOf(newKey))).isEqualTo(JPEG);
+		assertThat(fileOf(oldOriginal)).doesNotExist();
+		assertThat(Files.readAllBytes(fileOf(stored().getFirst().photo().original()))).isEqualTo(JPEG);
 	}
 
 	@Test
@@ -175,9 +259,11 @@ class ProductImageTests extends ApiTest {
 		String keyA = stored().getFirst().key();
 		deleteAs(artisan, images() + "/" + a).andExpect(status().isOk());
 		assertThat(fileOf(keyA)).doesNotExist();
-		String keyB = stored().getFirst().key();
+		Photo b = stored().getFirst().photo();
+		List<String> filesOfB = List.of(b.original(), b.card().key(), b.page().key(), b.full().key());
+		assertThat(filesOfB).allSatisfy(key -> assertThat(fileOf(key)).exists());
 		deleteAs(artisan, "/api/artisan/products/" + productId).andExpect(status().isOk());
-		assertThat(fileOf(keyB)).doesNotExist();
+		assertThat(filesOfB).allSatisfy(key -> assertThat(fileOf(key)).doesNotExist());
 		assertThat(products.findById(productId).orElseThrow().getImages()).isEmpty();
 	}
 

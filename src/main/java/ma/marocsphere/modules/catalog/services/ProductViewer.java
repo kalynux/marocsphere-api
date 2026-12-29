@@ -54,7 +54,7 @@ public class ProductViewer {
 	private ProductViews.OwnProduct own(Product p, boolean shipsAbroad) {
 		return new ProductViews.OwnProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.getSale(), p.getWorkshop(), images(p),
-				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad), p.getHiddenAt(),
+				coverUrl(p), coverSizes(p), p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad), p.getHiddenAt(),
 				p.getHiddenReason(), p.getCreatedAt(), p.getUpdatedAt());
 	}
 
@@ -62,7 +62,7 @@ public class ProductViewer {
 		ArtisanRef artisan = artisanRefs(List.of(p.getArtisanId())).get(p.getArtisanId());
 		return new ProductViews.StaffProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(),
-				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p),
+				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p), coverSizes(p),
 				p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad(p)), artisan,
 				p.getCreatedAt(), p.getUpdatedAt(), p.getDeletedAt());
 	}
@@ -72,7 +72,8 @@ public class ProductViewer {
 		return list.stream()
 			.map(p -> new ProductViews.StaffProductRow(p.getId(), p.getName(), p.getCategory(), p.getStatus(),
 					p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(), p.getHiddenAt(), p.getHiddenReason(),
-					p.getHiddenBy(), p.getSale(), p.getWorkshop(), coverUrl(p), refs.get(p.getArtisanId()), p.getCreatedAt(),
+					p.getHiddenBy(), p.getSale(), p.getWorkshop(), coverUrl(p), coverSizes(p),
+					refs.get(p.getArtisanId()), p.getCreatedAt(),
 					p.getUpdatedAt()))
 			.toList();
 	}
@@ -84,14 +85,16 @@ public class ProductViewer {
 	public ProductViews.PublicProduct publicProduct(Product p) {
 		RatedArtisanRef artisan = ratedArtisans(List.of(p.getArtisanId())).get(p.getArtisanId());
 		return new ProductViews.PublicProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(),
-				p.getMaterials(), p.getManufacturingProcess(), sale(p), workshop(p), images(p), coverUrl(p),
+				p.getMaterials(), p.getManufacturingProcess(), sale(p), workshop(p), images(p),
+				coverUrl(p), coverSizes(p),
 				p.getSustainability(), artisan, p.getPublishedAt());
 	}
 
 	public List<ProductViews.ProductCard> cards(List<Product> list) {
 		Map<String, RatedArtisanRef> refs = ratedArtisans(list.stream().map(Product::getArtisanId).toList());
 		return list.stream()
-			.map(p -> new ProductViews.ProductCard(p.getId(), p.getName(), p.getCategory(), coverUrl(p), sale(p),
+			.map(p -> new ProductViews.ProductCard(p.getId(), p.getName(), p.getCategory(), coverUrl(p),
+					coverSizes(p), sale(p),
 					workshop(p), p.getSustainability() == null ? null : p.getSustainability().computed().badge(),
 					refs.get(p.getArtisanId()), p.getPublishedAt()))
 			.toList();
@@ -99,6 +102,10 @@ public class ProductViewer {
 
 	private String coverUrl(Product p) {
 		return gallery.coverUrl(p.getImages());
+	}
+
+	private ImageView.Sizes coverSizes(Product p) {
+		return gallery.coverSizes(p.getImages());
 	}
 
 	private static PublicSale sale(Product p) {

@@ -1,16 +1,14 @@
 package ma.marocsphere.core.images;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
-import ma.marocsphere.core.storage.ImageFile;
 import ma.marocsphere.core.storage.StoredFiles;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
@@ -21,17 +19,19 @@ import org.springframework.web.multipart.MultipartFile;
  * once there is one image, the list order is the display order.
  *
  * <p>The caller has already checked that the owner is the caller's, and passes how to save it.
- * A new file is stored before the save and removed again when the save fails. A replaced or
- * deleted file is removed only once the document no longer points at it.
+ * A new photo is stored in every size ({@link Photos}) before the save, and removed again when the save fails. A
+ * replaced or deleted one is removed only once the document no longer points at it.
  */
 @Component
 public class ImageGallery {
 
 	public static final int MAX_IMAGES = 10;
 
+	private final Photos photos;
 	private final StoredFiles files;
 
-	public ImageGallery(StoredFiles files) {
+	public ImageGallery(Photos photos, StoredFiles files) {
+		this.photos = photos;
 		this.files = files;
 	}
 
@@ -41,16 +41,15 @@ public class ImageGallery {
 		if (owner.getImages().size() >= MAX_IMAGES) {
 			throw new AppException(limitReached);
 		}
-		ImageFile image = read(upload);
-		String key = files.putImage(folder, image);
+		Photo photo = photos.store(folder, upload);
 		List<GalleryImage> list = new ArrayList<>(owner.getImages());
 		boolean isCover = list.isEmpty() || cover;
 		if (isCover) {
 			list.replaceAll(i -> i.withCover(false));
 		}
-		GalleryImage added = new GalleryImage(new ObjectId().toHexString(), key, isCover);
+		GalleryImage added = GalleryImage.of(new ObjectId().toHexString(), isCover, photo);
 		list.add(added);
-		saveOrUndo(owner, list, key, save);
+		saveOrUndo(owner, list, photo, save);
 		return added;
 	}
 
@@ -59,13 +58,12 @@ public class ImageGallery {
 			UnaryOperator<T> save) {
 		List<GalleryImage> list = new ArrayList<>(owner.getImages());
 		int index = indexOf(list, imageId);
-		ImageFile image = read(upload);
-		String key = files.putImage(folder, image);
-		String old = list.get(index).key();
-		GalleryImage replaced = list.get(index).withKey(key);
+		Photo photo = photos.store(folder, upload);
+		GalleryImage old = list.get(index);
+		GalleryImage replaced = old.withPhoto(photo);
 		list.set(index, replaced);
-		saveOrUndo(owner, list, key, save);
-		files.deleteQuietly(old);
+		saveOrUndo(owner, list, photo, save);
+		deleteFiles(old);
 		return replaced;
 	}
 
@@ -78,7 +76,7 @@ public class ImageGallery {
 		}
 		owner.setImages(list);
 		save.apply(owner);
-		files.deleteQuietly(removed.key());
+		deleteFiles(removed);
 	}
 
 	public <T extends HasGallery> List<GalleryImage> setCover(T owner, String imageId, UnaryOperator<T> save) {
@@ -105,54 +103,56 @@ public class ImageGallery {
 
 	/** After the owner is deleted: its files are no longer reachable. */
 	public void deleteFiles(List<GalleryImage> images) {
-		images.forEach(i -> files.deleteQuietly(i.key()));
+		images.forEach(this::deleteFiles);
 	}
 
 	public ImageView view(GalleryImage image) {
-		return new ImageView(image.id(), files.url(image.key()), image.cover());
+		return new ImageView(image.id(), files.url(image.key()), image.cover(), sizes(image));
 	}
 
 	public List<ImageView> views(List<GalleryImage> images) {
 		return images.stream().map(this::view).toList();
 	}
 
-	/** The cover's URL, or {@code null} when there is no image. */
+	/** The address of the cover's largest size, or {@code null} when there is no image. */
 	public String coverUrl(List<GalleryImage> images) {
-		return images.stream().filter(GalleryImage::cover).findFirst().map(i -> files.url(i.key())).orElse(null);
+		return cover(images).map(i -> files.url(i.key())).orElse(null);
+	}
+
+	/** The cover in every size, or {@code null} when there is no image, or one stored before the sizes existed. */
+	public ImageView.Sizes coverSizes(List<GalleryImage> images) {
+		return cover(images).map(this::sizes).orElse(null);
 	}
 
 	// ── Helpers ──────────────────────────────────────────────────────────────
 
-	private <T extends HasGallery> void saveOrUndo(T owner, List<GalleryImage> list, String newKey,
+	private static Optional<GalleryImage> cover(List<GalleryImage> images) {
+		return images.stream().filter(GalleryImage::cover).findFirst();
+	}
+
+	private ImageView.Sizes sizes(GalleryImage image) {
+		return image.photo() == null ? null : photos.view(image.photo());
+	}
+
+	private void deleteFiles(GalleryImage image) {
+		if (image.photo() == null) {
+			files.deleteQuietly(image.key());
+		}
+		else {
+			photos.deleteQuietly(image.photo());
+		}
+	}
+
+	private <T extends HasGallery> void saveOrUndo(T owner, List<GalleryImage> list, Photo added,
 			UnaryOperator<T> save) {
 		owner.setImages(list);
 		try {
 			save.apply(owner);
 		}
 		catch (RuntimeException ex) {
-			files.deleteQuietly(newKey);
+			photos.deleteQuietly(added);
 			throw ex;
 		}
-	}
-
-	/** The bytes decide the type: a renamed text file is not an image. */
-	static ImageFile read(MultipartFile upload) {
-		if (upload == null || upload.isEmpty()) {
-			throw new AppException(ErrorCode.VALIDATION_ERROR, ErrorCode.VALIDATION_ERROR.defaultMessage(),
-					Map.of("fields", Map.of("file", "An image file is required (multipart field file)")));
-		}
-		if (upload.getSize() > ImageFile.MAX_BYTES) {
-			throw new AppException(ErrorCode.UPLOAD_TOO_LARGE);
-		}
-		byte[] bytes;
-		try {
-			bytes = upload.getBytes();
-		}
-		catch (IOException ex) {
-			throw new UncheckedIOException(ex);
-		}
-		return ImageFile.sniff(bytes).map(type -> new ImageFile(bytes, type))
-			.orElseThrow(() -> new AppException(ErrorCode.UPLOAD_NOT_AN_IMAGE));
 	}
 
 	private static int indexOf(List<GalleryImage> list, String imageId) {
