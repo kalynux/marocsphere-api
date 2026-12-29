@@ -291,7 +291,7 @@ public class PartnerActivitySeed implements SeedSet {
 		o.setArtisanUserId(p.userId());
 		o.setItems(List.of(new Order.Item(product.getId(), product.getName(), option.price(), quantity, null,
 				orZero(option.weightGrams()), orZero(option.lengthCm()), orZero(option.widthCm()),
-				orZero(option.heightCm()))));
+				orZero(option.heightCm()), option.customs())));
 		o.setItemsSubtotal(option.price() * quantity);
 		o.setShippingFee(28_000);
 		o.setTotal(o.getItemsSubtotal() + o.getShippingFee());
@@ -326,6 +326,7 @@ public class PartnerActivitySeed implements SeedSet {
 		payment.setCaptureMethod("AUTOMATIC");
 		payment.setStatus(PaymentStatus.CAPTURED);
 		payment.setAmountCaptured(o.getTotal());
+		payment.setCapturedAt(paid);
 		insertPayment(ctx, n, payment, created);
 		insert(ctx, Collections.ORDERS, SeedIds.ORDERS, n, o, created);
 		return o;
@@ -381,6 +382,7 @@ public class PartnerActivitySeed implements SeedSet {
 					accepted, r.getProviderUserId(), role, null));
 			payment.setStatus(PaymentStatus.CAPTURED);
 			payment.setAmountCaptured(r.getAmount());
+			payment.setCapturedAt(accepted);
 		}
 		if (s.status() == ReservationStatus.CANCELLED) {
 			Instant at = r.getStartAt().minus(Duration.ofDays(5));

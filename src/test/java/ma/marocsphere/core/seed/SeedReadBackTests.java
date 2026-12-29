@@ -367,6 +367,9 @@ class SeedReadBackTests {
 		assertThat(experiences.findAll()).hasSize(33);
 		assertThat(artisans.findAll()).hasSize(13);
 		assertThat(products.findAll()).hasSize(22);
+		assertThat(products.findAll()).filteredOn(p -> p.getSale() != null && CustomsData.isComplete(p.getSale().customs()))
+			.as("all but the two of the weaver who sells in Morocco only (D-97)")
+			.hasSize(20);
 		assertThat(availability.findAll()).hasSize(52);
 	}
 }
