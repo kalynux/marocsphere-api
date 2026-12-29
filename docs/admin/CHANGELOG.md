@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P2.2 | listing-moderation.md | A product's `sale` has its customs data, `sale.customs`: show it. A published product may have `publishProblems` | no |
 | 2026-12-29 | P3.4 | report-cases.md | New document: the items people reported, `/api/admin/report-cases`: list, one case, the conversation of a reported message, dismiss, hide, suspend. The pages to build | no |
 | 2026-12-29 | P3.4 | staff-and-permissions.md | Three more permissions: `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW` | no |
 | 2026-12-29 | P3.4 | audit-log.md | Each reading of a reported message or its conversation is an entry too, with the method `GET`: two sentences to add | no |

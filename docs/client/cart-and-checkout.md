@@ -1,6 +1,6 @@
 # Cart and checkout
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P2.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -17,7 +17,7 @@ A visitor can fill a cart in the browser: it joins the client's cart when they s
 1. "Add to cart" → [`PUT /api/client/cart/items/{productId}`](#put-apiclientcartitemsproductid) with the quantity already in the cart + 1 → the whole cart comes back. A visitor's cart stays in the browser, as `[{ productId, quantity }]`.
 2. A visitor with a cart signs in → [`POST /api/client/cart/merge`](#post-apiclientcartmerge) once → forget the browser's cart; show the adjustments.
 3. The cart page → [`GET /api/client/cart`](#get-apiclientcart) → lines grouped by artisan. The client changes a quantity, or removes a line → [`DELETE /api/client/cart/items/{productId}`](#delete-apiclientcartitemsproductid).
-4. `readyForCheckout` is `true` → the client chooses an address ([my-addresses.md](my-addresses.md)) → [`POST /api/client/checkout/quote`](#post-apiclientcheckoutquote) → the fees per artisan and the total. A group with a `problem` cannot be shipped there: they change the address or remove those products.
+4. `readyForCheckout` is `true` → the client chooses an address ([my-addresses.md](my-addresses.md)) → [`POST /api/client/checkout/quote`](#post-apiclientcheckoutquote) → the fees per artisan and the total. A group with a `problem` cannot be shipped there: they change the address or remove those products. With `NO_CUSTOMS_DATA`, only the products marked by `items[].problem` need to go.
 5. They accept → [`POST /api/client/checkout`](#post-apiclientcheckout) → the orders and the payment.
 6. They pay within 30 minutes ([paying](#paying)) → the orders are `TO_SHIP` ([orders.md](orders.md)) and the products leave the cart. After a reload → [`GET /api/client/checkout/{checkoutId}`](#get-apiclientcheckoutcheckoutid) to pay.
 7. Declined, or not paid in time → the orders are `CANCELLED`, the stock goes back, the cart is as it was.
@@ -875,13 +875,14 @@ Content-Type: application/json
 | `data.groups[].items[].unitPrice` | integer | no | Price of one piece, in centimes |
 | `data.groups[].items[].quantity` | integer | no | Quantity |
 | `data.groups[].items[].lineTotal` | integer | no | Price of the line, in centimes |
+| `data.groups[].items[].problem` | string | yes | `NO_CUSTOMS_DATA` on each product that cannot be sent to this address for that reason; `null` otherwise, also when the whole group has another `problem` |
 | `data.groups[].itemsSubtotal` | integer | no | Products, in centimes |
 | `data.groups[].shippingFee` | integer | yes | Shipping, in centimes; `null` with a `problem` |
 | `data.groups[].service` | string | yes | The carrier's service, for example `DOMESTIC` or `EXPRESS_WORLDWIDE`; `null` with a `problem` |
 | `data.groups[].estimatedDays` | integer | yes | Days in transit; `null` with a `problem` |
 | `data.groups[].international` | boolean | no | Sent outside Morocco |
 | `data.groups[].dutiesPaidByRecipient` | boolean | no | The client pays duties and taxes on delivery: say so before they pay |
-| `data.groups[].problem` | string | yes | Why this part cannot be shipped to the address: `NO_PICKUP_ADDRESS` (the artisan has no pick-up address yet) or `NO_EXPORT` (the artisan does not ship abroad) |
+| `data.groups[].problem` | string | yes | Why this part cannot be shipped to the address: `NO_PICKUP_ADDRESS` (the artisan has no pick-up address yet), `NO_EXPORT` (the artisan does not ship abroad) or `NO_CUSTOMS_DATA` (a product cannot be sent abroad yet: its `items[].problem` says which) |
 | `data.itemsTotal` | integer | no | Products, in centimes |
 | `data.shippingTotal` | integer | yes | Shipping, in centimes; `null` when `shippable` is `false` |
 | `data.total` | integer | yes | To pay, in centimes; `null` when `shippable` is `false` |
@@ -921,7 +922,8 @@ Content-Type: application/json
             "imageUrl": null,
             "unitPrice": 35000,
             "quantity": 2,
-            "lineTotal": 70000
+            "lineTotal": 70000,
+            "problem": null
           }
         ],
         "itemsSubtotal": 70000,
@@ -947,7 +949,8 @@ Content-Type: application/json
             "imageUrl": null,
             "unitPrice": 120000,
             "quantity": 1,
-            "lineTotal": 120000
+            "lineTotal": 120000,
+            "problem": null
           }
         ],
         "itemsSubtotal": 120000,
@@ -1221,9 +1224,10 @@ Content-Type: application/json
 - **States:** loading, empty, error (with a retry), success; empty cart, a line that cannot be bought, a part that cannot be shipped, quote expired, payment being checked, payment declined.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`CART_LINE_LIMIT_REACHED`, `CART_NOT_ENOUGH_STOCK`, `CART_PRODUCT_NOT_FOR_SALE`, `CHECKOUT_CART_NOT_READY`, `CHECKOUT_QUOTE_EXPIRED`, `CHECKOUT_QUOTE_STALE`, `PAYMENT_NOT_PAYABLE`, `PAYMENT_UNAVAILABLE`, `SHIPPING_UNAVAILABLE`), and the texts of the
-  screens, including one text per line status, adjustment reason and `problem`. Suggested names: `CART.ERROR.<CODE>` and `CART.<KEY>`.
+  screens, including one text per line status, adjustment reason and `problem` (`NO_CUSTOMS_DATA`: "This product cannot be sent outside Morocco yet"). Suggested names: `CART.ERROR.<CODE>` and `CART.<KEY>`.
 - **Rules to respect:** say before paying that a parcel sent abroad may cost duties and taxes on delivery (`dutiesPaidByRecipient`); say that several parcels will arrive; never compute a total in the app: show the server's.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Since P2.2 (2026-12-29), a quote to an address abroad may have a new `problem`, `NO_CUSTOMS_DATA`, on the group and on the
+products concerned. Without its text in the three languages the page shows a raw key: put it online before this version of the API.

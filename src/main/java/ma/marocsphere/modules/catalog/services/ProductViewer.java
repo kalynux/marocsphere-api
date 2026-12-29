@@ -37,9 +37,24 @@ public class ProductViewer {
 	}
 
 	public ProductViews.OwnProduct own(Product p) {
+		return own(p, shipsAbroad(p));
+	}
+
+	/** Products of one artisan, who is read once. */
+	public List<ProductViews.OwnProduct> own(List<Product> ofOneArtisan) {
+		boolean abroad = !ofOneArtisan.isEmpty() && shipsAbroad(ofOneArtisan.getFirst());
+		return ofOneArtisan.stream().map(p -> own(p, abroad)).toList();
+	}
+
+	private boolean shipsAbroad(Product p) {
+		Artisan a = artisans.findByIds(List.of(p.getArtisanId())).get(p.getArtisanId());
+		return a != null && a.isExportEligible();
+	}
+
+	private ProductViews.OwnProduct own(Product p, boolean shipsAbroad) {
 		return new ProductViews.OwnProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.getSale(), p.getWorkshop(), images(p),
-				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p), p.getHiddenAt(),
+				coverUrl(p), p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad), p.getHiddenAt(),
 				p.getHiddenReason(), p.getCreatedAt(), p.getUpdatedAt());
 	}
 
@@ -48,7 +63,7 @@ public class ProductViewer {
 		return new ProductViews.StaffProduct(p.getId(), p.getName(), p.getDescription(), p.getCategory(), p.getMaterials(),
 				p.getManufacturingProcess(), p.getStatus(), p.getPublishedAt(), p.isPublic(), p.isArtisanEnabled(),
 				p.getHiddenAt(), p.getHiddenReason(), p.getHiddenBy(), p.getSale(), p.getWorkshop(), images(p), coverUrl(p),
-				p.getSustainability(), ProductRules.publishProblems(p), artisan,
+				p.getSustainability(), ProductRules.publishProblems(p, shipsAbroad(p)), artisan,
 				p.getCreatedAt(), p.getUpdatedAt(), p.getDeletedAt());
 	}
 

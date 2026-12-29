@@ -248,7 +248,7 @@ public class OrderService {
 		}
 		ShippingCarrier.Parcel p = parcel == null ? parcelOf(o.getItems())
 				: new ShippingCarrier.Parcel(parcel.weightGrams(), parcel.lengthCm(), parcel.widthCm(), parcel.heightCm());
-		Shipment s = shipments.create(o.getId(), o.getReference(), p, from, o.getShippingAddress());
+		Shipment s = shipments.create(o.getId(), o.getReference(), p, from, o.getShippingAddress(), contents(o));
 		o.setShipmentId(s.getId());
 		o.setTrackingNumber(s.getTrackingNumber());
 		o.setShippedAt(clock.instant());
@@ -260,6 +260,15 @@ public class OrderService {
 					s.getTrackingNumber());
 			throw ex;
 		}
+	}
+
+	/** What the parcel holds, as bought: for the commercial invoice of a parcel abroad (D-97). */
+	private static List<ShippingCarrier.Item> contents(Order o) {
+		return o.getItems()
+			.stream()
+			.map(i -> new ShippingCarrier.Item(i.name(), i.quantity(), i.unitPrice(), o.getCurrency(), i.weightGrams(),
+					i.customs()))
+			.toList();
 	}
 
 	/** The artisan cannot send it: the client gets everything back, the stock returns. */

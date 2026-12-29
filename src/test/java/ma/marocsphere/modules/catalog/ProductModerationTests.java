@@ -285,7 +285,7 @@ class ProductModerationTests extends BookingApiTest {
 		Product p = products.findById(productId).orElseThrow();
 		p.setCategory(ProductCategory.POTTERY_CERAMICS);
 		p.setDescription("Terre de Safi");
-		p.setSale(new SaleOption(true, 10_000L, "MAD", 5, 800, 30, 20, 10));
+		p.setSale(new SaleOption(true, 10_000L, "MAD", 5, 800, 30, 20, 10, null));
 		products.save(p);
 		putAs(artisan, "/api/artisan/products/" + productId + "/sustainability", ProductControllerTests.ASSESSMENT)
 			.andExpect(status().isOk());
