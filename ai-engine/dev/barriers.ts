@@ -49,7 +49,7 @@ const BARRIERS: Barrier[] = [
   ["the assistant's own past words prove nothing", "boussole.ts", `.filter((t) => t.role === "user")`, ""],
   ["a trip with nothing real is said, not shown", "boussole.ts", "if (quest.itinerary && !trip)", "if (false)"],
   ["an emptied reply is an error", "boussole.ts", "if (!reply && !trip && told.length === 0)", "if (false)"],
-  ["the client's id stays out of the model", "boussole.ts", "const conversation = { message, history };", "const conversation = request;"],
+  ["the client's id stays out of the model", "boussole.ts", "const conversation = { message: plain(message)", "const conversation = { ...request, message: plain(message)"],
   ["sources are limited", "boussole.ts", ".slice(0, LIMITS.sources)", ""],
   ["declared names are checked", "agents/names.ts", "if (unknown.some((n) => key.includes(n))) return false;", ""],
   ["undeclared names, kind first", "agents/names.ts", "if ([...sentence.matchAll(KIND_FIRST)].some((m) => !known(tokens(m[0])))) return false;", ""],

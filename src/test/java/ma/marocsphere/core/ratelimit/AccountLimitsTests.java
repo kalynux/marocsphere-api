@@ -118,14 +118,11 @@ class AccountLimitsTests extends ApiTest {
 	}
 
 	@Test
-	void thirtyAnswersADayFromTheAssistantAndOneClientDoesNotStopTheOthers() throws Exception {
+	void tenAnswersADayFromTheAssistantAndOneClientDoesNotStopTheOthers() throws Exception {
 		User client = user(Role.CLIENT);
 		clients.save(new Client(client.getId()));
 		String hello = "{\"message\":\"Hello\"}";
-		for (int i = 0; i < 30; i++) {
-			if (i % 10 == 0) {
-				clock.forward(Duration.ofMinutes(1));
-			}
+		for (int i = 0; i < 10; i++) {
 			postAs(client, "/api/client/assistant/chat", hello).andExpect(status().isOk());
 		}
 		clock.forward(Duration.ofMinutes(1));

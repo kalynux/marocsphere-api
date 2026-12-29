@@ -133,7 +133,7 @@ marocsphere:
     error-reports-total: ${RATE_LIMIT_ERROR_REPORTS_TOTAL:500/1h}
     messages: ${RATE_LIMIT_MESSAGES:20/1m}
     assistant: ${RATE_LIMIT_ASSISTANT:10/1m}
-    assistant-day: ${RATE_LIMIT_ASSISTANT_DAY:30/1d}
+    assistant-day: ${RATE_LIMIT_ASSISTANT_DAY:10/1d}
     assistant-total: ${RATE_LIMIT_ASSISTANT_TOTAL:300/1d}
     new-conversations: ${RATE_LIMIT_NEW_CONVERSATIONS:30/1h}
     support-requests: ${RATE_LIMIT_SUPPORT_REQUESTS:5/1h}

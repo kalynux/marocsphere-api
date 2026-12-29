@@ -26,7 +26,7 @@ import org.springframework.validation.annotation.Validated;
  *   <li>{@code RATE_LIMIT_MESSAGES} (20/1m), {@code RATE_LIMIT_NEW_CONVERSATIONS} (30/1h),
  *       {@code RATE_LIMIT_SUPPORT_REQUESTS} (5/1h);</li>
  *   <li>{@code RATE_LIMIT_ASSISTANT} (10/1m): the messages to the AI assistant (D-91);
- *       {@code RATE_LIMIT_ASSISTANT_DAY} (30/1d): the same over a day (D-97);</li>
+ *       {@code RATE_LIMIT_ASSISTANT_DAY} (10/1d): the same over a day (D-97);</li>
  *   <li>{@code RATE_LIMIT_REVIEWS} (10/1h), {@code RATE_LIMIT_UPLOADS} (60/10m),
  *       {@code RATE_LIMIT_PASSWORD_CHANGE} (10/1h).</li>
  * </ul>

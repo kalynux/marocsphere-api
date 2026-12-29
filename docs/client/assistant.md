@@ -210,7 +210,7 @@ Sends a message and waits for the reply, which can take up to a minute.
 |---|---|
 | Who may call it | A signed-in `CLIENT` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
-| Rate limit | 10 a minute and 30 a day per account ([basics.md](basics.md#limits)) |
+| Rate limit | 10 a minute and 10 a day per account ([basics.md](basics.md#limits)) |
 | Side effects | Saves the message and the reply together; the first message names the conversation (first 80 characters) |
 
 **Body** (`application/json`)
@@ -283,7 +283,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | `conversationId` is not one of mine | Start a new conversation with the same text |
-| 429 | `RATE_LIMITED` | More than 10 messages in a minute, or 30 in a day: nothing was sent | Keep the text in the box and say how long to wait, from `details.retryAfterSeconds` (hours, for the day); give the emergency numbers ([basics.md](basics.md#limits)) |
+| 429 | `RATE_LIMITED` | More than 10 messages in a minute, or 10 in a day: nothing was sent | Keep the text in the box and say how long to wait, from `details.retryAfterSeconds` (hours, for the day); give the emergency numbers ([basics.md](basics.md#limits)) |
 | 503 | `ASSISTANT_UNAVAILABLE` | The assistant failed or took too long: nothing was saved | Keep the text in the box, "Try again" |
 | 503 | `ASSISTANT_DISABLED` | The owner turned the assistant off ([when it is off](#when-the-assistant-is-off)) | Hide the assistant, no "Try again" |
 
