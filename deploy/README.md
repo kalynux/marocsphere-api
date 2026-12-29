@@ -175,6 +175,7 @@ settings mean, and what production needs:
 | `BACKUP_TAG` | left out, or `sha-xxxxxxx` to pin the backup's image |
 | `API_HOST` | `api.marocsphere.com` |
 | `BIND_ADDR` | `127.0.0.1`, or the host's Tailscale IP to reach Mongo from your laptop |
+| `HSTS_SECONDS` | left out in production (one year); `86400` on a preview. See [HTTPS only](#https-only-hsts) |
 
 ## First deploy
 
@@ -204,12 +205,24 @@ settings mean, and what production needs:
    the flag the command refuses when `APP_ENV` is `production` or `preview`.
 5. Verify (below), then make a first backup: `docker compose -p <project> run --rm backup now`.
 
+## HTTPS only (HSTS)
+
+Launch plan P5.1, D-95. Traefik adds `Strict-Transport-Security` to every https answer: for that time, a browser opens the
+name with https by itself and lets nobody pass a certificate warning. Each name of the four stacks sends its own
+(`HSTS_SECONDS` in the four Environment tabs; an app's works once its compose file has the label); nothing covers all the
+subdomains at once. `images.marocsphere.com` is Cloudflare's and sends none.
+
+- **A browser keeps it.** Removing the setting changes nothing for those who already came. If a name must go back to plain
+  http, set `HSTS_SECONDS=0` and press **Deploy** while https still works: each browser forgets it on its next visit. The
+  ones that do not come back keep it for up to a year.
+- So **an expired certificate closes the site** for those browsers, with no way around it.
+
 ## A preview (D-73)
 
 Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
-1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
+1. **Environment tab:** `APP_ENV=preview`, and `HSTS_SECONDS=86400` ([one day](#https-only-hsts), here and in the three apps' stacks). The API then keeps every production rule about
    hosting (the Secure cookie on `.marocsphere.com`, images on R2 over https, no seed, no
    developer account without `--allow-production`) and allows the stand-ins.
 2. **File Mount:** `PAYMENT_PROVIDER=fake`, `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, and
@@ -254,7 +267,7 @@ exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview
    Mongo volume** (the preview's data, on purpose). In Cloudflare, move the custom domain
    `images.marocsphere.com` from the `marocsphere-preview` bucket to `marocsphere-images` (emptied
    of the legacy uploads), then delete the preview bucket and its token.
-4. **Environment tab:** remove `APP_ENV` (production is the default). **Deploy.** The API
+4. **Environment tab:** remove `APP_ENV` (production is the default) and, in the four stacks, `HSTS_SECONDS`. **Deploy.** The API
    refuses to start and lists what is missing if any stand-in is left: fix and deploy again.
 5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
 6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
@@ -437,6 +450,7 @@ has run. It does not know the encrypted RIBs, and erases the one of every payout
 curl -s https://api.marocsphere.com/api/health/live     # {"success":true,...}
 curl -s https://api.marocsphere.com/api/health/ready    # "mongo":"UP"
 curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}\n' http://api.marocsphere.com/api/health/live   # 301 → https
+curl -s -o /dev/null -D - https://api.marocsphere.com/api/health/live | grep -i -e strict-transport -e content-security
 ```
 
 ## Gotchas inherited from wi-mall
