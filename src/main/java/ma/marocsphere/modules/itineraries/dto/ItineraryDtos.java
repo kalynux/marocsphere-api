@@ -62,12 +62,33 @@ public final class ItineraryDtos {
 	public record DayView(int number, LocalDate date, String city, String note, List<StopView> stops) {
 	}
 
+	/** {@code shareToken}: the public link's, null while the trip is private (D-95). */
 	public record ItineraryView(String id, String title, LocalDate startDate, LocalDate endDate, String notes,
-			boolean generatedByAi, List<DayView> days, Instant createdAt, Instant updatedAt) {
+			boolean generatedByAi, List<DayView> days, String shareToken, Instant createdAt, Instant updatedAt) {
 	}
 
 	/** A list entry. {@code cities}: the days' cities, in order, each once. */
 	public record ItinerarySummary(String id, String title, LocalDate startDate, LocalDate endDate, int dayCount,
-			int stopCount, List<String> cities, boolean generatedByAi, Instant createdAt, Instant updatedAt) {
+			int stopCount, List<String> cities, boolean generatedByAi, String shareToken, Instant createdAt,
+			Instant updatedAt) {
+	}
+
+	// ── The public link (D-95) ───────────────────────────────────────────────
+
+	public record Share(String shareToken) {
+	}
+
+	/**
+	 * What anyone with the link sees: the title, the cities and the places. Never who travels, when, or a free text
+	 * (the notes, the {@code NOTE} stops): they can hold a hotel, a phone number, the days a home is empty.
+	 */
+	public record SharedTrip(String title, List<SharedDay> days) {
+	}
+
+	public record SharedDay(int number, String city, List<SharedStop> stops) {
+	}
+
+	/** {@code latitude} / {@code longitude}: a landmark's, or the point an artisan or a guide agreed to show. */
+	public record SharedStop(StopKind kind, String refId, String title, Double latitude, Double longitude) {
 	}
 }

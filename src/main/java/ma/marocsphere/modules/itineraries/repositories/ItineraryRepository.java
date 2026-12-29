@@ -13,6 +13,8 @@ public interface ItineraryRepository extends MongoRepository<Itinerary, String> 
 
 	Optional<Itinerary> findByIdAndClientId(String id, String clientId);
 
+	Optional<Itinerary> findByShareToken(String shareToken);
+
 	long countByClientId(String clientId);
 
 	void deleteByClientId(String clientId);

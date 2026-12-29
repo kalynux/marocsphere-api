@@ -1,7 +1,9 @@
 package ma.marocsphere.modules.itineraries.services;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -14,6 +16,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
@@ -47,6 +50,8 @@ import org.springframework.stereotype.Service;
 public class ItineraryService {
 
 	public static final int MAX_ITINERARIES = 100;
+
+	private static final SecureRandom RANDOM = new SecureRandom();
 
 	private final ItineraryRepository itineraries;
 	private final ClientService clients;
@@ -104,6 +109,10 @@ public class ItineraryService {
 	public Itinerary update(String userId, String id, ItineraryDtos.Request req) {
 		Itinerary it = own(userId, id);
 		apply(it, req);
+		return saveOrConflict(it);
+	}
+
+	private Itinerary saveOrConflict(Itinerary it) {
 		try {
 			return itineraries.save(it);
 		}
@@ -114,6 +123,56 @@ public class ItineraryService {
 
 	public void delete(String userId, String id) {
 		itineraries.delete(own(userId, id));
+	}
+
+	// ── The public link (D-95) ──────────────────────────────────────────────
+
+	/** The link follows the trip: whoever has it sees the changes made since. */
+	public String share(String userId, String id) {
+		Itinerary it = own(userId, id);
+		if (it.getShareToken() == null) {
+			byte[] secret = new byte[16];
+			RANDOM.nextBytes(secret);
+			it.setShareToken(Base64.getUrlEncoder().withoutPadding().encodeToString(secret));
+			saveOrConflict(it);
+		}
+		return it.getShareToken();
+	}
+
+	public void stopSharing(String userId, String id) {
+		Itinerary it = own(userId, id);
+		if (it.getShareToken() != null) {
+			it.setShareToken(null);
+			saveOrConflict(it);
+		}
+	}
+
+	/** Only the places still there: the name of an artisan or a guide who left is not shown to strangers. */
+	public ItineraryDtos.SharedTrip shared(String token) {
+		Itinerary it = itineraries.findByShareToken(token)
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "No trip is shared by this link"));
+		Targets targets = targets(stopsOf(List.of(it)));
+		List<ItineraryDtos.SharedDay> days = new ArrayList<>();
+		for (Itinerary.Day d : it.getDays()) {
+			List<ItineraryDtos.SharedStop> stops = new ArrayList<>();
+			for (Itinerary.Stop s : d.stops()) {
+				if (s.kind().linked()) {
+					targets.title(s.kind(), s.refId()).ifPresent(title -> stops.add(sharedStop(s, title, targets)));
+				}
+			}
+			days.add(new ItineraryDtos.SharedDay(days.size() + 1, d.city(), stops));
+		}
+		return new ItineraryDtos.SharedTrip(it.getTitle(), days);
+	}
+
+	private static ItineraryDtos.SharedStop sharedStop(Itinerary.Stop s, String title, Targets targets) {
+		if (s.kind() == StopKind.LANDMARK) {
+			Landmark l = targets.landmarks().get(s.refId());
+			return new ItineraryDtos.SharedStop(s.kind(), s.refId(), title, l.getLatitude(), l.getLongitude());
+		}
+		VisitPoint.Public point = targets.points().get(key(s.kind(), s.refId()));
+		return new ItineraryDtos.SharedStop(s.kind(), s.refId(), title, point == null ? null : point.latitude(),
+				point == null ? null : point.longitude());
 	}
 
 	/** A closed client's itineraries are deleted (D-38): they say where the person travels. */
@@ -137,7 +196,7 @@ public class ItineraryService {
 					d.city(), d.note(), stops));
 		}
 		return new ItineraryDtos.ItineraryView(it.getId(), it.getTitle(), it.getStartDate(), endDate(it), it.getNotes(),
-				it.isGeneratedByAi(), days, it.getCreatedAt(), it.getUpdatedAt());
+				it.isGeneratedByAi(), days, it.getShareToken(), it.getCreatedAt(), it.getUpdatedAt());
 	}
 
 	public List<ItineraryDtos.ItinerarySummary> summaries(List<Itinerary> list) {
@@ -146,8 +205,8 @@ public class ItineraryService {
 			it.getDays().stream().map(Itinerary.Day::city).filter(c -> c != null).forEach(cities::add);
 			int stops = it.getDays().stream().mapToInt(d -> d.stops().size()).sum();
 			return new ItineraryDtos.ItinerarySummary(it.getId(), it.getTitle(), it.getStartDate(), endDate(it),
-					it.getDays().size(), stops, List.copyOf(cities), it.isGeneratedByAi(), it.getCreatedAt(),
-					it.getUpdatedAt());
+					it.getDays().size(), stops, List.copyOf(cities), it.isGeneratedByAi(), it.getShareToken(),
+					it.getCreatedAt(), it.getUpdatedAt());
 		}).toList();
 	}
 
@@ -231,8 +290,12 @@ public class ItineraryService {
 
 	// ── Targets ──────────────────────────────────────────────────────────────
 
-	/** The current name of each target still there, by kind and id; landmarks whole, for the map. */
-	private record Targets(Map<StopKind, Map<String, String>> titles, Map<String, Landmark> landmarks) {
+	/**
+	 * The current name of each target still there, by kind and id; landmarks whole, for the map; the points artisans and
+	 * guides agreed to show, by {@link #key}.
+	 */
+	private record Targets(Map<StopKind, Map<String, String>> titles, Map<String, Landmark> landmarks,
+			Map<String, VisitPoint.Public> points) {
 
 		Optional<String> title(StopKind kind, String id) {
 			return Optional.ofNullable(titles.getOrDefault(kind, Map.of()).get(id));
@@ -248,6 +311,7 @@ public class ItineraryService {
 		}
 		Map<StopKind, Map<String, String>> titles = new EnumMap<>(StopKind.class);
 		Map<String, Landmark> found = Map.of();
+		Map<String, VisitPoint.Public> points = new HashMap<>();
 		for (Map.Entry<StopKind, Set<String>> e : ids.entrySet()) {
 			Set<String> list = e.getValue();
 			switch (e.getKey()) {
@@ -258,15 +322,27 @@ public class ItineraryService {
 				}
 				case EXPERIENCE -> titles.put(StopKind.EXPERIENCE, experiences.publicByIds(list).stream()
 					.collect(Collectors.toMap(Experience::getId, Experience::getTitle)));
-				case ARTISAN -> titles.put(StopKind.ARTISAN, artisans.publicProfiles(list).values().stream()
-					.collect(Collectors.toMap(a -> a.id(), a -> fullName(a.firstName(), a.lastName()))));
-				case GUIDE -> titles.put(StopKind.GUIDE, guides.publicProfiles(list).values().stream()
-					.collect(Collectors.toMap(g -> g.id(), g -> fullName(g.firstName(), g.lastName()))));
+				case ARTISAN -> {
+					Map<String, String> names = new HashMap<>();
+					artisans.publicProfiles(list).values().forEach(a -> {
+						names.put(a.id(), fullName(a.firstName(), a.lastName()));
+						points.put(key(StopKind.ARTISAN, a.id()), a.visitPoint());
+					});
+					titles.put(StopKind.ARTISAN, names);
+				}
+				case GUIDE -> {
+					Map<String, String> names = new HashMap<>();
+					guides.publicProfiles(list).values().forEach(g -> {
+						names.put(g.id(), fullName(g.firstName(), g.lastName()));
+						points.put(key(StopKind.GUIDE, g.id()), g.visitPoint());
+					});
+					titles.put(StopKind.GUIDE, names);
+				}
 				case NOTE -> {
 				}
 			}
 		}
-		return new Targets(titles, found);
+		return new Targets(titles, found, points);
 	}
 
 	private static List<Itinerary.Stop> stopsOf(List<Itinerary> list) {

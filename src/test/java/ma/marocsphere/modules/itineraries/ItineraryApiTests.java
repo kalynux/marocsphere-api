@@ -6,9 +6,12 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.modules.itineraries.models.Itinerary;
@@ -193,6 +196,70 @@ class ItineraryApiTests extends BookingApiTest {
 		answers.get(statuses.indexOf(409)).andExpect(jsonPath("$.error.code").value("CONFLICT"));
 		getAs(client, path)
 			.andExpect(jsonPath("$.data.title").value(statuses.indexOf(200) == 0 ? "Un" : "Deux"));
+	}
+
+	@Test
+	void aSharedTripShowsThePlacesAndNothingOfThePerson() throws Exception {
+		String path = "/api/client/itineraries/" + read(
+				postAs(client, "/api/client/itineraries", fullTrip()).andExpect(status().isCreated()), "$.data.id");
+		getAs(client, path).andExpect(jsonPath("$.data.shareToken").doesNotExist());
+		var a = artisans.findByUserId(artisan.getId()).orElseThrow();
+		a.setVisitPoint(new VisitPoint(32.3, -9.23, null, null, Instant.now()));
+		artisans.save(a);
+		var g = guides.findById(guideId).orElseThrow();
+		g.setVisitPoint(new VisitPoint(31.6, -7.9, null, null, null));
+		guides.save(g);
+
+		String token = read(postAs(client, path + "/share", "{}").andExpect(status().isOk()), "$.data.shareToken");
+		assertThat(token).hasSize(22);
+		postAs(client, path + "/share", "{}").andExpect(jsonPath("$.data.shareToken").value(token));
+		getAs(client, "/api/client/itineraries").andExpect(jsonPath("$.data[0].shareToken").value(token));
+
+		String shared = getAs(null, "/api/public/itineraries/" + token).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.title").value("Marrakech et Safi"))
+			.andExpect(jsonPath("$.data.days[0].number").value(1))
+			.andExpect(jsonPath("$.data.days[0].city").value("Marrakech"))
+			.andExpect(jsonPath("$.data.days[0].stops", hasSize(2)))
+			.andExpect(jsonPath("$.data.days[0].stops[0].title").value("Jemaa el-Fna"))
+			.andExpect(jsonPath("$.data.days[0].stops[0].latitude").value(31.6258))
+			.andExpect(jsonPath("$.data.days[1].stops[0].refId").value(artisanId()))
+			.andExpect(jsonPath("$.data.days[1].stops[0].latitude").value(32.3))
+			.andExpect(jsonPath("$.data.days[1].stops[1].refId").value(guideId))
+			.andExpect(jsonPath("$.data.days[1].stops[1].latitude").doesNotExist())
+			.andReturn()
+			.getResponse()
+			.getContentAsString(StandardCharsets.UTF_8);
+		assertThat(shared).doesNotContain("Premier voyage", "Arrivée", "Dîner", "2027-03", "10:00", client.getId(),
+				client.getLastName(), path.substring(path.lastIndexOf('/') + 1));
+
+		// An edit keeps the link, and a place that is gone leaves the shared page.
+		deleteAs(admin, "/api/admin/landmarks/" + jemaa).andExpect(status().isOk());
+		putAs(client, path, fullTrip().replace("Marrakech et Safi", "Notre voyage")).andExpect(status().isOk());
+		getAs(null, "/api/public/itineraries/" + token).andExpect(jsonPath("$.data.title").value("Notre voyage"))
+			.andExpect(jsonPath("$.data.days[0].stops", hasSize(1)));
+	}
+
+	@Test
+	void onlyItsClientSharesATripAndALinkTakenBackIsDead() throws Exception {
+		String path = "/api/client/itineraries/" + read(
+				postAs(client, "/api/client/itineraries", fullTrip()).andExpect(status().isCreated()), "$.data.id");
+		User other = client();
+		postAs(other, path + "/share", "{}").andExpect(status().isNotFound());
+		postAs(null, path + "/share", "{}").andExpect(status().isUnauthorized());
+		getAs(null, "/api/public/itineraries/" + path.substring(path.lastIndexOf('/') + 1))
+			.andExpect(status().isNotFound());
+
+		String token = read(postAs(client, path + "/share", "{}"), "$.data.shareToken");
+		deleteAs(other, path + "/share").andExpect(status().isNotFound());
+		getAs(null, "/api/public/itineraries/" + token).andExpect(status().isOk());
+		deleteAs(client, path + "/share").andExpect(status().isOk());
+		getAs(null, "/api/public/itineraries/" + token).andExpect(status().isNotFound());
+		getAs(client, path).andExpect(status().isOk());
+
+		String again = read(postAs(client, path + "/share", "{}"), "$.data.shareToken");
+		assertThat(again).isNotEqualTo(token);
+		deleteAs(client, path).andExpect(status().isOk());
+		getAs(null, "/api/public/itineraries/" + again).andExpect(status().isNotFound());
 	}
 
 	@Test

@@ -42,6 +42,9 @@ public class Itinerary {
 
 	private List<Day> days = new ArrayList<>();
 
+	/** The secret of the public link, absent while the trip is private (D-95). */
+	private String shareToken;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -114,6 +117,14 @@ public class Itinerary {
 
 	public void setDays(List<Day> days) {
 		this.days = days == null ? new ArrayList<>() : new ArrayList<>(days);
+	}
+
+	public String getShareToken() {
+		return shareToken;
+	}
+
+	public void setShareToken(String shareToken) {
+		this.shareToken = shareToken;
 	}
 
 	public Instant getCreatedAt() {
