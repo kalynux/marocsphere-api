@@ -11,6 +11,8 @@ const Completion = z.object({
   }).nullish(),
 });
 
+class Unusable extends Error {}
+
 /** An open model on our own machine, behind the chat API that llama.cpp, Ollama, LM Studio and vLLM share. */
 export class LocalBrain implements Brain {
   readonly name: string = "local";
@@ -48,7 +50,18 @@ export class LocalBrain implements Brain {
     return null;
   }
 
-  private async ask<S extends z.ZodType>(system: string, { message, history }: Conversation, context: string,
+  /** A model sometimes repeats itself until it is cut, or breaks its JSON: asked again, once, it answers. A refusal of the server is not asked again. */
+  private async ask<S extends z.ZodType>(system: string, conversation: Conversation, context: string,
+      schema: S, maxTokens: number, signal: AbortSignal, meter: Meter): Promise<z.infer<S>> {
+    try {
+      return await this.askOnce(system, conversation, context, schema, maxTokens, signal, meter);
+    } catch (e) {
+      if (signal.aborted || !(e instanceof Unusable || e instanceof SyntaxError || e instanceof z.ZodError)) throw e;
+      return this.askOnce(system, conversation, context, schema, maxTokens, signal, meter);
+    }
+  }
+
+  private async askOnce<S extends z.ZodType>(system: string, { message, history }: Conversation, context: string,
       schema: S, maxTokens: number, signal: AbortSignal, meter: Meter): Promise<z.infer<S>> {
     const request = this.request(system, "answer", z.toJSONSchema(schema));
     const res = await fetch(this.url, {
@@ -68,7 +81,7 @@ export class LocalBrain implements Brain {
     const cacheRead = usage?.prompt_tokens_details?.cached_tokens ?? 0;
     const cacheWrite = usage?.prompt_tokens_details?.cache_write_tokens ?? 0;
     meter.add(this.pricedAs(), { input: (usage?.prompt_tokens ?? 0) - cacheRead - cacheWrite, output: usage?.completion_tokens ?? 0, cacheRead, cacheWrite });
-    if (choice!.finish_reason !== "stop") throw new Error(`The ${this.name} model gave no usable answer (${choice!.finish_reason})`);
+    if (choice!.finish_reason !== "stop") throw new Unusable(`The ${this.name} model gave no usable answer (${choice!.finish_reason})`);
     return schema.parse(JSON.parse(choice!.message.content ?? ""));
   }
 }

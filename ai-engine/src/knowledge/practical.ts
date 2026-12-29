@@ -7,7 +7,7 @@ import { townKey } from "../text.ts";
  * where it was read, so that the model never answers from memory. Read on 2026-12-28: read again before each season.
  */
 export const TOPICS = ["road", "train_bus", "taxi", "driving", "money", "entry", "phone", "weather", "desert", "mosque", "ramadan",
-  "law", "alone", "guide", "hiking"] as const;
+  "law", "alone", "guide", "hiking", "manners"] as const;
 export type Topic = (typeof TOPICS)[number];
 interface Fact { topic: Topic; text: string; source: string | null }
 
@@ -24,12 +24,14 @@ const FACTS: Fact[] = [
   { topic: "money", source: USE, text: "Keep cash for souks, small shops and taxis. MarocSphere has no verified daily budget: say so, never give an amount" },
   { topic: "entry", source: UK, text: "It depends on the nationality. A British passport needs no visa for up to 90 days of tourism and must be valid 3 months after arrival. To stay longer, ask at a police station before the end of the stay. For any other nationality, and for whether a return ticket is asked for: the Moroccan consulate and the airline" },
   { topic: "phone", source: USE, text: "Maroc Telecom, Orange and inwi sell prepaid SIM cards; a passport is asked for. An eSIM works if the phone takes one. The prices change: compare them on arrival" },
-  { topic: "desert", source: USE, text: "Agafay, near Marrakech, is a desert of stones, without dunes. The dunes are at Merzouga (Erg Chebbi) and beyond Zagora (Erg Chigaga). From Marrakech, Merzouga takes 3 days and 2 nights at least, most of them on the road. Nights are cold in winter; summer is too hot for many" },
+  { topic: "desert", source: USE, text: "Agafay, near Marrakech, is a desert of stones, without dunes. The dunes are at Merzouga (Erg Chebbi) and beyond Zagora (Erg Chigaga). From Marrakech, 3 days and 2 nights are the usual shortest trip to the dunes: it can be done, with two long days on the road, and a night on the way each time makes it gentler. Nights are cold in winter; summer is too hot for many" },
   { topic: "mosque", source: USE, text: "Mosques in use are for Muslims; others see them from outside, the Koutoubia and Al Quaraouiyine among them. The Hassan II mosque in Casablanca has guided visits for all. Many old medersas are open to all" },
   { topic: "ramadan", source: UK, text: "The next Ramadan is expected around 8 February to 9 March 2027, confirmed by the moon a day before. In the daytime do not eat, drink or smoke in the street; many cafés are closed then and hours change. Streets come alive after sunset" },
   { topic: "law", source: UK, text: "Alcohol is only for licensed places, never in the street. Drugs are illegal. Same-sex relations are illegal, and affection in public can bring trouble. No photo of police, soldiers or official buildings; ask people first" },
   { topic: "alone", source: UK, text: "Hold bag and telephone away from the road, take lit streets at night, share a guide's or driver's details with someone. Remarks in the street happen, to women above all: a short no and walking on is usually enough" },
   { topic: "guide", source: UK, text: "An official guide has a badge: ask to see it. Agree on the length and the price before leaving" },
+  { topic: "manners", source: USE, text: "Greet first: \"salam\". Invited to a home: bring pastries, dates, fruit or a sugar loaf, never alcohol; take off shoes at the door when the hosts do; eat with the right hand from the shared dish, from one's own side. Accept the tea" },
+  { topic: "hiking", source: USE, text: "The mountains nearest to Marrakech are around Imlil and the Ourika valley; Toubkal is climbed from Imlil, over two days or more, with a guide" },
   { topic: "hiking", source: UK, text: "In the Atlas take a professional guide, tell someone the route, and keep away from river beds after rain: floods come fast" },
 ];
 
@@ -57,15 +59,23 @@ export function road(from: string, to: string): { km: number; minutes: number } 
   return found ? { km: found[2], minutes: found[3] } : null;
 }
 
+const TOWNS_BY_ROAD = [...new Set(ROADS.flatMap(([a, b]) => [a, b]))];
+const NEAR = 120;
+
 export interface Practical { text: string; sources: Map<string, string | null> }
 
 /** The lines for this question: `key | what is true`. `around`: the towns of what the model is shown, so that it knows how far they are. */
-export function practicalFor(topics: Topic[], cities: string[], around: string[], today: string, startDate: string | null): Practical {
+export function practicalFor(topics: Topic[], cities: string[], around: string[], today: string, startDate: string | null, plan = false): Practical {
   const lines: [text: string, source: string | null][] = FACTS.filter((f) => topics.includes(f.topic)).map((f) => [f.text, f.source]);
   const asked = [...new Map(cities.map((c) => [townKey(c), c])).values()];
   const others = [...new Map([...asked, ...around].map((c) => [townKey(c), c])).values()];
   const pairs = asked.flatMap((a) => others.filter((b) => !asked.includes(b) || asked.indexOf(b) > asked.indexOf(a)).map((b) => [a, b] as const));
-  const roads = pairs.flatMap(([a, b]) => { const r = road(a, b); return r ? [`${a} to ${b}: about ${r.km} km, ${roadTime(r.minutes)} by car`] : []; }).slice(0, 15);
+  // Of a plan, the roads between the towns it may add too, the shortest first.
+  if (plan) pairs.push(...others.flatMap((a, i) => others.slice(i + 1).filter(() => !asked.includes(a)).map((b) => [a, b] as const))
+    .sort(([a, b], [c, d]) => (road(a, b)?.minutes ?? Infinity) - (road(c, d)?.minutes ?? Infinity)));
+  // What can be seen in a day from where they are, even if nothing there is in the catalogue.
+  else if (around.length > 0) pairs.push(...asked.flatMap((a) => TOWNS_BY_ROAD.filter((b) => !others.includes(b) && (road(a, b)?.minutes ?? Infinity) <= NEAR).map((b) => [a, b] as const)));
+  const roads = pairs.flatMap(([a, b]) => { const r = road(a, b); return r ? [`${a} to ${b}: about ${r.km} km, ${roadTime(r.minutes)} by car`] : []; }).slice(0, plan ? 30 : 15);
   if (roads.length > 0) lines.push([roads.join("; "), OSM]);
   if (topics.includes("weather")) {
     const month = Number((startDate ?? today).slice(5, 7)) - 1;

@@ -116,6 +116,11 @@ const ADDRESSES = /(?<!\p{L})(?:adresses?|addresses|direcciones|adressen|indiriz
 export const withoutEmptyPromise = (reply: string, told: MapPlace[]): string =>
   (told.length > 0 ? reply : sentences(reply).filter((s) => !ADDRESSES.test(s)).join("").trim() || reply);
 
+/** A restaurant, a bed or an exchange office, but in which town? Asked when the model forgot to. */
+export const withTown = (reply: string, desire: Desire, question: string): string =>
+  (desire.cities.length > 0 || desire.intent === "itinerary" || /[?؟]/.test(reply) || !desire.needs.some((n) => n === "eat" || n === "stay" || n === "exchange" || n === "health")
+    ? reply : `${reply} ${question}`);
+
 /** The ones the reply speaks of, whether the model listed their key or not. */
 export function toldPlaces(found: Map<string, MapPlace>, used: string[], reply: string): MapPlace[] {
   return [...found].filter(([key, p]) => used.includes(key) || names(reply, p)).map(([, p]) => p);

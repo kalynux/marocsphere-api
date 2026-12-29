@@ -19,6 +19,8 @@ const WORDS = Object.entries(OWN).map(([lang, words]) => [lang as Lang, new RegE
  * a Fes all'insegna dell'artigianato" was read as French, and answered in French. Darija and Arabic are left to the model.
  */
 export function languageOf(message: string, read: Lang): Lang {
+  // "Agafay o Merzouga?" was read as Arabic, and answered in it.
+  if (read === "ar" && !/\p{Script=Arabic}/u.test(message)) return languageOf(message, "other");
   if (!(read in OWN) && read !== "other") return read;
   const found = WORDS.map(([lang, words]) => ({ lang, count: new Set([...message.toLowerCase().matchAll(words)].map((m) => m[0])).size })).sort((a, b) => b.count - a.count);
   const [first, second] = found;

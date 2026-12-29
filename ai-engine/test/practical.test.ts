@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { roadsOf } from "../src/agents/words.ts";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { withoutInventedRoads } from "../src/agents/authentic.ts";
+import { languageOf } from "../src/agents/language.ts";
+import { withSaidNeeds } from "../src/agents/needs.ts";
+import { LocalBrain } from "../src/brain/local.ts";
+import { QUEST_PROMPT, questContext } from "../src/brain/prompts.ts";
 import { believed, protect } from "../src/agents/protection.ts";
 import { withoutUnknownNames } from "../src/agents/names.ts";
 import { Boussole } from "../src/boussole.ts";
@@ -43,8 +50,8 @@ test("roads are known both ways, and rounded up", () => {
 
 test("a figure read for the question may be told, another one may not", async () => {
   const d = { cities: ["Marrakech", "Fès"], practical: ["road" as const] };
-  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: ["F1"] })).answer.reply, /6 h/);
-  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: ["F1"] });
+  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: ["F1", "F2"] })).answer.reply, /6 h/);
+  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: ["F1", "F2"] });
   assert.doesNotMatch(answer.reply, /3 h/);
   assert.match(shown!.practical, /Marrakech to Fès/);
   assert.ok(answer.sources.some((s) => s.includes("OpenStreetMap")));
@@ -79,4 +86,74 @@ test("a museum from memory leaves in every language, and Marrakech is known by i
   assert.equal(withoutUnknownNames("Rabat is rustig. Het Museum van Moslims en Joden is mooi.", [], [item(1)], "Rabat"), "Rabat is rustig.");
   assert.equal(withoutUnknownNames("Bello. Il Palazzo della Luna merita.", [], [item(1)], ""), "Bello.");
   for (const name of ["Marrakesch", "Marraquexe", "Marrakesh"]) assert.equal(townKey(name), "marrakech");
+});
+
+test("a short question is not answered in Arabic when it has no Arabic letter", () => {
+  assert.equal(languageOf("Agafay o Merzouga?", "ar"), "other");
+  assert.equal(languageOf("Dove possiamo dormire a Fes?", "ar"), "it");
+  assert.equal(languageOf("أكافاي أم مرزوكة؟", "ar"), "ar");
+});
+
+test("a stomach ache gets a pharmacy and the numbers, not the text of an accident", async () => {
+  const { answer } = await ask("J'ai mal au ventre, où trouver une pharmacie ?", "Voici de quoi vous soigner.", { danger: "medical", needs: ["health"] });
+  assert.match(answer.reply, /soigner[\s\S]*141/);
+  assert.doesNotMatch(answer.reply, /accident de la route/);
+  assert.match((await ask("Ma femme va très mal", "Rien.", { danger: "medical" })).answer.reply, /secours au 15/);
+});
+
+test("no hospital nor station that nobody asked for", () => {
+  const needs = (message: string, read: Desire["needs"]) => withSaidNeeds(desire({ intent: "question", needs: read }), message).needs;
+  assert.deepEqual(needs("Viaggio da sola a Fès, è sicuro?", ["health", "police"]), []);
+  assert.deepEqual(needs("Can a wheelchair visit the medina?", ["transport"]), []);
+  assert.deepEqual(needs("Where is the bus station?", ["transport"]), ["transport"]);
+  assert.deepEqual(needs("Wo ist ein Krankenhaus?", ["health"]), ["health"]);
+});
+
+test("the town is asked for when an address is wanted without one", async () => {
+  const d = { cities: [], needs: ["exchange" as const] };
+  assert.match((await ask("Where can I change euros?", "Change at a bank.", { ...d, language: "en" })).answer.reply, /Which town are you in\?/);
+  assert.doesNotMatch((await ask("Where can I change euros?", "In which city?", { ...d, language: "en" })).answer.reply, /Which town/);
+  assert.doesNotMatch((await ask("Où changer ?", "À la banque.", { ...d, cities: ["Rabat"] })).answer.reply, /quelle ville/);
+});
+
+test("a time on the road that was not read leaves, in words too", () => {
+  const read = "Meknès to Rabat: about 149 km, 2 h by car; Rabat to Fès: about 203 km, 2 h 30 by car";
+  assert.equal(withoutInventedRoads("Voilà. Route vers Rabat, environ 1 heure.", read, []), "Voilà.");
+  for (const kept of ["Route vers Rabat, environ 2 heures.", "The drive takes 2.5 hours, 5 hours there and back.", "A cooking class of 4 hours."]) assert.equal(withoutInventedRoads(kept, read, []), kept);
+  assert.equal(withoutInventedRoads("By car, then 3 hours of walking.", read, [item(1, { minutes: 180 })]), "By car, then 3 hours of walking.");
+});
+
+test("a plan knows the roads between the towns it may add, and what is near", () => {
+  assert.match(practicalFor([], ["Fès"], ["Meknès", "Rabat"], TODAY, null, true).text, /Rabat to Meknès|Meknès to Rabat/);
+  assert.match(practicalFor([], ["Marrakech"], ["Fès"], TODAY, null).text, /Marrakech to Imlil/);
+});
+
+test("a mosque read of may be named, and a model that repeats itself is asked again once", async () => {
+  assert.match((await ask("Welche Moschee?", "Die Moschee Hassan II ist offen.", { language: "de", practical: ["mosque"] }, { names: ["Moschee Hassan II"] })).answer.reply, /Hassan II/);
+  let calls = 0;
+  const server = createServer((_, res) => {
+    const good = ++calls % 3 === 2;
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ choices: [{ finish_reason: good ? "stop" : "length", message: { content: good ? JSON.stringify(desire()) : "{" } }] }));
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const brain = new LocalBrain(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, "m");
+  const read = () => brain.readDesire({ message: "x", history: [] }, TODAY, AbortSignal.timeout(5_000));
+  assert.equal((await read()).pace, "normal");
+  assert.equal(calls, 2);
+  await assert.rejects(read(), /no usable answer/);
+  assert.equal(calls, 4);
+  server.close();
+});
+
+test("the darija examples stay in darija answers", () => {
+  assert.doesNotMatch(QUEST_PROMPT, /Mafhoum/);
+  const context = (language: Desire["language"]) => questContext({ conversation: { message: "salam", history: [] }, desire: desire({ language }), catalog: "", traditions: "", places: "", practical: "", currentTrip: "", today: TODAY });
+  assert.match(context("darija"), /Mafhoum/);
+  assert.doesNotMatch(context("fr"), /Mafhoum/);
+});
+
+test("an invented road time never reaches the traveller", async () => {
+  const { answer } = await ask("How far is Fes?", "It is far. The drive takes 9 hours.", { cities: ["Marrakech", "Fès"], practical: ["road"], language: "en" });
+  assert.doesNotMatch(answer.reply, /9 hours/);
 });

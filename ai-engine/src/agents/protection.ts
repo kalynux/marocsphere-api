@@ -167,14 +167,21 @@ const LOSS = /perd|vol[ée]|dispar|trouve plus|retrouve|lost|lose|stol|steal|the
 export const believed = (danger: Desire["danger"], message: string): Desire["danger"] =>
   ((danger === "papers" || danger === "theft") && !LOSS.test(message) ? "none" : danger);
 
+const PHARMACY = /pharmac|farm[aá]ci|apothe[ek]|farmasy|صيدلية|فرمسيان/iu;
+/** A stomach ache and a pharmacy to find: the address first, with the numbers to call below, not the text of an accident. */
+export const mildlyIll = (danger: Desire["danger"], message: string): boolean => danger === "medical" && PHARMACY.test(message);
+
 /** What to look out for. A plan keeps its answer, and this comes below it. */
 export const speaksOfScams = (message: string): boolean => SCAMS.test(message);
+
+const langOf = (language: Desire["language"], latin: boolean): Lang =>
+  (language === "darija" ? (latin ? "fr" : "ar") : language === "amazigh" ? "fr" : language === "other" ? "en" : language);
+export const emergencyCalls = (language: Desire["language"], latin: boolean): string => TEXTS[langOf(language, latin)].calls;
 
 const VENOM = /scorpi|escorpi|skorpi|schorpi|serpent|snake|serpient|schlange|slang|cobra|vip[eè]r|poison|gift|veneno|velen|vergif|intoxic|عقرب|أفعى|ثعبان|تسمم|3a?9re?b/iu;
 
 export function protect(danger: Danger, language: Desire["language"], latin: boolean, message = ""): string {
-  const lang: Lang = language === "darija" ? (latin ? "fr" : "ar") : language === "amazigh" ? "fr" : language === "other" ? "en" : language;
-  const t = TEXTS[lang];
+  const t = TEXTS[langOf(language, latin)];
   return danger === "scam" ? `${t.scam}\n\n${t.calls}` : [t[danger], ...(danger === "medical" && VENOM.test(message) ? [t.venom] : []), t.calls, t.ai, t.after].join("\n\n");
 }
 

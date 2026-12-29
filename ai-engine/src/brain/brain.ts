@@ -16,7 +16,7 @@ export const Desire = z.object({
   language: z.enum(["fr", "en", "es", "de", "it", "pt", "nl", "ar", "darija", "amazigh", "other"]).describe("Language of the last message alone, even when the earlier ones are in another"),
   cities: z.array(z.string()).describe("Moroccan cities or areas concerned, in travel order, French spelling. When the last message names none, the one the traveller spoke of last. Empty if none"),
   openToOtherCities: z.boolean().describe("They would travel beyond these cities (a start point, a tour, no city given)"),
-  days: z.number().int().nullable().describe("Length of the trip in days, null if not said. Arriving one day and leaving the next is 2"),
+  days: z.number().int().nullable().describe("Length of the trip in days, null if not said. Arriving one day and leaving the next is 2; 7 nights are 8 days"),
   startDate: z.string().nullable().describe("yyyy-MM-dd, only if they gave a precise date"),
   pace: z.enum(["slow", "normal", "full"]).describe("slow: calm, rest, children, older people. full: wants to see a lot"),
   topics: z.array(z.string())
@@ -24,9 +24,9 @@ export const Desire = z.object({
   needs: z.array(z.enum(NEEDS))
     .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
   practical: z.array(z.enum(TOPICS))
-    .describe("What the last message asks to know: road (how far, how to go from one town to another), train_bus, taxi (also from an airport), driving (hire a car, licence), money (cash, cards, changing, budget), entry (visa, immigration, passport rules, length of stay), phone (SIM, internet), weather (season, heat, clothes, swimming), desert, mosque, ramadan, law (alcohol, photos, couples), alone (safety, a woman or a person alone), guide, hiking. Empty if none"),
+    .describe("What the last message asks to know: road (how far, how to go from one town to another), train_bus, taxi (also from an airport), driving (hire a car, licence), money (cash, cards, changing, budget), entry (visa, immigration, passport rules, length of stay), phone (SIM, internet), weather (season, heat, clothes, swimming), desert, mosque, ramadan, law (alcohol, photos, couples), alone (safety, a woman or a person alone), guide, hiking (the mountains), manners (greeting, being invited, gifts, table). Empty if none"),
   danger: z.enum(DANGERS)
-    .describe("What is happening to the traveller, or to someone with them, now or just before, in the last message: medical (accident, injury, illness that cannot wait, fire), assault (attacked, followed, threatened, harassed), papers (passport lost or stolen), theft, scam (cheated, or asking how not to be). none for all the rest: a pharmacy, a museum, whether a city is safe"),
+    .describe("What is happening to the traveller, or to someone with them, now or just before, in the last message: medical (accident, injury, illness that cannot wait, fire), assault (attacked, followed, threatened, touched; not remarks or insistent sellers), papers (passport lost or stolen), theft, scam (cheated, or asking how not to be). none for all the rest: a stomach ache, a pharmacy, a museum, whether a city is safe"),
   underlying: z.string().nullable().describe("What they really want beyond their words, one short sentence"),
 });
 export type Desire = z.infer<typeof Desire>;

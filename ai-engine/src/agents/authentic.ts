@@ -106,6 +106,20 @@ export function withoutInventedTimes(text: string, said: string): string {
     [...sentence.matchAll(CLOCK_TIME)].every((m) => known.has(compact(m[0])))).join("").trim();
 }
 
+const HOURS = /(\d+)(?:[.,]\d)?\s?(?:h(?!\p{L})|heures?|hours?|hrs?|horas?|stunden?|or[ae]|uur|ساعات|ساعة)(?!\p{L})/giu;
+const ON_THE_ROAD = /rout|trajet|voitur|conduit|driv|road|\bcar\b|by bus|train|fahr|stra(?:ß|ss)e|auto|carret|coche|camino|strada|macchin|estrada|carro|viagem|rijden|\bweg\b|سيارة|طريق/iu;
+
+/** "Meknès to Rabat, about 1 hour": a time on the road that was not read is a promise nobody can keep. There and back may be added up. */
+export function withoutInventedRoads(text: string, quotable: string, shown: Iterable<Item>): string {
+  const known = new Set<number>();
+  for (const m of quotable.matchAll(HOURS)) {
+    const [hours, half] = [Number(m[1]), /^[ .,]*(?:30|5)/.test(quotable.slice(m.index + m[0].length)) || /[.,]\d/.test(m[0])];
+    for (const h of half ? [hours, hours + 1, 2 * hours + 1] : [hours, 2 * hours]) known.add(h);
+  }
+  for (const i of shown) if (i.minutes) known.add(Math.floor(i.minutes / 60)).add(Math.ceil(i.minutes / 60));
+  return sentences(text).filter((s) => !ON_THE_ROAD.test(s) || [...s.matchAll(HOURS)].every((m) => known.has(Number(m[1])))).join("").trim();
+}
+
 /** The entries the answer really relies on, in order, each once. */
 export function usedItems(quest: Quest, list: Shortlist): Item[] {
   const keys = [...quest.used, ...(quest.itinerary?.days.flatMap((d) => d.stops.map((s) => s.key ?? "")) ?? [])];

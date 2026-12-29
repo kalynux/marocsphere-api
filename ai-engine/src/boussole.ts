@@ -1,4 +1,4 @@
-import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
+import { describe, shortlist, usedItems, withoutInventedPrices, withoutInventedRoads, withoutInventedTimes, withoutKeys, withoutOtherGuides, withoutStrayScripts } from "./agents/authentic.ts";
 import { languageOf } from "./agents/language.ts";
 import { withoutFalseNearness } from "./agents/nearness.ts";
 import { withoutUnknownNames } from "./agents/names.ts";
@@ -6,13 +6,13 @@ import { pointsOf } from "./agents/points.ts";
 import { withSaidNeeds } from "./agents/needs.ts";
 import { optimise } from "./agents/optimise.ts";
 import { FATIMA, withoutInventedPast } from "./agents/persona.ts";
-import { believed, type Danger, EMERGENCY_SOURCES, protect, speaksOfScams, troubleIn, withoutInventedNumbers } from "./agents/protection.ts";
+import { believed, type Danger, EMERGENCY_SOURCES, emergencyCalls, mildlyIll, protect, speaksOfScams, troubleIn, withoutInventedNumbers } from "./agents/protection.ts";
 import { continued, describeTrip, placesOf } from "./agents/revise.ts";
 import { presentedBy, roadsOf, tripFooter, words } from "./agents/words.ts";
 import type { Brain, Desire } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise } from "./knowledge/map.ts";
+import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import type { Catalog } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
@@ -56,7 +56,8 @@ export class Boussole {
     const known = this.memory.get(key, now.getTime());
     if (known) return known;
     const read = await (early ?? listen());
-    const desire = withSaidNeeds(continued({ ...read, language: languageOf(message, read.language), danger: believed(read.danger, message) }, last), message);
+    const ill = mildlyIll(read.danger, message);
+    const desire = withSaidNeeds(continued({ ...read, language: languageOf(message, read.language), danger: ill ? "none" : believed(read.danger, message) }, last), message);
     const warn = desire.danger === "scam" || speaksOfScams(message);
     if (desire.danger !== "none" && desire.danger !== "scam") return help(desire.danger, desire.language);
     if (warn && desire.intent !== "itinerary") return help("scam", desire.language);
@@ -64,7 +65,7 @@ export class Boussole {
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
     const places = findPlaces(this.map, items, desire, message, request.conversationId);
     const travels = desire.intent === "itinerary" || desire.openToOtherCities || desire.practical.includes("road") || desire.practical.includes("desert");
-    const facts = practicalFor(desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate);
+    const facts = practicalFor(desire.practical.includes("road") ? [...desire.practical, "train_bus"] : desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate, desire.intent === "itinerary");
     const quest = await this.brain.traceQuest(
       { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), practical: facts.text, currentTrip: describeTrip(last, list), today },
       signal, meter);
@@ -78,7 +79,7 @@ export class Boussole {
       const shown = withoutKeys(latinDarija ? toLatin(clean) : clean);
       const honest = withoutInventedNumbers(withoutInventedPast(shown), said);
       const near = withoutFalseNearness(honest, items, message);
-      return withoutUnknownNames(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA]);
+      return withoutUnknownNames(withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values()), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }]);
     };
     const trip = optimise(quest, list, desire, today, checked);
     const reply = checked(quest.reply);
@@ -91,11 +92,12 @@ export class Boussole {
     const used = [...(trip?.items ?? []), ...usedItems({ ...quest, itinerary: null }, list)];
     const people = presentedBy(used, desire.language, inLatin(message));
     const answer: AssistantResponse = {
-      reply: [withMapList(withoutEmptyPromise(reply, told), told, items, words(desire.language, inLatin(message))),
+      reply: [withMapList(withTown(withoutEmptyPromise(reply, told), desire, words(desire.language, inLatin(message)).town), told, items, words(desire.language, inLatin(message))),
         ...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),
         ...(trip ? [roadsOf(trip.itinerary.days.flatMap((d) => d.city ?? [])), tripFooter(trip.items, trip.unplaced, desire.language, inLatin(message))] : []),
-        people, warn ? protect("scam", desire.language, inLatin(message)) : ""].filter(Boolean).join("\n\n"),
+        people, ill ? emergencyCalls(desire.language, inLatin(message)) : "", warn ? protect("scam", desire.language, inLatin(message)) : ""].filter(Boolean).join("\n\n"),
       sources: [...new Set([
+        ...(ill ? EMERGENCY_SOURCES : []),
         ...used.map((i) => `MarocSphere · ${i.name} (${i.city})`),
         ...told.map((p) => `OpenStreetMap · ${p.name} (${p.city})`),
         ...quest.used.flatMap((k) => facts.sources.get(k) ?? []),

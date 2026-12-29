@@ -9,9 +9,17 @@ const SAID: [Need, RegExp][] = [
   ["health", /pharmac(?:y|ies?)(?!\p{L})|farm[aá]cia|apotheken?(?!\p{L})|apotheek|farmasyan|فرمسيان|صيدلية/iu],
 ];
 
+const ONLY_SAID: Partial<Record<Need, RegExp>> = {
+  health: /pharm|farm[aá]c|apothe|farmasy|h[oôòó]s?pi[ct]?t?al|spital|ziekenhuis|krankenhaus|clini|klini|doctor|docteur|m[eé]dec|m[eé]dic|arzt|ärzt|dentist|dokter|tbib|sbitar|صيدل|مستشف|مصح|طبيب|سبيطار|فرمسيان/iu,
+  police: /poli[cztsç]|commissari|comisar[ií]a|esquadra|questura|boulis|شرطة|بوليس|كوميسارية/iu,
+  transport: /(?<!\p{L})gares?(?!\p{L})|station|bahnhof|estaci[oó]n|stazion|esta[cç]|halte|haltestelle|terminal|arrêt|bus stop|la ?gare|محطة|لاكار/iu,
+};
+
 /** What they need: what the model read, and what the message says in so many words. A plan has its own free moments for meals. */
 export function withSaidNeeds(desire: Desire, message: string): Desire {
   if (desire.intent === "itinerary") return desire;
   const said = SAID.filter(([, words]) => words.test(message)).map(([need]) => need);
-  return { ...desire, needs: [...new Set([...said, ...desire.needs])] };
+  // A hospital or a bus station that nobody asked for came below "is Fès safe?" and "can a wheelchair go there?".
+  const read = desire.needs.filter((n) => !(n in ONLY_SAID) || ONLY_SAID[n]!.test(message));
+  return { ...desire, needs: [...new Set([...said, ...read])] };
 }
