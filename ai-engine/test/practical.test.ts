@@ -179,6 +179,23 @@ test("the taxi fares of Marrakech airport are said, and no other", async () => {
   assert.doesNotMatch((await ask("How much is a taxi from the airport?", "Take a taxi. It costs 150 MAD.", asked())).answer.reply, /150/);
 });
 
+test("the fares of the airport are said even when the model or a check lost them", async () => {
+  // The owner's screenshot of 2026-12-29, 02:25: the sentence with the fares was gone.
+  const asked = (language: "fr" | "en" = "fr", cities = ["Marrakech"]) => ({ cities, practical: ["taxi" as const], language });
+  const lost = (await ask("Combien coûte un taxi depuis l'aéroport de Marrakech ?", "Un chauffeur peut demander plus : jamais au-delà de 10 euros. Convenez du prix avant de monter.", asked())).answer.reply;
+  assert.equal(lost, "Entre l'aéroport de Marrakech et la ville : le compteur pour un trajet court, 50 à 70 dirhams si c'est loin, et jamais plus de 10 euros. Convenez du prix avant de monter.");
+  const whole = "Depuis l'aéroport Marrakech-Ménara, comptez 50 à 70 dirhams pour Guéliz.";
+  assert.equal((await ask("Combien coûte un taxi depuis l'aéroport de Marrakech ?", whole, asked())).answer.reply, whole);
+  assert.doesNotMatch((await ask("How much is a taxi from Fès airport?", "Agree on the price first.", asked("en", ["Fès"]))).answer.reply, /50/);
+});
+
+test("an area of a city is not taken for a business, a hotel is", async () => {
+  const { withoutUnknownNames } = await import("../src/agents/names.ts");
+  const text = "Depuis l'aéroport Marrakech-Ménara, allez à Guéliz.";
+  assert.equal(withoutUnknownNames(text, ["aéroport Marrakech-Ménara", "Guéliz"], [], ""), text);
+  assert.equal(withoutUnknownNames("Dormez à l'Hôtel Palmeraie.", ["Hôtel Palmeraie"], [], ""), "");
+});
+
 test("who asks about money learns that euros are often accepted", () => {
   assert.match(practicalFor(["money"], ["Marrakech"], [], "2026-12-29", null).text, /Euros are often accepted/);
 });

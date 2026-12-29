@@ -81,6 +81,8 @@ const BARRIERS: Barrier[] = [
   ["a true nearness stays", "agents/nearness.ts", "other.item.position!) <= NEXT_TO", "other.item.position!) < 0"],
   ["a language misread is put right", "boussole.ts", "{ ...read, language: languageOf(message, read.language), danger: ill ? \"none\" : believed(read.danger, message) }", "read"],
   ["a place without a position is never put on the map", "agents/points.ts", "(i.position && isPlace(i)", "(isPlace(i)"],
+  ["the fares of Marrakech airport are always said", "boussole.ts", "withAirportTaxi(checked(quest.reply), message, desire)", "checked(quest.reply)"],
+  ["the airport is no unknown business", "agents/names.ts", " && !isArea(n, towns)", ""],
   ["an unverified point says so", "agents/points.ts", "day: null, verified: false", "day: null, verified: true"],
   // What is given again
   ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !/^[TF]/.test(k))", "false"],

@@ -29,6 +29,11 @@ function tokens(name: string): string[] {
   return name.split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !KIND_WORD.test(w)).map(nameKey).filter((w) => w && !EMPTY.has(w));
 }
 
+/** Parts of a city and its airport are no business: "l'aéroport Marrakech-Ménara", "Guéliz". With a hotel's or a restaurant's word, the name is checked. */
+const AREAS = new Set(["gueliz", "hivernage", "menara", "palmeraie", "medina", "aeroport", "airport", "aeropuerto", "flughafen", "aeroporto", "luchthaven", "مطار"]);
+const isArea = (name: string, towns: ReadonlySet<string>) =>
+  name.split(/[^\p{L}\p{M}\p{N}]+/u).map(nameKey).every((w) => !w || AREAS.has(w) || towns.has(w) || EMPTY.has(w));
+
 /** Removes each sentence that names a place or a business nobody verified. */
 export function withoutUnknownNames(text: string, declared: string[], shown: Iterable<Item>, said: string,
     traditions: Iterable<{ name: string }> = []): string {
@@ -42,7 +47,7 @@ export function withoutUnknownNames(text: string, declared: string[], shown: Ite
   for (const t of traditions) sources.push(new Set(tokens(t.name)));
   // Every word of the name from one same source: two entries put together make no third one.
   const known = (words: string[]) => sources.some((s) => words.every((w) => s.has(w) || towns.has(w)));
-  const unknown = declared.filter((n) => !known(tokens(n))).map(nameKey).filter(Boolean);
+  const unknown = declared.filter((n) => !known(tokens(n)) && !isArea(n, towns)).map(nameKey).filter(Boolean);
   return sentences(text).filter((sentence) => {
     const key = nameKey(sentence);
     if (unknown.some((n) => key.includes(n))) return false;

@@ -8,7 +8,7 @@ import { optimise } from "./agents/optimise.ts";
 import { FATIMA, withoutInventedPast } from "./agents/persona.ts";
 import { believed, type Danger, EMERGENCY_SOURCES, emergencyCalls, mildlyIll, protect, speaksOfScams, troubleIn, withoutInventedNumbers } from "./agents/protection.ts";
 import { continued, describeTrip, placesOf } from "./agents/revise.ts";
-import { presentedBy, roadsOf, tripFooter, words } from "./agents/words.ts";
+import { presentedBy, roadsOf, tripFooter, withAirportTaxi, words } from "./agents/words.ts";
 import type { Brain, Desire } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
@@ -82,7 +82,7 @@ export class Boussole {
       return withoutUnknownNames(withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values()), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }]);
     };
     const trip = optimise(quest, list, desire, today, checked);
-    const reply = checked(quest.reply);
+    const reply = trip ? checked(quest.reply) : withAirportTaxi(checked(quest.reply), message, desire);
     if (quest.itinerary && !trip) {
       return { reply: words(desire.language, inLatin(message)).none, sources: [], intent: desire.intent };
     }

@@ -1,12 +1,15 @@
 import type { Desire } from "../brain/brain.ts";
 import type { Item } from "../knowledge/catalog.ts";
 import { road, roadTime } from "../knowledge/practical.ts";
+import { inLatin } from "../brain/prompts.ts";
+import { sentences, townKey } from "../text.ts";
 import type { Unplaced } from "./optimise.ts";
 
 /** The few sentences the engine writes itself, because they must be exact. */
 const WORDS = {
   fr: {
     town: "Dans quelle ville êtes-vous ?",
+    airportTaxi: "Entre l'aéroport de Marrakech et la ville : le compteur pour un trajet court, 50 à 70 dirhams si c'est loin, et jamais plus de 10 euros.",
     themselves: (names: string) => `Fiches écrites par les personnes elles-mêmes : ${names}.`,
     near: (name: string) => `à côté de : ${name}`,
     kinds: { "restaurant": "restaurant", "cafe": "café", "bureau de change": "bureau de change", "cinema": "cinéma", "theatre": "théâtre", "nightclub": "boîte de nuit", "casino": "casino", "bar": "bar", "pharmacy": "pharmacie", "hospital": "hôpital ou clinique", "police": "police", "bus station": "gare routière", "marketplace": "marché", "public bath": "hammam ou bains", "hotel": "hôtel", "guest house": "maison d'hôtes ou riad", "hostel": "auberge", "attraction": "à voir", "museum": "musée", "gallery": "galerie", "viewpoint": "point de vue", "theme park": "parc d'attractions", "zoo": "zoo", "mall": "centre commercial", "craft": "artisanat", "carpet": "tapis", "leather": "cuir", "pottery": "poterie", "park": "parc", "garden": "jardin", "water park": "parc aquatique", "station": "gare" } as Record<string, string>,
@@ -20,6 +23,7 @@ const WORDS = {
   },
   en: {
     town: "Which town are you in?",
+    airportTaxi: "Between Marrakech airport and the city: the meter for a short ride, 50 to 70 dirhams if it is far, and never more than 10 euros.",
     themselves: (names: string) => `Profiles written by the people themselves: ${names}.`,
     near: (name: string) => `near ${name}`,
     kinds: { "restaurant": "restaurant", "cafe": "café", "bureau de change": "exchange office", "cinema": "cinema", "theatre": "theatre", "nightclub": "nightclub", "casino": "casino", "bar": "bar", "pharmacy": "pharmacy", "hospital": "hospital or clinic", "police": "police", "bus station": "bus station", "marketplace": "market", "public bath": "hammam or baths", "hotel": "hotel", "guest house": "guest house or riad", "hostel": "hostel", "attraction": "sight", "museum": "museum", "gallery": "gallery", "viewpoint": "viewpoint", "theme park": "theme park", "zoo": "zoo", "mall": "shopping centre", "craft": "crafts", "carpet": "carpets", "leather": "leather", "pottery": "pottery", "park": "park", "garden": "garden", "water park": "water park", "station": "station" } as Record<string, string>,
@@ -33,6 +37,7 @@ const WORDS = {
   },
   es: {
     town: "¿En qué ciudad está?",
+    airportTaxi: "Entre el aeropuerto de Marrakech y la ciudad: el taxímetro para un trayecto corto, de 50 a 70 dirhams si está lejos, y nunca más de 10 euros.",
     themselves: (names: string) => `Fichas escritas por las propias personas: ${names}.`,
     near: (name: string) => `cerca de: ${name}`,
     kinds: { "restaurant": "restaurante", "cafe": "café", "bureau de change": "oficina de cambio", "cinema": "cine", "theatre": "teatro", "nightclub": "discoteca", "casino": "casino", "bar": "bar", "pharmacy": "farmacia", "hospital": "hospital o clínica", "police": "policía", "bus station": "estación de autobuses", "marketplace": "mercado", "public bath": "hammam o baños", "hotel": "hotel", "guest house": "casa de huéspedes o riad", "hostel": "albergue", "attraction": "lugar de interés", "museum": "museo", "gallery": "galería", "viewpoint": "mirador", "theme park": "parque de atracciones", "zoo": "zoo", "mall": "centro comercial", "craft": "artesanía", "carpet": "alfombras", "leather": "cuero", "pottery": "cerámica", "park": "parque", "garden": "jardín", "water park": "parque acuático", "station": "estación" } as Record<string, string>,
@@ -46,6 +51,7 @@ const WORDS = {
   },
   de: {
     town: "In welcher Stadt sind Sie?",
+    airportTaxi: "Zwischen dem Flughafen Marrakesch und der Stadt: der Taxameter für eine kurze Fahrt, 50 bis 70 Dirham, wenn es weit ist, und nie mehr als 10 Euro.",
     themselves: (names: string) => `Von den Personen selbst verfasste Profile: ${names}.`,
     near: (name: string) => `in der Nähe von: ${name}`,
     kinds: { "restaurant": "Restaurant", "cafe": "Café", "bureau de change": "Wechselstube", "cinema": "Kino", "theatre": "Theater", "nightclub": "Nachtclub", "casino": "Casino", "bar": "Bar", "pharmacy": "Apotheke", "hospital": "Krankenhaus oder Klinik", "police": "Polizei", "bus station": "Busbahnhof", "marketplace": "Markt", "public bath": "Hammam oder Bad", "hotel": "Hotel", "guest house": "Gästehaus oder Riad", "hostel": "Hostel", "attraction": "Sehenswürdigkeit", "museum": "Museum", "gallery": "Galerie", "viewpoint": "Aussichtspunkt", "theme park": "Freizeitpark", "zoo": "Zoo", "mall": "Einkaufszentrum", "craft": "Kunsthandwerk", "carpet": "Teppiche", "leather": "Lederwaren", "pottery": "Keramik", "park": "Park", "garden": "Garten", "water park": "Wasserpark", "station": "Bahnhof" } as Record<string, string>,
@@ -59,6 +65,7 @@ const WORDS = {
   },
   it: {
     town: "In quale città siete?",
+    airportTaxi: "Tra l'aeroporto di Marrakech e la città: il tassametro per un tragitto breve, da 50 a 70 dirham se è lontano, e mai più di 10 euro.",
     themselves: (names: string) => `Schede scritte dalle persone stesse: ${names}.`,
     near: (name: string) => `vicino a: ${name}`,
     kinds: { "restaurant": "ristorante", "cafe": "caffè", "bureau de change": "ufficio di cambio", "cinema": "cinema", "theatre": "teatro", "nightclub": "discoteca", "casino": "casinò", "bar": "bar", "pharmacy": "farmacia", "hospital": "ospedale o clinica", "police": "polizia", "bus station": "stazione degli autobus", "marketplace": "mercato", "public bath": "hammam o bagni", "hotel": "hotel", "guest house": "guest house o riad", "hostel": "ostello", "attraction": "da vedere", "museum": "museo", "gallery": "galleria", "viewpoint": "punto panoramico", "theme park": "parco divertimenti", "zoo": "zoo", "mall": "centro commerciale", "craft": "artigianato", "carpet": "tappeti", "leather": "pelletteria", "pottery": "ceramiche", "park": "parco", "garden": "giardino", "water park": "parco acquatico", "station": "stazione" } as Record<string, string>,
@@ -72,6 +79,7 @@ const WORDS = {
   },
   pt: {
     town: "Em que cidade está?",
+    airportTaxi: "Entre o aeroporto de Marraquexe e a cidade: o taxímetro para um trajeto curto, 50 a 70 dirhams se for longe, e nunca mais de 10 euros.",
     themselves: (names: string) => `Fichas escritas pelas próprias pessoas: ${names}.`,
     near: (name: string) => `perto de: ${name}`,
     kinds: { "restaurant": "restaurante", "cafe": "café", "bureau de change": "casa de câmbio", "cinema": "cinema", "theatre": "teatro", "nightclub": "discoteca", "casino": "casino", "bar": "bar", "pharmacy": "farmácia", "hospital": "hospital ou clínica", "police": "polícia", "bus station": "estação rodoviária", "marketplace": "mercado", "public bath": "hammam ou banhos", "hotel": "hotel", "guest house": "casa de hóspedes ou riad", "hostel": "hostel", "attraction": "a visitar", "museum": "museu", "gallery": "galeria", "viewpoint": "miradouro", "theme park": "parque de diversões", "zoo": "jardim zoológico", "mall": "centro comercial", "craft": "artesanato", "carpet": "tapetes", "leather": "artigos de couro", "pottery": "cerâmica", "park": "parque", "garden": "jardim", "water park": "parque aquático", "station": "estação" } as Record<string, string>,
@@ -85,6 +93,7 @@ const WORDS = {
   },
   nl: {
     town: "In welke stad bent u?",
+    airportTaxi: "Tussen de luchthaven van Marrakech en de stad: de taximeter voor een korte rit, 50 tot 70 dirham als het ver is, en nooit meer dan 10 euro.",
     themselves: (names: string) => `Profielen geschreven door de personen zelf: ${names}.`,
     near: (name: string) => `in de buurt van: ${name}`,
     kinds: { "restaurant": "restaurant", "cafe": "café", "bureau de change": "wisselkantoor", "cinema": "bioscoop", "theatre": "theater", "nightclub": "nachtclub", "casino": "casino", "bar": "bar", "pharmacy": "apotheek", "hospital": "ziekenhuis of kliniek", "police": "politie", "bus station": "busstation", "marketplace": "markt", "public bath": "hammam of badhuis", "hotel": "hotel", "guest house": "pension of riad", "hostel": "hostel", "attraction": "bezienswaardigheid", "museum": "museum", "gallery": "galerie", "viewpoint": "uitzichtpunt", "theme park": "pretpark", "zoo": "dierentuin", "mall": "winkelcentrum", "craft": "ambachten", "carpet": "tapijten", "leather": "leer", "pottery": "aardewerk", "park": "park", "garden": "tuin", "water park": "waterpark", "station": "station" } as Record<string, string>,
@@ -98,6 +107,7 @@ const WORDS = {
   },
   ar: {
     town: "في أي مدينة أنتم؟",
+    airportTaxi: "بين مطار مراكش والمدينة: العداد للمسافة القصيرة، ومن 50 إلى 70 درهما إذا كان المكان بعيدا، ولا أكثر من 10 يورو أبدا.",
     themselves: (names: string) => `بطاقات كتبها أصحابها بأنفسهم: ${names}.`,
     near: (name: string) => `بالقرب من: ${name}`,
     kinds: { "restaurant": "مطعم", "cafe": "مقهى", "bureau de change": "مكتب صرف", "cinema": "سينما", "theatre": "مسرح", "nightclub": "ملهى ليلي", "casino": "كازينو", "bar": "بار", "pharmacy": "صيدلية", "hospital": "مستشفى أو مصحة", "police": "شرطة", "bus station": "محطة الحافلات", "marketplace": "سوق", "public bath": "حمام", "hotel": "فندق", "guest house": "دار ضيافة أو رياض", "hostel": "نزل", "attraction": "معلمة", "museum": "متحف", "gallery": "رواق فني", "viewpoint": "إطلالة", "theme park": "مدينة ألعاب", "zoo": "حديقة حيوانات", "mall": "مركز تجاري", "craft": "صناعة تقليدية", "carpet": "زرابي", "leather": "جلد", "pottery": "فخار", "park": "منتزه", "garden": "حديقة", "water park": "ألعاب مائية", "station": "محطة القطار" } as Record<string, string>,
@@ -136,6 +146,16 @@ export function tripFooter(items: Item[], unplaced: Unplaced[], language: Desire
 }
 
 /** Where the engine knows a person from: what an artisan or a guide says of themselves is not what MarocSphere checked. */
+const AIRPORT = /a[eéè]rop|airport|flughafen|luchthaven|مطار|(?<!\p{L})(?:l)?matar(?!\p{L})/iu;
+const TAXI = /taxi|طاكسي|تاكسي/iu;
+/** The owner's fares of Marrakech airport: whoever asks gets them whole, whatever the model wrote or the checks took out of its reply. */
+export function withAirportTaxi(reply: string, message: string, desire: Desire): string {
+  if (!AIRPORT.test(message) || !TAXI.test(message) || !desire.cities.some((c) => townKey(c) === "marrakech")
+    || (/(?<!\d)50(?!\d)/.test(reply) && /(?<!\d)70(?!\d)/.test(reply))) return reply;
+  const rest = sentences(reply).filter((s) => !/(?<!\d)10\s*(?:€|euro|يورو)/iu.test(s)).join("").trim();
+  return [words(desire.language, inLatin(message)).airportTaxi, rest].filter(Boolean).join(" ");
+}
+
 export function presentedBy(items: Item[], language: Desire["language"], latin = false): string {
   const names = [...new Set(items.filter((i) => i.kind === "ARTISAN" || i.kind === "GUIDE").map((i) => i.name))];
   return names.length > 0 ? words(language, latin).themselves(names.join(", ")) : "";
