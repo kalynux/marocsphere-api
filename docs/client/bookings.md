@@ -1,6 +1,6 @@
 # Booking and paying a session
 
-> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: the landing site (visitors and clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -19,7 +19,8 @@ refuses, and the hold is released. A confirmed booking can be cancelled with a f
 3. They pay ([paying](#paying)) → the booking becomes `AWAITING_CONFIRMATION`: "the artisan has until … to answer" (`confirmBy`).
 4. The card is declined, or nobody pays in 30 minutes → the booking is `EXPIRED`: they book again.
 5. They follow it in "my bookings" → [`GET /api/client/reservations`](#get-apiclientreservations), [`GET /api/client/reservations/{id}`](#get-apiclientreservationsid). A page left before paying can pay later with the `payment` of the booking.
-6. They cancel → [`POST /api/client/reservations/{id}/cancel`](#post-apiclientreservationsidcancel), after the page said what they get back (`freeCancelBy`).
+6. 24 hours before the start, the client is reminded, in the bell and by email: the time, the place and the phone number to call, when they are given. Not when the booking was confirmed later than that.
+7. They cancel → [`POST /api/client/reservations/{id}/cancel`](#post-apiclientreservationsidcancel), after the page said what they get back (`freeCancelBy`).
 
 ## Statuses
 
@@ -95,6 +96,7 @@ When the artisan, the guide or MarocSphere cancels, the client always gets every
 | `provider.type` | string | no | `ARTISAN` or `GUIDE` |
 | `provider.id` | string | no | Their profile id: for their page, a review or a conversation |
 | `provider.name` | string | yes | Name; `null` once their account is closed |
+| `provider.phone` | string | yes | Phone number, once the booking is `CONFIRMED` (then also `COMPLETED` or `NO_SHOW`); `null` before, and when they gave none |
 | `message` | string | yes | The client's message |
 | `paymentDueBy` | string (UTC time) | yes | Pay before; the seats are held until then |
 | `confirmBy` | string (UTC time) | yes | The artisan or guide must answer before; `null` until it is paid |
@@ -142,7 +144,7 @@ When the artisan, the guide or MarocSphere cancels, the client always gets every
     "countryCode": "MA",
     "isDefault": null
   },
-  "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra" },
+  "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra", "phone": "+212 600 000 001" },
   "message": "Nous débutons toutes les deux.",
   "paymentDueBy": "2026-12-25T10:54:35.416Z",
   "confirmBy": "2026-12-27T10:24:35.527Z",
@@ -375,7 +377,7 @@ Content-Type: application/json
       "city": "Safi",
       "meetingPoint": null,
       "meetingAddress": null,
-      "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra" },
+      "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra", "phone": null },
       "message": "Nous débutons toutes les deux.",
       "paymentDueBy": "2026-12-25T10:54:35.416Z",
       "confirmBy": null,
@@ -553,7 +555,7 @@ Host: api.marocsphere.com
       "startAt": "2026-12-29T08:00:00Z",
       "title": "Tajine émaillé de Safi",
       "amount": 90000,
-      "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra" },
+      "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra", "phone": "+212 600 000 001" },
       "…": "the other fields, as above"
     }
   ],
@@ -625,7 +627,7 @@ Host: api.marocsphere.com
     "city": "Safi",
     "meetingPoint": null,
     "meetingAddress": null,
-    "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra" },
+    "provider": { "type": "ARTISAN", "id": "5eed00030000000000000001", "name": "Fatima Zahra", "phone": null },
     "message": "Nous débutons toutes les deux.",
     "paymentDueBy": "2026-12-25T10:54:35.416Z",
     "confirmBy": null,
@@ -733,8 +735,9 @@ Content-Type: application/json
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`BOOKING_INVALID_STATUS`, `BOOKING_NOT_BOOKABLE`, `BOOKING_SLOT_FULL`, `BOOKING_SLOT_UNAVAILABLE`, `PAYMENT_NOT_PAYABLE`, `PAYMENT_UNAVAILABLE`), and the texts of the
   screens, including one text per status. Suggested names: `BOOKING.ERROR.<CODE>` and `BOOKING.<KEY>`.
-- **Rules to respect:** show times in `timezone`, never with a fixed offset (`Intl.DateTimeFormat` with `timeZone: 'Africa/Casablanca'`); say before paying that the card is held, and charged when accepted; say before cancelling what is refunded; show the address of a workshop only when it is given.
+- **Rules to respect:** show times in `timezone`, never with a fixed offset (`Intl.DateTimeFormat` with `timeZone: 'Africa/Casablanca'`); say before paying that the card is held, and charged when accepted; say before cancelling what is refunded; show the address of a workshop and `provider.phone` only when they are given.
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- **2026-12-28 (P2.6):** `provider` has one more field, `phone`: show it on a confirmed booking, as a link that calls
+  (`tel:`).

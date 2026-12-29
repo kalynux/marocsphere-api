@@ -10,6 +10,7 @@ import java.util.List;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
@@ -71,7 +72,7 @@ class PublishedStatsTests extends BookingApiTest {
 		product(own, ProductCategory.TEXTILES, PublicationStatus.DRAFT);
 		String deleted = product(own, ProductCategory.JEWELRY, PublicationStatus.PUBLISHED);
 		deleteAs(artisan, "/api/artisan/products/" + deleted).andExpect(status().isOk());
-		String suspended = artisans.save(new Artisan(user(Role.ARTISAN).getId(), "LEATHER", "Fès", null, false)).getId();
+		String suspended = artisans.save(new Artisan(user(Role.ARTISAN).getId(), Craft.LEATHERWORK, "Fès", null, false)).getId();
 		product(suspended, ProductCategory.LEATHERWORK, PublicationStatus.PUBLISHED);
 		postAs(admin, "/api/admin/artisans/" + suspended + "/suspend", null).andExpect(status().isOk());
 

@@ -35,6 +35,14 @@ public final class ReservationEvents {
 	public record MoveUndone(Reservation reservation, ReservationStatus to) {
 	}
 
+	/** The provider has not answered yet, and the booking expires soon (P2.6). */
+	public record AnswerDue(Reservation reservation) {
+	}
+
+	/** The confirmed session is tomorrow (P2.6). */
+	public record SessionSoon(Reservation reservation) {
+	}
+
 	/**
 	 * Money went back to the client after the booking closed (an admin refund, 3.12):
 	 * {@code amount} this time, {@code totalRefunded} in all.

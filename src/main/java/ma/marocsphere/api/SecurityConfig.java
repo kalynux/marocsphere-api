@@ -15,12 +15,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -56,11 +58,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * <p>No CSRF token, as in jovi-mall: the cookie is {@code SameSite=Lax}, so another site's form
  * or script never sends it on a POST / PUT / PATCH / DELETE, and every write endpoint takes a
  * JSON body, which a cross-origin page can only send after a CORS preflight we refuse.
+ *
+ * <p>What every answer tells the browser (launch plan P5.1, D-95): Spring's own headers, plus {@link #ANSWERS_LOAD_NOTHING}.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
 @ConditionalOnWebApplication
 public class SecurityConfig {
+
+	/** An answer is data, never a page: opened as one, it loads nothing, sends nothing and shows in no frame. */
+	static final String ANSWERS_LOAD_NOTHING =
+			"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 	@Bean
 	SecurityFilterChain apiSecurity(HttpSecurity http, SecurityErrorHandlers handlers) throws Exception {
@@ -71,6 +79,11 @@ public class SecurityConfig {
 			.logout(AbstractHttpConfigurer::disable)
 			.cors(cors -> {
 			})
+			.headers(h -> h
+				.contentSecurityPolicy(csp -> csp.policyDirectives(ANSWERS_LOAD_NOTHING))
+				.referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+				// Traefik sends it, for the time the stack asks for (HSTS_SECONDS, deploy/README.md).
+				.httpStrictTransportSecurity(HeadersConfigurer.HstsConfig::disable))
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				// Errors forwarded to /error must render, whoever the caller is.

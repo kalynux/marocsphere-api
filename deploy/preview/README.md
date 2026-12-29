@@ -14,7 +14,7 @@ Follow [`../SERVER.md`](../SERVER.md), with these differences.
 
 - **Step 3, R2:** connect the preview's bucket to `images-preview.marocsphere.com`.
 - **Step 4, the API's stack.** Environment tab: `GHCR_OWNER=kalynux`, `API_HOST=api.preview.marocsphere.com`, `APP_ENV=preview`,
-  `API_TAG=test`, `BACKUP_TAG=test`, and for the AI engine `COMPOSE_PROFILES=ai`, `AI_ENGINE_TAG=test`. The tag `test` is what the
+  `API_TAG=test`, `BACKUP_TAG=test`, `HSTS_SECONDS=86400`, and for the AI engine `COMPOSE_PROFILES=ai`, `AI_ENGINE_TAG=test`. The tag `test` is what the
   branch `main` publishes. In `api/.env`:
 
   ```

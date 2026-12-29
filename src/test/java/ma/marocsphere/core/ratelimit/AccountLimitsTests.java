@@ -15,6 +15,7 @@ import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.modules.clients.models.Client;
 import ma.marocsphere.modules.clients.repositories.ClientRepository;
@@ -184,7 +185,7 @@ class AccountLimitsTests extends ApiTest {
 		clients.save(new Client(client.getId()));
 		List<String> sellers = new ArrayList<>();
 		for (int i = 0; i < 31; i++) {
-			sellers.add(artisans.save(new Artisan(user(Role.ARTISAN).getId(), "POTTERY", "Safi", null, false)).getId());
+			sellers.add(artisans.save(new Artisan(user(Role.ARTISAN).getId(), Craft.POTTERY, "Safi", null, false)).getId());
 		}
 		for (int i = 0; i < 30; i++) {
 			writeTo(client, sellers.get(i)).andExpect(status().isCreated());
@@ -200,7 +201,7 @@ class AccountLimitsTests extends ApiTest {
 	void anArtisanTooStartsThirtyConversationsAnHour() throws Exception {
 		User artisan = user(Role.ARTISAN);
 		ObjectId artisanId = new ObjectId(
-				artisans.save(new Artisan(artisan.getId(), "POTTERY", "Safi", null, false)).getId());
+				artisans.save(new Artisan(artisan.getId(), Craft.POTTERY, "Safi", null, false)).getId());
 		List<String> buyers = new ArrayList<>();
 		for (int i = 0; i < 31; i++) {
 			String buyer = clients.save(new Client(user(Role.CLIENT).getId())).getId();
@@ -243,6 +244,17 @@ class AccountLimitsTests extends ApiTest {
 		postAs(client, "/api/client/reviews", "{}").andExpect(status().isTooManyRequests());
 		clock.forward(Duration.ofHours(1));
 		postAs(client, "/api/client/reviews", "{}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void tenReportsAnHour() throws Exception {
+		User client = user(Role.CLIENT);
+		for (int i = 0; i < 10; i++) {
+			postAs(client, "/api/account/reports", "{}").andExpect(status().isBadRequest());
+		}
+		postAs(client, "/api/account/reports", "{}").andExpect(status().isTooManyRequests());
+		clock.forward(Duration.ofHours(1));
+		postAs(client, "/api/account/reports", "{}").andExpect(status().isBadRequest());
 	}
 
 	@Test

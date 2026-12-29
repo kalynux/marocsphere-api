@@ -41,6 +41,8 @@ const Person = z.object({
   /** Only when the person agreed to show it; absent from an older API. */
   visitPoint: z.object({ latitude: z.number(), longitude: z.number() }).nullish(),
 });
+/** A code ("MUSICAL_INSTRUMENTS") told as words. */
+const words = (code: string): string => code.toLowerCase().replaceAll("_", " ");
 const Artisan = Person.extend({ craftCategory: z.string() });
 const Guide = Person.extend({
   specialties: z.array(z.string()),
@@ -123,7 +125,7 @@ export class Catalog {
         rating: { average: e.guide.ratingAverage, count: e.guide.ratingCount },
       })),
       this.list("artisans", Artisan, (a): Item => ({
-        ...person(a), kind: "ARTISAN", category: a.craftCategory, description: a.bio, hourlyPrice: null,
+        ...person(a), kind: "ARTISAN", category: words(a.craftCategory), description: a.bio, hourlyPrice: null,
       })),
       this.list("guides", Guide, (g): Item => ({
         ...person(g), kind: "GUIDE", category: g.specialties.join(", "), description: g.bio,

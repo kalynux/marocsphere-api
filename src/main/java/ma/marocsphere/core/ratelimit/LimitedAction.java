@@ -32,6 +32,8 @@ public enum LimitedAction {
 	/** Counted by the service, only when a conversation with support is really created. */
 	SUPPORT_REQUEST(false),
 	REVIEW(false),
+	/** Reporting an item to MarocSphere. Not {@link #ERROR_REPORT}. */
+	REPORT(false),
 	UPLOAD(false),
 	PASSWORD_CHANGE(false),
 	/** Asking for the link that confirms an address again. */

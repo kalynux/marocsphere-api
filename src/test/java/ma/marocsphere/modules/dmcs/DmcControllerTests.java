@@ -47,7 +47,7 @@ class DmcControllerTests extends ApiTest {
 	void artisansAndGuidesCanBeLinkedToADmc() throws Exception {
 		String dmc = read(create("dmc@example.test"), "$.data.id");
 		postAs(admin, "/api/admin/artisans", """
-				{"account":%s,"profile":{"craftCategory":"Rugs"},"dmcId":"%s"}""".formatted(newAccount("a@example.test"), dmc))
+				{"account":%s,"profile":{"craftCategory":"CARPETS"},"dmcId":"%s"}""".formatted(newAccount("a@example.test"), dmc))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.data.dmcId").value(dmc));
 		postAs(admin, "/api/admin/guides", """

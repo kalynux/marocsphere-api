@@ -6,7 +6,7 @@ package ma.marocsphere.modules.users.models;
  */
 public enum EmailTopic {
 
-	/** A client reviewed them. */
+	/** A client reviewed them; a client is invited to review (P2.6). */
 	REVIEWS,
 	/** Someone wrote to them, or support closed their request. */
 	MESSAGES

@@ -1,18 +1,18 @@
 package ma.marocsphere.modules.shipping.carriers;
 
-import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import ma.marocsphere.config.ShippingProperties;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.modules.shipping.models.ShipmentStatus;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -29,6 +29,7 @@ import org.springframework.stereotype.Component;
  *       label (picked up, in transit, out for delivery, then the end {@code FAKE_SHIPPING_RESULT}
  *       chose when the label was made: delivered, a delivery problem, or a problem then sent back).
  *       The tracking number carries the label's time and that end, so tracking needs no storage.</li>
+ *   <li>Papers: a label, and a sample commercial invoice for a parcel that crosses a border.</li>
  * </ul>
  */
 @Component
@@ -63,7 +64,7 @@ public class FakeShippingCarrier implements ShippingCarrier {
 	}
 
 	@Override
-	public Created create(Parcel parcel, Address from, Address to, String reference) {
+	public Created create(Parcel parcel, Address from, Address to, String reference, List<Item> items) {
 		boolean international = !from.countryCode().equalsIgnoreCase(to.countryCode());
 		Instant now = clock.instant();
 		char end = switch (properties.fakeResult()) {
@@ -76,8 +77,10 @@ public class FakeShippingCarrier implements ShippingCarrier {
 			number.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
 		}
 		String tracking = number.toString();
+		LocalDate today = now.atZone(ZoneId.of("Africa/Casablanca")).toLocalDate();
 		return new Created(tracking, service(international), label(tracking, reference, from, to),
-				"FAKE-PU-" + now.getEpochSecond(), now.atZone(ZoneId.of("Africa/Casablanca")).toLocalDate().plusDays(1));
+				international ? commercialInvoice(tracking, reference, today, from, to, items) : null,
+				"FAKE-PU-" + now.getEpochSecond(), today.plusDays(1));
 	}
 
 	@Override
@@ -133,62 +136,77 @@ public class FakeShippingCarrier implements ShippingCarrier {
 		};
 	}
 
-	// ── A one-page PDF, enough for a browser to open ─────────────────────────
+	// ── Papers ───────────────────────────────────────────────────────────────
 
 	static byte[] label(String tracking, String reference, Address from, Address to) {
-		List<String> lines = List.of("FAKE LABEL - NOT FOR SHIPPING", "Tracking: " + tracking, "Order: " + reference,
+		return SamplePdf.of(List.of("FAKE LABEL - NOT FOR SHIPPING", "Tracking: " + tracking, "Order: " + reference,
 				"From: " + from.city() + ", " + from.countryCode(),
 				"To: " + nullToEmpty(to.fullName()) + ", " + to.city() + " " + nullToEmpty(to.postalCode()) + ", "
-						+ to.countryCode());
-		StringBuilder text = new StringBuilder("BT /F1 14 Tf 50 780 Td 20 TL\n");
-		for (String line : lines) {
-			text.append('(').append(pdfText(line)).append(") Tj T*\n");
-		}
-		text.append("ET");
-		String content = text.toString();
-		String[] objects = {
-				"<< /Type /Catalog /Pages 2 0 R >>",
-				"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-				"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-				"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-				"<< /Length " + content.length() + " >>\nstream\n" + content + "\nendstream" };
-		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		write(out, "%PDF-1.4\n");
-		int[] offsets = new int[objects.length];
-		for (int i = 0; i < objects.length; i++) {
-			offsets[i] = out.size();
-			write(out, (i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n");
-		}
-		int xref = out.size();
-		StringBuilder tail = new StringBuilder("xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n");
-		for (int offset : offsets) {
-			tail.append(String.format(Locale.ROOT, "%010d 00000 n \n", offset));
-		}
-		tail.append("trailer\n<< /Size ").append(objects.length + 1).append(" /Root 1 0 R >>\nstartxref\n").append(xref)
-			.append("\n%%EOF\n");
-		write(out, tail.toString());
-		return out.toByteArray();
+						+ to.countryCode()),
+				14);
 	}
 
-	/** Plain ASCII, with the characters a PDF string needs escaped. */
-	private static String pdfText(String s) {
-		StringBuilder b = new StringBuilder();
-		for (char c : s.toCharArray()) {
-			if (c == '(' || c == ')' || c == '\\') {
-				b.append('\\').append(c);
-			}
-			else {
-				b.append(c >= 32 && c < 127 ? c : '?');
+	/**
+	 * What a commercial invoice says (D-97). The sender is the artisan's pick-up address: which
+	 * company sells is still open (launch plan OQ-3), and settled with DHL (P2.3).
+	 */
+	static byte[] commercialInvoice(String tracking, String reference, LocalDate date, Address from, Address to,
+			List<Item> items) {
+		List<String> lines = new ArrayList<>(List.of("SAMPLE COMMERCIAL INVOICE - NOT FOR CUSTOMS", "",
+				"Commercial invoice: " + reference, "Date: " + date, "Tracking: " + tracking, ""));
+		party(lines, "Sender", from);
+		party(lines, "Recipient", to);
+		lines.add("Duties and taxes are paid by the recipient (DAP).");
+		lines.add("");
+		long total = 0;
+		long grams = 0;
+		for (int i = 0; i < items.size(); i++) {
+			Item item = items.get(i);
+			CustomsData c = item.customs() == null ? new CustomsData(null, null, null, null) : item.customs();
+			long value = item.unitValue() * item.quantity();
+			lines.add((i + 1) + ". " + (c.description() == null ? item.name() : c.description()));
+			lines.add("   HS code: " + orNotGiven(c.hsCode()) + "   Material: " + orNotGiven(c.material())
+					+ "   Origin: " + orNotGiven(c.countryOfOrigin()));
+			lines.add("   Quantity: " + item.quantity() + "   Weight: "
+					+ kilos((long) item.weightGrams() * item.quantity()));
+			lines.add("   Unit value: " + money(item.unitValue(), item.currency()) + "   Value: "
+					+ money(value, item.currency()));
+			total += value;
+			grams += (long) item.weightGrams() * item.quantity();
+		}
+		lines.add("");
+		if (!items.isEmpty()) {
+			lines.add("Total value: " + money(total, items.getFirst().currency()));
+		}
+		lines.add("Total weight: " + kilos(grams));
+		return SamplePdf.of(lines, 10);
+	}
+
+	private static void party(List<String> lines, String title, Address a) {
+		lines.add(title + ":");
+		for (String line : new String[] { a.fullName(), a.line1(), a.line2(),
+				(nullToEmpty(a.postalCode()) + " " + a.city()).trim() + ", " + a.countryCode(), a.phone() }) {
+			if (line != null && !line.isBlank()) {
+				lines.add("   " + line);
 			}
 		}
-		return b.toString();
+		lines.add("");
+	}
+
+	/** Two decimals: every amount here is in MAD. */
+	private static String money(long minorUnits, String currency) {
+		return BigDecimal.valueOf(minorUnits, 2).toPlainString() + " " + currency;
+	}
+
+	private static String kilos(long grams) {
+		return BigDecimal.valueOf(grams, 3).toPlainString() + " kg";
+	}
+
+	private static String orNotGiven(String s) {
+		return s == null ? "not given" : s;
 	}
 
 	private static String nullToEmpty(String s) {
 		return s == null ? "" : s;
-	}
-
-	private static void write(ByteArrayOutputStream out, String s) {
-		out.writeBytes(s.getBytes(StandardCharsets.US_ASCII));
 	}
 }

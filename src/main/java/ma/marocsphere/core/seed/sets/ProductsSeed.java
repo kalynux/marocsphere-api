@@ -42,18 +42,23 @@ public class ProductsSeed implements SeedSet {
 	public void apply(SeedContext ctx) {
 		product(ctx, 1, 1, "Tajine émaillé de Safi", "Tajine en terre cuite, émail vert traditionnel, cuit au four à bois.",
 				ProductCategory.POTTERY_CERAMICS, List.of("argile", "émail"), "Tourné à la main, deux cuissons.",
-				sale(35_000, 12, 2_500, 32, 32, 25),
+				exported(sale(35_000, 12, 2_500, 32, 32, 25), "69120023", "Glazed earthenware cooking pot (tajine)", "Clay"),
 				workshop(45_000, 120, 6, "Tournez votre propre bol avec Fatima.", "Safi"),
 				assessed(ctx, ProductCategory.POTTERY_CERAMICS, MaterialSource.LOCAL, EnergySource.MIXED, PackagingType.RECYCLED,
 						false, 80, 40.0));
 		product(ctx, 2, 1, "Assiette décorée", "Assiette peinte à la main, motifs de Safi.", ProductCategory.POTTERY_CERAMICS,
-				List.of("argile"), null, sale(18_000, 30, 900, 28, 28, 6), null, null);
+				List.of("argile"), null,
+				exported(sale(18_000, 30, 900, 28, 28, 6), "69120023", "Hand-painted earthenware plate", "Clay"),
+				null, null);
 		product(ctx, 3, 2, "Sac en cuir de Chouara", "Sac tanné et cousu à Fès.", ProductCategory.LEATHERWORK,
-				List.of("cuir de chèvre"), "Tannage végétal aux tanneries de Chouara.", sale(120_000, 5, 1_200, 40, 30, 15),
+				List.of("cuir de chèvre"), "Tannage végétal aux tanneries de Chouara.",
+				exported(sale(120_000, 5, 1_200, 40, 30, 15), "42022100", "Handmade leather handbag", "Goat leather"),
 				null, assessed(ctx, ProductCategory.LEATHERWORK, MaterialSource.REGIONAL, EnergySource.FOSSIL,
 						PackagingType.STANDARD, false, 60, 250.0));
 		product(ctx, 4, 2, "Babouches brodées", "Babouches en cuir, broderie au fil de soie.", ProductCategory.LEATHERWORK,
-				List.of("cuir", "soie"), null, sale(45_000, 0, 600, 30, 20, 12), null, null);
+				List.of("cuir", "soie"), null,
+				exported(sale(45_000, 0, 600, 30, 20, 12), "64035999", "Embroidered leather slippers", "Leather"),
+				null, null);
 		product(ctx, 5, 3, "Tapis de Taznakht", "Tapis en laine, teintures naturelles au safran et au henné.",
 				ProductCategory.CARPETS_RUGS, List.of("laine", "henné", "safran"), "Tissé à la main en six semaines.",
 				sale(650_000, 2, 9_000, 120, 40, 40),
@@ -94,6 +99,12 @@ public class ProductsSeed implements SeedSet {
 	static Document sale(long price, int stock, int grams, int l, int w, int h) {
 		return new Document("enabled", true).append("price", price).append("currency", "MAD").append("stock", stock)
 			.append("weightGrams", grams).append("lengthCm", l).append("widthCm", w).append("heightCm", h);
+	}
+
+	/** Artisans 1 and 2 ship abroad: their products have customs data (D-97). */
+	private static Document exported(Document sale, String hsCode, String description, String material) {
+		return sale.append("customs", new Document("hsCode", hsCode).append("description", description)
+			.append("material", material).append("countryOfOrigin", "MA"));
 	}
 
 	private static Document workshop(long price, int minutes, int seats, String description, String city) {

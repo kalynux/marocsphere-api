@@ -83,7 +83,7 @@ git push`, then the CI and Release runs both green).
 1. Project **MarocSphere-Backend** → Compose service `marocsphere-api`, source **Raw**: paste
    `deploy/docker-compose.prod.yml`.
    - **Environment:** `GHCR_OWNER=kalynux`, `API_HOST=api.marocsphere.com`,
-     `BIND_ADDR=<Tailscale IP>`, `APP_ENV=preview`.
+     `BIND_ADDR=<Tailscale IP>`, `APP_ENV=preview`, `HSTS_SECONDS=86400`.
    - **File Mount** `api/.env`: copy the whole `.env.example` and replace every value that contains
      `change-me`; the rest is already the preview's (deploy/README.md, "Configuration" and
      "A preview"). In short: a **new** `JWT_SECRET`, a **new**
@@ -104,6 +104,7 @@ git push`, then the CI and Release runs both green).
    - `marocsphere-landing`: `GHCR_OWNER=kalynux`, `SITE_INDEXING=off`;
    - `marocsphere-partner-dash`: `GHCR_OWNER=kalynux`;
    - `marocsphere-admin-dash`: `GHCR_OWNER=kalynux`.
+   Each also takes `HSTS_SECONDS=86400`, once its compose file has it (launch plan P5.1).
    Deploy each. The landing server reads the API by its alias on `dokploy-network`, so the API
    stack goes first.
 
@@ -134,8 +135,11 @@ API). Nobody uses it (D-8), so the switch needs no maintenance window.
 4. **⚠ first time:** wait for the certificates (Dokploy → Traefik logs), then:
 
 ```bash
-TARGET=dns deploy/rehearsal/rehearse.sh check   # every line ok (5.5)
+TARGET=dns deploy/rehearsal/rehearse.sh check   # every line ok or wait (5.5)
 ```
+
+A `wait` line is a header that an app does not send yet (launch plan P5.1). It is allowed on a preview only: with
+`APP_ENV=production` in front of the command, as before the launch, it is a failure.
 
 Check once that the API sees each visitor's address: the 31-calls command in
 [README.md](README.md#configuration-two-places), "Limits against abuse". Do it last: your connection

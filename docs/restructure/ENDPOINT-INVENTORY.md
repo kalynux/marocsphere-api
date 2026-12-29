@@ -376,6 +376,9 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Availability** for experiences and guides' private tours too (weekly windows, blocked days); public **slots**; one session at a time per provider across all their offerings; card held at booking, charged when the provider accepts (fake provider until Stripe); jobs expire unpaid and unanswered bookings and complete past ones | D-54, D-55 | 3.5 ✅ |
 | **Reviews** of artisans and guides only after a completed booking, one per client and provider (editable, deletable); the provider's rating recomputed from visible ones; `GET /api/client/reviews/to-write`; public artisan reviews `GET /api/public/artisans/{id}/reviews`; admin list, **hide / unhide** with a reason (`/api/admin/reviews`) | D-56, D-57 | 3.6 ✅ |
 | `DELETE /api/account/platform-review` (own review of MarocSphere); edits go back to moderation | D-57 | 3.6 ✅ |
+| **When to ask a client** for a review of MarocSphere: `GET /api/client/platform-review/prompt`, `POST /api/client/platform-review/prompt/later`; my review of one artisan or guide: `GET /api/client/reviews?targetType=&targetId=` | D-89 | P2.7 ✅ |
+| **Reminders** (answer, ship, session), one invitation to review by mail, payouts prepared and failed; `provider.phone` on a client's confirmed booking; no new route | D-90 | P2.6 ✅ |
+| **The money of a period** for staff, in total and per month: `GET /api/admin/stats/money` (`STATS_VIEW`); `capturedAt` on the payments staff read | D-91 | launch plan P3.3 |
 | Favorites with their marketplace **cards** and an `available` flag; `GET /api/client/favorites/ids?itemType=` for the hearts; at most 500 | D-57 | 3.6 ✅ |
 | Notifications as a stable **`kind` + `data`** (French fallback text), written when bookings move and on a first review | D-56, D-57 | 3.6 ✅ |
 | **Artisans** in conversations with clients (`/api/artisan/conversations`); a provider starts one only with a client who booked them; unread counts per side; messages paged with `before` / `after` cursors for polling and history | D-58, D-59 | 3.7 ✅ |
@@ -399,7 +402,10 @@ These come from the owner decisions, not from the legacy code, so they have no r
 | **Audit log** of every staff change (`GET /api/admin/audit`) | D-65 | 3.10 ✅ |
 | Staff suspend / reactivate (`/api/admin/staff/{id}/suspend`, `/reactivate`); SUPPORT manages marketplace accounts by default | D-64 | 3.10 ✅ |
 | Staff **see, hide and show again** products and experiences: `GET /api/admin/products` and `/api/admin/experiences` (list, one), `POST …/{id}/hide` (reason), `POST …/{id}/unhide` | D-80 | launch plan P1.9 |
+| **Reports**: `POST /api/account/reports` (a client, artisan or guide reports an item); staff: `GET /api/admin/report-cases` (list, one), `GET …/{id}/messages` (the conversation of a reported message), `POST …/{id}/dismiss`, `/hide`, `/suspend` | D-94 | launch plan P3.4 |
 | The **choices of the marketplace's filters**, with the number of results of each: `GET /api/public/experiences/filters`, `/api/public/guides/filters`, `/api/public/artisans/filters` | D-88 | launch plan P2.8 |
+| The **pages search engines should know**, id and date of the last change, for the site's `sitemap.xml`: `GET /api/public/sitemap/{type}` | D-96 | launch plan P4.4 |
+| The **commercial invoice** of a parcel sent abroad, for its artisan: `GET /api/artisan/orders/{id}/commercial-invoice` | D-97 | launch plan P2.2 |
 | Remove the "undeliverable" mark of an address: `DELETE /api/admin/accounts/{id}/email-undeliverable` | D-79 | launch plan P1.1 |
 | **Switch off** the mails about reviews or messages: `GET` and `PUT /api/account/email-preferences`, and from the link of a mail `POST /api/public/email-preferences/stop` | D-78 | launch plan P1.2 |
 | **Confirmation of an address**: `POST /api/auth/email-verification/confirm` (the link), `POST /api/account/email-verification` (send again), `PUT /api/admin/accounts/{id}/email-verified` (by hand). Until then seven existing calls answer `403 EMAIL_NOT_VERIFIED` | D-84 | launch plan P1.4 |

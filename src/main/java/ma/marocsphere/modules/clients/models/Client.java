@@ -25,6 +25,9 @@ public class Client {
 
 	private List<Address> addresses = new ArrayList<>();
 
+	/** When the client last put off reviewing MarocSphere (P2.7); null when never. Set by an update of its own. */
+	private Instant platformReviewLaterAt;
+
 	@CreatedDate
 	private Instant createdAt;
 
@@ -52,6 +55,10 @@ public class Client {
 
 	public void setAddresses(List<Address> addresses) {
 		this.addresses = addresses == null ? new ArrayList<>() : addresses;
+	}
+
+	public Instant getPlatformReviewLaterAt() {
+		return platformReviewLaterAt;
 	}
 
 	public Instant getCreatedAt() {

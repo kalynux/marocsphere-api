@@ -54,11 +54,13 @@ public class ReservationViewer {
 	private ReservationViews.ClientReservation client(Reservation r, Payment p, Map<String, User> people) {
 		Reservation.Snapshot s = r.getSnapshot();
 		boolean confirmed = CONFIRMED_OR_AFTER.contains(r.getStatus());
+		User provider = people.get(r.getProviderUserId());
 		return new ReservationViews.ClientReservation(r.getId(), r.getReference(), r.getOfferingType(), r.getOfferingId(),
 				r.getStatus(), r.getStartAt(), r.getEndAt(), r.getTimezone(), r.getParticipants(), r.getHours(), s.title(),
 				s.unit(), s.unitPrice(), s.durationMinutes(), r.getAmount(), r.getCurrency(), s.city(), s.meetingPoint(),
 				confirmed ? s.meetingAddress() : null,
-				new ReservationViews.ProviderRef(r.getProviderType(), r.getProviderId(), name(people.get(r.getProviderUserId()))),
+				new ReservationViews.ProviderRef(r.getProviderType(), r.getProviderId(), name(provider),
+						confirmed && provider != null ? provider.getPhone() : null),
 				r.getClientMessage(), r.getPaymentDueBy(), r.getConfirmBy(), r.getRejectionReason(),
 				r.getCancellationReason(), r.getCancelledBy(), r.getRefundAmount(), freeCancelBy(r), paymentRef(r, p),
 				r.getCreatedAt(), r.getUpdatedAt());

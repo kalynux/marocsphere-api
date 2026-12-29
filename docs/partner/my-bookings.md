@@ -1,6 +1,6 @@
 # Bookings I receive
 
-> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: partner-dash (artisans and guides). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.6).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -15,8 +15,9 @@ addresses exist for guides, with `/api/guide` instead of `/api/artisan`.
 ## The flow
 
 1. "To answer" → [`GET /api/artisan/reservations`](#get-apiartisanreservations-and-get-apiguidereservations) with `status=AWAITING_CONFIRMATION`.
+   Still not answered 12 hours before `confirmBy` (half-way when they had less than 24 hours) → one reminder, in the bell and by email.
 2. One booking → [`GET /api/artisan/reservations/{id}`](#get-apiartisanreservationsid-and-get-apiguidereservationsid).
-3. They accept → [`POST /api/artisan/reservations/{id}/accept`](#post-apiartisanreservationsidaccept-and-post-apiguidereservationsidaccept) → `CONFIRMED`: the client's phone number appears. Or refuse, with a reason → [`POST /api/artisan/reservations/{id}/reject`](#post-apiartisanreservationsidreject-and-post-apiguidereservationsidreject).
+3. They accept → [`POST /api/artisan/reservations/{id}/accept`](#post-apiartisanreservationsidaccept-and-post-apiguidereservationsidaccept) → `CONFIRMED`: the client's phone number appears, and the client sees theirs. Or refuse, with a reason → [`POST /api/artisan/reservations/{id}/reject`](#post-apiartisanreservationsidreject-and-post-apiguidereservationsidreject).
 4. The agenda → the same list with `status=CONFIRMED&sort=start_asc`.
 5. They cannot give it → [`POST /api/artisan/reservations/{id}/cancel`](#post-apiartisanreservationsidcancel-and-post-apiguidereservationsidcancel), with a reason.
 6. After the session → [`POST /api/artisan/reservations/{id}/complete`](#post-apiartisanreservationsidcomplete-and-post-apiguidereservationsidcomplete) or [`POST /api/artisan/reservations/{id}/no-show`](#post-apiartisanreservationsidno-show-and-post-apiguidereservationsidno-show). Without an answer, it is completed by itself 48 hours after the end.
@@ -613,4 +614,6 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+- **2026-12-28 (P2.6):** no answer changes. The artisan or guide gets one reminder of a booking to answer
+  (`PROVIDER_BOOKING_REMINDER`, [notifications.md](notifications.md)). Once a booking is confirmed, the client now reads
+  the phone number of their account: say so where they accept, and where they type that number.

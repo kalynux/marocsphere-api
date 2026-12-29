@@ -52,6 +52,7 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("GET /api/public/landmarks/zones", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/offerings/{type}/{id}/slots", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/itineraries/{token}", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/sitemap/{type}", LimitedAction.PUBLIC_SEARCH),
 
 			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
 
@@ -66,6 +67,8 @@ public class RouteLimits implements WebMvcConfigurer {
 
 			entry("POST /api/client/reviews", LimitedAction.REVIEW),
 			entry("POST /api/account/platform-review", LimitedAction.REVIEW),
+
+			entry("POST /api/account/reports", LimitedAction.REPORT),
 
 			entry("POST /api/artisan/products/{id}/images", LimitedAction.UPLOAD),
 			entry("PUT /api/artisan/products/{id}/images/{imageId}", LimitedAction.UPLOAD),

@@ -7,6 +7,7 @@ import java.util.List;
 import ma.marocsphere.TestcontainersConfiguration;
 import ma.marocsphere.config.AppProperties;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.core.database.MigrationRunner;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
@@ -195,6 +196,10 @@ class SeedReadBackTests {
 		List<Product> all = products.findAll();
 		assertThat(all).hasSize(6);
 		assertThat(all.stream().filter(Product::isPublic)).hasSize(5);
+		assertThat(all).filteredOn(p -> p.isSaleEnabled() && artisans.findById(p.getArtisanId()).orElseThrow().isExportEligible())
+			.as("their artisans ship abroad")
+			.hasSize(4)
+			.allMatch(p -> CustomsData.isComplete(p.getSale().customs()));
 		Product rug = all.stream().filter(p -> p.getName().startsWith("Tapis")).findFirst().orElseThrow();
 		assertThat(rug.getCategory()).isEqualTo(ProductCategory.CARPETS_RUGS);
 		assertThat(rug.isSaleEnabled()).isTrue();

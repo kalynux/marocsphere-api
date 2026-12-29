@@ -79,6 +79,9 @@ public final class Collections {
 	/** How the runs of each job ended: one document per job (launch plan P1.13, D-85). */
 	public static final String JOB_RUNS = "job_runs";
 
+	/** What a person was reminded of, once and for ever: one document per reminder (launch plan P2.6, D-90). */
+	public static final String REMINDERS = "reminders";
+
 	// ── Reviews, favorites, notifications (ADR-001 § 10). Owned by 3.6. ──
 
 	/** A client's review of an artisan or guide: one per client and provider (D-56). */
@@ -90,6 +93,9 @@ public final class Collections {
 	public static final String FAVORITES = "favorites";
 
 	public static final String NOTIFICATIONS = "notifications";
+
+	/** The reports on one item until staff decide (launch plan P3.4, D-94); at most one open per item. */
+	public static final String REPORT_CASES = "report_cases";
 
 	// ── Messaging and support (ADR-001 § 11). Owned by 3.7; the assistant joins in 3.9. ──
 

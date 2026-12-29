@@ -23,6 +23,10 @@ public final class OrderEvents {
 	public record Cancelling(Order order, long refund) {
 	}
 
+	/** Paid and not shipped yet, and its deadline is near (P2.6). */
+	public record ShipDue(Order order) {
+	}
+
 	/** The refund was refused: the order is still to ship. */
 	public record CancellationUndone(Order order) {
 	}

@@ -3,9 +3,12 @@ package ma.marocsphere.core.seed.sets;
 import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.core.common.CustomsData;
+import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.seed.SeedContext;
 import ma.marocsphere.core.seed.SeedIds;
 import ma.marocsphere.core.seed.SeedSet;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.bookings.models.OfferingType;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
@@ -38,10 +41,10 @@ public class PreviewCatalogueSeed implements SeedSet {
 			int years, int pricePerHour, String bio, List<Outing> outings) {
 	}
 
-	record Craft(String name, ProductCategory category, int price, int stock, String material, String description) {
+	record Piece(String name, ProductCategory category, int price, int stock, String material, String description) {
 	}
 
-	record Maker(String firstName, String lastName, String city, String craft, String bio, List<Craft> crafts) {
+	record Maker(String firstName, String lastName, String city, Craft craft, String bio, List<Piece> pieces) {
 	}
 
 	static final List<Place> PLACES = List.of(
@@ -237,35 +240,35 @@ public class PreviewCatalogueSeed implements SeedSet {
 									"Place Hassan II", "Portes, souks et maisons andalouses."))));
 
 	static final List<Maker> MAKERS = List.of(
-			new Maker("Abdelkrim", "Nejjar", "Essaouira", "Marqueterie", "Bois de thuya, incrusté à la main.", List.of(
-					new Craft("Boîte en thuya", ProductCategory.WOODWORK, 220, 25, "thuya", "Couvercle incrusté de citronnier."),
-					new Craft("Plateau d'échecs en thuya", ProductCategory.WOODWORK, 780, 6, "thuya", "Cases en thuya et citronnier."))),
-			new Maker("Halima", "Seffar", "Fès", "Dinanderie", "Cuivre et laiton martelés place Seffarine.", List.of(
-					new Craft("Théière en laiton", ProductCategory.METALWORK, 380, 15, "laiton", "Gravée à la main, pour six verres."),
-					new Craft("Lanterne ciselée", ProductCategory.METALWORK, 650, 9, "laiton", "Projette des motifs d'étoiles."))),
-			new Maker("Omar", "Zellaji", "Fès", "Zellige", "Carreaux taillés au marteau, comme autrefois.", List.of(
-					new Craft("Plateau de zellige", ProductCategory.POTTERY_CERAMICS, 540, 10, "terre cuite émaillée",
+			new Maker("Abdelkrim", "Nejjar", "Essaouira", Craft.WOODWORK, "Bois de thuya, incrusté à la main.", List.of(
+					new Piece("Boîte en thuya", ProductCategory.WOODWORK, 220, 25, "thuya", "Couvercle incrusté de citronnier."),
+					new Piece("Plateau d'échecs en thuya", ProductCategory.WOODWORK, 780, 6, "thuya", "Cases en thuya et citronnier."))),
+			new Maker("Halima", "Seffar", "Fès", Craft.METALWORK, "Cuivre et laiton martelés place Seffarine.", List.of(
+					new Piece("Théière en laiton", ProductCategory.METALWORK, 380, 15, "laiton", "Gravée à la main, pour six verres."),
+					new Piece("Lanterne ciselée", ProductCategory.METALWORK, 650, 9, "laiton", "Projette des motifs d'étoiles."))),
+			new Maker("Omar", "Zellaji", "Fès", Craft.ZELLIGE, "Carreaux taillés au marteau, comme autrefois.", List.of(
+					new Piece("Plateau de zellige", ProductCategory.POTTERY_CERAMICS, 540, 10, "terre cuite émaillée",
 							"Étoile à huit branches, montée sur bois."))),
-			new Maker("Naïma", "Haddad", "Marrakech", "Bijouterie", "Argent et motifs amazighs.", List.of(
-					new Craft("Fibule amazighe", ProductCategory.JEWELRY, 460, 14, "argent", "Inspirée des bijoux de l'Atlas."),
-					new Craft("Bracelet gravé", ProductCategory.JEWELRY, 390, 18, "argent", "Gravure géométrique, taille réglable."))),
-			new Maker("Saïd", "Debbagh", "Marrakech", "Maroquinerie", "Cuir cousu à la main près de Bab Debbagh.", List.of(
-					new Craft("Pouf en cuir", ProductCategory.LEATHERWORK, 620, 12, "cuir de chèvre", "Cousu main, vendu sans garnissage."),
-					new Craft("Ceinture tressée", ProductCategory.LEATHERWORK, 190, 30, "cuir de vache", "Boucle en laiton."))),
-			new Maker("Rkia", "Aït Baha", "Agadir", "Tissage", "Laine de l'Anti-Atlas, motifs de famille.", List.of(
-					new Craft("Tapis Aït Baha", ProductCategory.CARPETS_RUGS, 2900, 4, "laine", "Motifs géométriques, teintures végétales."))),
-			new Maker("Hamza", "Chaouni", "Chefchaouen", "Tissage", "Couvertures et mendils du Rif.", List.of(
-					new Craft("Mendil rayé du Rif", ProductCategory.TEXTILES, 240, 22, "coton", "Rayures rouges et blanches traditionnelles."),
-					new Craft("Couverture en laine", ProductCategory.TEXTILES, 680, 8, "laine", "Tissée au métier à bras."))),
-			new Maker("Aïcha", "Slaoui", "Rabat", "Broderie", "Point de Rabat, au fil de soie.", List.of(
-					new Craft("Nappe brodée de Rabat", ProductCategory.TEXTILES, 950, 5, "lin et soie", "Trois mois de broderie."))),
-			new Maker("Mustapha", "Tamegrouti", "Zagora", "Poterie", "Émail vert de Tamegroute, four enterré.", List.of(
-					new Craft("Bol vert de Tamegroute", ProductCategory.POTTERY_CERAMICS, 120, 40, "argile et manganèse",
+			new Maker("Naïma", "Haddad", "Marrakech", Craft.JEWELRY, "Argent et motifs amazighs.", List.of(
+					new Piece("Fibule amazighe", ProductCategory.JEWELRY, 460, 14, "argent", "Inspirée des bijoux de l'Atlas."),
+					new Piece("Bracelet gravé", ProductCategory.JEWELRY, 390, 18, "argent", "Gravure géométrique, taille réglable."))),
+			new Maker("Saïd", "Debbagh", "Marrakech", Craft.LEATHERWORK, "Cuir cousu à la main près de Bab Debbagh.", List.of(
+					new Piece("Pouf en cuir", ProductCategory.LEATHERWORK, 620, 12, "cuir de chèvre", "Cousu main, vendu sans garnissage."),
+					new Piece("Ceinture tressée", ProductCategory.LEATHERWORK, 190, 30, "cuir de vache", "Boucle en laiton."))),
+			new Maker("Rkia", "Aït Baha", "Agadir", Craft.WEAVING, "Laine de l'Anti-Atlas, motifs de famille.", List.of(
+					new Piece("Tapis Aït Baha", ProductCategory.CARPETS_RUGS, 2900, 4, "laine", "Motifs géométriques, teintures végétales."))),
+			new Maker("Hamza", "Chaouni", "Chefchaouen", Craft.WEAVING, "Couvertures et mendils du Rif.", List.of(
+					new Piece("Mendil rayé du Rif", ProductCategory.TEXTILES, 240, 22, "coton", "Rayures rouges et blanches traditionnelles."),
+					new Piece("Couverture en laine", ProductCategory.TEXTILES, 680, 8, "laine", "Tissée au métier à bras."))),
+			new Maker("Aïcha", "Slaoui", "Rabat", Craft.EMBROIDERY, "Point de Rabat, au fil de soie.", List.of(
+					new Piece("Nappe brodée de Rabat", ProductCategory.TEXTILES, 950, 5, "lin et soie", "Trois mois de broderie."))),
+			new Maker("Mustapha", "Tamegrouti", "Zagora", Craft.POTTERY, "Émail vert de Tamegroute, four enterré.", List.of(
+					new Piece("Bol vert de Tamegroute", ProductCategory.POTTERY_CERAMICS, 120, 40, "argile et manganèse",
 							"Chaque vert est unique."),
-					new Craft("Chandelier vert", ProductCategory.POTTERY_CERAMICS, 260, 16, "argile et manganèse",
+					new Piece("Chandelier vert", ProductCategory.POTTERY_CERAMICS, 260, 16, "argile et manganèse",
 							"Trois branches, émail irrégulier."))),
-			new Maker("Latifa", "Bakkali", "Tétouan", "Broderie", "Broderie andalouse de Tétouan.", List.of(
-					new Craft("Coussin brodé andalou", ProductCategory.TEXTILES, 330, 11, "lin", "Fleurs et arabesques colorées."))));
+			new Maker("Latifa", "Bakkali", "Tétouan", Craft.EMBROIDERY, "Broderie andalouse de Tétouan.", List.of(
+					new Piece("Coussin brodé andalou", ProductCategory.TEXTILES, 330, 11, "lin", "Fleurs et arabesques colorées."))));
 
 	@Override
 	public String id() {
@@ -310,6 +313,10 @@ public class PreviewCatalogueSeed implements SeedSet {
 	}
 
 	private static void artisans(SeedContext ctx) {
+		customs(ctx, 1, ProductCategory.POTTERY_CERAMICS);
+		customs(ctx, 2, ProductCategory.POTTERY_CERAMICS);
+		customs(ctx, 3, ProductCategory.LEATHERWORK);
+		customs(ctx, 4, ProductCategory.LEATHERWORK);
 		int artisan = FIRST;
 		int product = FIRST;
 		for (Maker m : MAKERS) {
@@ -318,12 +325,30 @@ public class PreviewCatalogueSeed implements SeedSet {
 			AccountsSeed.artisan(ctx, artisan, artisan + ARTISAN_USERS, m.craft(), m.bio(), m.city(), null, true,
 					AccountsSeed.pickup(m.firstName() + " " + m.lastName(), "+212 600 000 " + artisan, "Médina", m.city(),
 							"10000"));
-			for (Craft c : m.crafts()) {
-				ProductsSeed.product(ctx, product++, artisan, c.name(), c.description(), c.category(), List.of(c.material()),
-						null, ProductsSeed.sale(centimes(c.price()), c.stock(), 1_000, 30, 20, 15), null, null);
+			for (Piece p : m.pieces()) {
+				ProductsSeed.product(ctx, product++, artisan, p.name(), p.description(), p.category(), List.of(p.material()),
+						null, ProductsSeed.sale(centimes(p.price()), p.stock(), 1_000, 30, 20, 15), null, null);
+				customs(ctx, product - 1, p.category());
 			}
 			artisan++;
 		}
+	}
+
+	/**
+	 * What a parcel abroad needs (D-97), also for a preview seeded before it was asked: plausible, never checked with
+	 * customs. Data already there stays.
+	 */
+	private static void customs(SeedContext ctx, int product, ProductCategory category) {
+		CustomsData data = switch (category) {
+			case WOODWORK -> new CustomsData("442090", "Handmade inlaid wooden article", "Wood", "MA");
+			case METALWORK -> new CustomsData("741980", "Handmade engraved brassware", "Brass", "MA");
+			case POTTERY_CERAMICS -> new CustomsData("691200", "Handmade glazed earthenware", "Clay", "MA");
+			case JEWELRY -> new CustomsData("711311", "Handmade silver jewelry", "Silver", "MA");
+			case LEATHERWORK -> new CustomsData("420500", "Handmade leather goods", "Leather", "MA");
+			case CARPETS_RUGS -> new CustomsData("570110", "Hand-knotted wool carpet", "Wool", "MA");
+			default -> new CustomsData("630790", "Handwoven household textile", "Cotton, wool or linen", "MA");
+		};
+		ctx.setIfAbsent(Collections.PRODUCTS, SeedIds.of(SeedIds.PRODUCTS, product), "sale.customs", ctx.toDocument(data));
 	}
 
 	/** Prices above are in dirhams. */

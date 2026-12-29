@@ -20,6 +20,7 @@ import ma.marocsphere.config.StorageProperties;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.storage.ImageFile;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
 import ma.marocsphere.core.images.GalleryImage;
 import ma.marocsphere.modules.catalog.repositories.ProductRepository;
@@ -55,7 +56,7 @@ class ProductImageTests extends ApiTest {
 	@BeforeEach
 	void aProduct() throws Exception {
 		artisan = user(Role.ARTISAN);
-		artisans.save(new Artisan(artisan.getId(), "Poterie", "Safi", null, false));
+		artisans.save(new Artisan(artisan.getId(), Craft.POTTERY, "Safi", null, false));
 		productId = read(postAs(artisan, "/api/artisan/products", """
 				{"name":"Tajine","category":"POTTERY_CERAMICS","sale":{"enabled":true,"price":1000,"stock":1,
 				 "weightGrams":500,"lengthCm":10,"widthCm":10,"heightCm":10}}""").andExpect(status().isCreated()),
@@ -95,7 +96,9 @@ class ProductImageTests extends ApiTest {
 		mvc.perform(get(url.substring("http://localhost".length()))).andExpect(status().isOk())
 			.andExpect(content().contentType("image/png"))
 			.andExpect(content().bytes(PNG))
-			.andExpect(header().string("X-Content-Type-Options", "nosniff"));
+			.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+			.andExpect(header().string("Content-Security-Policy", startsWith("default-src 'none'")))
+			.andExpect(header().string("Referrer-Policy", "no-referrer"));
 		mvc.perform(get("/api/public/files/products/" + productId + "/missing.png")).andExpect(status().isNotFound());
 
 		// The type comes from the bytes: a JPEG named .png is stored as .jpg.
@@ -198,7 +201,7 @@ class ProductImageTests extends ApiTest {
 	void anotherArtisanCannotTouchMyImages() throws Exception {
 		String id = add(PNG);
 		User other = user(Role.ARTISAN);
-		artisans.save(new Artisan(other.getId(), "Cuir", "Fès", null, false));
+		artisans.save(new Artisan(other.getId(), Craft.LEATHERWORK, "Fès", null, false));
 		upload(other, images(), PNG, "x.png").andExpect(status().isNotFound());
 		deleteAs(other, images() + "/" + id).andExpect(status().isNotFound());
 		getAs(other, images()).andExpect(status().isNotFound());

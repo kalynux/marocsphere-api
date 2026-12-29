@@ -1,11 +1,11 @@
 # The artisan's profile
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-27 (P1.4).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P4.3).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
-An artisan describes their craft, says which cooperative they belong to, whether they ship abroad, and
+An artisan chooses their craft, says which cooperative they belong to, whether they ship abroad, and
 where the carrier collects their parcels. Visitors see everything except the pick-up address. Their
 name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md).
 
@@ -38,7 +38,7 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
 | `account.emailUndeliverableReason` | string | yes | `ADDRESS_REFUSED` when the line above has a time, otherwise `null` |
 | `account.lastLoginAt` | string (UTC time) | yes | Last sign-in |
 | `account.createdAt` | string (UTC time) | no | When the account was created |
-| `craftCategory` | string | no | The craft |
+| `craftCategory` | string | no | The craft: a code of [the crafts](#the-crafts) |
 | `bio` | string | yes | Presentation |
 | `city` | string | yes | City |
 | `cooperative` | object | yes | The cooperative; `null` when independent |
@@ -87,7 +87,7 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
     "lastLoginAt": null,
     "createdAt": "2026-12-25T10:24:31.788Z"
   },
-  "craftCategory": "Tissage",
+  "craftCategory": "WEAVING",
   "bio": "Tapis tissés à la main dans le Moyen Atlas.",
   "city": "Fès",
   "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -111,6 +111,30 @@ name, phone and language are in [sign-in-and-account.md](sign-in-and-account.md)
   "createdAt": "2026-12-25T10:24:31.901Z"
 }
 ```
+
+## The crafts
+
+An artisan has one craft, a code of this list. It is not a product category: a craft is what the person does.
+Show the code in the reader's language; these texts are suggestions.
+
+| Code | English | French | Arabic |
+|---|---|---|---|
+| `CARPETS` | Carpets and rugs | Tapis | الزرابي |
+| `WEAVING` | Weaving | Tissage | النسيج |
+| `EMBROIDERY` | Embroidery | Broderie | التطريز |
+| `POTTERY` | Pottery and ceramics | Poterie et céramique | الفخار والخزف |
+| `ZELLIGE` | Zellige | Zellige | الزليج |
+| `LEATHERWORK` | Leatherwork | Maroquinerie | الصناعة الجلدية |
+| `JEWELRY` | Jewelry | Bijouterie | صياغة المجوهرات |
+| `WOODWORK` | Woodwork | Menuiserie | النجارة |
+| `METALWORK` | Metalwork | Dinanderie et ferronnerie | الصناعة المعدنية |
+| `BASKETRY` | Basketry | Vannerie | صناعة السلال |
+| `MUSICAL_INSTRUMENTS` | Musical instruments | Instruments de musique | الآلات الموسيقية |
+| `COSMETICS` | Natural cosmetics | Cosmétiques naturels | مستحضرات التجميل الطبيعية |
+| `FOOD` | Local food products | Produits du terroir | المنتجات المحلية |
+| `OTHER` | Other craft | Autre métier | حرفة أخرى |
+
+With `OTHER`, the artisan describes their work in `bio`: nothing more is asked.
 
 ## Endpoints
 
@@ -166,7 +190,7 @@ Host: api.marocsphere.com
       "lastLoginAt": "2026-12-25T10:24:30.208Z",
       "createdAt": "2026-12-25T10:24:28.053Z"
     },
-    "craftCategory": "Poterie",
+    "craftCategory": "POTTERY",
     "bio": "Potière depuis vingt ans, émaux traditionnels de Safi.",
     "city": "Safi",
     "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -217,7 +241,7 @@ Saves my whole profile: a field left out is cleared.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `craftCategory` | string | yes | not blank, ≤ 80 characters | — | The craft, as the artisan names it |
+| `craftCategory` | string | yes | a code of [the crafts](#the-crafts) | — | The craft |
 | `bio` | string | no | ≤ 2 000 characters | none | Presentation |
 | `city` | string | no | ≤ 80 characters | none | City |
 | `cooperativeId` | string | no | — | none | The cooperative picked from the search |
@@ -241,7 +265,7 @@ Host: api.marocsphere.com
 Content-Type: application/json
 
 {
-  "craftCategory": "Tissage",
+  "craftCategory": "WEAVING",
   "bio": "Tapis tissés à la main dans le Moyen Atlas.",
   "city": "Fès",
   "cooperativeId": "5eed00070000000000000001",
@@ -285,7 +309,7 @@ Content-Type: application/json
       "lastLoginAt": null,
       "createdAt": "2026-12-25T10:24:31.788Z"
     },
-    "craftCategory": "Tissage",
+    "craftCategory": "WEAVING",
     "bio": "Tapis tissés à la main dans le Moyen Atlas.",
     "city": "Fès",
     "cooperative": { "id": "5eed00070000000000000001", "name": "Coopérative Poterie de Safi", "city": "Safi" },
@@ -315,8 +339,8 @@ Content-Type: application/json
 
 | Status | `error.code` | When | What the screen does |
 |---|---|---|---|
-| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type | A generic error: it is a bug in the app |
-| 400 | `VALIDATION_ERROR` | A field is wrong: `details.fields` names each one (`pickupAddress.countryCode` outside Morocco, `cooperativeId` unknown, `cooperativeName` sent with an id or without a letter) | Show each message under its field |
+| 400 | `REQUEST_MALFORMED` | The body is not valid JSON, or a value has the wrong type, or the craft is not a code of [the crafts](#the-crafts) (an empty text included) | A generic error: it is a bug in the app |
+| 400 | `VALIDATION_ERROR` | A field is wrong: `details.fields` names each one (`craftCategory` left out or `null`, `pickupAddress.countryCode` outside Morocco, `cooperativeId` unknown, `cooperativeName` sent with an id or without a letter) | Show each message under its field |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | The account has no such profile: it should not happen | A generic error, with a link to support |
@@ -438,10 +462,14 @@ included; the assistant forgets it within five minutes.
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): the shared error texts of [basics.md](basics.md), and the texts of the
   screens. Suggested names: `ARTISAN.ERROR.<CODE>` and `ARTISAN.<KEY>`.
-- **Rules to respect:** send back `cooperativeId` when the cooperative did not change, or the artisan becomes independent; send `cooperativeId` or `cooperativeName`, never both.
+  The 14 [crafts](#the-crafts) in fr, en and ar.
+- **Rules to respect:** choose the craft in a list, not in a text field; send back `cooperativeId` when the cooperative did not change, or the artisan becomes independent; send `cooperativeId` or `cooperativeName`, never both.
 
 ## What changed for existing screens
 
 Since D-101 (2026-12-28), the profile has one more field, `visitPoint`, with its own routes. Nothing breaks.
+
+**Since P4.3 (2026-12-29), `craftCategory` is a code.** To change: a list of the 14 crafts, translated, in place of the text field
+with its suggestions; the French words (`Tapis`, `Poterie`…) are now refused. The profiles that exist already have their code.
 
 Since P1.1 (2026-12-26), the account has two more fields, `emailUndeliverableAt` and `emailUndeliverableReason`. Nothing breaks.

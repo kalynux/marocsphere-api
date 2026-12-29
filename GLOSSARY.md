@@ -42,7 +42,21 @@ The link at the bottom of a **Mail** with a **Mail topic**. It switches that top
 sent to, without signing in.
 _Avoid_: unsubscribe token, opt-out link
 
+**Reminder**:
+A **Mail** and a **Notification** sent once, shortly before a moment that matters: a booking expires, an order is
+cancelled, a session starts. None is sent when there is nothing left to do.
+_Avoid_: follow-up, alert (to the owner)
+
+**Invitation to review**:
+The one **Mail** that asks a client, a day after a session or a delivery, to review that artisan or guide.
+_Avoid_: review reminder, survey
+
 ## Marketplace
+
+**Craft**:
+What an artisan does, one of fourteen (pottery, weaving…), "other" included. A product has a category instead: what is sold.
+In the code: `craftCategory`.
+_Avoid_: trade, craft category, speciality
 
 **Listing**:
 A product or an experience, drafts included.
@@ -56,6 +70,62 @@ _Avoid_: active, live, online
 **Hidden listing**:
 A **Listing** that staff took off the marketplace, with a reason its owner reads. Only staff can show it again.
 _Avoid_: unpublished (its owner's own choice), suspended (an account), deleted, banned
+
+## Parcels sent abroad
+
+**Customs data**:
+What customs ask of a product that leaves Morocco: its **HS code**, what it is and its main material in English, and its country
+of origin. Asked from an artisan who ships abroad.
+_Avoid_: customs declaration (a paper), export data, product details
+
+**HS code**:
+The international number that classifies goods for customs, 6 to 10 digits. The artisan gives it and answers for it.
+_Avoid_: tariff code, category (MarocSphere's own list)
+
+**Commercial invoice**:
+The paper that travels with a parcel abroad and tells customs what is inside and what it is worth. Not a bill to pay.
+_Avoid_: invoice alone, receipt (what the client keeps)
+
+## Money figures
+
+**Charge**:
+The moment a client's money is taken: when a booking is accepted, or when a checkout is paid. A card that is only
+held is not charged.
+_Avoid_: payment (it may never be charged), sale, revenue
+
+**Commission**:
+MarocSphere's share of a sale that is closed: a session done, a client who did not come or cancelled too late, an order
+delivered. Taken on what the client paid and did not get back, never on shipping.
+_Avoid_: fee, margin, revenue
+
+**Payment fee**:
+What the payment service keeps on a **Charge**. MarocSphere pays it, and does not get it back after a refund.
+_Avoid_: commission, bank costs
+
+**Net**:
+In the figures for staff, the **Commission** less the **Payment fee**s of a period. It may be negative. For an artisan or
+guide, the net of an earning is another thing: what they receive.
+_Avoid_: profit, turnover
+
+## Reports
+
+**Report**:
+What a client, an artisan or a guide tells MarocSphere about something wrong they saw: a **Listing**, an artisan, a guide,
+a review or a message. Not an **Error report** (an app's own error).
+_Avoid_: complaint, flag, dispute (about a booking or an order)
+
+**Report case**:
+Every **Report** on one item until staff decide. An item has at most one open; reported again later, it gets a new one.
+_Avoid_: ticket, support conversation
+
+**Decision**:
+What staff do about a **Report case**, once and for every **Report** in it: dismiss it, hide the item, or suspend the
+account of its owner.
+_Avoid_: verdict, sanction
+
+**Outcome**:
+What the people who reported are told of the **Decision**: action was taken, or no problem was found. Never which action.
+_Avoid_: result, decision
 
 ## Payouts
 

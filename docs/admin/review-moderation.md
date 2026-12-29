@@ -1,6 +1,6 @@
 # Moderating reviews
 
-> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-25 (P1.0).
+> For: admin-dash (staff). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.7).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -562,7 +562,7 @@ Deletes it for good.
 | Who may call it | Staff with the permission `PLATFORM_REVIEWS_MODERATE` |
 | Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
 | Rate limit | None |
-| Side effects | Its author may write another one |
+| Side effects | Its author may write another one; a client is not asked for it for 14 days |
 
 **Path parameters**
 
@@ -609,4 +609,4 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
-Nothing: this document describes the API as it already is.
+Nothing to change. A client whose review of MarocSphere is deleted is not asked for another one for 14 days.

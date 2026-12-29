@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import ma.marocsphere.core.auth.Role;
+import ma.marocsphere.modules.artisans.models.Craft;
 
 /**
  * {@code POST /api/auth/register}. Only CLIENT, ARTISAN and GUIDE can sign up (legacy rule,
@@ -35,7 +36,7 @@ public record RegisterRequest(
 	 * neither for an independent artisan. Not both.
 	 */
 	public record ArtisanDetails(
-			@NotBlank(message = "Craft is required") @Size(max = 80, message = "Craft is too long") String craftCategory,
+			@NotNull(message = "Craft is required") Craft craftCategory,
 			@Size(max = 80, message = "City is too long") String city,
 			String cooperativeId,
 			@Size(max = 120, message = "Cooperative name is too long") String cooperativeName,

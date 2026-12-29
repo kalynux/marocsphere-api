@@ -11,6 +11,7 @@ import ma.marocsphere.modules.orders.models.Order;
 import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.orders.services.OrderService;
 import ma.marocsphere.modules.orders.services.OrderViewer;
+import ma.marocsphere.modules.shipping.models.Shipment;
 import ma.marocsphere.modules.shipping.models.ShippingLabel;
 import ma.marocsphere.modules.shipping.services.ShipmentService;
 import org.springframework.data.domain.Page;
@@ -77,14 +78,30 @@ public class ArtisanOrderController {
 	@GetMapping("/{id}/label")
 	public ResponseEntity<byte[]> label(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		Order o = orders.artisanOrder(jwt.getSubject(), id);
-		ShippingLabel label = shipments.label(o.getShipmentId() == null ? null
-				: shipments.find(o.getShipmentId()).orElse(null));
+		ShippingLabel label = shipments.label(shipmentOf(o));
+		return paper("label-" + o.getReference() + ".pdf", label.getContentType(), label.getContent());
+	}
+
+	/** The commercial invoice, to print and put with a parcel that leaves Morocco (a PDF, D-97). */
+	@GetMapping("/{id}/commercial-invoice")
+	public ResponseEntity<byte[]> commercialInvoice(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		Order o = orders.artisanOrder(jwt.getSubject(), id);
+		return paper("commercial-invoice-" + o.getReference() + ".pdf", MediaType.APPLICATION_PDF_VALUE,
+				shipments.commercialInvoice(shipmentOf(o)));
+	}
+
+	private Shipment shipmentOf(Order o) {
+		return o.getShipmentId() == null ? null : shipments.find(o.getShipmentId()).orElse(null);
+	}
+
+	/** Never cached: these papers carry the client's name, address and phone. */
+	private static ResponseEntity<byte[]> paper(String filename, String contentType, byte[] content) {
 		return ResponseEntity.ok()
-			.contentType(MediaType.parseMediaType(label.getContentType()))
+			.contentType(MediaType.parseMediaType(contentType))
 			.cacheControl(CacheControl.noStore())
 			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.inline().filename("label-" + o.getReference() + ".pdf").build().toString())
-			.body(label.getContent());
+					ContentDisposition.inline().filename(filename).build().toString())
+			.body(content);
 	}
 
 	/** Cannot send it: the client gets everything back. {@code reason} is required. */

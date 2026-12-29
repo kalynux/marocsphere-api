@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.core.responses.PageMeta;
 import ma.marocsphere.core.responses.PageQuery;
+import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.reviews.dto.ReviewDtos;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.reviews.services.ReviewService;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The client's reviews of the artisans and guides they had a completed booking with (3.6, D-56). */
@@ -47,10 +49,12 @@ public class ClientReviewController {
 			.body(ApiResponse.ok(viewer.own(written.review()), written.created() ? "Review published" : "Review updated"));
 	}
 
-	/** Newest first. */
+	/** Newest first; with {@code targetType} and {@code targetId}, only the review of that artisan or guide. */
 	@GetMapping
-	public ApiResponse<List<ReviewDtos.OwnReview>> list(@AuthenticationPrincipal Jwt jwt, @Valid PageQuery paging) {
-		Page<Review> page = reviews.clientPage(jwt.getSubject(), paging.pageable(ReviewService.sort(null)));
+	public ApiResponse<List<ReviewDtos.OwnReview>> list(@AuthenticationPrincipal Jwt jwt, @Valid PageQuery paging,
+			@RequestParam(required = false) ProviderType targetType, @RequestParam(required = false) String targetId) {
+		Page<Review> page = reviews.clientPage(jwt.getSubject(), targetType, targetId,
+				paging.pageable(ReviewService.sort(null)));
 		return ApiResponse.page(viewer.owns(page.getContent()), PageMeta.from(page));
 	}
 

@@ -220,7 +220,7 @@ class JobsTests extends ApiTest {
 		clock.forward(Duration.ofMinutes(21));
 		check.check(clock.instant());
 		// Told again: the mails are late a second time, and the jobs of every five minutes for the first time.
-		assertThat(count(output, late)).isEqualTo(1 + 1 + 3);
+		assertThat(count(output, late)).isEqualTo(1 + 1 + 4);
 	}
 
 	@Test

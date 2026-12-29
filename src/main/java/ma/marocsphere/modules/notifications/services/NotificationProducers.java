@@ -28,6 +28,9 @@ import ma.marocsphere.modules.orders.models.OrderStatus;
 import ma.marocsphere.modules.payouts.events.PayoutEvents;
 import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
+import ma.marocsphere.modules.reports.events.ReportEvents;
+import ma.marocsphere.modules.reports.models.ReportAction;
+import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
@@ -65,6 +68,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *       the client;</li>
  *   <li>staff hide a product or an experience, change the reason or show it again → its artisan
  *       or guide (P1.9), unless their account is closed.</li>
+ *   <li>a deadline is near (P2.6): a booking to answer, an order to ship → the provider; a session
+ *       tomorrow → the client. The invitation to review a day later is a mail only;</li>
+ *   <li>a payout is prepared, or its transfer failed → the artisan or guide (P2.6);</li>
+ *   <li>staff decided about a report → everyone who reported the item, unless their account is closed (P3.4).</li>
  * </ul>
  */
 @Component
@@ -104,6 +111,36 @@ public class NotificationProducers {
 		catch (RuntimeException ex) {
 			log.error("could not notify {} → {} on {}: {}", event.from(), event.reservation().getStatus(),
 					event.reservation().getReference(), ex.toString());
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onAnswerDue(ReservationEvents.AnswerDue event) {
+		Reservation r = event.reservation();
+		try {
+			provider(r, NotificationKind.PROVIDER_BOOKING_REMINDER, "Réservation à confirmer",
+					"La réservation " + r.getReference() + " attend votre réponse. Elle expire le "
+							+ when(r, r.getConfirmBy()) + ".");
+		}
+		catch (RuntimeException ex) {
+			log.error("could not remind to answer {}: {}", r.getReference(), ex.toString());
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onSessionSoon(ReservationEvents.SessionSoon event) {
+		Reservation r = event.reservation();
+		try {
+			Map<String, Object> data = data(r);
+			// Not the phone: it is on the booking's page, and would stay here after its owner changed it.
+			putIfSet(data, "meetingPoint", r.getSnapshot().meetingPoint());
+			notifications.send(r.getClientUserId(), NotificationKind.CLIENT_BOOKING_REMINDER, "Votre séance approche",
+					"« " + r.getSnapshot().title() + " » commence le " + when(r, r.getStartAt())
+							+ ". Les détails sont sur la page de la réservation.",
+					data, RESERVATION, r.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not remind of the session {}: {}", r.getReference(), ex.toString());
 		}
 	}
 
@@ -261,6 +298,25 @@ public class NotificationProducers {
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onShipDue(OrderEvents.ShipDue event) {
+		Order o = event.order();
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("orderId", o.getId());
+			data.put("reference", o.getReference());
+			data.put("status", o.getStatus().name());
+			putIfSet(data, "shipBy", o.getShipBy());
+			notifications.send(o.getArtisanUserId(), NotificationKind.PROVIDER_ORDER_REMINDER, "Commande à expédier",
+					"Expédiez la commande " + o.getReference() + " avant le "
+							+ WHEN.format(o.getShipBy().atZone(ZoneId.of("Africa/Casablanca"))) + ", sinon elle est annulée.",
+					data, ORDER, o.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not remind to ship {}: {}", o.getReference(), ex.toString());
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onOrderRefunded(OrderEvents.Refunded event) {
 		Order o = event.order();
 		if (event.cancellation()) {
@@ -284,18 +340,36 @@ public class NotificationProducers {
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onPayoutPrepared(PayoutEvents.Prepared event) {
+		Payout p = event.payout();
+		payout(p, NotificationKind.PROVIDER_PAYOUT_PREPARED, "Virement en préparation",
+				"Un virement de " + money(p.getAmount(), p.getCurrency()) + " est en préparation (" + p.getReference() + ").");
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onPayoutPaid(PayoutEvents.Paid event) {
 		Payout p = event.payout();
+		payout(p, NotificationKind.PROVIDER_PAYOUT_PAID, "Virement envoyé", "Un virement de "
+				+ money(p.getAmount(), p.getCurrency()) + " vous a été envoyé (" + p.getReference() + ").");
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onPayoutFailed(PayoutEvents.Failed event) {
+		Payout p = event.payout();
+		payout(p, NotificationKind.PROVIDER_PAYOUT_FAILED, "Virement non abouti",
+				"Le virement de " + money(p.getAmount(), p.getCurrency()) + " (" + p.getReference() + ") n'a pas abouti : "
+						+ p.getFailureReason() + ". Vérifiez votre compte bancaire.");
+	}
+
+	private void payout(Payout p, NotificationKind kind, String title, String message) {
 		try {
 			Map<String, Object> data = new LinkedHashMap<>();
 			data.put("payoutId", p.getId());
 			data.put("reference", p.getReference());
 			data.put("amount", p.getAmount());
 			data.put("currency", p.getCurrency());
-			notifications.send(p.getBeneficiaryUserId(), NotificationKind.PROVIDER_PAYOUT_PAID, "Virement envoyé",
-					"Un virement de " + money(p.getAmount(), p.getCurrency()) + " vous a été envoyé (" + p.getReference()
-							+ ").",
-					data, PAYOUT, p.getId());
+			putIfSet(data, "reason", p.getFailureReason());
+			notifications.send(p.getBeneficiaryUserId(), kind, title, message, data, PAYOUT, p.getId());
 		}
 		catch (RuntimeException ex) {
 			log.error("could not notify the payout {}: {}", p.getReference(), ex.toString());
@@ -362,6 +436,34 @@ public class NotificationProducers {
 		else {
 			notifications.send(userId, NotificationKind.PROVIDER_LISTING_SHOWN, "Annonce rétablie",
 					"MarocSphere a rétabli " + what + ".", data, type, id);
+		}
+	}
+
+	/** Never which action was taken, nor anything about the person reported. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onReportDecided(ReportEvents.Decided event) {
+		ReportCase c = event.reportCase();
+		boolean acted = c.getDecision().action() != ReportAction.DISMISSED;
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("outcome", acted ? "ACTION_TAKEN" : "NO_PROBLEM_FOUND");
+		data.put("itemType", c.getItemType().name());
+		data.put("itemId", c.getItemId());
+		putIfSet(data, "conversationId", c.getConversationId());
+		String message = acted ? "Merci pour votre signalement : nous avons pris des mesures."
+				: "Merci pour votre signalement : nous n'avons pas trouvé de problème.";
+		for (User reporter : users.findByIds(c.getReports().stream().map(ReportCase.Report::reporterUserId).toList())
+			.values()) {
+			if (reporter.getStatus() == UserStatus.CLOSED) {
+				continue;
+			}
+			try {
+				notifications.send(reporter.getId(), NotificationKind.REPORT_DECIDED, "Votre signalement", message, data,
+						c.getItemType().name(), c.getItemId());
+			}
+			catch (RuntimeException ex) {
+				log.error("could not tell user {} the outcome of the report case {}: {}", reporter.getId(), c.getId(),
+						ex.toString());
+			}
 		}
 	}
 

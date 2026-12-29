@@ -5,7 +5,22 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P4.3 | artisan-accounts.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English and French | yes: a list in place of the text field, translated also in the accounts list; another text is refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P4.3 | statistics.md | The keys of `artisanCrafts` are codes | yes: show their translation in the chart |
+| 2026-12-29 | P2.2 | listing-moderation.md | A product's `sale` has its customs data, `sale.customs`: show it. A published product may have `publishProblems` | no |
+| 2026-12-29 | P3.4 | report-cases.md | New document: the items people reported, `/api/admin/report-cases`: list, one case, the conversation of a reported message, dismiss, hide, suspend. The pages to build | no |
+| 2026-12-29 | P3.4 | staff-and-permissions.md | Three more permissions: `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW` | no |
+| 2026-12-29 | P3.4 | audit-log.md | Each reading of a reported message or its conversation is an entry too, with the method `GET`: two sentences to add | no |
+| 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, for clients, artisans and guides only: nothing to build | no |
+| 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The production build must stop putting an inline script in `index.html`, or the policy removes the styles | no |
+| 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
 | 2026-12-28 | D-101 | artisan-accounts.md, guide-accounts.md | New field `visitPoint`: where travellers may come; only the artisan or the guide changes it | no |
+| 2026-12-28 | P3.3 | statistics.md | New call: `GET /api/admin/stats/money`, the money of a period in total and per month, what partners are owed, the best sellers. Tiles, a month chart and its table to build on the overview | no |
+| 2026-12-28 | P3.3 | staff-and-permissions.md | `STATS_VIEW` also shows the money of the platform: say so where it is given | no |
+| 2026-12-28 | P3.3 | payments.md | New field `capturedAt`: when the client was charged | no |
+| 2026-12-28 | P2.6 | payout-management.md | The artisan or guide is told when a payout is prepared, and when it is marked failed, **with the reason as typed**: say so next to that field | no |
+| 2026-12-28 | P2.6 | notifications.md, email-preferences.md | New kinds and a new email, for clients, artisans and guides only: nothing to build | no |
+| 2026-12-28 | P2.7 | review-moderation.md | A client whose review of MarocSphere is deleted is not asked for another one for 14 days | no |
 | 2026-12-28 | P2.8 | listing-moderation.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | yes, remove them where a screen shows them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |

@@ -175,6 +175,7 @@ settings mean, and what production needs:
 | `BACKUP_TAG` | left out, or `sha-xxxxxxx` to pin the backup's image |
 | `API_HOST` | `api.marocsphere.com` |
 | `BIND_ADDR` | `127.0.0.1`, or the host's Tailscale IP to reach Mongo from your laptop |
+| `HSTS_SECONDS` | left out in production (one year); `86400` on a preview. See [HTTPS only](#https-only-hsts) |
 
 ## First deploy
 
@@ -204,12 +205,24 @@ settings mean, and what production needs:
    the flag the command refuses when `APP_ENV` is `production` or `preview`.
 5. Verify (below), then make a first backup: `docker compose -p <project> run --rm backup now`.
 
+## HTTPS only (HSTS)
+
+Launch plan P5.1, D-95. Traefik adds `Strict-Transport-Security` to every https answer: for that time, a browser opens the
+name with https by itself and lets nobody pass a certificate warning. Each name of the four stacks sends its own
+(`HSTS_SECONDS` in the four Environment tabs; an app's works once its compose file has the label); nothing covers all the
+subdomains at once. `images.marocsphere.com` is Cloudflare's and sends none.
+
+- **A browser keeps it.** Removing the setting changes nothing for those who already came. If a name must go back to plain
+  http, set `HSTS_SECONDS=0` and press **Deploy** while https still works: each browser forgets it on its next visit. The
+  ones that do not come back keep it for up to a year.
+- So **an expired certificate closes the site** for those browsers, with no way around it.
+
 ## A preview (D-73)
 
 Until Stripe and DHL exist, the stack runs as a **preview** on the real
 addresses: the same compose file, the same images, the same checks, with three differences.
 
-1. **Environment tab:** `APP_ENV=preview`. The API then keeps every production rule about
+1. **Environment tab:** `APP_ENV=preview`, and `HSTS_SECONDS=86400` ([one day](#https-only-hsts), here and in the three apps' stacks). The API then keeps every production rule about
    hosting (the Secure cookie on `.marocsphere.com`, images on R2 over https, no
    developer account without `--allow-production`) and allows the stand-ins.
 2. **File Mount:** `PAYMENT_PROVIDER=fake`, `SHIPPING_CARRIER=fake`, `AI_PROVIDER=fake`, and
@@ -263,7 +276,7 @@ exist (without the workflows: `AI_PROVIDER=none`). Nobody depends on the preview
    Mongo volume** (the preview's data, on purpose). In Cloudflare, move the custom domain
    `images.marocsphere.com` from the `marocsphere-preview` bucket to `marocsphere-images` (emptied
    of the legacy uploads), then delete the preview bucket and its token.
-4. **Environment tab:** remove `APP_ENV` (production is the default). **Deploy.** The API
+4. **Environment tab:** remove `APP_ENV` (production is the default) and, in the four stacks, `HSTS_SECONDS`. **Deploy.** The API
    refuses to start and lists what is missing if any stand-in is left: fix and deploy again.
 5. `migrate up`, then create the main admin again ("First deploy", steps 3 and 4).
 6. **Landing:** `SITE_INDEXING=on` (or remove it) and deploy; landing's `stripePublishableKey`
@@ -297,6 +310,25 @@ API (`docker compose -p <project> stop api`), then do steps 2 and 3. A first dep
 know the search keys that `0022-marketplace-filters` fills, and removes them from every artisan or guide profile it saves. That
 partner is then found by no city or craft filter until they save their profile again. Stop the API the same way, then do steps 2
 and 3. A rollback to an earlier version has the same effect on the profiles saved meanwhile.
+
+**The release of P3.3, on a server that already runs an earlier version**, is the same kind: the earlier version does not write
+the day a payment is charged, which `0024-money-figures` fills only once. A payment charged between the migration and the
+deployment would be missing from the money figures for good. Stop the API the same way, then do steps 2 and 3. The payments
+charged after a rollback are missing too.
+
+**The release of P4.3, on a server that already runs an earlier version**, is the same kind: `0025-craft-codes` turns the crafts of
+the artisans into codes, and the new version cannot read a craft that is a typed word. The earlier version would still write such
+words. Put the three apps that send the codes online with it, stop the API the same way, then do steps 2 and 3. After a rollback,
+the earlier version shows the codes as they are, finds an artisan by craft only once they have saved their profile again, and
+writes words again. So make the migration run a second time before deploying the new one again: stop the API,
+then
+
+```bash
+docker compose -p <project> exec mongo mongosh marocsphere --quiet --eval \
+  'db.schema_migrations.deleteMany({ name: "0025-craft-codes" })'
+```
+
+and steps 2 and 3. It changes only the crafts that are not codes.
 
 ## Changing the encryption key
 
@@ -419,6 +451,7 @@ job, and Better Stack says that the sign of life is missing: expected, and a rea
    - **Payouts:** one that you paid since is *pending* again. Compare with the bank's statement **before** paying any, and mark it paid.
    - **Stripe:** its payments and refunds since the backup are not in the database. Compare them with the bookings and orders; Stripe can
      send again the events of the last days (Developers → Webhooks).
+   - **Reminders:** those sent since the backup are forgotten. One whose moment has not passed leaves a second time: harmless.
    - **Accounts:** one created since must sign up again; one closed since is open again: close it again. A password changed since is the old one again.
    - **After a break-in:** new `JWT_SECRET` (it ends every session), then every other secret of the File Mounts.
 8. **`JOBS_ENABLED=true`, Deploy.** The jobs catch up. Payouts of a 1st or 15th that passed meanwhile are prepared from the admin space.
@@ -432,7 +465,9 @@ It was rehearsed: `deploy/rehearsal/rehearse.sh drill` makes a backup, follows t
 (`API_TAG=sha-1a2b3c4`). Put the previous one in the Environment tab and press **Deploy**.
 Migrations are forward-only, so a rollback never undoes one. Each migration must keep working
 with the previous image. One exception: **never roll back to an image from before P1.11** once `0017-encrypt-ribs`
-has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves.
+has run. It does not know the encrypted RIBs, and erases the one of every payout or bank account it saves. An image from before
+P4.3 works after `0025-craft-codes`, but shows the crafts as codes, and going forward again takes one more step: see its release
+above.
 
 ## Verifying
 
@@ -440,6 +475,7 @@ has run. It does not know the encrypted RIBs, and erases the one of every payout
 curl -s https://api.marocsphere.com/api/health/live     # {"success":true,...}
 curl -s https://api.marocsphere.com/api/health/ready    # "mongo":"UP"
 curl -s -o /dev/null -w '%{http_code} -> %{redirect_url}\n' http://api.marocsphere.com/api/health/live   # 301 → https
+curl -s -o /dev/null -D - https://api.marocsphere.com/api/health/live | grep -i -e strict-transport -e content-security
 ```
 
 ## Gotchas inherited from wi-mall

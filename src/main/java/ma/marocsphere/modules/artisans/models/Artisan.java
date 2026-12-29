@@ -38,10 +38,7 @@ public class Artisan {
 	 */
 	private boolean accountEnabled = true;
 
-	private String craftCategory;
-
-	/** {@code NameKey.of(craftCategory)}, kept by {@link #setCraftCategory}, as {@code cityKey}. */
-	private String craftKey;
+	private Craft craftCategory;
 
 	private String bio;
 
@@ -78,9 +75,9 @@ public class Artisan {
 	public Artisan() {
 	}
 
-	public Artisan(String userId, String craftCategory, String city, String cooperativeId, boolean exportEligible) {
+	public Artisan(String userId, Craft craftCategory, String city, String cooperativeId, boolean exportEligible) {
 		this.userId = userId;
-		setCraftCategory(craftCategory);
+		this.craftCategory = craftCategory;
 		setCity(city);
 		setCooperativeId(cooperativeId);
 		this.exportEligible = exportEligible;
@@ -106,13 +103,12 @@ public class Artisan {
 		this.accountEnabled = accountEnabled;
 	}
 
-	public String getCraftCategory() {
+	public Craft getCraftCategory() {
 		return craftCategory;
 	}
 
-	public void setCraftCategory(String craftCategory) {
+	public void setCraftCategory(Craft craftCategory) {
 		this.craftCategory = craftCategory;
-		this.craftKey = NameKey.ofNullable(craftCategory);
 	}
 
 	public String getBio() {

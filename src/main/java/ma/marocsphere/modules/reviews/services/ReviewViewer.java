@@ -2,6 +2,7 @@ package ma.marocsphere.modules.reviews.services;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import ma.marocsphere.modules.artisans.models.Artisan;
@@ -13,6 +14,7 @@ import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.reviews.dto.ReviewDtos;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.users.models.User;
+import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +52,7 @@ public class ReviewViewer {
 			.toList();
 	}
 
+	/** Without the closed accounts: they have no name and no page left. */
 	public List<ReviewDtos.ToWrite> toWrite(List<ReservationService.CompletedWith> list) {
 		Map<String, Artisan> byArtisan = artisans.findByIds(ids(list, ProviderType.ARTISAN));
 		Map<String, Guide> byGuide = guides.findByIds(ids(list, ProviderType.GUIDE));
@@ -61,9 +64,13 @@ public class ReviewViewer {
 				case ARTISAN -> byArtisan.containsKey(c.providerId()) ? byArtisan.get(c.providerId()).getUserId() : null;
 				case GUIDE -> byGuide.containsKey(c.providerId()) ? byGuide.get(c.providerId()).getUserId() : null;
 			};
-			return new ReviewDtos.ToWrite(new ReviewDtos.Target(c.providerType(), c.providerId(),
-					fullName(userId == null ? null : people.get(userId))), c.lastEndAt());
-		}).toList();
+			User person = userId == null ? null : people.get(userId);
+			if (person == null || person.getStatus() == UserStatus.CLOSED) {
+				return null;
+			}
+			return new ReviewDtos.ToWrite(new ReviewDtos.Target(c.providerType(), c.providerId(), fullName(person)),
+					c.lastEndAt());
+		}).filter(Objects::nonNull).toList();
 	}
 
 	public ReviewDtos.AdminReview admin(Review r) {

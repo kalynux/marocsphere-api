@@ -68,11 +68,14 @@ public final class OrderDtos {
 		/** The artisan has not set where the carrier collects parcels. */
 		NO_PICKUP_ADDRESS,
 		/** The address is abroad and the artisan does not ship abroad. */
-		NO_EXPORT
+		NO_EXPORT,
+		/** The address is abroad and a product has no customs data yet: its items say which (D-97). */
+		NO_CUSTOMS_DATA
 	}
 
+	/** {@code problem}: this product is why the group cannot be sent there ({@code NO_CUSTOMS_DATA}); null otherwise. */
 	public record QuoteItem(String productId, String name, String imageUrl, long unitPrice, int quantity,
-			long lineTotal) {
+			long lineTotal, QuoteProblem problem) {
 	}
 
 	/**

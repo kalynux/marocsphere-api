@@ -6,10 +6,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -17,6 +19,7 @@ import com.mongodb.MongoException;
 import ma.marocsphere.config.CommerceProperties;
 import ma.marocsphere.config.OrderProperties;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.core.images.GalleryImage;
@@ -149,6 +152,11 @@ public class CheckoutService {
 		boolean shippable = true;
 		for (Map.Entry<String, List<CartLine>> e : byArtisan.entrySet()) {
 			Artisan a = people.get(e.getKey());
+			Address from = a == null ? null : a.getPickupAddress();
+			boolean international = !countryOf(from).equalsIgnoreCase(to.countryCode());
+			OrderDtos.QuoteProblem problem = from == null ? OrderDtos.QuoteProblem.NO_PICKUP_ADDRESS
+					: international && !a.isExportEligible() ? OrderDtos.QuoteProblem.NO_EXPORT : null;
+			boolean needsCustoms = problem == null && international;
 			List<OrderDtos.QuoteItem> items = new ArrayList<>();
 			List<Order.Item> parcel = new ArrayList<>();
 			List<CheckoutQuote.Line> quoted = new ArrayList<>();
@@ -156,17 +164,18 @@ public class CheckoutService {
 			for (CartLine l : e.getValue()) {
 				Product p = byId.get(l.productId());
 				long price = p.getSale().price();
+				OrderDtos.QuoteProblem itemProblem = needsCustoms && !CustomsData.isComplete(p.getSale().customs())
+						? OrderDtos.QuoteProblem.NO_CUSTOMS_DATA : null;
+				if (itemProblem != null) {
+					problem = itemProblem;
+				}
 				items.add(new OrderDtos.QuoteItem(p.getId(), p.getName(), gallery.coverUrl(p.getImages()), price,
-						l.quantity(), price * l.quantity()));
+						l.quantity(), price * l.quantity(), itemProblem));
 				parcel.add(item(p, l.quantity()));
 				quoted.add(new CheckoutQuote.Line(p.getId(), l.quantity(), price));
 				subtotal += price * l.quantity();
 			}
 			itemsTotal += subtotal;
-			Address from = a == null ? null : a.getPickupAddress();
-			boolean international = !countryOf(from).equalsIgnoreCase(to.countryCode());
-			OrderDtos.QuoteProblem problem = from == null ? OrderDtos.QuoteProblem.NO_PICKUP_ADDRESS
-					: international && !a.isExportEligible() ? OrderDtos.QuoteProblem.NO_EXPORT : null;
 			if (problem != null) {
 				shippable = false;
 				views.add(new OrderDtos.QuoteGroup(refs.get(e.getKey()), items, subtotal, null, null, null, international,
@@ -335,13 +344,21 @@ public class CheckoutService {
 		String imageKey = p.getImages().stream().filter(GalleryImage::cover).findFirst().map(GalleryImage::key)
 			.orElse(null);
 		return new Order.Item(p.getId(), p.getName(), s.price(), quantity, imageKey, orZero(s.weightGrams()),
-				orZero(s.lengthCm()), orZero(s.widthCm()), orZero(s.heightCm()));
+				orZero(s.lengthCm()), orZero(s.widthCm()), orZero(s.heightCm()), s.customs());
 	}
 
-	/** Same products, quantities and prices, and every one still for sale. */
+	/** Same products, quantities and prices, and every one still for sale; abroad, still with its customs data. */
 	private static boolean asQuoted(CheckoutQuote quote, List<CartLine> lines, Map<String, Product> byId) {
 		Map<String, CheckoutQuote.Line> quoted = new HashMap<>();
-		quote.getGroups().forEach(g -> g.lines().forEach(l -> quoted.put(l.productId(), l)));
+		Set<String> abroad = new HashSet<>();
+		for (CheckoutQuote.Group g : quote.getGroups()) {
+			for (CheckoutQuote.Line l : g.lines()) {
+				quoted.put(l.productId(), l);
+				if (g.international()) {
+					abroad.add(l.productId());
+				}
+			}
+		}
 		if (quoted.size() != lines.size()) {
 			return false;
 		}
@@ -349,7 +366,8 @@ public class CheckoutService {
 			CheckoutQuote.Line q = quoted.get(l.productId());
 			Product p = byId.get(l.productId());
 			if (q == null || p == null || !p.isPublic() || !p.isSaleEnabled() || q.quantity() != l.quantity()
-					|| !Objects.equals(p.getSale().price(), q.unitPrice())) {
+					|| !Objects.equals(p.getSale().price(), q.unitPrice())
+					|| abroad.contains(p.getId()) && !CustomsData.isComplete(p.getSale().customs())) {
 				return false;
 			}
 		}

@@ -16,7 +16,7 @@ import org.springframework.data.mongodb.core.mapping.FieldType;
 
 /**
  * One payment of a client (ADR-002 D-7): for a booking now, for an order from 3.12. Amounts are
- * in minor units of {@code currency} (MAD, ADR-001 D-4).
+ * in minor units of {@code currency} (MAD, D-39).
  *
  * <p>{@code providerIntentId} is the provider's own id ({@code fake_pi_…} for the fake, a Stripe
  * PaymentIntent id later), unique. {@code clientSecret} is what the client's browser needs to pay;
@@ -84,6 +84,9 @@ public class Payment {
 	private Instant captureBefore;
 
 	private long amountCaptured;
+
+	/** When the client was charged; null while nothing was (P3.3). The money figures count the charge on that day. */
+	private Instant capturedAt;
 
 	private long amountRefunded;
 
@@ -200,6 +203,14 @@ public class Payment {
 
 	public void setAmountCaptured(long amountCaptured) {
 		this.amountCaptured = amountCaptured;
+	}
+
+	public Instant getCapturedAt() {
+		return capturedAt;
+	}
+
+	public void setCapturedAt(Instant capturedAt) {
+		this.capturedAt = capturedAt;
 	}
 
 	public long getAmountRefunded() {

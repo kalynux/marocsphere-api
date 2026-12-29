@@ -8,9 +8,24 @@ change.
 | 2026-12-29 | D-106 | assistant.md, basics.md | Messages to the assistant are also limited to 10 a day: `429 RATE_LIMITED` with a wait of hours | no |
 | 2026-12-29 | D-105 | assistant.md | A reply has a new field, `products`: the cards of the products it proposes | no |
 | 2026-12-29 | D-104 | itineraries.md | A trip can be shared by a link: `POST` and `DELETE /api/client/itineraries/{id}/share`, `GET /api/public/itineraries/{token}`, new field `shareToken` | no |
+| 2026-12-29 | P4.3 | sign-up.md | `artisan.craftCategory` is a code of a list of 14 crafts, no longer a free text | yes: the form sends the codes; the French words are refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P4.3 | artisans-and-guides.md | `craftCategory` and the choices of the craft filter are codes; the list, with suggested texts in English, French and Arabic. The favorites show the same artisan | yes: show the translation of the code, filter with the code; another text is refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P2.2 | cart-and-checkout.md | A quote to an address abroad may have a new `problem`, `NO_CUSTOMS_DATA`, on the group and on each product concerned (`items[].problem`, new) | yes: add its text in fr, en and ar before this version of the API, or the page shows a raw key |
+| 2026-12-29 | P4.4 | sitemap.md | New document: `GET /api/public/sitemap/{type}` gives the pages search engines should know, with the date of their last change. To build: `sitemap.xml` written by the site's server, refreshed every hour | no |
+| 2026-12-29 | P3.4 | reports.md | New document: a client reports a product, an experience, an artisan, a guide, a review or a message with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
+| 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |
+| 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
+| 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The landing site must ship its icons itself, give Angular's inline scripts a nonce, then send the policy | no |
+| 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
 | 2026-12-28 | D-101 | artisans-and-guides.md, assistant.md | New field `visitPoint` (artisans, guides), `null` when not shown; the assistant's `places` have two more fields, `directions` and `hours` | no |
 | 2026-12-28 | D-100 | assistant.md | The assistant knows the last trip it drafted ("change day 2"). Sending a message is limited to 10 a minute: `429 RATE_LIMITED` | no |
 | 2026-12-28 | D-100 | basics.md | Limit of the messages to the assistant | no |
+| 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
+| 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
+| 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |
+| 2026-12-28 | P2.7 | platform-review-prompt.md | New document: `GET /api/client/platform-review/prompt` says when to ask a client to review MarocSphere, `POST …/later` puts it off for 14 days. The sign-in page must stop opening the window | no |
+| 2026-12-28 | P2.7 | reviews.md, orders.md | `GET /api/client/reviews` takes `targetType` and `targetId`; closed accounts left the list of who to review. To build: that list in the profile, "Review this artisan" on a delivered order | no |
+| 2026-12-28 | P2.7 | platform-review.md | After a deletion, a client is not asked for another review for 14 days. Corrected: deleting a review that does not exist answers `404 NOT_FOUND`, as it always did | no |
 | 2026-12-28 | P2.8 | experiences.md, artisans-and-guides.md | New: `GET /api/public/experiences/filters`, `/api/public/artisans/filters` and `/api/public/guides/filters` give the choices of each filter, with the number of results. The city and craft filters ignore accents for artisans and guides too | no |
 | 2026-12-28 | P2.8 | products.md, experiences.md, favorites.md | `ratingAverage` and `ratingCount` are gone from products and experiences (always `0`), and `sort=rating` is refused | yes, remove them; show the artisan's or the guide's rating |
 | 2026-12-28 | P2.8 | products.md, favorites.md | A product's `artisan` has two more fields: `ratingAverage`, `ratingCount` | no |

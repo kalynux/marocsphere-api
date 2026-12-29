@@ -5,7 +5,20 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P4.3 | artisan-profile.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English, French and Arabic | yes: a list in place of the text field, translated; another text is refused with `400 REQUEST_MALFORMED` |
+| 2026-12-29 | P2.2 | my-products.md | Customs data on the sale option, `sale.customs`: required to publish, or to save a published product, when the artisan ships abroad | yes: the product form must send `sale.customs`, or it erases it and an artisan who ships abroad cannot publish. Online before this version of the API, or with it |
+| 2026-12-29 | P2.2 | my-orders.md | New call: `GET /api/artisan/orders/{id}/commercial-invoice`, a PDF to print for a parcel sent abroad | no |
+| 2026-12-29 | P3.4 | reports.md | New document: an artisan or a guide reports a review or a message received with `POST /api/account/reports`. A "Report" entry on each and one dialog to build | no |
+| 2026-12-29 | P3.4 | notifications.md | New kind `REPORT_DECIDED`, one text per `data.outcome`: translate it. It opens nothing | no |
+| 2026-12-29 | P3.4 | basics.md | Limit of the reports: 10 an hour | no |
+| 2026-12-29 | P5.1 | security-headers.md | New document: the Content-Security-Policy of each app, `Permissions-Policy`, https only (HSTS), and the report of what is blocked. The production build must stop putting an inline script in `index.html`, or the policy removes the styles | no |
+| 2026-12-29 | P5.1 | error-reports.md | Also report what the Content-Security-Policy blocks | no |
 | 2026-12-28 | D-101 | artisan-profile.md, guide-profile.md | New: `PUT` and `DELETE /api/artisan/visit-point`, `/api/guide/visit-point`: where travellers may come, shown only if the partner agrees; new field `visitPoint` in the profile | no |
+| 2026-12-28 | P2.6 | notifications.md | Four new kinds to translate: `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED` | no |
+| 2026-12-28 | P2.6 | my-bookings.md, my-orders.md | One reminder of a booking to answer, of an order to ship. The client now reads the phone number of the artisan or guide once the booking is confirmed: tell them | no |
+| 2026-12-28 | P2.6 | earnings-and-payouts.md | The person is told when a transfer is prepared and when it failed: show `failureReason` on the payout | no |
+| 2026-12-28 | P2.6 | email-preferences.md | What the `reviews` switch stops for clients; nothing changes for artisans and guides | no |
+| 2026-12-28 | P2.7 | platform-review.md | After a deletion, a client is not asked for another review for 14 days. Corrected: deleting a review that does not exist answers `404 NOT_FOUND`, as it always did | no |
 | 2026-12-28 | P2.8 | my-products.md, my-experiences.md | `ratingAverage` and `ratingCount` are gone from products and experiences: they were always `0` | yes, remove them where a screen shows them |
 | 2026-12-27 | P1.5 | change-of-email.md | New document: a person changes the address of their account with a link sent to the new one. A form in the profile and the page `/change-email` to build, **online before this version of the API** | no |
 | 2026-12-27 | P1.5 | sign-in-and-account.md, password-reset.md, email-verification.md | The email can be changed; a new password cancels a change that waits; a wrong address is corrected with a change | no |

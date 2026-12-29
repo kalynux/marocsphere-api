@@ -166,8 +166,9 @@ its event no longer holds.
 | Field | Type | Notes |
 |---|---|---|
 | **userId** | String | unique |
+| platformReviewLaterAt? | Instant | when the client last put off reviewing MarocSphere (P2.7, D-89) |
 
-Nothing else for now: the client's identity lives on `users`. It stays a collection because
+The client's identity lives on `users`. It stays a collection because
 orders, carts and addresses (ADR-002) hang off it.
 Indexes: `{userId: 1}` unique.
 
@@ -176,9 +177,9 @@ Indexes: `{userId: 1}` unique.
 | Field | Type | Notes |
 |---|---|---|
 | **userId** | String | unique |
-| craftCategory? | String | legacy `categorie_artisanat` |
+| craftCategory? | String | legacy `categorie_artisanat`; a code of `Craft` since **P4.3** (D-92) |
 | bio?, city? | String | **new**: the public profile needs them, and legacy had none |
-| cityKey?, craftKey? | String | **P2.8** (D-88): `NameKey.of(city)` and of `craftCategory`, so the public filters ignore case and accents |
+| cityKey? | String | **P2.8** (D-88): `NameKey.of(city)`, so the public filter ignores case and accents |
 | cooperativeId? | String | → `cooperatives` |
 | independent | boolean | legacy `independant` |
 | exportEligible | boolean | legacy `eligible_export` |
@@ -261,7 +262,7 @@ roles (`/api/admin/support-agents`, suspend / reactivate, close and anonymise); 
 | publishedAt? | Instant | |
 | images | GalleryImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
 | sustainability? | object | § 8a |
-| *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52.)* |
+| *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52. P2.2: `sale.customs`, D-97.)* |
 | ~~ratingAverage, ratingCount~~ | | **P2.8** (D-88): removed, products keep no rating (D-56) |
 | deletedAt? | Instant | D-4 |
 | version | long | **3.3**: optimistic locking (`@Version`); two simultaneous writes → `409 CONFLICT` |
@@ -524,10 +525,10 @@ the API shows the current name while the target exists. Index `client_recent`
 | `availability_rules` | time slots of artisan workshops and guides | D-23, D-34 |
 | `reservations` | workshop / experience / guide bookings, status history, Stripe authorisation | D-17, D-23, D-28, D-34 |
 | `carts` | one per client, several artisans. *As built (3.11, D-66):* `clientId` (unique, migration `0012-carts`), `lines: [{productId, artisanId, quantity, addedAt}]` (≤ 50, no prices), `version`, `createdAt`, `updatedAt` | D-22 |
-| `orders` | one per artisan per checkout, embedded lines with name and price snapshots, payment status + delivery status, **commission rate charged**. *As built (3.13, D-68):* unique `reference` `MS-O-…`, `checkoutId` (the payment's `purposeId`), items with weight and box size, address and shipping snapshots, `refundedAmount` + `refunds[]`, `statusHistory[]`; indexes `{checkoutId, createdAt}`, `{clientId, createdAt}`, `{artisanId, status, createdAt}`, `{status, paymentDueBy}`, `{status, shipBy}`, `{status, deliveredAt}`, `{clientUserId}`. Quotes in `checkout_quotes` (TTL a day after `expiresAt`); migration `0014-orders-shipping` | D-17, D-22, D-31 |
-| `payments` | Stripe payment intents and webhook events (deduplicated). *As built (3.12, D-67):* plus `fee` (Stripe's fee at capture); indexes `{status, createdAt}`, `{createdAt}`; webhook events in `payment_webhook_events` (`_id` = Stripe's event id, TTL 45 days on `receivedAt`) | D-20, D-26, D-28 |
-| `shipments` | carrier shipments and tracking events, DHL first. *As built (3.13, D-68):* one per order (unique `orderId`), unique `{carrier, trackingNumber}`, `{status, lastPolledAt}` for the tracking job; places only (`from`, `to`), no names. Labels in `shipping_labels` (private bytes, unique `shipmentId`, TTL on `expiresAt`, 90 days). Only the fake carrier until DHL. Display rates in `fx_rates` (one document) | D-21, D-27 |
-| `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe). *As built (3.12, D-67):* three collections. `earnings` (one per charged booking, unique `source.type` + `source.id`, plus negative adjustments; `{beneficiaryType, beneficiaryId, status, createdAt}`, `{status, holdUntil}`, `payoutId`, `reservationId`), `payouts` (unique `reference` `MS-P-…`, the earnings taken, a copy of the bank account) and `payout_accounts` (one per artisan or guide, unique `{beneficiaryType, beneficiaryId}`); migration `0013-payments-earnings-payouts`. *Since P1.11 (D-81):* in both, the RIB is `ribEncrypted` (AES-256-GCM, `v1.<key id>.<base64>`) with `ribLast4` beside it; migration `0017-encrypt-ribs` | D-31 |
+| `orders` | one per artisan per checkout, embedded lines with name and price snapshots, payment status + delivery status, **commission rate charged**. *As built (3.13, D-68):* unique `reference` `MS-O-…`, `checkoutId` (the payment's `purposeId`), items with weight, box size and customs data (D-97), address and shipping snapshots, `refundedAmount` + `refunds[]`, `statusHistory[]`; indexes `{checkoutId, createdAt}`, `{clientId, createdAt}`, `{artisanId, status, createdAt}`, `{status, paymentDueBy}`, `{status, shipBy}`, `{status, deliveredAt}`, `{clientUserId}`. Quotes in `checkout_quotes` (TTL a day after `expiresAt`); migration `0014-orders-shipping` | D-17, D-22, D-31 |
+| `payments` | Stripe payment intents and webhook events (deduplicated). *As built (3.12, D-67):* plus `fee` (Stripe's fee at capture); indexes `{status, createdAt}`, `{createdAt}`; *(P3.3, D-91)* `capturedAt?`, when the client was charged, which the money figures read; indexes `{capturedAt}` and `{refunds.at}` (sparse, migration `0024`); webhook events in `payment_webhook_events` (`_id` = Stripe's event id, TTL 45 days on `receivedAt`) | D-20, D-26, D-28 |
+| `shipments` | carrier shipments and tracking events, DHL first. *As built (3.13, D-68):* one per order (unique `orderId`), unique `{carrier, trackingNumber}`, `{status, lastPolledAt}` for the tracking job; places only (`from`, `to`), no names. Labels, and the commercial invoice of a parcel abroad (`commercialInvoice`, D-97), in `shipping_labels` (private bytes, unique `shipmentId`, TTL on `expiresAt`, 90 days). Only the fake carrier until DHL. Display rates in `fx_rates` (one document) | D-21, D-27 |
+| `payouts` | what the platform owes each artisan and guide, and what was paid (outside Stripe). *As built (3.12, D-67):* three collections. `earnings` (one per charged booking, unique `source.type` + `source.id`, plus negative adjustments; `{beneficiaryType, beneficiaryId, status, createdAt}`, `{status, holdUntil}`, `payoutId`, `reservationId`, `paidAt` since P3.3), `payouts` (unique `reference` `MS-P-…`, the earnings taken, a copy of the bank account) and `payout_accounts` (one per artisan or guide, unique `{beneficiaryType, beneficiaryId}`); migration `0013-payments-earnings-payouts`. *Since P1.11 (D-81):* in both, the RIB is `ribEncrypted` (AES-256-GCM, `v1.<key id>.<base64>`) with `ribLast4` beside it; migration `0017-encrypt-ribs` | D-31 |
 
 *(3.5, D-55: `availability_rules`, `reservations` and `payments` are built for bookings, with two
 helper collections: `provider_locks`, one document per booked provider that every booking
@@ -544,6 +545,8 @@ D-1…D-4 apply to them too: money in minor units, ids, soft-delete rules.
 | `token_blacklist` | revoked JWT ids (Step 1) | TTL on `expiresAt` (M0001, exists) |
 | `schema_migrations` | the migration ledger (Step 1) | — |
 | `job_runs` | how each background job last went (P1.13, D-85); `_id` = the name of its lock, or `database-backup`, written by the backup's container (P1.12, D-87): `watchedSince`, `lastStartedAt?`, `lastSuccessAt?`, `lastFailureAt?` | — |
+| `reminders` | what a person was reminded of, once and for ever (P2.6, D-90): `_id` = what it was about, made of ids (`booking-answer:<id>`, `booking-session:<id>`, `order-ship:<id>`, `review:<client>:<ARTISAN or GUIDE>:<id>`), `sentAt` | — (created by `0023-reminders`, which also adds `{status, startAt}` on `reservations`) |
+| `report_cases` | every report on one item until staff decide (P3.4, D-94), then the decision: `itemType` (`PRODUCT · EXPERIENCE · ARTISAN · GUIDE · REVIEW · MESSAGE`), `itemId`, `ownerUserId` (→ `users`), `conversationId?` (a message), `open` (true, absent once decided), `firstReportedAt`, `lastReportedAt`, `reports: [{reporterUserId, reporterRole, reason, note?, createdAt}]` (≤ 200, one per person), `copies: [{title?, text?, rating?}]` (each version reported, once), `decision?: {action, reason?, byUserId, at}`, `erasedAt?` (copies, notes and reason go 12 months after the decision). No names (D-38), no `version`: atomic updates only | `{itemType, itemId}` unique while open, `{firstReportedAt, _id}` on the open ones, `{decision.at, _id}` descending, `ownerUserId`, `{erasedAt, decision.at}` (`0027-reports`) |
 | `email_verifications` | the links that confirm an address (P1.4, D-84), several per account: `userId` (→ `users`), `email` (where it was sent: the link proves that address only), `tokenHash` (SHA-256), `createdAt`, `expiresAt`; deleted when the account closes | unique on `tokenHash`, `userId`, TTL on `expiresAt` (`0020-email-verifications`) |
 | `email_changes` | the one change of address an account may have waiting (P1.5, D-86); `_id` = the user's id, so a new request replaces it: `newEmail` (where the link was sent), `tokenHash` (SHA-256), `createdAt`, `expiresAt`; deleted when it is used or cancelled, with a new password, and when the account closes | unique on `tokenHash`, TTL on `expiresAt` (`0021-email-changes`) |
 | `password_resets` | the one link an account may use now to replace a forgotten password (P1.3, D-83); `_id` = the user's id, so a new request replaces it: `tokenHash` (SHA-256; the token itself is only in the mail, erased from `mail_outbox` once it left), `createdAt`, `expiresAt` | unique on `tokenHash`, TTL on `expiresAt` (`0019-password-resets`) |

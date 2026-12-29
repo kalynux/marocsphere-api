@@ -12,7 +12,8 @@ import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.mongodb.core.mapping.FieldType;
 
 /**
- * One change made by a staff member (3.10, D-65): every successful write under {@code /api/admin}.
+ * One change made by a staff member (3.10, D-65): every successful write under {@code /api/admin},
+ * and each reading of a reported message or its conversation (P3.4).
  * Never edited or deleted. {@code actorRole} is kept as it was then.
  */
 @Document(Collections.AUDIT_LOG)
@@ -28,7 +29,7 @@ public class AuditEntry {
 
 	private Role actorRole;
 
-	/** {@code POST}, {@code PUT}, {@code PATCH}, {@code DELETE}. */
+	/** {@code POST}, {@code PUT}, {@code PATCH}, {@code DELETE}; {@code GET} for a reported message. */
 	private String method;
 
 	/** The route's pattern, e.g. {@code /api/admin/clients/{id}/suspend}. */

@@ -39,6 +39,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Reviews of artisans and guides (3.6, D-56):
@@ -105,8 +107,20 @@ public class ReviewService {
 		return new Written(saved, existing.isEmpty());
 	}
 
-	public Page<Review> clientPage(String userId, Pageable pageable) {
-		return page(Criteria.where("clientId").is(clients.requireOwn(userId).getId()), pageable);
+	/** {@code type} and {@code targetId} go together: the client's review of that artisan or guide, if any. */
+	public Page<Review> clientPage(String userId, ProviderType type, String targetId, Pageable pageable) {
+		Criteria mine = Criteria.where("clientId").is(clients.requireOwn(userId).getId());
+		if (type == null && targetId == null) {
+			return page(mine, pageable);
+		}
+		if (type == null) {
+			throw UserService.invalidField("targetType", "targetType goes with targetId (ARTISAN or GUIDE)");
+		}
+		if (targetId == null) {
+			throw UserService.invalidField("targetId", "targetId goes with targetType");
+		}
+		return page(mine.and("targetType").is(type).and("targetId").is(UserService.validId(targetId, "targetId")),
+				pageable);
 	}
 
 	/**
@@ -207,7 +221,18 @@ public class ReviewService {
 		Review review = require(id);
 		review.hide(clock.instant(), why, adminUserId);
 		Review saved = save(review);
-		refreshRating(saved.getTargetType(), saved.getTargetId());
+		if (TransactionSynchronizationManager.isActualTransactionActive()) {
+			// A decision about a report (P3.4): until it is committed, a review written meanwhile would still count this one.
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					refreshRating(saved.getTargetType(), saved.getTargetId());
+				}
+			});
+		}
+		else {
+			refreshRating(saved.getTargetType(), saved.getTargetId());
+		}
 		return saved;
 	}
 
@@ -304,7 +329,7 @@ public class ReviewService {
 		return new AppException(ErrorCode.CONFLICT, "The review changed meanwhile: reload it and try again");
 	}
 
-	private Optional<Review> find(String id) {
+	public Optional<Review> find(String id) {
 		return id == null || !ObjectId.isValid(id) ? Optional.empty() : repository.findById(id);
 	}
 

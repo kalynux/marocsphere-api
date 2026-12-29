@@ -64,7 +64,8 @@ And one thing that is **ordered**: a product's `sale` option.
 A product can have `sale`, `workshop`, or both. A product with **neither cannot be published**.
 
 ```
-products.sale      = { enabled, price, stock, weightGrams, lengthCm, widthCm, heightCm }
+products.sale      = { enabled, price, stock, weightGrams, lengthCm, widthCm, heightCm,
+                       customs? { hsCode, description, material, countryOfOrigin } }   # P2.2, D-97
 products.workshop  = { enabled, pricePerPerson, durationMinutes, maxParticipants,
                        minNoticeHours, description?, meetingAddress? }
 experiences        + { pricePerPerson, durationMinutes, maxParticipants, minNoticeHours }
@@ -179,7 +180,8 @@ the 7 days.
 | clientMessage?, rejectionReason?, cancellationReason? | legacy `message_client`, `motif_refus` |
 
 Indexes: `{reference: 1}` unique · `{clientId: 1, createdAt: -1}` · `{providerType: 1, providerId: 1, status: 1, startAt: 1}` ·
-`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker).
+`{status: 1, confirmBy: 1}` (expiry worker) · `{status: 1, endAt: 1}` (auto-complete worker) ·
+`{status: 1, startAt: 1}` (session reminders, P2.6).
 
 ## D-4 · Cart and checkout
 
@@ -313,8 +315,13 @@ lastPolledAt}`. Indexes: `{orderId: 1}` unique · `{carrier: 1, trackingNumber: 
 > says. **Labels are not in R2**: they carry the client's name, address and phone, and R2 serves
 > public URLs; they are kept in a private collection, `shipping_labels` (bytes, TTL 90 days), and
 > served only to the order's artisan. A shipment keeps the places (`from`, `to`: country, city,
-> postcode) but not the people. The commercial invoice waits for DHL. Staff may ask the carrier
+> postcode) but not the people. Staff may ask the carrier
 > again at once (`POST /api/admin/shipments/{id}/refresh`, `SHIPMENTS_MANAGE`).
+
+> **The commercial invoice (launch plan P2.2, D-97).** `create` also receives the items (name, quantity, unit value, currency,
+> weight, customs data) and answers a commercial invoice for a parcel that crosses a border. It is kept beside the label, in the
+> same private document, and downloaded by the order's artisan. The fake makes a sample. A quote to an address abroad answers
+> `NO_CUSTOMS_DATA` for a product without its customs data; the order's items keep a copy of it.
 
 ## D-7 · Payments (module 3.12)
 
@@ -348,7 +355,7 @@ amountCaptured, amountRefunded, refunds: [{stripeRefundId, amount, reason, byUse
 > `payment_intent.amount_capturable_updated` (held), `payment_failed`, `canceled`,
 > `charge.refunded` (a dashboard refund is recorded) and `charge.dispute.created` (logged; disputes
 > are answered in Stripe's dashboard for now). The fake builds the same events and runs them
-> through the same handler. Idempotency keys: `booking-<reservationId>`, `order-<checkoutId>` (3.13), `capture-<intent>`,
+> through the same handler. The payment keeps `capturedAt`, the day of the charge (P3.3, D-91). Idempotency keys: `booking-<reservationId>`, `order-<checkoutId>` (3.13), `capture-<intent>`,
 > `cancel-<intent>`, `refund-<paymentId>-<n>`. Stripe's fee is stored on the payment at capture
 > (`fee`, D-45). Production refuses the fake and `sk_test_` keys. Admin refunds go through the
 > booking (`POST /api/admin/reservations/{id}/refund`), not through the payment. Order payments
@@ -450,6 +457,9 @@ Redis worker lock plays.
 | track shipments | 2 h | poll DHL, update shipments and orders |
 | release earnings | 1 h | `HELD` past `holdUntil` → `RELEASED` |
 | FX rates | daily | refresh `fx_rates` |
+| remind about bookings (P2.6) | 5 min | a booking to answer, a session tomorrow (D-90) |
+| remind to ship (P2.6) | 1 h | `TO_SHIP`, `shipBy` is near (D-90) |
+| invite to review (P2.6) | 1 h | a day after `COMPLETED` or `DELIVERED`, once per client and provider (D-90) |
 
 > **As built (3.5).** The three booking jobs run (ShedLock on MongoDB, collection `shedlock`), only
 > in the HTTP API and while `JOBS_ENABLED` is true. An unpaid booking also stops holding its time

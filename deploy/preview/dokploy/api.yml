@@ -112,6 +112,11 @@ services:
       traefik.http.routers.marocsphere-api.entrypoints: websecure
       traefik.http.routers.marocsphere-api.tls.certresolver: letsencrypt
       traefik.http.routers.marocsphere-api.service: marocsphere-api
+      # HSTS (P5.1, D-95): browsers use only https with this name for this many seconds, whatever the link says. Each
+      # name sends its own, so never add `includeSubDomains`: it would bind names this stack does not own. One year;
+      # a preview sets HSTS_SECONDS=86400 in the Environment tab; 0 tells browsers to forget it. The API sends none.
+      traefik.http.routers.marocsphere-api.middlewares: marocsphere-api-hsts
+      traefik.http.middlewares.marocsphere-api-hsts.headers.customresponseheaders.Strict-Transport-Security: "max-age=${HSTS_SECONDS:-31536000}"
       traefik.http.services.marocsphere-api.loadbalancer.server.port: "8080"
       # Depooling: Traefik sends traffic only once the JVM answers, so a deploy does not 502
       # during start-up. `/live`, not `/ready`: on one host with one Mongo, a readiness probe

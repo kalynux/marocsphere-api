@@ -30,10 +30,11 @@ src/main/java/ma/marocsphere/
 │   ├── auth/       Role (ranks, staff levels), Permission + PermissionMatrix, @RequiresPermission, @StaffOnly (3.10),
 │   │               JwtService (issue), JwtConfig (verify), token blacklist, TokenSubjectCheck, PasswordConfig (BCrypt)
 │   ├── crypto/     FieldCipher: short personal values encrypted before the database (P1.11)
-│   ├── common/     value types shared by modules (Address, AddressRequest, PublicationStatus, FilterChoice)
+│   ├── common/     value types shared by modules (Address, AddressRequest, CustomsData, PublicationStatus, FilterChoice)
 │   ├── database/   Collections (names), Transactions (a change and its mails, saved together), FilterChoices (what a list can be filtered by, P2.8), Migration, MigrationRunner, MigrationCli, migrations/
 │   ├── jobs/       Job (every background job and how late it may be), JobRuns (runs one, records how it ended),
 │   │               JobCheck (late jobs, sign of life), JobCheckTimer (P1.13)
+│   ├── reminders/  Reminders: sends each reminder once, and when (P2.6)
 │   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
 │   │               PersonalData (what is masked) (P1.13)
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
@@ -56,19 +57,22 @@ src/main/java/ma/marocsphere/
     ├── experiences/    a guide's experiences and their images; guides/events/GuideListingChanged (3.4);
     │                   staff list, hide and show again, events/ExperienceEvents.Moderated (P1.9)
     ├── bookings/       availability rules, slots (SlotCalculator), reservations and their status machine,
-    │                   jobs/ (expire, complete) (3.5)
+    │                   jobs/ (expire, complete, remind) (3.5, P2.6)
     │                   events/ReservationEvents.Moved (3.6)
     ├── payments/       PaymentProvider (fake, Stripe), payments, events/ (Authorized, Captured, Failed, Refunded) (3.5);
     │                   webhooks/ (StripeSignature, StripeEventHandler, StripeWebhookService), admin list (3.12)
     ├── orders/         checkout (quote, CheckoutService), orders and their status machine, OrderViewer,
-    │                   events/OrderEvents, jobs/ (expire unpaid, ship deadline) (3.13)
+    │                   events/OrderEvents, jobs/ (expire unpaid, ship deadline, remind) (3.13, P2.6)
     ├── shipping/       ShippingCarrier (fake until DHL), shipments, private labels, jobs/ (tracking),
     │                   events/ShippingEvents, admin shipments (3.13)
     ├── fx/             display rates MAD → EUR / USD: sources (fake, url), daily refresh, public endpoint (3.13)
-    ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6)
+    ├── reviews/        reviews of artisans and guides (rating), platform reviews, events/ReviewEvents (3.6);
+    │                   PlatformReviewPrompts: when to ask a client for one (P2.7); ReviewInvitations, jobs/ (P2.6)
     ├── favorites/      a client's favorites with their marketplace cards (3.6)
     ├── notifications/  notifications; NotificationProducers turns booking, review and message events into them (3.6);
     │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
+    ├── reports/        "report this item": ReportService (one open case per item), ReportCaseService (the staff's one decision,
+    │                   the reported conversation), ReportedItems (who sees what, hide), events/ReportEvents, jobs/ (erase) (P3.4)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
@@ -83,7 +87,9 @@ src/main/java/ma/marocsphere/
     │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`);
     │                   EmailPreferences (the two switches), StopLinks (P1.2)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
-    └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10)
+    ├── sitemap/        the pages search engines should know, for the landing site's sitemap.xml (P4.4)
+    └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10);
+                        MoneyStatsService, GET /api/admin/stats/money: the money of a period (P3.3)
 
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
           backup/ (the image of the nightly backup and of the restore, P1.12) · rehearsal/ (the server on a laptop, the restore drill) ·
@@ -122,7 +128,8 @@ fails the build. When the permission depends on the record (a staff target's rol
 certification), use `@RequiresPermission(inService = true)` and call `StaffAccess.require(...)`
 in the service. A new admin action gets a new `Permission` constant with its default level and
 ceiling, and a row in `docs/ADMIN-PERMISSIONS.md`. Writes made through `/api/admin/**` are
-audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`.
+audited automatically (`audit_log`); add context with `StaffAccess.note(key, value)`. A read of private messages is audited too:
+the service that reads them calls `StaffAccess.requireAudited(X)`.
 
 **"My own data" comes from the token**, never from an id in the URL. Use
 `@AuthenticationPrincipal Jwt jwt`, then `jwt.getSubject()` for the user id, in
@@ -143,7 +150,7 @@ audited automatically (`audit_log`); add context with `StaffAccess.note(key, val
 - Writes that must succeed together go in one transaction (`TransactionTemplate` on the
   `MongoTransactionManager`). A change whose event writes a mail goes through `core.database.Transactions`:
   `write` turns MongoDB's write conflict into `OptimisticLockingFailureException` (→ `CONFLICT`),
-  `writeAgainOnConflict` is for an atomic update that may simply run again. No transaction around an insert that may hit a
+  `writeAgainOnConflict` is for an atomic update that may simply run again (inside another transaction it runs once: the outer one runs the whole again). No transaction around an insert that may hit a
   unique index on purpose: the duplicate-key error aborts everything.
 
 **Sessions** (D-40). Login sets the httpOnly `ms_session` cookie; `Authorization: Bearer` is
@@ -158,6 +165,11 @@ outside any transaction), because their route also finds an existing one, and re
 `ClientAddress` only. Every password sign-in passes through `LoginGuard`: `countTry` before the password
 is read, `forget(email)` once it is right (a password reset calls it too). Counts hold fingerprints, never an email or an
 address. A test about a period moves `support/MovingClock` instead of waiting.
+
+**Headers for browsers** (P5.1, D-95). Every answer carries `SecurityConfig.ANSWERS_LOAD_NOTHING`, save the bare `400` of an address
+refused before Spring's filters (`/api//x`): the API never serves a page, and one that did would need a policy of its own. HSTS comes from Traefik only (`HSTS_SECONDS`), never from here. When a browser must reach a new
+address (a payment provider, a map, another host for the images), the policy of each app concerned changes first:
+`security-headers.md` in the three role folders.
 
 **Passwords** (P1.3, D-83). A person's password is replaced only through `PasswordChanges.replace`, in a transaction and
 with the user read in it: it ends the sessions, cancels a reset link and a change of address still waiting and writes the mail to the owner.
@@ -212,9 +224,13 @@ Admin lists go through `UserService.page`
 (`PRODUCT_HIDDEN`, `EXPERIENCE_HIDDEN`); its owner's views carry the reason, never `hiddenBy`.
 Each decision publishes `ProductEvents.Moderated` / `ExperienceEvents.Moderated`.
 
+**Sitemap** (P4.4, D-96). `SitemapService` gives the pages for search engines, built on each module's own criteria. A new kind of
+public page is a `PageType`, its line there and its address in `docs/client/sitemap.md`.
+
 **Marketplace filters** (P2.8, D-88). The choices of a public list's filter come from `core/database/FilterChoices`, given the
 criteria of the list itself, or a choice would lead to an empty page. A text that people type is filtered by a `NameKey` stored
-beside it, set by the model's own setter (`Artisan.setCity`). Products and experiences have no rating (D-56): show the
+beside it, set by the model's own setter (`Artisan.setCity`). A fixed list is an enum compared as it is (`ProductCategory`, `Craft`: P4.3, D-92);
+never rename one of its codes: they are stored, and the apps translate them. Products and experiences have no rating (D-56): show the
 artisan's or the guide's.
 
 **Bookings and payments** (3.5, D-54, D-55). An offering is read through `OfferingResolver`,
@@ -239,6 +255,11 @@ read it only through `PayoutRibs`, show `ribLast4` everywhere else, and never pu
 notification. Another short personal value to protect goes through `core/crypto/FieldCipher`, tied to its owner,
 and into the command that encrypts again when `DATA_ENCRYPTION_KEY` changes.
 
+**Money figures** (P3.3, D-91). Each amount counts on the day it moved: `payments.capturedAt` (set by `PaymentService`
+wherever a payment is charged, never elsewhere), `refunds.at`, an earning's `createdAt` and `paidAt`. Net is the commission
+less the fees; shipping is the carrier's and stays apart. Months are cut in `MoneyStatsService` with Java's time zone data,
+never by the database's. What Stripe tells late keeps Stripe's own time (`StripeEventHandler.happenedAt`). A new kind of money movement gets its date, its index and its line there.
+
 **Checkout, orders, shipping** (3.13, D-68). Stock is taken only by `ProductService.takeStock`
 (conditional on what is left) inside checkout's transaction, and given back by `returnStock`.
 A checkout's orders share one payment (`purpose: ORDER`, `purposeId` = `checkoutId`): money
@@ -247,7 +268,12 @@ order's `refundable()`, never through `PaymentService.release` directly. Orders 
 `OrderService`, which publishes `OrderEvents` (earnings, notifications); the carrier's tracking
 moves them through `ShippingEvents`, so shipping never calls orders. A carrier is reached only
 through `ShippingCarrier`; production refuses `SHIPPING_CARRIER=fake` and `FX_PROVIDER=fake`.
-Labels hold personal data: they stay in `shipping_labels`, never in the public image storage.
+Labels and commercial invoices hold personal data: they stay in `shipping_labels`, never in the public image storage.
+
+**Customs data** (P2.2, D-97). `CustomsData` (`core/common`) is on a product's sale option, copied on the order's items, and given
+to the carrier. Whether it is needed is decided in `ProductRules.publishProblems` (the artisan exports, the sale is on) and in the
+quote (`CustomsData.isComplete`, abroad only), never by a mark kept on the product: an artisan may start to export at any time,
+and their published products then stay for sale in Morocco.
 
 **Reviews, favorites, notifications** (3.6, D-56, D-57). Only a client with a `COMPLETED`
 booking (or, for an artisan, a `DELIVERED` order, 3.13) reviews an artisan or guide; after any change to a review, `ReviewService` recomputes the
@@ -255,12 +281,22 @@ provider's rating through `ArtisanService` / `GuideService.setRating` (an update
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
 from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`,
-`ProductEvents.Moderated`, `ExperienceEvents.Moderated`): a module that needs a new one
+`ProductEvents.Moderated`, `ExperienceEvents.Moderated`, `ReportEvents.Decided`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
 the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
+A client is asked to review MarocSphere only when `PlatformReviewPrompts.ask` says so (P2.7, D-89); a new way to lose
+one's platform review goes through `PlatformReviewService.remove`, which counts as "later". A `Client` has no `version`:
+after its creation, write only the field that changes, never the whole profile.
 Favorites, notifications and the platform review are deleted when the account closes (listeners on
 `AccountEnabledChanged`); reviews stay.
+
+**Reports** (P3.4, D-94). A report joins the item's open case, or opens it, in one atomic upsert (`ReportService`); the unique index on
+the open cases decides who was first. Staff decide once per case, only through `ReportCaseService.decide`: closing the case, the
+effect and the event are one transaction, and the effect goes through the service that owns it (`hide`, `suspend`), with its own
+permission. A new kind of item is a branch in each method of `ReportedItems`: what a person may report is what they can see. The reporter is
+told the outcome, never the action; nobody is told who reported. Staff read a client's conversation only through
+`ReportCaseService.messages`, while the case is open.
 
 **Messaging** (3.7, D-58, D-59). Conversations have no `version`: every change is one atomic
 update in `MessageService` (send moves the last-message fields and both `unread` counters) or
@@ -313,6 +349,11 @@ puts what differs in its key (the total refunded, the `version`). A mail that ma
 its `MailTemplate`, and nothing else: `MailService` checks the switch and adds the stop link. Amounts and dates in a
 mail go through `MailFormats`; words that depend on the case are `phrase.*` lines. A mail's link must be a
 page that exists in the app of its reader.
+
+**Reminders** (P2.6, D-90). A reminder goes through `core/reminders/Reminders.send`: the module finds what is due, gives a key made
+of ids (sent once, for ever) and, read again, the event that tells it, or nothing when the state moved. Never mark the booking or
+the order: a write conflict would fail the action the reminder asks for. Its mail expires at the deadline (`expiringAt`) and is
+withdrawn where the move becomes final (`onReservationMoveFinal`, `onOrderMoveFinal`). A phone number goes in the mail, never in a notification.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
 owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:

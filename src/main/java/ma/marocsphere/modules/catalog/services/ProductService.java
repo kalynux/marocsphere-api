@@ -98,7 +98,7 @@ public class ProductService {
 		ProductCategory before = product.getCategory();
 		apply(product, req);
 		if (product.isPublished()) {
-			ProductRules.requirePublishable(product);
+			ProductRules.requirePublishable(product, shipsAbroad(userId));
 		}
 		Sustainability s = product.getSustainability();
 		if (s != null && before != product.getCategory()) {
@@ -117,7 +117,7 @@ public class ProductService {
 		if (product.isPublished()) {
 			return product;
 		}
-		ProductRules.requirePublishable(product);
+		ProductRules.requirePublishable(product, shipsAbroad(userId));
 		product.setStatus(PublicationStatus.PUBLISHED);
 		product.setPublishedAt(Instant.now());
 		return save(product);
@@ -393,6 +393,11 @@ public class ProductService {
 
 	private Optional<Product> findById(String id) {
 		return id == null || !ObjectId.isValid(id) ? Optional.empty() : products.findById(id);
+	}
+
+	/** Read now, never copied on the product: an artisan may start to export at any time. */
+	private boolean shipsAbroad(String userId) {
+		return artisans.requireOwn(userId).isExportEligible();
 	}
 
 	private static void apply(Product product, ProductRequest req) {

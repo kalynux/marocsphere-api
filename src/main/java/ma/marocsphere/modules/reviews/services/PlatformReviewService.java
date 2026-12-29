@@ -9,6 +9,7 @@ import java.util.Set;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.modules.clients.services.ClientService;
 import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
 import ma.marocsphere.modules.reviews.models.PlatformReview;
 import ma.marocsphere.modules.reviews.repositories.PlatformReviewRepository;
@@ -36,11 +37,14 @@ public class PlatformReviewService {
 
 	private final PlatformReviewRepository repository;
 	private final UserService users;
+	private final ClientService clients;
 	private final Clock clock;
 
-	public PlatformReviewService(PlatformReviewRepository repository, UserService users, Clock clock) {
+	public PlatformReviewService(PlatformReviewRepository repository, UserService users, ClientService clients,
+			Clock clock) {
 		this.repository = repository;
 		this.users = users;
+		this.clients = clients;
 		this.clock = clock;
 	}
 
@@ -68,7 +72,7 @@ public class PlatformReviewService {
 	public void deleteOwn(String userId) {
 		PlatformReview review = repository.findByUserId(userId)
 			.orElseThrow(PlatformReviewService::notFound);
-		repository.delete(review);
+		remove(review);
 	}
 
 	// ── The site ─────────────────────────────────────────────────────────────
@@ -103,7 +107,7 @@ public class PlatformReviewService {
 	}
 
 	public void delete(String id) {
-		repository.delete(require(id));
+		remove(require(id));
 	}
 
 	// ── Views ────────────────────────────────────────────────────────────────
@@ -143,6 +147,15 @@ public class PlatformReviewService {
 		if (!event.enabled() && users.findById(event.userId()).map(User::getStatus).orElse(null) == UserStatus.CLOSED) {
 			repository.deleteByUserId(event.userId());
 		}
+	}
+
+	/**
+	 * Counts as "later" (D-89): a client whose review goes is not asked for another one at once. The date is
+	 * written first: if the deletion then fails, the review is still there and nobody is asked anyway.
+	 */
+	private void remove(PlatformReview review) {
+		clients.putOffPlatformReview(review.getUserId(), clock.instant());
+		repository.delete(review);
 	}
 
 	private PlatformReview save(PlatformReview review) {

@@ -13,7 +13,7 @@ import ma.marocsphere.modules.payments.models.PaymentStatus;
 
 /**
  * A booking as each side sees it. Personal details wait for the booking to be confirmed: the
- * client sees the workshop's address, and the provider the client's phone, only then.
+ * client sees the workshop's address and the provider's phone, the provider the client's phone, only then.
  */
 public final class ReservationViews {
 
@@ -28,7 +28,8 @@ public final class ReservationViews {
 	public record PaymentRef(String id, String provider, PaymentStatus status, String clientSecret) {
 	}
 
-	public record ProviderRef(ProviderType type, String id, String name) {
+	/** {@code phone} once confirmed, like the client's in {@link ClientRef} (D-90); null when they gave none. */
+	public record ProviderRef(ProviderType type, String id, String name, String phone) {
 	}
 
 	/**

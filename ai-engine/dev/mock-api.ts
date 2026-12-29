@@ -45,10 +45,10 @@ export const LISTS: Record<string, unknown[]> = {
     experience(3, 2, "Fès el-Bali, mille ans d'histoire", "HISTORICAL", "Fès", 210, 35_000),
   ],
   artisans: [
-    { ...person(3, 1, "Fatima", "Zahra", "Safi", "Potière depuis vingt ans, émaux traditionnels de Safi."), craftCategory: "Poterie" },
-    { ...person(3, 2, "Artisan", "Deux", "Fès", "Sacs et babouches en cuir tanné à Chouara."), craftCategory: "Maroquinerie",
+    { ...person(3, 1, "Fatima", "Zahra", "Safi", "Potière depuis vingt ans, émaux traditionnels de Safi."), craftCategory: "POTTERY" },
+    { ...person(3, 2, "Artisan", "Deux", "Fès", "Sacs et babouches en cuir tanné à Chouara."), craftCategory: "LEATHERWORK",
       visitPoint: { latitude: 34.066, longitude: -4.9716, directions: "Porte bleue", hours: "9h-18h" } },
-    { ...person(3, 3, "Artisan", "Trois", "Taznakht", "Tapis tissés à la main, laine et teintures naturelles."), craftCategory: "Tissage" },
+    { ...person(3, 3, "Artisan", "Trois", "Taznakht", "Tapis tissés à la main, laine et teintures naturelles."), craftCategory: "WEAVING" },
   ],
   guides,
   products: [

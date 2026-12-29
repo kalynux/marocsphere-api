@@ -52,6 +52,12 @@ public enum Permission {
 	REVIEWS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	REVIEWS_MODERATE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
 
+	// ── Reports (P3.4, D-94) ──
+	REPORTS_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
+	REPORTS_HANDLE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
+	/** Private messages: not the data team's by default. */
+	REPORTED_CONVERSATIONS_VIEW(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, false),
+
 	// ── Products and experiences (P1.9, D-80) ──
 	CATALOG_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	CATALOG_MODERATE(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),

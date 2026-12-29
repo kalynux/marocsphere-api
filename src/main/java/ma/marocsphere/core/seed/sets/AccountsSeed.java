@@ -9,6 +9,7 @@ import ma.marocsphere.core.seed.SeedContext;
 import ma.marocsphere.core.seed.SeedIds;
 import ma.marocsphere.core.seed.SeedSet;
 import ma.marocsphere.core.text.NameKey;
+import ma.marocsphere.modules.artisans.models.Craft;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.stereotype.Component;
@@ -50,14 +51,14 @@ public class AccountsSeed implements SeedSet {
 
 		// ── Artisans: two in a cooperative, one independent. Pick-up addresses for DHL (ADR-002 D-5) ──
 		user(ctx, 6, "artisan1@marocsphere.test", Role.ARTISAN, "Fatima", "Zahra", "fr", null);
-		artisan(ctx, 1, 6, "Poterie", "Potière depuis vingt ans, émaux traditionnels de Safi.", "Safi",
+		artisan(ctx, 1, 6, Craft.POTTERY, "Potière depuis vingt ans, émaux traditionnels de Safi.", "Safi",
 				CooperativesSeed.POTTERY_SAFI, true,
 				pickup("Fatima Zahra", "+212 600 000 006", "Quartier des Potiers, Colline de Safi", "Safi", "46000"));
 		user(ctx, 7, "artisan2@marocsphere.test", Role.ARTISAN, "Youssef", "Benali", "fr", null);
-		artisan(ctx, 2, 7, "Maroquinerie", "Sacs et babouches en cuir tanné à Chouara.", "Fès", null, true,
+		artisan(ctx, 2, 7, Craft.LEATHERWORK, "Sacs et babouches en cuir tanné à Chouara.", "Fès", null, true,
 				pickup("Youssef Benali", "+212 600 000 007", "Derb Chouara, Fès el-Bali", "Fès", "30110"));
 		user(ctx, 8, "artisan3@marocsphere.test", Role.ARTISAN, "Khadija", "Amrani", "ar", null);
-		artisan(ctx, 3, 8, "Tissage", "Tapis tissés à la main, laine et teintures naturelles.", "Taznakht",
+		artisan(ctx, 3, 8, Craft.WEAVING, "Tapis tissés à la main, laine et teintures naturelles.", "Taznakht",
 				CooperativesSeed.WEAVING_TAZNAKHT, false,
 				pickup("Khadija Amrani", "+212 600 000 008", "Centre de Taznakht", "Taznakht", "45550"));
 
@@ -119,14 +120,13 @@ public class AccountsSeed implements SeedSet {
 			.append("addresses", List.of(address)));
 	}
 
-	static void artisan(SeedContext ctx, int n, int user, String craft, String bio, String city,
+	static void artisan(SeedContext ctx, int n, int user, Craft craft, String bio, String city,
 			Integer cooperative, boolean exportEligible, Document pickupAddress) {
 		ctx.insertIfAbsent(Collections.ARTISANS, new Document("_id", SeedIds.of(SeedIds.ARTISANS, n))
 			.append("version", 0L)
 			.append("userId", userId(user))
 			.append("accountEnabled", true)
-			.append("craftCategory", craft)
-			.append("craftKey", NameKey.of(craft))
+			.append("craftCategory", craft.name())
 			.append("bio", bio)
 			.append("city", city)
 			.append("cityKey", NameKey.of(city))

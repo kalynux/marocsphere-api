@@ -31,6 +31,7 @@ public class StaffAccess {
 	static final String CALLER = StaffAccess.class.getName() + ".caller";
 	static final String USED = StaffAccess.class.getName() + ".used";
 	static final String NOTES = StaffAccess.class.getName() + ".notes";
+	static final String AUDITED = StaffAccess.class.getName() + ".audited";
 
 	private final UserRepository users;
 
@@ -74,6 +75,17 @@ public class StaffAccess {
 		List<String> names = Arrays.stream(anyOf).map(Permission::name).toList();
 		throw new AppException(ErrorCode.AUTH_FORBIDDEN, "You need the permission " + String.join(" or ", names),
 				Map.of("permission", names.size() == 1 ? names.getFirst() : names));
+	}
+
+	/** For someone's private messages: needs {@code permission}, and this request goes in the audit log even if it only reads (P3.4). */
+	public void requireAudited(Permission permission) {
+		require(permission);
+		RequestContextHolder.currentRequestAttributes().setAttribute(AUDITED, true, RequestAttributes.SCOPE_REQUEST);
+	}
+
+	public boolean isAuditedRead() {
+		return RequestContextHolder.currentRequestAttributes()
+			.getAttribute(AUDITED, RequestAttributes.SCOPE_REQUEST) != null;
 	}
 
 	/** Something the audit entry of this request should say (e.g. the permissions granted). */

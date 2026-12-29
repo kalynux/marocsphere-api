@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.core.database.Collections;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -28,10 +29,12 @@ public class Order {
 
 	/**
 	 * A product as bought. Its weight and box size are kept so the parcel can be booked as
-	 * priced. {@code imageKey}: the stored file of its cover, when it had one.
+	 * priced. {@code imageKey}: the stored file of its cover, when it had one. {@code customs}: what the
+	 * commercial invoice says of it (D-97), when the product had it.
 	 */
 	public record Item(@Field(targetType = FieldType.OBJECT_ID) String productId, String name, long unitPrice,
-			int quantity, String imageKey, int weightGrams, int lengthCm, int widthCm, int heightCm) {
+			int quantity, String imageKey, int weightGrams, int lengthCm, int widthCm, int heightCm,
+			CustomsData customs) {
 
 		public long lineTotal() {
 			return unitPrice * quantity;

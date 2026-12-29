@@ -1,5 +1,7 @@
 package ma.marocsphere.modules.payments.webhooks;
 
+import java.time.Instant;
+
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.payments.models.PaymentStatus;
@@ -50,7 +52,7 @@ public class StripeEventHandler {
 					String intent = object.path("id").asString();
 					payments.authorized(intent, payments.captureBefore(intent));
 				}
-				case "payment_intent.succeeded" -> payments.succeeded(object.path("id").asString());
+				case "payment_intent.succeeded" -> payments.succeeded(object.path("id").asString(), happenedAt(event));
 				case "payment_intent.payment_failed" -> payments.failed(object.path("id").asString(), PaymentStatus.FAILED,
 						text(object.path("last_payment_error").path("message"), "The card was declined"));
 				case "payment_intent.canceled" -> {
@@ -62,7 +64,7 @@ public class StripeEventHandler {
 					JsonNode refunds = object.path("refunds").path("data");
 					String refundId = refunds.isArray() && !refunds.isEmpty() ? text(refunds.get(0).path("id"), null) : null;
 					payments.refundedAtProvider(object.path("payment_intent").asString(),
-							object.path("amount_refunded").asLong(), refundId);
+							object.path("amount_refunded").asLong(), refundId, happenedAt(event));
 				}
 				case "charge.dispute.created" -> {
 					log.error("Stripe dispute {} on charge {} ({} {}): answer it in Stripe's dashboard",
@@ -84,6 +86,12 @@ public class StripeEventHandler {
 			throw ex;
 		}
 		return Outcome.PROCESSED;
+	}
+
+	/** Stripe sends an event again for days while we do not answer: its own time, not ours. Null when it has none. */
+	private static Instant happenedAt(JsonNode event) {
+		long seconds = event.path("created").asLong(0);
+		return seconds > 0 ? Instant.ofEpochSecond(seconds) : null;
 	}
 
 	private static String text(JsonNode n, String fallback) {

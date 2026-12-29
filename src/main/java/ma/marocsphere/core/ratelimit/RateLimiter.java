@@ -78,6 +78,7 @@ public class RateLimiter {
 			case NEW_CONVERSATION -> limits.newConversations();
 			case SUPPORT_REQUEST -> limits.supportRequests();
 			case REVIEW -> limits.reviews();
+			case REPORT -> limits.reports();
 			case UPLOAD -> limits.uploads();
 			case PASSWORD_CHANGE -> limits.passwordChange();
 			case EMAIL_LINK -> limits.emailLink();

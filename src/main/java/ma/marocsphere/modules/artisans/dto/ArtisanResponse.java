@@ -5,6 +5,7 @@ import java.time.Instant;
 import ma.marocsphere.core.common.Address;
 import ma.marocsphere.core.common.VisitPoint;
 import ma.marocsphere.modules.artisans.models.Artisan;
+import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.cooperatives.dto.CooperativeSummary;
 import ma.marocsphere.modules.users.dto.AccountSummary;
 
@@ -12,7 +13,7 @@ import ma.marocsphere.modules.users.dto.AccountSummary;
 public record ArtisanResponse(
 		String id,
 		AccountSummary account,
-		String craftCategory,
+		Craft craftCategory,
 		String bio,
 		String city,
 		CooperativeSummary cooperative,

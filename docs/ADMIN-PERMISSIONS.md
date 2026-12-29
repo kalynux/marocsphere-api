@@ -33,7 +33,8 @@ an ADMIN can be allowed to manage ADMIN_DATA accounts, a SUPPORT never can.
 5. **Nobody acts on themselves** through the staff endpoints: no suspending, closing or editing your
    own permissions. Your own name, phone and password go through `/api/account` like everyone.
 6. **ADMIN_DATA only reads.** No permission that changes something can be given to it.
-7. **Every change by staff is recorded** in the audit log: who, what, on which record, when.
+7. **Every change by staff is recorded** in the audit log: who, what, on which record, when. So is each reading of a
+   reported message or its conversation (launch plan P3.4).
 
 ## The permission matrix
 
@@ -126,6 +127,17 @@ Reviews of MarocSphere are shown on the public site, so choosing them belongs to
 
 Hiding a listing stops its owner's sales, so it starts at ADMIN; a senior support agent can receive it.
 
+### Reports (launch plan P3.4)
+
+| Permission | What it allows | Default | Grantable to |
+|---|---|---|---|
+| `REPORTS_VIEW` | List and open the reported items, with who reported them and why (`/api/admin/report-cases`) | SUPPORT + DATA | SUPPORT |
+| `REPORTS_HANDLE` | Decide: dismiss, hide the item, suspend the account. Hiding also needs `CATALOG_MODERATE` (a listing) or `REVIEWS_MODERATE` (a review), suspending `ACCOUNTS_SUSPEND` | SUPPORT | SUPPORT |
+| `REPORTED_CONVERSATIONS_VIEW` | Read a reported message (its copy stays in the case for 12 months after the decision) and, while the case is open, its whole conversation | SUPPORT | SUPPORT |
+
+Handling reports is everyday support work; hiding a listing stays with ADMIN, as everywhere. Private messages have a
+permission of their own, which the data team does not have by default, and each reading is in the audit log.
+
 ### Orders and shipping (3.13)
 
 | Permission | What it allows | Default | Grantable to |
@@ -167,7 +179,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
-| `STATS_VIEW` | The platform statistics (`/api/admin/stats`) | ADMIN + DATA | SUPPORT |
+| `STATS_VIEW` | The platform statistics (`/api/admin/stats`) and its money: charges, commission, fees, best sellers (`/api/admin/stats/money`, P3.3) | ADMIN + DATA | SUPPORT |
 | `PRICING_VIEW` | The price predictions | ADMIN + DATA | SUPPORT |
 
 ### Not in the matrix
@@ -196,5 +208,6 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | Making payouts | ✓ | ✓ | | | |
 | Reviews | all | all | all | view | view, hide |
 | Products, experiences | all | all | all | view | view |
+| Reports | all | all | all | view, without messages | view, decide, read the conversation; not hide a listing |
 | Landmarks, cooperatives | all | all | all | view | view |
 | Stats, pricing | ✓ | ✓ | ✓ | ✓ | |
