@@ -29,6 +29,8 @@ Follow [`../SERVER.md`](../SERVER.md), with these differences.
   The cookie's domain matters: with `.marocsphere.com`, the test site's session would also be sent to the real one.
 - **Step 4, the web apps:** one Compose service instead of three, from [`docker-compose.web.yml`](docker-compose.web.yml), with
   `GHCR_OWNER=kalynux` and `PREVIEW_HOST=preview.marocsphere.com`. `LANDING_TAG=vX.Y.Z-preview` pins the public site alone, `PARTNER_TAG` the partner dashboard.
+  Each container replaces the real addresses by the test ones when it starts, in the pages and in the dashboards' security policy
+  (`Content-Security-Policy`). The photos' address is `images-preview.marocsphere.com`; another one goes in `PREVIEW_IMAGES_HOST`.
 - **Step 5, DNS:** remove nothing. Add two **A** records to the server's IP, both **DNS only** (grey cloud): `preview` and `*.preview`.
 - **Step 6 is not done:** the current site stays.
 - The simulated data and the AI engine: [`../README.md`](../README.md#a-preview-d-73).
