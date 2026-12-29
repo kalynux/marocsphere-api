@@ -14,7 +14,6 @@ import ma.marocsphere.modules.sitemap.dto.SitemapDtos;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -56,13 +55,12 @@ public class SitemapService {
 					Criteria.where("_id").in(owners(Experience.class, ExperienceService.publicCriteria(), "guideId")));
 	}
 
-	private List<ObjectId> owners(Class<?> listing, Criteria criteria, String owner) {
-		return mongo.query(listing).distinct(owner).as(ObjectId.class).matching(Query.query(criteria)).all();
+	private List<ObjectId> owners(Class<?> listing, Criteria criteria, String ownerField) {
+		return mongo.query(listing).distinct(ownerField).as(ObjectId.class).matching(Query.query(criteria)).all();
 	}
 
-	/** By id, the order of creation: a page keeps its place while others are published or changed. */
 	private Page<SitemapDtos.Entry> entries(Class<?> type, Criteria criteria, Pageable pageable) {
-		Query query = Query.query(criteria).with(pageable).with(Sort.by("_id"));
+		Query query = Query.query(criteria).with(pageable);
 		query.fields().include("updatedAt");
 		List<SitemapDtos.Entry> content = mongo.query(type).as(SitemapDtos.Entry.class).matching(query).all();
 		return PageableExecutionUtils.getPage(content, pageable, () -> mongo.count(Query.query(criteria), type));

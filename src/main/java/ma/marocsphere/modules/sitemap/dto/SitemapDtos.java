@@ -4,6 +4,9 @@ import java.time.Instant;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 /** The pages for search engines (launch plan P4.4, D-96). */
 public final class SitemapDtos {
@@ -27,12 +30,8 @@ public final class SitemapDtos {
 
 		public static final int MAX_LIMIT = 1000;
 
-		public int pageOrDefault() {
-			return page == null ? 1 : page;
-		}
-
-		public int limitOrDefault() {
-			return limit == null ? MAX_LIMIT : limit;
+		public Pageable pageable(Sort sort) {
+			return PageRequest.of(page == null ? 0 : page - 1, limit == null ? MAX_LIMIT : limit, sort);
 		}
 	}
 }

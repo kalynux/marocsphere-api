@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-29 | P4.4 | sitemap.md | New document: `GET /api/public/sitemap/{type}` gives the pages search engines should know, with the date of their last change. To build: `sitemap.xml` written by the site's server, refreshed every hour | no |
 | 2026-12-28 | P2.6 | notifications.md | New kind `CLIENT_BOOKING_REMINDER`, 24 hours before a session: translate it. Clients also get one email inviting them to review an artisan or a guide | no |
 | 2026-12-28 | P2.6 | bookings.md | New field `provider.phone`, given once the booking is confirmed | no |
 | 2026-12-28 | P2.6 | email-preferences.md | The `reviews` switch also stops the invitation to review: clients need the switch too | no |

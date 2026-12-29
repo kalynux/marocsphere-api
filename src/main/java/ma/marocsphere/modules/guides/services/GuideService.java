@@ -186,7 +186,7 @@ public class GuideService implements AccountProfile {
 		return list.stream().map(g -> PublicGuideResponse.of(g, people.get(g.getUserId()))).toList();
 	}
 
-	/** On the marketplace: {@link Guide#isListed()} for a query (lists, sitemap). */
+	/** Shown to visitors: {@link Guide#isListed()}, for a query (lists, sitemap). */
 	public static Criteria listedCriteria() {
 		return Criteria.where("accountEnabled").is(true)
 			.and("available").is(true)

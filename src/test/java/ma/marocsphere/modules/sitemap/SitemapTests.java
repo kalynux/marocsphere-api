@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -49,6 +50,13 @@ class SitemapTests extends BookingApiTest {
 		return products.save(p).getId();
 	}
 
+	String publishedExperience(String ofGuide) {
+		Experience e = new Experience(ofGuide, true);
+		e.setTitle("Tanneries");
+		e.setStatus(PublicationStatus.PUBLISHED);
+		return experiences.save(e).getId();
+	}
+
 	/** A certified, available guide without anything to book. */
 	Guide listedGuide() {
 		Guide g = new Guide(user(Role.GUIDE).getId(), "Fès", List.of("ar"));
@@ -85,11 +93,32 @@ class SitemapTests extends BookingApiTest {
 
 	@Test
 	void whatItsOwnerUnpublishesOrDeletesLeaves() throws Exception {
+		String bowl = published(artisanId);
 		postAs(artisan, "/api/artisan/products/" + productId + "/unpublish", null).andExpect(status().isOk());
+		assertThat(ids("PRODUCT")).containsExactly(bowl);
+		deleteAs(artisan, "/api/artisan/products/" + bowl).andExpect(status().isOk());
 		assertThat(ids("PRODUCT")).isEmpty();
 
-		deleteAs(guide, "/api/guide/experiences/" + experienceId).andExpect(status().isOk());
+		String tanneries = publishedExperience(guideId);
+		postAs(guide, "/api/guide/experiences/" + experienceId + "/unpublish", null).andExpect(status().isOk());
+		assertThat(ids("EXPERIENCE")).containsExactly(tanneries);
+		deleteAs(guide, "/api/guide/experiences/" + tanneries).andExpect(status().isOk());
 		assertThat(ids("EXPERIENCE")).isEmpty();
+	}
+
+	@Test
+	void anEditedProductCarriesItsNewDate() throws Exception {
+		Instant before = lastChangeOfTheProduct();
+		putAs(artisan, "/api/artisan/products/" + productId, """
+				{"name":"Bowl workshop","description":"Two hours","category":"POTTERY_CERAMICS","sale":null,"workshop":
+				 {"enabled":true,"pricePerPerson":25000,"durationMinutes":120,"maxParticipants":4,"meetingAddress":
+				  {"fullName":"Atelier","phone":"+212600000000","line1":"Derb 1","city":"Safi","countryCode":"MA"}}}""")
+			.andExpect(status().isOk());
+		assertThat(lastChangeOfTheProduct()).isAfter(before);
+	}
+
+	Instant lastChangeOfTheProduct() throws Exception {
+		return Instant.parse(read(getAs(null, "/api/public/sitemap/PRODUCT"), "$.data[0].updatedAt"));
 	}
 
 	// ── Artisans and guides ──────────────────────────────────────────────────
@@ -115,23 +144,56 @@ class SitemapTests extends BookingApiTest {
 
 		withTour.setPrivateTour(new PrivateTour(true, 15_000L, "MAD", 2, 8, 24));
 		guides.save(withTour);
-		Experience e = new Experience(withExperience.getId(), true);
-		e.setTitle("Tanneries");
-		e.setStatus(PublicationStatus.PUBLISHED);
-		experiences.save(e);
+		publishedExperience(withExperience.getId());
 		assertThat(ids("GUIDE")).containsExactly(guideId, withTour.getId(), withExperience.getId());
+
+		withTour = guides.findById(withTour.getId()).orElseThrow();
+		withTour.setPrivateTour(PrivateTour.disabled());
+		guides.save(withTour);
+		assertThat(ids("GUIDE")).containsExactly(guideId, withExperience.getId());
 	}
 
 	@Test
-	void aGuideWhoIsNotListedLeavesWithTheirExperiences() throws Exception {
+	void aGuideNotShownToVisitorsLeavesWithTheirExperiences() throws Exception {
+		available(false);
+		assertNothingOfTheGuide();
+		available(true);
+		assertThat(ids("GUIDE")).containsExactly(guideId);
+		assertThat(ids("EXPERIENCE")).containsExactly(experienceId);
+
 		staff("guides/" + guideId + "/suspend", null);
+		assertNothingOfTheGuide();
+		staff("guides/" + guideId + "/reactivate", null);
+		assertThat(ids("GUIDE")).containsExactly(guideId);
+		assertThat(ids("EXPERIENCE")).containsExactly(experienceId);
+
+		putAs(admin, "/api/admin/guides/" + guideId, """
+				{"account":%s,"profile":{"city":"Marrakech","languages":["fr"]},"certificationStatus":"PENDING"}"""
+			.formatted(identity("Amina"))).andExpect(status().isOk());
+		assertNothingOfTheGuide();
+	}
+
+	void available(boolean yes) throws Exception {
+		putAs(guide, "/api/guide/me", "{\"city\":\"Marrakech\",\"languages\":[\"fr\"],\"available\":" + yes + "}")
+			.andExpect(status().isOk());
+	}
+
+	void assertNothingOfTheGuide() throws Exception {
 		assertThat(ids("GUIDE")).isEmpty();
 		assertThat(ids("EXPERIENCE")).isEmpty();
 	}
 
 	@Test
-	void aSuspendedArtisanLeavesWithTheirProducts() throws Exception {
+	void anArtisanSuspendedOrClosedLeavesWithTheirProducts() throws Exception {
 		staff("artisans/" + artisanId + "/suspend", null);
+		assertThat(ids("ARTISAN")).isEmpty();
+		assertThat(ids("PRODUCT")).isEmpty();
+
+		staff("artisans/" + artisanId + "/reactivate", null);
+		assertThat(ids("ARTISAN")).containsExactly(artisanId);
+		assertThat(ids("PRODUCT")).containsExactly(productId);
+
+		deleteAs(admin, "/api/admin/artisans/" + artisanId).andExpect(status().isOk());
 		assertThat(ids("ARTISAN")).isEmpty();
 		assertThat(ids("PRODUCT")).isEmpty();
 	}
@@ -176,6 +238,9 @@ class SitemapTests extends BookingApiTest {
 			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
 			.andExpect(jsonPath("$.error.details.fields.limit").exists());
 		getAs(null, "/api/public/sitemap/PRODUCT?page=0").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.details.fields.page").exists());
+		getAs(null, "/api/public/sitemap/PRODUCT?page=abc").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
 			.andExpect(jsonPath("$.error.details.fields.page").exists());
 		getAs(null, "/api/public/sitemap/COOPERATIVE").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("REQUEST_MALFORMED"));

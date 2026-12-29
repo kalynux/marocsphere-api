@@ -85,6 +85,7 @@ src/main/java/ma/marocsphere/
     │                   templates/ (one layout; words in resources/mail/messages_{fr,en,ar}.properties), cli/ (`mail test`);
     │                   EmailPreferences (the two switches), StopLinks (P1.2)
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
+    ├── sitemap/        the pages search engines should know, for the landing site's sitemap.xml (P4.4)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10);
                         MoneyStatsService, GET /api/admin/stats/money: the money of a period (P3.3)
 
@@ -214,6 +215,9 @@ Admin lists go through `UserService.page`
 `publicCriteria()`, never on `status`. A hidden listing is refused by `publish`
 (`PRODUCT_HIDDEN`, `EXPERIENCE_HIDDEN`); its owner's views carry the reason, never `hiddenBy`.
 Each decision publishes `ProductEvents.Moderated` / `ExperienceEvents.Moderated`.
+
+**Sitemap** (P4.4, D-96). `SitemapService` gives the pages for search engines, built on each module's own criteria. A new kind of
+public page is a `PageType`, its line there and its address in `docs/client/sitemap.md`.
 
 **Marketplace filters** (P2.8, D-88). The choices of a public list's filter come from `core/database/FilterChoices`, given the
 criteria of the list itself, or a choice would lead to an empty page. A text that people type is filtered by a `NameKey` stored
