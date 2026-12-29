@@ -29,7 +29,7 @@ With the real model: `BRAIN=claude npm run dev`, after `ant auth login   # or se
 With an open model on this computer: start its server (llama.cpp, Ollama, LM Studio or vLLM) at `LOCAL_LLM_URL`, then
 `BRAIN=local npm run dev`. The code's checks are the same for every model.
 
-With Qwen hosted by Alibaba Cloud: put `BRAIN=alibaba`, `ALIBABA_LLM_URL` and `ALIBABA_API_KEY` in `.env`, then `npm run dev`.
+With Qwen hosted by Alibaba Cloud: put `BRAIN=alibaba`, `ALIBABA_LLM_URL` and `ALIBABA_API_KEY` in `.env`, then `npm run dev`. `LLM_BACKUP_MODEL` names a second model, asked when the first is down or its quota is used up.
 The key belongs to one region and one workspace. The travellers' messages then leave for Alibaba: invented ones only, for now.
 
 `npm run import:traditions -- "<folder>"` turns the collected `morocco_data*.csv` files into `data/traditions.json`, which stays

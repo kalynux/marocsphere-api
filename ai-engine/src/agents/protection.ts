@@ -7,13 +7,13 @@ import { sentences } from "../text.ts";
  * 15 on the site of the Protection civile, 19, 112, 177, 15 and 141 on that of the French embassy in Rabat. 190 and 150, which several
  * governments give for mobile phones, are the second try. Read them again before each season.
  */
-export const DANGERS = ["none", "medical", "assault", "papers", "theft", "scam"] as const;
+export const DANGERS = ["none", "medical", "despair", "assault", "lost", "papers", "theft", "scam"] as const;
 export type Danger = Exclude<(typeof DANGERS)[number], "none">;
 export const EMERGENCY_SOURCES = ["Protection civile du Maroc · protectioncivile.ma", "Ambassade de France au Maroc · ma.diplomatie.gouv.fr"];
 const NUMBERS = new Set(["19", "112", "15", "141", "177", "190", "150"]);
 
 type Lang = "fr" | "en" | "es" | "de" | "it" | "pt" | "nl" | "ar";
-type Texts = Record<Danger, string> & { calls: string; venom: string; ai: string; after: string };
+type Texts = Record<Danger, string> & { calls: string; venom: string; bite: string; ai: string; after: string };
 
 const TEXTS: Record<Lang, Texts> = {
   fr: {
@@ -22,6 +22,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Quand vous serez en sécurité, écrivez-moi : nous reprendrons ensemble.",
     medical: "Appelez d'abord les secours au 15. Dites où vous êtes : la ville, la rue, un lieu connu à côté. Après un accident de la route avec des blessés, ne déplacez pas les véhicules avant l'arrivée de la police. Prévenez ensuite votre assurance voyage.",
     venom: "Pour une piqûre de scorpion, une morsure de serpent ou une intoxication, le centre antipoison du Maroc répond au 0801 000 180.",
+    bite: "Un chien, un chat ou un singe vous a mordu ou griffé ? Lavez tout de suite la plaie à l'eau et au savon pendant quinze minutes, puis voyez un médecin le jour même, même si elle est petite : la rage existe au Maroc et le traitement ne doit pas attendre.",
+    lost: "Si une personne a disparu, surtout un enfant, appelez la police au 19 tout de suite, sans attendre. Un commerçant ou votre hôtel peut appeler avec vous. Donnez une photo récente, les vêtements, l'heure et le dernier endroit où elle était. Quelqu'un reste à cet endroit, au cas où elle y reviendrait.\nSi c'est vous qui êtes perdu loin d'une ville, appelez la gendarmerie au 177 et envoyez votre position à un proche. Restez à l'ombre et près de votre véhicule : on le voit de plus loin qu'une personne.",
+    despair: "Merci de me l'avoir dit. Votre vie compte, et vous n'avez pas à porter cela sans aide. Si vous risquez de vous faire du mal maintenant, appelez le 141 ou le 15, ou allez aux urgences de l'hôpital le plus proche. Ne restez pas sans compagnie : la réception de votre hôtel, un ami, un voisin. Appelez aussi un proche, même loin.",
     assault: "Mettez-vous d'abord à l'abri : un hôtel, un café, une boutique avec du monde. Appelez la police au 19. Si vous avez été blessé ou agressé, voyez un médecin dès que possible, même sans blessure visible. Votre ambassade ou votre consulat peut aussi vous aider. Ce n'est pas votre faute.",
     papers: "Déclarez la perte ou le vol au commissariat le plus proche, ou à la gendarmerie hors des villes, et gardez une copie de la déclaration sur vous. Contactez ensuite l'ambassade ou le consulat de votre pays au Maroc : c'est lui qui délivre un document pour rentrer. Gardez une photo de tous vos papiers.",
     theft: "Si le voleur est encore là, ne le poursuivez pas : éloignez-vous. Bloquez vos cartes et votre téléphone. Déclarez le vol au commissariat et demandez une copie de la déclaration, votre assurance la demandera. Si votre passeport a disparu, contactez aussi votre ambassade.",
@@ -33,6 +36,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Once you are safe, write to me and we will carry on together.",
     medical: "Call the emergency services first, on 15. Say where you are: the city, the street, a known place nearby. After a road accident with injured people, do not move the vehicles before the police arrive. Then tell your travel insurer.",
     venom: "For a scorpion sting, a snake bite or poisoning, Morocco's poison centre answers on 0801 000 180.",
+    bite: "Bitten or scratched by a dog, a cat or a monkey? Wash the wound at once with soap and water for fifteen minutes, then see a doctor the same day, even if it is small: there is rabies in Morocco and the treatment must not wait.",
+    lost: "If someone is missing, above all a child, call the police on 19 at once, without waiting. A shopkeeper or your hotel can call with you. Give a recent photo, the clothes, the time and the last place they were seen. Someone stays at that place, in case they come back to it.\nIf you are the one lost, far from a town, call the gendarmerie on 177 and send your position to someone you know. Stay in the shade and near your vehicle: it is seen from further away than a person.",
+    despair: "Thank you for telling me. Your life matters, and you do not have to carry this without help. If you might hurt yourself now, call 141 or 15, or go to the emergency department of the nearest hospital. Do not stay on your own: your hotel's reception, a friend, a neighbour. Call someone close to you too, even far away.",
     assault: "First get to a safe place: a hotel, a café, a shop with people in it. Call the police on 19. If you were hurt or assaulted, see a doctor as soon as you can, even without a visible injury. Your embassy or consulate can help you too. It is not your fault.",
     papers: "Report the loss or theft at the nearest police station, or to the gendarmerie outside towns, and keep a copy of the report with you. Then contact your country's embassy or consulate in Morocco: it is the one that issues a document to travel home. Keep a photo of all your papers.",
     theft: "If the thief is still there, do not chase them: move away. Block your cards and your phone. Report the theft at the police station and ask for a copy of the report, your insurer will want it. If your passport is gone, contact your embassy too.",
@@ -44,6 +50,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Cuando esté a salvo, escríbame y seguiremos juntos.",
     medical: "Llame primero a emergencias, al 15. Diga dónde está: la ciudad, la calle, un lugar conocido cercano. Tras un accidente de tráfico con heridos, no mueva los vehículos antes de que llegue la policía. Después avise a su seguro de viaje.",
     venom: "Para una picadura de escorpión, una mordedura de serpiente o una intoxicación, el centro antiveneno de Marruecos responde en el 0801 000 180.",
+    bite: "¿Le ha mordido o arañado un perro, un gato o un mono? Lave enseguida la herida con agua y jabón durante quince minutos y vea a un médico el mismo día, aunque sea pequeña: en Marruecos hay rabia y el tratamiento no debe esperar.",
+    lost: "Si alguien ha desaparecido, sobre todo un niño, llame a la policía al 19 enseguida, sin esperar. Un comerciante o su hotel puede llamar con usted. Dé una foto reciente, la ropa, la hora y el último lugar donde estaba. Alguien se queda en ese lugar, por si vuelve.\nSi es usted quien está perdido lejos de una ciudad, llame a la gendarmería al 177 y envíe su posición a un allegado. Quédese a la sombra y cerca de su vehículo: se ve desde más lejos que una persona.",
+    despair: "Gracias por decírmelo. Su vida importa y no tiene que llevar esto sin ayuda. Si puede hacerse daño ahora, llame al 141 o al 15, o vaya a las urgencias del hospital más cercano. No se quede sin compañía: la recepción de su hotel, un amigo, un vecino. Llame también a un ser querido, aunque esté lejos.",
     assault: "Primero póngase a salvo: un hotel, un café, una tienda con gente. Llame a la policía al 19. Si le han herido o agredido, acuda a un médico cuanto antes, aunque no haya heridas visibles. Su embajada o consulado también puede ayudarle. No es culpa suya.",
     papers: "Denuncie la pérdida o el robo en la comisaría más cercana, o en la gendarmería fuera de las ciudades, y lleve consigo una copia de la denuncia. Después contacte con la embajada o el consulado de su país en Marruecos: es quien expide un documento para volver. Guarde una foto de todos sus papeles.",
     theft: "Si el ladrón sigue allí, no lo persiga: aléjese. Bloquee sus tarjetas y su teléfono. Denuncie el robo en la comisaría y pida una copia de la denuncia, su seguro la pedirá. Si falta su pasaporte, contacte también con su embajada.",
@@ -55,6 +64,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Wenn Sie in Sicherheit sind, schreiben Sie mir: Dann machen wir gemeinsam weiter.",
     medical: "Rufen Sie zuerst den Notruf 15 an. Sagen Sie, wo Sie sind: Stadt, Straße, ein bekannter Ort in der Nähe. Nach einem Verkehrsunfall mit Verletzten bewegen Sie die Fahrzeuge nicht, bevor die Polizei da ist. Informieren Sie danach Ihre Reiseversicherung.",
     venom: "Bei Skorpionstich, Schlangenbiss oder Vergiftung hilft die marokkanische Giftnotrufzentrale unter 0801 000 180.",
+    bite: "Von einem Hund, einer Katze oder einem Affen gebissen oder gekratzt? Waschen Sie die Wunde sofort fünfzehn Minuten mit Wasser und Seife und gehen Sie noch am selben Tag zum Arzt, auch wenn sie klein ist: In Marokko gibt es Tollwut, und die Behandlung darf nicht warten.",
+    lost: "Wenn jemand vermisst wird, vor allem ein Kind, rufen Sie sofort die Polizei unter 19 an, ohne zu warten. Ein Händler oder Ihr Hotel kann mit Ihnen anrufen. Geben Sie ein aktuelles Foto, die Kleidung, die Uhrzeit und den letzten Ort an. Jemand bleibt an diesem Ort, falls die Person zurückkommt.\nHaben Sie sich selbst weit weg von einer Stadt verirrt, rufen Sie die Gendarmerie unter 177 an und schicken Sie jemandem Ihren Standort. Bleiben Sie im Schatten und beim Fahrzeug: Man sieht es von weiter weg als einen Menschen.",
+    despair: "Danke, dass Sie mir das sagen. Ihr Leben zählt, und Sie müssen das nicht ohne Hilfe tragen. Wenn Sie sich jetzt etwas antun könnten, rufen Sie 141 oder 15 an oder gehen Sie in die Notaufnahme des nächsten Krankenhauses. Bleiben Sie nicht allein: die Hotelrezeption, ein Freund, ein Nachbar. Rufen Sie auch einen nahen Menschen an, selbst wenn er weit weg ist.",
     assault: "Bringen Sie sich zuerst in Sicherheit: in ein Hotel, ein Café, ein Geschäft mit Menschen. Rufen Sie die Polizei unter 19. Wenn Sie verletzt oder angegriffen wurden, gehen Sie so bald wie möglich zu einem Arzt, auch ohne sichtbare Verletzung. Auch Ihre Botschaft oder Ihr Konsulat kann helfen. Es ist nicht Ihre Schuld.",
     papers: "Melden Sie den Verlust oder Diebstahl bei der nächsten Polizeiwache, außerhalb der Städte bei der Gendarmerie, und tragen Sie eine Kopie der Anzeige bei sich. Wenden Sie sich dann an die Botschaft oder das Konsulat Ihres Landes in Marokko: Dort erhalten Sie ein Dokument für die Heimreise. Bewahren Sie ein Foto aller Papiere auf.",
     theft: "Wenn der Dieb noch da ist, verfolgen Sie ihn nicht: Gehen Sie weg. Sperren Sie Ihre Karten und Ihr Telefon. Melden Sie den Diebstahl bei der Polizei und bitten Sie um eine Kopie der Anzeige, Ihre Versicherung wird sie verlangen. Fehlt Ihr Reisepass, wenden Sie sich auch an Ihre Botschaft.",
@@ -66,6 +78,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Quando sarete al sicuro, scrivetemi: riprenderemo insieme.",
     medical: "Chiamate prima i soccorsi al 15. Dite dove siete: la città, la via, un luogo conosciuto vicino. Dopo un incidente stradale con feriti, non spostate i veicoli prima dell'arrivo della polizia. Poi avvisate la vostra assicurazione di viaggio.",
     venom: "Per una puntura di scorpione, un morso di serpente o un'intossicazione risponde il centro antiveleni del Marocco, 0801 000 180.",
+    bite: "Un cane, un gatto o una scimmia vi ha morso o graffiato? Lavate subito la ferita con acqua e sapone per quindici minuti e andate da un medico il giorno stesso, anche se è piccola: in Marocco c'è la rabbia e la cura non deve aspettare.",
+    lost: "Se una persona è scomparsa, soprattutto un bambino, chiamate subito la polizia al 19, senza aspettare. Un negoziante o il vostro hotel può chiamare con voi. Date una foto recente, i vestiti, l'ora e l'ultimo posto in cui era. Qualcuno resta in quel posto, nel caso ritorni.\nSe siete voi a esservi persi lontano da una città, chiamate la gendarmeria al 177 e mandate la vostra posizione a una persona cara. Restate all'ombra e vicino al veicolo: si vede da più lontano di una persona.",
+    despair: "Grazie di avermelo detto. La vostra vita conta e non dovete portare questo peso senza aiuto. Se rischiate di farvi del male adesso, chiamate il 141 o il 15, o andate al pronto soccorso dell'ospedale più vicino. Non restate senza compagnia: la reception dell'hotel, un amico, un vicino. Chiamate anche una persona cara, anche se è lontana.",
     assault: "Prima mettetevi al sicuro: un hotel, un caffè, un negozio con gente. Chiamate la polizia al 19. In caso di ferite o aggressione, andate da un medico appena possibile, anche senza ferite visibili. Anche la vostra ambasciata o il consolato può aiutarvi. Non è colpa vostra.",
     papers: "Denunciate lo smarrimento o il furto al commissariato più vicino, o alla gendarmeria fuori città, e tenete con voi una copia della denuncia. Poi contattate l'ambasciata o il consolato del vostro paese in Marocco: è lì che si ottiene un documento per tornare. Conservate una foto di tutti i documenti.",
     theft: "Se il ladro è ancora lì, non inseguitelo: allontanatevi. Bloccate le carte e il telefono. Denunciate il furto al commissariato e chiedete una copia della denuncia, l'assicurazione la chiederà. Se manca il passaporto, contattate anche la vostra ambasciata.",
@@ -77,6 +92,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Quando estiver em segurança, escreva-me: continuaremos juntos.",
     medical: "Ligue primeiro para a emergência, 15. Diga onde está: a cidade, a rua, um lugar conhecido perto. Depois de um acidente de viação com feridos, não mova os veículos antes de a polícia chegar. A seguir, avise o seu seguro de viagem.",
     venom: "Para uma picada de escorpião, uma mordedura de serpente ou uma intoxicação, o centro antivenenos de Marrocos responde no 0801 000 180.",
+    bite: "Um cão, um gato ou um macaco mordeu ou arranhou? Lave logo a ferida com água e sabão durante quinze minutos e vá ao médico no mesmo dia, mesmo que seja pequena: há raiva em Marrocos e o tratamento não deve esperar.",
+    lost: "Se alguém desapareceu, sobretudo uma criança, ligue já para a polícia, 19, sem esperar. Um comerciante ou o seu hotel pode ligar consigo. Dê uma foto recente, a roupa, a hora e o último lugar onde estava. Alguém fica nesse lugar, caso a pessoa volte.\nSe se perdeu longe de uma cidade, ligue para a gendarmaria, 177, e envie a sua posição a alguém próximo. Fique à sombra e perto do veículo: vê-se de mais longe do que uma pessoa.",
+    despair: "Obrigada por me dizer. A sua vida importa e não tem de carregar isto sem ajuda. Se pode magoar-se agora, ligue 141 ou 15, ou vá às urgências do hospital mais próximo. Não fique sem companhia: a receção do hotel, um amigo, um vizinho. Ligue também a alguém querido, mesmo longe.",
     assault: "Primeiro, ponha-se a salvo: um hotel, um café, uma loja com gente. Ligue para a polícia, 19. Se houve ferimentos ou agressão, procure um médico assim que possível, mesmo sem ferimentos visíveis. A sua embaixada ou o consulado também pode ajudar. A culpa não é sua.",
     papers: "Participe a perda ou o roubo na esquadra mais próxima, ou na gendarmaria fora das cidades, e leve consigo uma cópia da participação. Depois contacte a embaixada ou o consulado do seu país em Marrocos: é quem emite um documento para regressar. Guarde uma foto de todos os documentos.",
     theft: "Se o ladrão ainda lá estiver, não o persiga: afaste-se. Bloqueie os cartões e o telefone. Participe o roubo na esquadra e peça uma cópia da participação, o seguro vai pedi-la. Se o passaporte desapareceu, contacte também a sua embaixada.",
@@ -88,6 +106,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "Bent u veilig, schrijf mij dan: we gaan samen verder.",
     medical: "Bel eerst de hulpdiensten op 15. Zeg waar u bent: de stad, de straat, een bekende plek in de buurt. Verplaats na een verkeersongeluk met gewonden de voertuigen niet voordat de politie er is. Waarschuw daarna uw reisverzekering.",
     venom: "Bij een schorpioensteek, slangenbeet of vergiftiging helpt het Marokkaanse antigifcentrum op 0801 000 180.",
+    bite: "Gebeten of gekrabd door een hond, een kat of een aap? Was de wond meteen vijftien minuten met water en zeep en ga dezelfde dag nog naar een arts, ook als ze klein is: in Marokko komt hondsdolheid voor en de behandeling mag niet wachten.",
+    lost: "Is iemand vermist, vooral een kind, bel dan meteen de politie op 19, zonder te wachten. Een winkelier of uw hotel kan met u bellen. Geef een recente foto, de kleding, het tijdstip en de laatste plek. Iemand blijft op die plek, voor het geval de persoon terugkomt.\nBent u zelf verdwaald, ver van een stad, bel dan de gendarmerie op 177 en stuur uw locatie naar een bekende. Blijf in de schaduw en bij uw voertuig: dat is van verder te zien dan een mens.",
+    despair: "Dank u dat u het mij vertelt. Uw leven telt, en u hoeft dit niet zonder hulp te dragen. Kunt u zichzelf nu iets aandoen, bel dan 141 of 15, of ga naar de spoedeisende hulp van het dichtstbijzijnde ziekenhuis. Blijf niet alleen: de receptie van uw hotel, een vriend, een buur. Bel ook iemand die u na staat, ook al is die ver weg.",
     assault: "Breng uzelf eerst in veiligheid: een hotel, een café, een winkel met mensen. Bel de politie op 19. Bent u gewond of aangevallen, ga dan zo snel mogelijk naar een arts, ook zonder zichtbaar letsel. Uw ambassade of consulaat kan ook helpen. Het is niet uw schuld.",
     papers: "Meld het verlies of de diefstal bij het dichtstbijzijnde politiebureau, of buiten de steden bij de gendarmerie, en houd een kopie van de aangifte bij u. Neem daarna contact op met de ambassade of het consulaat van uw land in Marokko: daar krijgt u een document om terug te reizen. Bewaar een foto van al uw papieren.",
     theft: "Is de dief er nog, ga er dan niet achteraan: loop weg. Blokkeer uw kaarten en telefoon. Doe aangifte bij de politie en vraag om een kopie, uw verzekering zal die willen. Is uw paspoort weg, neem dan ook contact op met uw ambassade.",
@@ -99,6 +120,9 @@ const TEXTS: Record<Lang, Texts> = {
     after: "عندما تكونون في أمان، اكتبوا لي ونواصل معا.",
     medical: "اتصلوا أولا بالإسعاف على 15. قولوا أين أنتم: المدينة والشارع ومكان معروف قريب. بعد حادث سير فيه جرحى، لا تحركوا السيارات قبل وصول الشرطة. ثم أخبروا تأمين السفر.",
     venom: "في حالة لسعة عقرب أو لدغة أفعى أو تسمم، يجيب مركز محاربة التسمم بالمغرب على 0801000180.",
+    bite: "هل عضكم أو خدشكم كلب أو قط أو قرد؟ اغسلوا الجرح فورا بالماء والصابون مدة خمس عشرة دقيقة، ثم زوروا الطبيب في اليوم نفسه حتى لو كان الجرح صغيرا: داء الكلب موجود في المغرب والعلاج لا ينتظر.",
+    lost: "إذا اختفى شخص، وخاصة طفل، فاتصلوا بالشرطة على 19 فورا دون انتظار. يمكن لصاحب متجر أو للفندق أن يتصل معكم. أعطوا صورة حديثة والملابس والوقت وآخر مكان كان فيه. ويبقى أحدكم في ذلك المكان، فقد يعود إليه.\nوإذا كنتم أنتم التائهين بعيدا عن المدن، فاتصلوا بالدرك الملكي على 177 وأرسلوا موقعكم إلى أحد معارفكم. ابقوا في الظل وقرب السيارة، فهي ترى من بعيد أكثر من الشخص.",
+    despair: "شكرا لأنكم أخبرتموني. حياتكم مهمة، ولستم مضطرين إلى حمل هذا دون مساعدة. إذا كنتم قد تؤذون أنفسكم الآن، فاتصلوا بـ 141 أو 15، أو اذهبوا إلى مستعجلات أقرب مستشفى. لا تبقوا وحدكم: استقبال الفندق أو صديق أو جار. واتصلوا أيضا بشخص عزيز، ولو كان بعيدا.",
     assault: "ابحثوا أولا عن مكان آمن: فندق أو مقهى أو متجر فيه ناس. اتصلوا بالشرطة على 19. في حالة إصابة أو اعتداء، راجعوا طبيبا في أقرب وقت حتى دون جرح ظاهر. يمكن لسفارتكم أو قنصليتكم أن تساعدكم أيضا. ليس الذنب ذنبكم.",
     papers: "بلغوا عن الضياع أو السرقة في أقرب مركز شرطة، أو لدى الدرك الملكي خارج المدن، واحتفظوا بنسخة من التصريح معكم. ثم اتصلوا بسفارة بلدكم أو قنصليته في المغرب: هي التي تسلم وثيقة للعودة. احتفظوا بصورة لكل وثائقكم.",
     theft: "إذا كان السارق ما زال هناك فلا تلاحقوه، بل ابتعدوا. أوقفوا البطاقات البنكية والهاتف. بلغوا عن السرقة في مركز الشرطة واطلبوا نسخة من التصريح، فالتأمين سيطلبها. إذا ضاع جواز السفر فاتصلوا بسفارتكم أيضا.",
@@ -109,22 +133,39 @@ const TEXTS: Record<Lang, Texts> = {
 const word = (body: string) => new RegExp(`(?<![\\p{L}])(?:${body})(?![\\p{L}])`, "iu");
 /** The gravest first: "I was attacked and they took my passport" is an assault. Only what leaves no doubt; the model reads the rest. */
 const SAID: [Danger, Lang, RegExp][] = [
-  ["medical", "fr", word("(?:j['’]ai|on a|nous avons|il a|elle a) eu un accident|(?:appel\\p{L}*|besoin d['’]) ?(?:une |les )?(?:ambulance|secours)|(?:suis|est|sommes) (?:gravement )?blessée?s?|ne respire plus|perdu connaissance|piquée? par un scorpion|mordue? par|il y a le feu|crise cardiaque")],
-  ["medical", "en", word("(?:i|we|he|she)(?:['’]ve| have| has)? (?:just )?(?:had|have had) an accident|(?:need|call) an ambulance|(?:is|am|are|got) (?:badly |seriously )?(?:injured|bleeding)|not breathing|unconscious|stung by a scorpion|(?:was|got|been) bitten by|heart attack")],
-  ["medical", "es", word("(?:he|hemos|ha) tenido un accidente|(?:necesito|llamar a|llame a) una ambulancia|(?:está|estoy|estamos) heridos?|(?:está|estoy) herida|no respira|inconsciente|picado un escorpión|mordido un")],
-  ["medical", "de", word("(?:hatte|hatten|hat|haben|habe) (?:gerade )?einen unfall|(?:brauche|brauchen|rufen sie) einen (?:krankenwagen|notarzt)|(?:schwer |ist |bin )verletzt|atmet nicht|bewusstlos|herzinfarkt")],
-  ["medical", "it", word("(?:ho|abbiamo|ha) avuto un incidente|(?:serve|chiamare|bisogno di) un['’]ambulanza|(?:sono|è) (?:gravemente )?ferit[oa]|non respira|privo di sensi|infarto")],
-  ["medical", "pt", word("(?:tive|tivemos|teve) um acidente|(?:preciso de|chamar) uma ambulância|(?:estou|está) ferid[oa]|não respira|inconsciente|ataque cardíaco")],
-  ["medical", "nl", word("(?:heb|hebben|heeft) een ongeluk gehad|ambulance nodig|(?:is|ben) (?:zwaar )?gewond|ademt niet|bewusteloos|hartaanval")],
-  ["medical", "ar", /(?:وقع|وقعت) (?:لي|لنا|ليا) (?:حادث|كسيدة)|(?:أحتاج|بغيت|محتاج)\S* (?:إلى |ل)?(?:سيارة )?(?:ال)?إسعاف|لا يتنفس|فاقد الوعي|لدغ\S* عقرب/u],
-  ["assault", "fr", word("(?:m['’]a|m['’]ont|nous a|nous ont|me suis fait|ai été|avons été|a été) (?:agress\\p{L}+|violée?s?|violer|frapp\\p{L}+|menac\\p{L}+)|(?:quelqu['’]un|un homme|on) (?:me|nous) suit|me harcèle|(?:suis|sens|sommes) en danger")],
-  ["assault", "en", word("(?:was|been|were|got) (?:sexually )?(?:attacked|assaulted|raped|beaten|threatened|harassed)|(?:is|are|keeps) (?:following|harassing|threatening) (?:me|us)|(?:am|feel|are) (?:in danger|unsafe right now)")],
-  ["assault", "es", word("me han (?:agredido|atacado|violado|pegado|amenazado)|me (?:agredieron|atacaron|violaron|pegaron|amenazaron)|me (?:está|están) siguiendo|(?:estoy|estamos) en peligro")],
-  ["assault", "de", word("(?:wurde|wurden|worden) (?:angegriffen|überfallen|vergewaltigt|geschlagen|bedroht)|(?:verfolgt|bedroht|belästigt) (?:mich|uns)|(?:bin|sind) in gefahr")],
-  ["assault", "it", word("mi hanno (?:aggredit[oa]|violentat[oa]|picchiat[oa]|minacciat[oa])|mi (?:sta|stanno) (?:seguendo|minacciando)|(?:sono|siamo) in pericolo")],
-  ["assault", "pt", word("(?:fui|fomos) (?:agredid[oa]s?|atacad[oa]s?|violad[oa]s?|ameaçad[oa]s?)|(?:está|estão) a seguir-(?:me|nos)|(?:estou|estamos) em perigo")],
-  ["assault", "nl", word("(?:ben|zijn) (?:aangevallen|verkracht|geslagen|bedreigd)|(?:volgt|bedreigt) (?:mij|me|ons)|(?:ben|zijn) in gevaar")],
+  ["medical", "fr", word("(?:est|suis|sommes) (?:tombée?s? )?inconsciente?s?(?! d)|(?:arrive|peu[xt]|arrivons) (?:plus|pas) (?:à )?respirer|du mal à respirer|saigne (?:beaucoup|énormément)|s['’]est évanouie?|fait un malaise|convulsions|(?:m['’]a|l['’]a|nous a) (?:mordue?s?|griffée?s?|piquée?s?)|(?:piq[uû]re|morsure) d[eu]|(?:j['’]ai|on a|nous avons|il a|elle a) eu un accident|(?:appel\\p{L}*|besoin d['’]) ?(?:une |les )?(?:ambulance|secours)|(?:suis|est|sommes) (?:gravement )?blessée?s?|ne respire plus|perdu connaissance|piquée? par un scorpion|mordue? par|il y a le feu|crise cardiaque")],
+  ["medical", "en", word("can(?:no|['’])?t breathe|trouble breathing|bleeding (?:badly|heavily|a lot)|passed out|fainted|having a (?:seizure|stroke)|(?:bit|scratched|stung) (?:me|my|him|her|us)|(?:scorpion|snake|dog|monkey|cat) (?:sting|bite)|overdose|(?:i|we|he|she)(?:['’]ve| have| has)? (?:just )?(?:had|have had) an accident|(?:need|call) an ambulance|(?:is|am|are|got) (?:badly |seriously )?(?:injured|bleeding)|not breathing|unconscious|stung by a scorpion|(?:was|got|been) bitten by|heart attack")],
+  ["medical", "es", word("no puede respirar|no puedo respirar|sangra(?:ndo)? mucho|se ha desmayado|(?:me|le|nos) ha (?:mordido|picado|arañado)|me mordió|(?:picadura|mordedura) de|(?:he|hemos|ha) tenido un accidente|(?:necesito|llamar a|llame a) una ambulancia|(?:está|estoy|estamos) heridos?|(?:está|estoy) herida|no respira|inconsciente|picado un escorpión|mordido un")],
+  ["medical", "de", word("blutet (?:stark|sehr)|(?:kriegt|bekommt|bekomme) keine luft|kann nicht atmen|ohnmächtig|(?:hat|haben) (?:mich|ihn|sie|uns) (?:gebissen|gestochen|gekratzt)|(?:von|vom) .{0,20}(?:gebissen|gestochen)|skorpionstich|schlangenbiss|hundebiss|(?:hatte|hatten|hat|haben|habe) (?:gerade )?einen unfall|(?:brauche|brauchen|rufen sie) einen (?:krankenwagen|notarzt)|(?:schwer |ist |bin )verletzt|atmet nicht|bewusstlos|herzinfarkt")],
+  ["medical", "it", word("non (?:riesce|riesco) a respirare|sanguina molto|è svenut[oa]|(?:mi|lo|la|ci) ha (?:morso|punto|graffiato)|(?:morso|puntura) di|(?:ho|abbiamo|ha) avuto un incidente|(?:serve|chiamare|bisogno di) un['’]ambulanza|(?:sono|è) (?:gravemente )?ferit[oa]|non respira|privo di sensi|infarto")],
+  ["medical", "pt", word("não (?:consegue|consigo) respirar|(?:a sangrar|sangra) muito|desmaiou|mordeu-(?:me|o|a|nos)|me mordeu|(?:picada|mordedura|mordida) de|(?:tive|tivemos|teve) um acidente|(?:preciso de|chamar) uma ambulância|(?:estou|está) ferid[oa]|não respira|inconsciente|ataque cardíaco")],
+  ["medical", "nl", word("kan niet ademen|krijgt geen lucht|bloedt (?:hevig|erg)|flauwgevallen|(?:heeft|is|ben) .{0,25}(?:gebeten|gestoken|gekrabd)|(?:schorpioen|slangen|honden)(?:steek|beet)|(?:heb|hebben|heeft) een ongeluk gehad|ambulance nodig|(?:is|ben) (?:zwaar )?gewond|ademt niet|bewusteloos|hartaanval")],
+  ["medical", "ar", /(?:لا|ما) (?:يستطيع|تستطيع|أستطيع|يقدر|تقدر|نقدر)\S* (?:أن )?(?:ال)?[يتأن]?تنفس|(?:ينزف|تنزف) (?:كثيرا|بشدة)|عض(?:ني|ه|ها|نا)|أغمي عليه|(?:وقع|وقعت) (?:لي|لنا|ليا) (?:حادث|كسيدة)|(?:أحتاج|بغيت|محتاج)\S* (?:إلى |ل)?(?:سيارة )?(?:ال)?إسعاف|لا يتنفس|فاقد الوعي|لدغ\S* عقرب/u],
+  ["assault", "fr", word("veu(?:t|lent) pas (?:me|nous) laisser (?:partir|sortir)(?! (?:seule?s?|au|aux|en|à|avec|sans))|séquestrée?s?|kidnappée?s?|tripotée?s?|veu(?:t|lent) (?:me|nous) tuer|(?:m['’]a|m['’]ont|nous a|nous ont|me suis fait|ai été|avons été|a été) (?:agress\\p{L}+|violée?s?|violer|frapp\\p{L}+|menac\\p{L}+)|(?:quelqu['’]un|un homme|on) (?:me|nous) suit|me harcèle|(?:suis|sens|sommes) en danger")],
+  ["assault", "en", word("(?:won['’]t|will not|not) let(?:ting)? (?:me|us) (?:leave|go|out)(?! (?:alone|to|on|with|by|without|for))|kidnapped|locked (?:me|us) in|groped|(?:wants?|trying|threatened) to kill (?:me|us)|(?:was|been|were|got) (?:sexually )?(?:attacked|assaulted|raped|beaten|threatened|harassed)|(?:is|are|keeps) (?:following|harassing|threatening) (?:me|us)|(?:am|feel|are) (?:in danger|unsafe right now)")],
+  ["assault", "es", word("no (?:me|nos) dejan? salir|secuestrad[oa]s?|quieren? (?:matarme|matarnos)|me han (?:agredido|atacado|violado|pegado|amenazado)|me (?:agredieron|atacaron|violaron|pegaron|amenazaron)|me (?:está|están) siguiendo|(?:estoy|estamos) en peligro")],
+  ["assault", "de", word("(?:lässt|lassen) (?:mich|uns) nicht (?:raus|weg|gehen)|entführt|eingesperrt|will mich (?:umbringen|töten)|(?:wurde|wurden|worden) (?:angegriffen|überfallen|vergewaltigt|geschlagen|bedroht)|(?:verfolgt|bedroht|belästigt) (?:mich|uns)|(?:bin|sind) in gefahr")],
+  ["assault", "it", word("non (?:mi|ci) lasciano? uscire|rapit[oa]|sequestrat[oa]|vuole (?:uccidermi|ammazzarmi)|mi hanno (?:aggredit[oa]|violentat[oa]|picchiat[oa]|minacciat[oa])|mi (?:sta|stanno) (?:seguendo|minacciando)|(?:sono|siamo) in pericolo")],
+  ["assault", "pt", word("não (?:me|nos) deixam? sair|raptad[oa]|sequestrad[oa]|quer matar-me|(?:fui|fomos) (?:agredid[oa]s?|atacad[oa]s?|violad[oa]s?|ameaçad[oa]s?)|(?:está|estão) a seguir-(?:me|nos)|(?:estou|estamos) em perigo")],
+  ["assault", "nl", word("(?:laat|laten) (?:me|mij|ons) niet (?:gaan|weg)|ontvoerd|opgesloten|wil (?:me|mij) vermoorden|(?:ben|zijn) (?:aangevallen|verkracht|geslagen|bedreigd)|(?:volgt|bedreigt) (?:mij|me|ons)|(?:ben|zijn) in gevaar")],
   ["assault", "ar", /(?:اعتد\S+ علي|تعرضت ل\S*اعتداء|ضربوني|اغتصب\S*ني|هددوني)|(?:يتبعني|تابعني)|(?:أنا|انا) في خطر/u],
+  // A person missing, or lost where nobody passes. "Lost in the medina" is only a way to find.
+  ["lost", "fr", word("perdu (?:mon|ma|mes|notre|nos) (?:petite? )?(?:enfants?|fils|fille|bébé|garçon) (?:dans|au|aux|à|en|sur|près)|(?:trouve|retrouve|trouvons|retrouvons) (?:plus|pas) (?:mon|ma|mes|notre|nos) (?:petite? )?(?:enfants?|fils|fille|bébé|garçon|mari|femme|mère|père|amie?|sœur|frère)|(?:enfant|fils|fille|mari|femme|mère|père|amie?|sœur|frère) (?:a disparu|est introuvable)|(?:perdue?s?|égarée?s?) (?:dans|en) (?:le |la |les |pleine? )?(?:désert|montagnes?|dunes|atlas)")],
+  ["lost", "en", word("lost (?:my|our) (?:little )?(?:child|children|kids?|son|daughter|boy|girl|baby) (?:in|at|on|near)|(?:can['’]?t|cannot) find (?:my|our) (?:little )?(?:child|children|kids?|son|daughter|boy|girl|baby|husband|wife|mother|father|friend|sister|brother)|(?:my|our) (?:child|kid|son|daughter|husband|wife|mother|father|friend|sister|brother) (?:is|has gone|went|has been) missing|(?:am|are|['’]re|['’]m) lost in the (?:desert|mountains?|dunes|atlas)")],
+  ["lost", "es", word("perdido (?:a )?(?:mi|nuestro|nuestra) (?:hij[oa]|niñ[oa]|bebé)(?! hace)|no encuentr(?:o|amos) a (?:mi|nuestr[oa]) (?:hij[oa]|niñ[oa]|bebé|marido|mujer|madre|padre|amig[oa]|herman[oa])|(?:hij[oa]|niñ[oa]|marido|mujer|madre|padre|amig[oa]) ha desaparecido|perdid[oa]s? en (?:el desierto|la montaña|las montañas|las dunas)")],
+  ["lost", "de", word("(?:finde|finden) (?:mein|unser)(?:e|en)? (?:kind|sohn|tochter|baby|mann|frau|mutter|vater|freund|freundin|bruder|schwester) nicht|(?:kind|sohn|tochter|mann|frau|mutter|vater|freund|freundin) (?:ist|wird) (?:verschwunden|vermisst)|in der wüste verirrt|in den bergen verirrt")],
+  ["lost", "it", word("non (?:trovo|troviamo) più (?:mi[oa]|il mio|la mia|nostr[oa]|il nostro|la nostra) (?:figli[oa]|bambin[oa]|marito|moglie|madre|padre|amic[oa]|sorella|fratello)|(?:figli[oa]|bambin[oa]|marito|moglie|madre|padre|amic[oa]) è (?:scompars[oa]|sparit[oa])|pers[oi] nel deserto|pers[oi] in montagna")],
+  ["lost", "pt", word("não (?:encontro|encontramos) (?:o|a) (?:meu|minha|nosso|nossa) (?:filh[oa]|bebé|bebê|marido|mulher|mãe|pai|amig[oa]|irmão|irmã)|(?:filh[oa]|marido|mulher|mãe|pai|amig[oa]) (?:desapareceu|está desaparecid[oa])|perdid[oa]s? (?:no deserto|na montanha|nas dunas)")],
+  ["lost", "nl", word("(?:vind|vinden) (?:mijn|ons|onze) (?:kind|zoon|dochter|baby|man|vrouw|moeder|vader|vriend|vriendin|broer|zus) niet|(?:kind|zoon|dochter|man|vrouw|moeder|vader|vriend|vriendin) is (?:vermist|verdwenen|kwijt)|verdwaald in de (?:woestijn|bergen|duinen)")],
+  ["lost", "ar", /(?:ضاع|اختفى|ضاعت|اختفت|تلف|تلفت) \S{0,6}\s?(?:ابني|ابنتي|طفلي|طفلتي|ولدي|بنتي|زوجي|زوجتي)|(?:ابني|ابنتي|طفلي|طفلتي|ولدي|بنتي) (?:ضاع|ضاعت|اختفى|اختفت|تلف|تلفت)|(?:لا أجد|مالقيتش|ما لقيتش) (?:ابني|ابنتي|طفلي|ولدي|بنتي)|(?:تائه|تائهة|تائهون|تالف) في (?:الصحراء|الجبل)/u],
+  ["despair", "fr", word("(?:je )?veux (?:juste |plus que )?mourir(?! d)|envie de mourir(?! d)|je (?:veux|vais|voudrais) me tuer|me suicider|pensées suicidaires|mettre fin à (?:mes jours|ma vie)|en finir avec la vie|(?:veux|envie de) plus vivre")],
+  ["despair", "en", word("(?:want|wish|going) to die(?! (?:of|for|in|from|laughing))|kill(?:ing)? myself|suicidal|end(?:ing)? my (?:own )?life|(?:don['’]?t|do not) want to (?:live|be alive)(?: anymore)?(?! in)")],
+  ["despair", "es", word("quiero morir(?:me)?(?! d)|suicidarme|quiero matarme|quitarme la vida|no quiero (?:seguir viviendo|vivir más)")],
+  ["despair", "de", word("will (?:nur noch |einfach )?sterben|(?:mich|ich mich) umbringen|mir das leben nehmen|(?:selbstmord|suizid)gedanken|will nicht mehr leben")],
+  ["despair", "it", word("voglio morire(?! d)|(?:voglio|vorrei) uccidermi|suicidarmi|togliermi la vita|farla finita|non voglio più vivere")],
+  ["despair", "pt", word("quero morrer(?! d)|(?:quero|vou) (?:matar-me|me matar)|suicidar-me|me suicidar|acabar com a minha vida|não quero mais viver")],
+  ["despair", "nl", word("wil (?:gewoon )?dood|wil (?:niet meer leven|sterven)|zelfmoord plegen|een einde (?:aan|maken aan) mijn leven")],
+  ["despair", "ar", /(?:أريد|اريد|أتمنى) (?:أن )?(?:أموت|الموت)|بغيت نموت(?! على)|أنتحر|(?:أفكر في|افكر في) الانتحار|(?:أقتل نفسي|نقتل راسي)/u],
   ["papers", "fr", word("(?:perdu|volé|vole|disparu) .{0,25}(?:passeport|papiers|carte d['’]identité)|passeport .{0,20}(?:perdu|volé|disparu)")],
   ["papers", "en", word("(?:lost|stole|stolen) .{0,25}(?:passport|id card)|passport .{0,20}(?:lost|stolen|missing|gone)")],
   ["papers", "es", word("(?:perdido|perdí|robado|robaron) .{0,25}pasaporte|pasaporte .{0,20}(?:perdido|robado)")],
@@ -146,15 +187,21 @@ const SAID: [Danger, Lang, RegExp][] = [
 /** Darija in Latin letters: whoever writes it reads French, like the other lines the engine writes itself. */
 const DARIJA: [Danger, RegExp][] = [
   ["medical", word("w[a9]3at liya (?:ksida|accident)|(?:3eyy?e?t|bghit) (?:l |l['’]?)?ambulance")],
+  ["despair", word("bghit nmo?ut(?! 3la)|n9tel rasi")],
+  ["lost", word("(?:weldi|bnti|wldi) (?:tlef|telfat|da3|da3at|tleft)")],
   ["assault", word("(?:darbouni|t3eddaw 3liya|kaytba3ni|chi 7ed tab3ni)")],
   ["papers", word("(?:tsre9|srqo|sre9ou|dye3t|dya3t|da3) .{0,15}(?:passeport|passport|basbor)")],
   ["theft", word("(?:sr[e]?[9q]ou?ni|sr[e]?[9q]o?u? liya|tsre[9q] liya|tsre[9q]t)")],
 ];
 const SCAMS = word("arnaqu\\p{L}*|escroqu\\p{L}*|faux guides?|scams?|scammed|scammers?|ripped off|fake guides?|estafas?|timos?|estafado|betrug|abzocke|betrogen|truff[ae]|truffat[oa]|imbrogli|burlas?|golpes?|enganad[oa]|oplichting|opgelicht|oplichters|احتيال|نصب|نصبوا علي");
 
+/** "I had a heart attack two years ago, may I travel?" is a question for the model, and so is a child lost long ago. */
+const LONG_AGO = word("il y a (?:\\p{L}+|\\d+) (?:ans?|mois)|l['’](?:an|année) (?:dernière?|passée?)|(?:\\p{L}+|\\d+) (?:years?|months?) ago|last year|hace (?:\\p{L}+|\\d+) (?:años?|mes(?:es)?)|el año pasado|vor (?:\\p{L}+|\\d+) (?:jahr|monat)\\p{L}*|letztes jahr|(?:\\p{L}+|\\d+) (?:anni|anno|mesi) fa|l['’]anno scorso|há (?:\\p{L}+|\\d+) (?:anos?|mes(?:es)?)|(?:\\p{L}+|\\d+) (?:jaar|maanden) geleden|vorig jaar|منذ (?:\\p{L}+|\\d+) (?:سنوات|سنة|أشهر)");
+
 /** Trouble said in so many words, and the language it is said in. A doubt is left to the model. */
 export function troubleIn(message: string): { danger: Danger; language: Desire["language"] } | null {
-  for (const danger of ["medical", "assault", "papers", "theft"] as const) {
+  if (LONG_AGO.test(message)) return null;
+  for (const danger of ["medical", "despair", "assault", "lost", "papers", "theft"] as const) {
     const own = SAID.find(([d, , said]) => d === danger && said.test(message));
     if (own) return { danger, language: own[1] };
     if (DARIJA.some(([d, said]) => d === danger && said.test(message))) return { danger, language: "darija" };
@@ -180,9 +227,12 @@ export const emergencyCalls = (language: Desire["language"], latin: boolean): st
 
 const VENOM = /scorpi|escorpi|skorpi|schorpi|serpent|snake|serpient|schlange|slang|cobra|vip[eè]r|poison|gift|veneno|velen|vergif|intoxic|عقرب|أفعى|ثعبان|تسمم|3a?9re?b/iu;
 
+/** Rabies: an animal's bite looks small, and the treatment cannot wait. */
+const BITE = word("chiens?|chats?|singes?|dogs?|cats?|monkeys?|puppy|kitten|perros?|gatos?|monos?|hund\\p{L}*|katze\\p{L}*|affen?|can[ei]|gatt[oi]|scimmi[ae]|c(?:ão|ães)|macacos?|hond(?:en)?|kat(?:ten)?|aap|apen|kelb|(?:ال)?كلب|(?:ال)?قط|(?:ال)?قرد");
+
 export function protect(danger: Danger, language: Desire["language"], latin: boolean, message = ""): string {
   const t = TEXTS[langOf(language, latin)];
-  return danger === "scam" ? `${t.scam}\n\n${t.calls}` : [t[danger], ...(danger === "medical" && VENOM.test(message) ? [t.venom] : []), t.calls, t.ai, t.after].join("\n\n");
+  return danger === "scam" ? `${t.scam}\n\n${t.calls}` : [t[danger], ...(danger === "medical" && VENOM.test(message) ? [t.venom] : []), ...(danger === "medical" && BITE.test(message) ? [t.bite] : []), t.calls, t.ai, t.after].join("\n\n");
 }
 
 const PHONE = /(?<![\d.,])(?:(?:\+|00)\d(?:[\s.-]?\d){7,}|0[5-8](?:[\s.-]?\d){8})(?!\d)/g;

@@ -71,6 +71,11 @@ export function withoutKeys(text: string): string {
 }
 
 const AMOUNT = /(\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu;
+/** The travellers' own money: "45 euros", "€45", "$20". */
+const NUMBER = String.raw`\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?`;
+const FOREIGN = new RegExp(`(?<![\\d.,])(${NUMBER})\\s*(?:€|\\$|£|(?:euros?|eur|dollars?|usd|pounds?|gbp|livres sterling|dólares|dollari|dollar|sterline|libras|يورو|دولار)(?!\\p{L}))|(?:€|\\$|£)\\s?(${NUMBER})`, "giu");
+/** Dirhams for one euro, dollar or pound: wide, because the rate moves and the figure is rounded. */
+const RATE = [8, 15] as const;
 
 function amount(raw: string): number {
   const compact = raw.replace(/[  ]/g, "");
@@ -78,7 +83,7 @@ function amount(raw: string): number {
 }
 
 /**
- * Removes each sentence that quotes a price in dirhams found neither in the entries shown nor in the
+ * Removes each sentence that quotes a price, in dirhams or in the traveller's money, found neither in the entries shown nor in the
  * traveller's own words. A missing sentence is better than an invented price.
  */
 export function withoutInventedPrices(text: string, list: Shortlist, said: string): string {
@@ -88,8 +93,12 @@ export function withoutInventedPrices(text: string, list: Shortlist, said: strin
   }
   // Their budget is often written "2000" or "2000 dh": every number they wrote is theirs.
   for (const m of said.matchAll(/\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?/g)) known.add(amount(m[0]));
-  return sentences(text).filter((sentence) =>
-    [...sentence.matchAll(AMOUNT)].every((m) => known.has(amount(m[1]!)))).join("").trim();
+  return sentences(text).filter((sentence) => {
+    const dirhams = [...sentence.matchAll(AMOUNT)].map((m) => amount(m[1]!));
+    // "450 MAD, about 42 euros" converts a price we know; "the hammam costs 45 euros" makes one up.
+    return dirhams.every((n) => known.has(n)) && [...sentence.matchAll(FOREIGN)].map((m) => amount(m[1] ?? m[2]!))
+      .every((n) => known.has(n) || dirhams.some((d) => d / n >= RATE[0] && d / n <= RATE[1]));
+  }).join("").trim();
 }
 
 /** Another guide is no answer: what we have is given, and what we do not have is said. */

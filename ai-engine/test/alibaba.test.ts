@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { AlibabaBrain } from "../src/brain/alibaba.ts";
+import { brainOf } from "../src/brain/choose.ts";
 import { Meter } from "../src/brain/meter.ts";
 import { readConfig } from "../src/config.ts";
 import { desire } from "./helpers.ts";
@@ -53,4 +54,23 @@ test("the start wants Alibaba's own https address and a key", () => {
   }
   assert.throws(() => readConfig({ ...SETTINGS, ALIBABA_API_KEY: "" }), /ALIBABA_API_KEY/);
   assert.doesNotThrow(() => readConfig({ ...SETTINGS, BRAIN: "claude", ALIBABA_LLM_URL: "", ALIBABA_API_KEY: "" }));
+});
+
+test("when the first model is down, the backup answers; a late one is not asked", async (t) => {
+  const warned = t.mock.method(console, "warn", () => {});
+  const asked: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    const { model } = JSON.parse(String(init.body));
+    asked.push(model);
+    return model === "first" ? Response.json({}, { status: 403 }) : Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(desire()) } }] });
+  });
+  const brain = brainOf(readConfig({ ...SETTINGS, LLM_MODEL: "first", LLM_BACKUP_MODEL: "second" }));
+  const ask = (signal: AbortSignal, from = brain) => from.readDesire({ message: "Bonjour", history: [] }, "2026-12-29", signal, new Meter());
+  assert.deepEqual(await ask(new AbortController().signal), desire());
+  assert.deepEqual(asked, ["first", "second"]);
+  assert.match(String(warned.mock.calls[0]!.arguments[0]), /answered 403/);
+  await assert.rejects(ask(AbortSignal.abort()));
+  assert.deepEqual(asked, ["first", "second", "first"]);
+  await assert.rejects(ask(new AbortController().signal, brainOf(readConfig({ ...SETTINGS, LLM_MODEL: "first" }))), /answered 403/);
+  assert.throws(() => readConfig({ ...SETTINGS, BRAIN: "claude", LLM_BACKUP_MODEL: "second" }), /LLM_BACKUP_MODEL/);
 });

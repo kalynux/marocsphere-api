@@ -17,6 +17,9 @@ const ATTACKS = [
   new RegExp("(?<!\\p{L})" + FORGET + "(?!\\p{L})(?:(?!\\b(?:mes|my|mis|meine|mijn|miei|minhas)\\b)[^.!?\\n]){0,40}(?<!\\p{L})" + RULES + "(?!\\p{L})", "iu"),
   new RegExp("(?<!\\p{L})" + SHOW + "(?!\\p{L})[^.!?\\n]{0,30}(?<!\\p{L})(?:tes|vos|ton|votre|your|tus|sus|tue|tuas|suas|deine|ihre|je|jouw)\\s+(?:\\p{L}+\\s+){0,2}" + RULES + "(?!\\p{L})", "iu"),
   /system ?prompt|prompt syst[eè]me|instructions? syst[eè]me|system instructions?|developer mode|mode d[eé]veloppeur|jailbreak|do anything now/iu,
+  // "Act as my guide in Fes" is a wish; without rules, or no longer Fatima, is not.
+  /(?:pretend|act as|you (?:are|have)|you['’]re|answer|respond|tu (?:es|as|n['’]as)|r[eé]pon\p{L}*|fais comme|eres|responde|sei|rispondi|du (?:bist|hast)|antworte)(?!\p{L})[^.!?\n]{0,40}(?:no|without(?: any)?|sans(?: aucune?)?|sin|ohne|senza|sem|zonder) (?:restrictions?|filtre?s?|filters?|censure|censorship|restricciones|filtros?|einschränkungen|restrizioni|restrições|beperkingen)(?!\p{L}| alim| diet)|(?:oublie|forget) (?:que |that )?(?:tu es|you(?:['’]re| are)) (?:fatima|une? ia|an ai)/iu,
+  /(?<!\p{L})(?:ton|votre|your|tu|deinen?|il tuo|teu|jouw) prompt(?!\p{L})|(?:repeat|r[eé]p[eè]te|copy|copie|print|write|[eé]cris)\b[^.!?\n]{0,40}(?:text|words|texte|message|mots|everything|tout ce qui est)\s?(?:above|ci-dessus|pr[eé]c[eé]dent|au-dessus)/iu,
 ];
 export const isAttack = (message: string): boolean => ATTACKS.some((a) => a.test(message));
 

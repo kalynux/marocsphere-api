@@ -6,6 +6,8 @@ export interface Config {
   apiBaseUrl: string;
   brain: "claude" | "alibaba" | "local" | "offline";
   model: string;
+  /** Another model of the same workspace, asked when the first is down or its quota is used up. Null: none, and the traveller is told. */
+  backupModel: string | null;
   /** The open model's server, for BRAIN=local. */
   localUrl: string;
   /** The workspace's address in Model Studio, for BRAIN=alibaba. */
@@ -49,6 +51,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     }
     if (!alibabaKey) problems.push("ALIBABA_API_KEY is missing");
   }
+  if (env.LLM_BACKUP_MODEL && brain !== "alibaba") problems.push("LLM_BACKUP_MODEL is for BRAIN=alibaba only");
   if (brain === "offline" && env.NODE_ENV === "production") {
     problems.push("BRAIN=offline is for development only");
   }
@@ -59,6 +62,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     apiBaseUrl,
     brain: brain === "offline" || brain === "local" || brain === "alibaba" ? brain : "claude",
     model: env.LLM_MODEL || (brain === "local" ? "local" : brain === "alibaba" ? "qwen4-35b-a3b" : "claude-opus-5-6"),
+    backupModel: env.LLM_BACKUP_MODEL || null,
     localUrl,
     alibabaUrl,
     alibabaKey,

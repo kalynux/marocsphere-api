@@ -15,6 +15,7 @@ import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
 import { describePlaces, findPlaces, forgotten, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
+import { sentences } from "./text.ts";
 import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { practicalFor } from "./knowledge/practical.ts";
@@ -78,12 +79,23 @@ export class Boussole {
     // What was read for this question may be quoted like what the traveller wrote.
     const quotable = `${said}\n${facts.text}`;
     const latinDarija = desire.language === "darija" && inLatin(message);
+    const checks: [name: string, check: (text: string) => string][] = [
+      ["past", withoutInventedPast],
+      ["phones", (t) => withoutInventedNumbers(t, said)],
+      ["near", (t) => withoutFalseNearness(t, items, message)],
+      ["prices", (t) => withoutInventedPrices(t, list, quotable)],
+      ["times", (t) => withoutInventedTimes(t, quotable)],
+      ["roads", (t) => withoutInventedRoads(t, quotable, list.values())],
+      ["names", (t) => withoutUnknownNames(t, quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }])],
+    ];
     const checked = (text: string) => {
       const clean = withoutOtherGuides(withoutStrayScripts(text, desire.language), said);
       const shown = withoutKeys(latinDarija ? toLatin(clean) : clean);
-      const honest = withoutInventedNumbers(withoutInventedPast(shown), said);
-      const near = withoutFalseNearness(honest, items, message);
-      return withoutUnknownNames(withoutInventedRoads(withoutInventedTimes(withoutInventedPrices(near, list, quotable), quotable), quotable, list.values()), quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }]);
+      return checks.reduce((before, [name, check]) => {
+        const after = check(before);
+        meter.dropped(name, sentences(before).length - sentences(after).length);
+        return after;
+      }, shown);
     };
     const trip = optimise(quest, list, desire, today, checked);
     const towns = trip?.itinerary.days.flatMap((d) => d.city ?? []) ?? [];
