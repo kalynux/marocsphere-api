@@ -13,7 +13,7 @@ import { presentedBy, roadsOf, tripFooter, withAirportTaxi, words } from "./agen
 import type { Brain, Desire } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { creditOf, describePlaces, findPlaces, forgotten, mapName, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
+import { creditOf, describePlaces, eachNeed, findPlaces, forgotten, mapName, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import { sentences } from "./text.ts";
 import { type Catalog, isPlace } from "./knowledge/catalog.ts";
@@ -104,7 +104,7 @@ export class Boussole {
       return { reply: words(desire.language, inLatin(message)).none, sources: [], intent: desire.intent };
     }
     const named = toldPlaces(places, quest.used, reply);
-    const told = named.length > 0 || trip ? named : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
+    const told = trip ? named : named.length > 0 ? eachNeed(places, named) : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
     if (recites(quest.reply)) return { reply: refusal(message, desire.language), sources: [], intent: "other" };
     if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
     const products = toldProducts(quest.used, reply, list);
