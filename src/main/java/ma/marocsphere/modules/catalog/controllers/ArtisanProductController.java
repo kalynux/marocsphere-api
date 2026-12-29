@@ -62,7 +62,7 @@ public class ArtisanProductController {
 			@RequestParam(required = false) PublicationStatus status) {
 		Page<Product> page = products.ownPage(jwt.getSubject(), status,
 				paging.pageable(Sort.by(Sort.Direction.DESC, "createdAt")));
-		return ApiResponse.page(page.map(viewer::own).getContent(), PageMeta.from(page));
+		return ApiResponse.page(viewer.own(page.getContent()), PageMeta.from(page));
 	}
 
 	@PostMapping

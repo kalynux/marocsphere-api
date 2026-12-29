@@ -64,7 +64,8 @@ And one thing that is **ordered**: a product's `sale` option.
 A product can have `sale`, `workshop`, or both. A product with **neither cannot be published**.
 
 ```
-products.sale      = { enabled, price, stock, weightGrams, lengthCm, widthCm, heightCm }
+products.sale      = { enabled, price, stock, weightGrams, lengthCm, widthCm, heightCm,
+                       customs? { hsCode, description, material, countryOfOrigin } }   # P2.2, D-97
 products.workshop  = { enabled, pricePerPerson, durationMinutes, maxParticipants,
                        minNoticeHours, description?, meetingAddress? }
 experiences        + { pricePerPerson, durationMinutes, maxParticipants, minNoticeHours }
@@ -314,8 +315,13 @@ lastPolledAt}`. Indexes: `{orderId: 1}` unique · `{carrier: 1, trackingNumber: 
 > says. **Labels are not in R2**: they carry the client's name, address and phone, and R2 serves
 > public URLs; they are kept in a private collection, `shipping_labels` (bytes, TTL 90 days), and
 > served only to the order's artisan. A shipment keeps the places (`from`, `to`: country, city,
-> postcode) but not the people. The commercial invoice waits for DHL. Staff may ask the carrier
+> postcode) but not the people. Staff may ask the carrier
 > again at once (`POST /api/admin/shipments/{id}/refresh`, `SHIPMENTS_MANAGE`).
+
+> **The commercial invoice (launch plan P2.2, D-97).** `create` also receives the items (name, quantity, unit value, currency,
+> weight, customs data) and answers a commercial invoice for a parcel that crosses a border. It is kept beside the label, in the
+> same private document, and downloaded by the order's artisan. The fake makes a sample. A quote to an address abroad answers
+> `NO_CUSTOMS_DATA` for a product without its customs data; the order's items keep a copy of it.
 
 ## D-7 · Payments (module 3.12)
 

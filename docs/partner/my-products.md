@@ -1,6 +1,6 @@
 # My products
 
-> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: partner-dash (artisans). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P2.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -24,12 +24,29 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 - An option that is `enabled` must be complete; a disabled one may stay half filled in.
 - Publishing needs at least one enabled option. An image is not required.
 - A published product must stay publishable: take it out before switching off both options.
+- An artisan who **ships abroad** (`exportEligible` in [artisan-profile.md](artisan-profile.md)) needs the customs data of a
+  product to publish it, and to save it while it is published, when its sale is on. A product with a workshop only needs none.
 - Prices are in centimes of MAD.
 - While the account is suspended, its products are hidden from visitors.
 - **Hidden by MarocSphere:** staff can hide a product, whatever its `status`; `hiddenAt` is then set and
   `hiddenReason` says why. Visitors no longer see it. The artisan can still edit it, take it out or delete it, but
   not publish it, and editing does not bring it back: only MarocSphere can show it again. It then has the `status`
   the artisan left. Bookings and orders already made or being paid go on. To discuss it: [support-chat.md](support-chat.md).
+
+## Customs data
+
+A parcel that leaves Morocco needs, for each product, an **HS code** (the international number that classifies goods), what
+it is and its main material **in English**, and its country of origin. They are printed on the commercial invoice
+([my-orders.md](my-orders.md)).
+
+- It may be saved half filled in: `publishProblems` then names what is missing. Empty texts count as not filled in, and a
+  country alone is not kept: `sale.customs` is then `null`.
+- The server checks the shape of the code, not that it is the right one. The artisan is responsible for it.
+- An artisan who sells in Morocco only may leave it empty.
+- **An artisan who starts to ship abroad** keeps their published products on the marketplace, for sale in Morocco. A client
+  abroad cannot order the ones without customs data. Their `publishProblems` is then filled although `status` is
+  `PUBLISHED`, and the next save of its form (`PUT`; images and sustainability are not concerned) is refused until the customs data is complete, or the product is taken out.
+- An order keeps a copy: a change made later does not touch the orders already placed.
 
 ## A product
 
@@ -52,6 +69,11 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
 | `sale.lengthCm` | integer | yes | Parcel length |
 | `sale.widthCm` | integer | yes | Parcel width |
 | `sale.heightCm` | integer | yes | Parcel height |
+| `sale.customs` | object | yes | What customs ask for a parcel abroad; `null` when nothing was filled in |
+| `sale.customs.hsCode` | string | yes | The HS code, digits only; `null` when not filled in |
+| `sale.customs.description` | string | yes | What the product is, in English; `null` when not filled in |
+| `sale.customs.material` | string | yes | The main material, in English; `null` when not filled in |
+| `sale.customs.countryOfOrigin` | string | no | Where it was made (ISO 3166) |
 | `workshop` | object | yes | The workshop option; `null` when it was never sent |
 | `workshop.enabled` | boolean | no | Whether it can be booked |
 | `workshop.pricePerPerson` | integer | yes | Price per person in centimes |
@@ -134,7 +156,13 @@ or both. It starts as a draft; the artisan publishes it when it is ready, and ca
     "weightGrams": 2500,
     "lengthCm": 35,
     "widthCm": 35,
-    "heightCm": 30
+    "heightCm": 30,
+    "customs": {
+      "hsCode": "69120023",
+      "description": "Glazed earthenware cooking pot (tajine)",
+      "material": "Clay",
+      "countryOfOrigin": "MA"
+    }
   },
   "workshop": {
     "enabled": true,
@@ -321,6 +349,11 @@ Creates a draft.
 | `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
+| `sale.customs` | object | no | — | none | What customs ask for a parcel abroad: see [Customs data](#customs-data). Leaving it out removes it |
+| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed, ≤ 20 characters with them | none | The HS code |
+| `sale.customs.description` | string | no | ≤ 150 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | What the product is, in English |
+| `sale.customs.material` | string | no | ≤ 60 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | The main material, in English |
+| `sale.customs.countryOfOrigin` | string | no | 2 capital letters (ISO 3166) | `MA` | Where it was made |
 | `workshop` | object | no | — | none | Making it with the artisan |
 | `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
 | `workshop.pricePerPerson` | integer | yes when `enabled` | 100 to 10 000 000 | none | Price per person in centimes |
@@ -358,7 +391,13 @@ Content-Type: application/json
     "weightGrams": 2500,
     "lengthCm": 35,
     "widthCm": 35,
-    "heightCm": 30
+    "heightCm": 30,
+    "customs": {
+      "hsCode": "69120023",
+      "description": "Glazed earthenware cooking pot (tajine)",
+      "material": "Clay",
+      "countryOfOrigin": "MA"
+    }
   },
   "workshop": {
     "enabled": true,
@@ -405,7 +444,13 @@ Content-Type: application/json
       "weightGrams": 2500,
       "lengthCm": 35,
       "widthCm": 35,
-      "heightCm": 30
+      "heightCm": 30,
+      "customs": {
+        "hsCode": "69120023",
+        "description": "Glazed earthenware cooking pot (tajine)",
+        "material": "Clay",
+        "countryOfOrigin": "MA"
+      }
     },
     "workshop": {
       "enabled": true,
@@ -561,6 +606,11 @@ Saves the whole product: a field left out is cleared. Images and sustainability 
 | `sale.lengthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel length |
 | `sale.widthCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel width |
 | `sale.heightCm` | integer | yes when `enabled` | 1 to 300 | none | Parcel height |
+| `sale.customs` | object | no | — | none | What customs ask for a parcel abroad: see [Customs data](#customs-data). Leaving it out removes it |
+| `sale.customs.hsCode` | string | no | 6 to 10 digits; dots and spaces are accepted and removed, ≤ 20 characters with them | none | The HS code |
+| `sale.customs.description` | string | no | ≤ 150 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | What the product is, in English |
+| `sale.customs.material` | string | no | ≤ 60 characters, Latin letters only (Arabic, Cyrillic… are refused) | none | The main material, in English |
+| `sale.customs.countryOfOrigin` | string | no | 2 capital letters (ISO 3166) | `MA` | Where it was made |
 | `workshop` | object | no | — | none | Making it with the artisan |
 | `workshop.enabled` | boolean | yes | — | — | Whether it can be booked. Off, the other fields may stay incomplete |
 | `workshop.pricePerPerson` | integer | yes when `enabled` | 100 to 10 000 000 | none | Price per person in centimes |
@@ -598,7 +648,13 @@ Content-Type: application/json
     "weightGrams": 2500,
     "lengthCm": 35,
     "widthCm": 35,
-    "heightCm": 30
+    "heightCm": 30,
+    "customs": {
+      "hsCode": "69120023",
+      "description": "Glazed earthenware cooking pot (tajine)",
+      "material": "Clay",
+      "countryOfOrigin": "MA"
+    }
   },
   "workshop": {
     "enabled": true,
@@ -648,7 +704,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such product of mine | "This product no longer exists", back to the list |
-| 409 | `PRODUCT_NOT_PUBLISHABLE` | It is published and this change would leave no option enabled | "Take it out of the marketplace first" |
+| 409 | `PRODUCT_NOT_PUBLISHABLE` | It is published and this change would leave no option enabled, or its customs data incomplete while the artisan ships abroad: `details.problems` lists what is missing. Nothing was saved | Show what is missing: complete it, or "Take it out of the marketplace first" |
 | 409 | `CONFLICT` | It was changed at the same moment elsewhere | Reload it, then let the person try again |
 
 **Paging and sorting:** not a list.
@@ -1273,9 +1329,17 @@ Host: api.marocsphere.com
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
   admin-dash fr, en): one text per error code of this feature (`PRODUCT_IMAGE_LIMIT_REACHED`, `PRODUCT_NOT_PUBLISHABLE`, `PRODUCT_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `PRODUCT.ERROR.<CODE>` and `PRODUCT.<KEY>`.
-- **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save; ask before deleting.
+- **Customs data:** four fields under the sale option, shown as required when the artisan ships abroad, with a help text and
+  examples per category (for pottery: `6912.00`, "Glazed earthenware cooking pot", "Clay"), and a reminder to check the code with
+  the customs office. On the list, a mark on a published product whose `publishProblems` is not empty: "Not sold abroad:
+  customs data missing". When the artisan switches on "I ship abroad" in their profile, tell them so.
+- **Rules to respect:** type prices in dirhams and send centimes; send the whole product on save, `sale.customs` included; ask before deleting.
 
 ## What changed for existing screens
+
+Since P2.2 (2026-12-29), `sale.customs` exists. **Breaking for an artisan who ships abroad:** they can no longer publish a
+product, nor save a published one, without it. A form that does not send `sale.customs` erases it. Put the new form online
+before this version of the API, or with it.
 
 Since P2.8 (2026-12-28), `ratingAverage` and `ratingCount` are gone: they were always `0`, products have no rating of their own.
 

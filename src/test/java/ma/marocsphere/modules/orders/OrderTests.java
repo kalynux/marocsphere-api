@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.orders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,6 +15,7 @@ import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.models.SaleOption;
 import ma.marocsphere.modules.clients.models.Client;
@@ -99,6 +101,69 @@ class OrderTests extends OrderApiTest {
 	}
 
 	@Test
+	void abroadAProductWithoutCustomsDataSaysSoAndMoroccoStillWorks() throws Exception {
+		String belt = product(tannerId, "Belt", 30_000, 4);
+		add(client, bag, 1);
+		add(client, belt, 1);
+		postAs(client, CHECKOUT + "/quote", "{\"addressId\":\"" + paris + "\"}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.quoteId").doesNotExist())
+			.andExpect(jsonPath("$.data.shippable").value(false))
+			.andExpect(jsonPath("$.data.groups[0].problem").value("NO_CUSTOMS_DATA"))
+			.andExpect(jsonPath("$.data.groups[0].shippingFee").doesNotExist())
+			.andExpect(jsonPath("$.data.groups[0].items[?(@.productId == '" + bag + "')].problem").value((Object) null))
+			.andExpect(jsonPath("$.data.groups[0].items[?(@.productId == '" + belt + "')].problem").value("NO_CUSTOMS_DATA"));
+		postAs(client, CHECKOUT + "/quote", "{\"addressId\":\"" + home + "\"}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.shippable").value(true));
+	}
+
+	@Test
+	void customsDataRemovedAfterTheQuoteMakesItStaleAbroadOnly() throws Exception {
+		add(client, bag, 1);
+		String abroad = quote(client, paris);
+		String inMorocco = quote(client, home);
+		Product p = products.findById(bag).orElseThrow();
+		p.setSale(new SaleOption(true, 120_000L, "MAD", 2, 1_000, 20, 20, 10, null));
+		products.save(p);
+		postAs(client, CHECKOUT, "{\"quoteId\":\"" + abroad + "\"}").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.error.code").value("CHECKOUT_QUOTE_STALE"));
+		checkout(client, inMorocco);
+	}
+
+	@Test
+	void aParcelAbroadHasACommercialInvoiceForItsArtisanOnly() throws Exception {
+		add(client, bag, 2);
+		Checkout c = checkout(client, quote(client, paris));
+		pay(c.secret(), "SUCCEEDED");
+		Order o = orders.byCheckout(c.id()).getFirst();
+		assertThat(o.getItems().getFirst().customs()).as("a copy made at checkout").isEqualTo(LEATHER_BAG);
+		String invoice = ARTISAN_ORDERS + "/" + o.getId() + "/commercial-invoice";
+		getAs(tanner, invoice).andExpect(status().isNotFound());
+
+		// What the product says now changes nothing to what was bought.
+		Product p = products.findById(bag).orElseThrow();
+		p.setSale(new SaleOption(true, 120_000L, "MAD", 0, 1_000, 20, 20, 10, new CustomsData("999999", "Other", "Other", "FR")));
+		products.save(p);
+		postAs(tanner, ARTISAN_ORDERS + "/" + o.getId() + "/ship", null).andExpect(status().isOk());
+
+		getAs(tanner, invoice).andExpect(status().isOk())
+			.andExpect(header().string("Content-Type", "application/pdf"))
+			.andExpect(header().string("Content-Disposition", containsString("commercial-invoice-" + o.getReference() + ".pdf")))
+			.andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(content().string(startsWith("%PDF-")))
+			.andExpect(content().string(containsString("42022100")))
+			.andExpect(content().string(containsString("2400.00 MAD")));
+		getAs(potter, invoice).andExpect(status().isNotFound());
+		getAs(client, invoice).andExpect(status().isForbidden());
+		getAs(null, invoice).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void aParcelInMoroccoHasNoCommercialInvoice() throws Exception {
+		Order o = ship(potterOrder(paidOrders()));
+		getAs(potter, ARTISAN_ORDERS + "/" + o.getId() + "/commercial-invoice").andExpect(status().isNotFound());
+	}
+
+	@Test
 	void anArtisanWithoutAPickupAddressCannotBeCheckedOut() throws Exception {
 		User u = user(Role.ARTISAN);
 		String noPickup = product(artisan(u, true, null), "Vase", 10_000, 1);
@@ -173,7 +238,7 @@ class OrderTests extends OrderApiTest {
 
 		quoteId = quote(client, home);
 		Product p = products.findById(tajine).orElseThrow();
-		p.setSale(new SaleOption(true, 40_000L, "MAD", 5, 1_000, 20, 20, 10));
+		p.setSale(new SaleOption(true, 40_000L, "MAD", 5, 1_000, 20, 20, 10, null));
 		products.save(p);
 		postAs(client, CHECKOUT, "{\"quoteId\":\"" + quoteId + "\"}").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("CHECKOUT_QUOTE_STALE"));

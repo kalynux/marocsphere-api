@@ -85,18 +85,18 @@ public class ShipmentService {
 	}
 
 	/**
-	 * Books the parcel of this order with the carrier and keeps its label. An order already
+	 * Books the parcel of this order with the carrier and keeps its label and commercial invoice. An order already
 	 * shipped gets its shipment back: nothing is booked twice.
 	 */
 	public Shipment create(String orderId, String orderReference, ShippingCarrier.Parcel parcel, Address from,
-			Address to) {
+			Address to, List<ShippingCarrier.Item> items) {
 		Optional<Shipment> existing = shipments.findByOrderId(orderId);
 		if (existing.isPresent()) {
 			return existing.get();
 		}
 		ShippingCarrier.Created created;
 		try {
-			created = carrier.create(parcel, from, to, orderReference);
+			created = carrier.create(parcel, from, to, orderReference, items);
 		}
 		catch (RuntimeException ex) {
 			throw unavailable("create", orderReference, ex);
@@ -116,8 +116,8 @@ public class ShipmentService {
 		s.setPickupReference(created.pickupReference());
 		s.setPickupDate(created.pickupDate());
 		s.setEvents(List.of(new ShippingCarrier.TrackingEvent(ShipmentStatus.LABEL_CREATED, now, "Label created", null)));
-		ShippingLabel label = labels.insert(new ShippingLabel(s.getId(), "application/pdf", created.label(), now,
-				now.plus(Duration.ofDays(ShippingLabel.KEEP_DAYS))));
+		ShippingLabel label = labels.insert(new ShippingLabel(s.getId(), "application/pdf", created.label(),
+				created.commercialInvoice(), now, now.plus(Duration.ofDays(ShippingLabel.KEEP_DAYS))));
 		s.setLabelId(label.getId());
 		try {
 			return shipments.insert(s);
@@ -206,6 +206,20 @@ public class ShipmentService {
 		return Optional.ofNullable(s.getLabelId())
 			.flatMap(labels::findById)
 			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "The label is no longer kept"));
+	}
+
+	/** The commercial invoice of a parcel that crosses a border, kept as long as its label (D-97); 404 otherwise. */
+	public byte[] commercialInvoice(Shipment s) {
+		if (s == null) {
+			throw new AppException(ErrorCode.NOT_FOUND, "Not shipped yet: no commercial invoice");
+		}
+		if (!s.isInternational()) {
+			throw new AppException(ErrorCode.NOT_FOUND, "The parcel does not cross a border: no commercial invoice");
+		}
+		return Optional.ofNullable(s.getLabelId())
+			.flatMap(labels::findById)
+			.map(ShippingLabel::getCommercialInvoice)
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "No commercial invoice is kept for this parcel"));
 	}
 
 	/** Every shipment, newest first (admin); each filter is optional. */

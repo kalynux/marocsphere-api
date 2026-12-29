@@ -11,6 +11,7 @@ import java.util.List;
 
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.common.Address;
+import ma.marocsphere.core.common.CustomsData;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.models.Craft;
@@ -37,8 +38,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
 /**
- * Orders tests' world: a potter in Safi (tajine, 350 MAD) and a tanner in Fès who exports (bag, 1 200 MAD), and
- * a client with an address in Casablanca and one in Paris.
+ * Orders tests' world: a potter in Safi (tajine, 350 MAD), a tanner in Fès who exports (bag, 1 200 MAD, with
+ * its customs data), and a client with an address in Casablanca and one in Paris.
  */
 public abstract class OrderApiTest extends ApiTest {
 
@@ -46,6 +47,8 @@ public abstract class OrderApiTest extends ApiTest {
 	protected static final String CHECKOUT = "/api/client/checkout";
 	protected static final String CLIENT_ORDERS = "/api/client/orders";
 	protected static final String ARTISAN_ORDERS = "/api/artisan/orders";
+
+	protected static final CustomsData LEATHER_BAG = new CustomsData("42022100", "Handmade leather handbag", "Goat leather", "MA");
 
 	@Autowired
 	protected ArtisanRepository artisans;
@@ -92,7 +95,7 @@ public abstract class OrderApiTest extends ApiTest {
 		potterId = artisan(potter, false, pickup("Safi"));
 		tannerId = artisan(tanner, true, pickup("Fès"));
 		tajine = product(potterId, "Tajine", 35_000, 5);
-		bag = product(tannerId, "Bag", 120_000, 2);
+		bag = product(tannerId, "Bag", 120_000, 2, LEATHER_BAG);
 		client = user(Role.CLIENT);
 		Client c = new Client(client.getId());
 		home = new ObjectId().toHexString();
@@ -114,10 +117,14 @@ public abstract class OrderApiTest extends ApiTest {
 	}
 
 	protected String product(String artisanId, String name, long price, int stock) {
+		return product(artisanId, name, price, stock, null);
+	}
+
+	protected String product(String artisanId, String name, long price, int stock, CustomsData customs) {
 		Product p = new Product(artisanId);
 		p.setName(name);
 		p.setStatus(PublicationStatus.PUBLISHED);
-		p.setSale(new SaleOption(true, price, "MAD", stock, 1_000, 20, 20, 10));
+		p.setSale(new SaleOption(true, price, "MAD", stock, 1_000, 20, 20, 10, customs));
 		return products.save(p).getId();
 	}
 

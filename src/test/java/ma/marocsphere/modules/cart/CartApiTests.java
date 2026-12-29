@@ -88,7 +88,7 @@ class CartApiTests extends ApiTest {
 	}
 
 	static SaleOption sale(long price, int stock) {
-		return new SaleOption(true, price, "MAD", stock, 1_000, 20, 20, 10);
+		return new SaleOption(true, price, "MAD", stock, 1_000, 20, 20, 10, null);
 	}
 
 	static String qty(int n) {
