@@ -514,6 +514,8 @@ written before it.
 `GUIDE` (D-60). `time` is `"HH:mm"`. A linked stop's `title` is the target's name when last saved;
 the API shows the current name while the target exists. Index `client_recent`
 `{clientId, updatedAt: -1}` (the list is ordered by the latest change, not by creation).
+`shareToken?` is the secret of the public link (D-95), absent while the trip is private; index
+`share_token_unique`, partial (migration 0023).
 
 ### 13 · Commerce: designed in ADR-002
 

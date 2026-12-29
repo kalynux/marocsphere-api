@@ -66,6 +66,19 @@ public class ClientItineraryController {
 		return ApiResponse.ok(itineraries.view(itineraries.update(jwt.getSubject(), id, body)));
 	}
 
+	/** Makes the public link, or answers the one there is (D-95). */
+	@PostMapping("/{id}/share")
+	public ApiResponse<ItineraryDtos.Share> share(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		return ApiResponse.ok(new ItineraryDtos.Share(itineraries.share(jwt.getSubject(), id)));
+	}
+
+	/** The link stops working at once; sharing again makes another one. */
+	@DeleteMapping("/{id}/share")
+	public ApiResponse<Void> stopSharing(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		itineraries.stopSharing(jwt.getSubject(), id);
+		return ApiResponse.message("The link no longer works");
+	}
+
 	@DeleteMapping("/{id}")
 	public ApiResponse<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		itineraries.delete(jwt.getSubject(), id);

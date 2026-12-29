@@ -1,6 +1,6 @@
 # Itineraries
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-26 (P1.15).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (D-95).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -9,7 +9,7 @@ A client plans a trip: days in order, each with a list of stops. A stop is a lan
 artisan, a guide or a free note. The whole itinerary is saved at once. A trip the assistant drafts
 ([assistant.md](assistant.md)) is saved the same way. At most 100 itineraries.
 
-**Screens that need it:** "my trips", the trip editor.
+**Screens that need it:** "my trips", the trip editor, the public page of a shared trip.
 
 ## The flow
 
@@ -17,6 +17,13 @@ artisan, a guide or a free note. The whole itinerary is saved at once. A trip th
 2. A new trip → [`POST /api/client/itineraries`](#post-apiclientitineraries) with a title; the days may come later.
 3. The editor opens → [`GET /api/client/itineraries/{id}`](#get-apiclientitinerariesid). Adding, moving or removing a day or a stop changes the lists in the page → [`PUT /api/client/itineraries/{id}`](#put-apiclientitinerariesid) sends everything back.
 4. They delete it → [`DELETE /api/client/itineraries/{id}`](#delete-apiclientitinerariesid).
+5. They share it → [`POST /api/client/itineraries/{id}/share`](#post-apiclientitinerariesidshare) gives a `shareToken`; the site's page `/trips/{shareToken}` reads [`GET /api/public/itineraries/{token}`](#get-apipublicitinerariestoken).
+6. They take the link back → [`DELETE /api/client/itineraries/{id}/share`](#delete-apiclientitinerariesidshare).
+
+## A shared trip
+
+Whoever has the link sees the title, the cities and the places, as the trip is now. They never see the client's name,
+the dates, the times, the notes or the `NOTE` stops. Say it before the link is made: the title is public.
 
 ## Stops
 
@@ -47,6 +54,7 @@ saved is kept even when its target is gone.
 | `days[].stops[].available` | boolean | no | `false` when the target is gone: show it greyed, without a link |
 | `days[].stops[].latitude` | number | yes | For an available landmark |
 | `days[].stops[].longitude` | number | yes | For an available landmark |
+| `shareToken` | string | yes | The public link's secret; `null` while the trip is private. Also in the list |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
 
@@ -57,6 +65,7 @@ saved is kept even when its target is gone.
   "startDate": "2027-03-01",
   "endDate": "2027-03-01",
   "notes": "Premier voyage au Maroc.",
+  "shareToken": null,
   "generatedByAi": false,
   "days": [
     {
@@ -112,6 +121,9 @@ saved is kept even when its target is gone.
 | [`GET /api/client/itineraries/{id}`](#get-apiclientitinerariesid) | One of my itineraries. |
 | [`PUT /api/client/itineraries/{id}`](#put-apiclientitinerariesid) | Saves the whole itinerary as it is now. |
 | [`DELETE /api/client/itineraries/{id}`](#delete-apiclientitinerariesid) | Deletes an itinerary. |
+| [`POST /api/client/itineraries/{id}/share`](#post-apiclientitinerariesidshare) | Makes the public link, or answers the one there is. |
+| [`DELETE /api/client/itineraries/{id}/share`](#delete-apiclientitinerariesidshare) | The link stops working. |
+| [`GET /api/public/itineraries/{token}`](#get-apipublicitinerariestoken) | A shared trip, for whoever has the link. |
 
 ### `GET /api/client/itineraries`
 
@@ -527,6 +539,123 @@ Host: api.marocsphere.com
 
 **Paging and sorting:** not a list.
 
+### `POST /api/client/itineraries/{id}/share`
+
+Makes the public link, or answers the one there is. No body.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `CLIENT` |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | Whoever has the link can open the trip |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The itinerary |
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `shareToken` | string (22 characters) | no | The end of the page's address: `/trips/{shareToken}` |
+
+```json
+{ "success": true, "data": { "shareToken": "q3J0mYb1T5eZ8v0hWc2RkA" } }
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such itinerary of mine | Back to my trips |
+| 409 | `CONFLICT` | The itinerary was saved elsewhere at the same moment | Offer to try again |
+
+### `DELETE /api/client/itineraries/{id}/share`
+
+The link stops working at once. Sharing again makes another one. Nothing happens to a trip that is not shared.
+
+| | |
+|---|---|
+| Who may call it | A signed-in `CLIENT` |
+| Authentication | The session cookie: send the request with credentials ([basics.md](basics.md)) |
+| Rate limit | None |
+| Side effects | The old link answers `404` |
+
+**Path parameters**
+
+| Name | Type | Meaning |
+|---|---|---|
+| `id` | string (24 hex characters) | The itinerary |
+
+**Success: `200 OK`**
+
+```json
+{ "success": true, "data": null, "message": "The link no longer works" }
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
+| 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
+| 404 | `NOT_FOUND` | No such itinerary of mine | Back to my trips |
+| 409 | `CONFLICT` | The itinerary was saved elsewhere at the same moment | Offer to try again |
+
+### `GET /api/public/itineraries/{token}`
+
+A shared trip, for whoever has the link.
+
+| | |
+|---|---|
+| Who may call it | Everyone |
+| Authentication | None |
+| Rate limit | The public lists' ([basics.md](basics.md)) |
+| Side effects | None |
+
+**Success: `200 OK`**
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `title` | string | no | Title |
+| `days[].number` | integer | no | From 1 |
+| `days[].city` | string | yes | City of the day |
+| `days[].stops[].kind` | string | no | `LANDMARK`, `EXPERIENCE`, `ARTISAN` or `GUIDE` |
+| `days[].stops[].refId` | string | no | The id of its target |
+| `days[].stops[].title` | string | no | The target's current name; a target that is gone is not in the list |
+| `days[].stops[].latitude` | number | yes | A landmark's, or the point an artisan or a guide agreed to show |
+| `days[].stops[].longitude` | number | yes | The same |
+
+```json
+{
+  "success": true,
+  "data": {
+    "title": "Un jour à Marrakech",
+    "days": [
+      {
+        "number": 1,
+        "city": "Marrakech",
+        "stops": [
+          { "kind": "LANDMARK", "refId": "5eed00080000000000000001", "title": "Place Jemaa el-Fna", "latitude": 31.6258, "longitude": -7.9891 }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**Errors**
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 404 | `NOT_FOUND` | No trip is shared by this link, or no longer | Say so, and offer to plan a trip |
+| 429 | `RATE_LIMITED` | Too many requests | Wait `details.retryAfterSeconds` |
+
 ## What the frontend must build
 
 - **Screens:** the list, the editor, the day on a map (`latitude` / `longitude` of the landmarks).
@@ -537,6 +666,8 @@ Host: api.marocsphere.com
 - **Rules to respect:** at most 30 days and 20 stops a day: say so before the server refuses.
 
 ## What changed for existing screens
+
+2026-12-29 (D-95): a trip can be shared by a link; new field `shareToken`.
 
 2026-12-26 (P1.15): `PUT /api/client/itineraries/{id}` answers `409 CONFLICT` when the itinerary is saved from two
 places at the same moment (it was a `500`): offer to reload it.
