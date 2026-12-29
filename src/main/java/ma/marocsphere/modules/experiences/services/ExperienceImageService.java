@@ -26,14 +26,13 @@ public class ExperienceImageService {
 	}
 
 	public ImageView add(String userId, String experienceId, MultipartFile upload, boolean cover) {
-		Experience experience = experiences.requireOwn(userId, experienceId);
-		return gallery.view(gallery.add(experience, folder(experience), upload, cover,
-				ErrorCode.EXPERIENCE_IMAGE_LIMIT_REACHED, experiences::save));
+		return gallery.view(gallery.add(() -> experiences.requireOwn(userId, experienceId), ExperienceImageService::folder,
+				upload, cover, ErrorCode.EXPERIENCE_IMAGE_LIMIT_REACHED, experiences::save));
 	}
 
 	public ImageView replace(String userId, String experienceId, String imageId, MultipartFile upload) {
-		Experience experience = experiences.requireOwn(userId, experienceId);
-		return gallery.view(gallery.replace(experience, folder(experience), imageId, upload, experiences::save));
+		return gallery.view(gallery.replace(() -> experiences.requireOwn(userId, experienceId), ExperienceImageService::folder,
+				imageId, upload, experiences::save));
 	}
 
 	public void delete(String userId, String experienceId, String imageId) {

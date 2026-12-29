@@ -1,6 +1,6 @@
 # Favorites
 
-> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: the landing site (clients). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -49,6 +49,7 @@ leaves the marketplace, and is then shown as unavailable.
     "name": "Tajine émaillé de Safi",
     "category": "POTTERY_CERAMICS",
     "coverUrl": null,
+    "coverSizes": null,
     "sale": { "price": 35000, "currency": "MAD", "stock": 12, "inStock": true },
     "workshop": {
       "pricePerPerson": 45000,
@@ -131,6 +132,7 @@ Host: api.marocsphere.com
         "name": "Tajine émaillé de Safi",
         "category": "POTTERY_CERAMICS",
         "coverUrl": null,
+        "coverSizes": null,
         "sale": { "price": 35000, "currency": "MAD", "stock": 12, "inStock": true },
         "workshop": {
           "pricePerPerson": 45000,
@@ -267,6 +269,7 @@ Content-Type: application/json
       "name": "Tajine émaillé de Safi",
       "category": "POTTERY_CERAMICS",
       "coverUrl": null,
+      "coverSizes": null,
       "sale": { "price": 35000, "currency": "MAD", "stock": 12, "inStock": true },
       "workshop": {
         "pricePerPerson": 45000,

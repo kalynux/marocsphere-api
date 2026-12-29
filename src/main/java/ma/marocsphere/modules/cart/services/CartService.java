@@ -288,14 +288,15 @@ public class CartService {
 
 	private CartDtos.Line line(CartLine l, Product p) {
 		if (p == null || !p.isPublic() || !p.isSaleEnabled()) {
-			return new CartDtos.Line(l.productId(), p == null ? null : p.getName(), null, null, null, l.quantity(), null,
+			return new CartDtos.Line(l.productId(), p == null ? null : p.getName(), null, null, null, null, l.quantity(), null,
 					null, LineStatus.UNAVAILABLE, l.addedAt());
 		}
 		int stock = stock(p);
 		LineStatus status = stock == 0 ? LineStatus.OUT_OF_STOCK
 				: l.quantity() > stock ? LineStatus.NOT_ENOUGH_STOCK : LineStatus.AVAILABLE;
 		long price = p.getSale().price();
-		return new CartDtos.Line(l.productId(), p.getName(), gallery.coverUrl(p.getImages()), price,
+		return new CartDtos.Line(l.productId(), p.getName(), gallery.coverUrl(p.getImages()),
+				gallery.coverSizes(p.getImages()), price,
 				p.getSale().currency(), l.quantity(), status == LineStatus.AVAILABLE ? price * l.quantity() : null, stock,
 				status, l.addedAt());
 	}

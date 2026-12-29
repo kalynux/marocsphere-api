@@ -38,7 +38,9 @@ src/main/java/ma/marocsphere/
 │   ├── monitoring/ ErrorAppender (each ERROR line → GlitchTip), ErrorTracking, AppErrors (the apps' errors),
 │   │               PersonalData (what is masked) (P1.13)
 │   ├── images/     ImageGallery (the image-list rules: ≤ 10, one cover, order, store → save → undo),
-│   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences
+│   │               GalleryImage, HasGallery, ImageView, ImageOrderRequest — products and experiences;
+│   │               Photos (one photo in every size, all its files or none), PhotoResizer, PhotoContent (what a library may see
+│   │               of an uploaded file), PhotoSize (P5.2)
 │   ├── seed/       SeedSet, SeedRunner, SeedCli, SeedIds, sets/ (dev/test data)
 │   ├── storage/    FileStorage (local or R2), StoredFiles (keys, URLs), ImageFile (type from the bytes),
 │   │               LocalFileController (serves the local store in development)
@@ -356,9 +358,13 @@ the order: a write conflict would fail the action the reminder asks for. Its mai
 withdrawn where the move becomes final (`onReservationMoveFinal`, `onOrderMoveFinal`). A phone number goes in the mail, never in a notification.
 
 **Files.** An image list (products, experiences) goes through `core/images/ImageGallery`; a new
-owner implements `HasGallery` and passes its own save. Below it, uploads go through `StoredFiles`:
-it stores the bytes under a new key (`folder/<uuid>.<ext>`) and documents keep the **key**,
+owner implements `HasGallery` and passes its own save. A single photo goes through `core/images/Photos`: the document keeps the
+`Photo` it returns. Below them, `StoredFiles` stores the bytes under a new key (`folder/<uuid>.<ext>`) and documents keep the **key**,
 never the URL (ADR-001); `url(key)` builds the public address.
+A photo is shown only in the sizes of `PhotoSize`, made by `PhotoResizer` (P5.2, D-102). `Photo.original`, the file as it was sent, can hold
+a GPS position: never put its key or its address in an answer, a mail or a module's event. A photo is prepared one at a time (`Photos`), because its
+pixels take about 100 MB: never read an uploaded image's pixels anywhere else, and give a library only what `PhotoContent` keeps of the file
+(a PNG of a few KB can open into gigabytes). A photo takes seconds: `ImageGallery` reads the owner again after it, so pass how to read it. Tests use real pictures (`support/Pictures`).
 Replacing a file means a new key, then deleting the old one (`deleteQuietly`, after the save),
 so a cached URL never changes. Read the type from the bytes
 (`ImageFile.sniff`), never from the name. Production must use R2 (`ProductionSafetyCheck`).

@@ -20,6 +20,7 @@ import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.repositories.GuideRepository;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.support.ApiTest;
+import ma.marocsphere.support.Pictures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +35,7 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 class ExperienceImageTests extends ApiTest {
 
-	static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 'I', 'H', 'D', 'R' };
+	static final byte[] PNG = Pictures.png(60, 40);
 
 	@Autowired
 	GuideRepository guides;
@@ -89,7 +90,7 @@ class ExperienceImageTests extends ApiTest {
 			.andExpect(jsonPath("$.data.url", startsWith(storage.base() + "/experiences/" + experienceId + "/")));
 		String second = add();
 		GalleryImage first = stored().getFirst();
-		assertThat(first.key()).startsWith("experiences/" + experienceId + "/").endsWith(".png");
+		assertThat(first.key()).startsWith("experiences/" + experienceId + "/").endsWith(".webp");
 		assertThat(fileOf(first.key())).exists();
 
 		call(multipart(HttpMethod.PUT, images() + "/" + second).file(new MockMultipartFile("file", "b.png", "image/png", PNG)),
@@ -104,13 +105,32 @@ class ExperienceImageTests extends ApiTest {
 		getAs(null, "/api/public/experiences/" + experienceId)
 			.andExpect(jsonPath("$.data.images", hasSize(2)))
 			.andExpect(jsonPath("$.data.coverUrl", startsWith(storage.base() + "/experiences/")));
-		getAs(null, "/api/public/experiences").andExpect(jsonPath("$.data[0].coverUrl").exists());
+		getAs(null, "/api/public/experiences").andExpect(jsonPath("$.data[0].coverUrl").exists())
+			.andExpect(jsonPath("$.data[0].coverSizes.card.width").value(60));
+		getAs(guide, "/api/guide/experiences").andExpect(jsonPath("$.data[0].coverSizes.card.height").value(40));
 
 		deleteAs(guide, images() + "/" + first.id()).andExpect(status().isOk());
 		assertThat(fileOf(first.key())).doesNotExist();
+		assertThat(fileOf(first.photo().original())).doesNotExist();
 		String last = stored().getFirst().key();
 		deleteAs(guide, "/api/guide/experiences/" + experienceId).andExpect(status().isOk());
 		assertThat(fileOf(last)).doesNotExist();
+	}
+
+	@Test
+	void theOriginalsAddressIsGivenToNobody() throws Exception {
+		add();
+		postAs(guide, "/api/guide/experiences/" + experienceId + "/publish", null).andExpect(status().isOk());
+		String original = stored().getFirst().photo().original();
+		String name = original.substring(original.lastIndexOf('/') + 1, original.lastIndexOf('.'));
+		User staff = user(Role.SUPER_ADMIN);
+		for (ResultActions answer : List.of(getAs(guide, images()), getAs(guide, "/api/guide/experiences"),
+				getAs(guide, "/api/guide/experiences/" + experienceId), getAs(null, "/api/public/experiences"),
+				getAs(null, "/api/public/experiences/" + experienceId), getAs(staff, "/api/admin/experiences"),
+				getAs(staff, "/api/admin/experiences/" + experienceId))) {
+			assertThat(answer.andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+				.contains(storage.base()).doesNotContain(name).doesNotContain("originals");
+		}
 	}
 
 	@Test

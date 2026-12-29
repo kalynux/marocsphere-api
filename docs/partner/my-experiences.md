@@ -1,6 +1,6 @@
 # My experiences
 
-> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-28 (P2.8).
+> For: partner-dash (guides). Added 2026-12-25 (P1.0), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -58,9 +58,11 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
 | `hiddenReason` | string | yes | Why, as staff wrote it: show it as it is, there is no translation |
 | `images[]` | array of objects | no | The images, in display order |
 | `images[].id` | string | no | The image's id |
-| `images[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `images[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `images[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `images[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 | `coverUrl` | string | yes | The cover image; `null` without an image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `bookingsCount` | integer | no | Sessions that took place |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
@@ -91,11 +93,21 @@ marketplace ([guide-profile.md](guide-profile.md)): `onMarketplace` says so.
   "images": [
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      }
     }
   ],
-  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
+  "coverUrl": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+  "coverSizes": {
+    "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+    "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+    "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+  },
   "bookingsCount": 0,
   "createdAt": "2026-12-25T10:24:33.622Z",
   "updatedAt": "2026-12-25T10:24:34.039Z"
@@ -164,6 +176,7 @@ Host: api.marocsphere.com
       "status": "PUBLISHED",
       "onMarketplace": true,
       "coverUrl": null,
+      "coverSizes": null,
       "publishProblems": [],
       "…": "the other fields, as above"
     }
@@ -269,6 +282,7 @@ Content-Type: application/json
     "hiddenReason": null,
     "images": [],
     "coverUrl": null,
+    "coverSizes": null,
     "bookingsCount": 0,
     "createdAt": "2026-12-25T10:24:33.622Z",
     "updatedAt": "2026-12-25T10:24:33.622Z"
@@ -664,8 +678,9 @@ Host: api.marocsphere.com
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -673,13 +688,23 @@ Host: api.marocsphere.com
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fde3",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/6c2c2d21-f95a-4d7a-997f-51bc10f96ec1.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/8b7e656c-329a-4347-94bb-5b9aa34ad3f7.webp", "width": 480, "height": 480 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b001a2cd-f9c9-47bd-acd2-f40cf6da13ec.webp", "width": 960, "height": 960 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp", "width": 1600, "height": 1600 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      }
     }
   ]
 }
@@ -722,7 +747,7 @@ Uploads an image. It goes to the end of the list.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB, ≤ 50 million pixels (25 for a progressive JPEG); the type is read from the content | — | The photo, as the phone took it: the API turns it the right way up and makes the three sizes ([photos.md](photos.md)) |
 
 Do not set the `Content-Type` header yourself: the browser adds the boundary.
 
@@ -747,16 +772,22 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | `data` | object | no | The new image |
 | `data.id` | string | no | The image's id |
-| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data.sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
   "success": true,
   "data": {
     "id": "6b2e446130a1b2a0d4b9fde3",
-    "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/6c2c2d21-f95a-4d7a-997f-51bc10f96ec1.png",
-    "cover": true
+    "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp",
+    "cover": true,
+    "sizes": {
+      "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/8b7e656c-329a-4347-94bb-5b9aa34ad3f7.webp", "width": 480, "height": 480 },
+      "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b001a2cd-f9c9-47bd-acd2-f40cf6da13ec.webp", "width": 960, "height": 960 },
+      "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp", "width": 1600, "height": 1600 }
+    }
   }
 }
 ```
@@ -768,6 +799,8 @@ Content-Type: multipart/form-data; boundary=…
 | 400 | `REQUEST_MALFORMED` | A query parameter has the wrong type or an unknown value | A generic error: it is a bug in the app |
 | 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
 | 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 400 | `UPLOAD_IMAGE_UNREADABLE` | An image, but damaged, cut, animated (WebP) or in colours for print (CMYK) | "This photo cannot be read. Save it again as a JPEG, or choose another one" |
+| 400 | `UPLOAD_IMAGE_TOO_MANY_PIXELS` | More than 50 million pixels (25 million for a progressive JPEG). `details`: `width`, `height`, `maxMegapixels` | "This photo is too large (… × …). Make it smaller, or choose another one" |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such experience of mine | "This experience no longer exists", back to the list |
@@ -776,6 +809,7 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
+| 503 | `UPLOAD_BUSY` | Too many photos arrived at once and this one did not get its turn within 45 seconds: nothing changed | "Many photos are being sent. Try again in a minute" |
 | 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.
@@ -819,8 +853,9 @@ Content-Type: application/json
 |---|---|---|---|
 | `data` | array of objects | no | The images in their new order |
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -828,13 +863,23 @@ Content-Type: application/json
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fde3",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/6c2c2d21-f95a-4d7a-997f-51bc10f96ec1.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/8b7e656c-329a-4347-94bb-5b9aa34ad3f7.webp", "width": 480, "height": 480 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b001a2cd-f9c9-47bd-acd2-f40cf6da13ec.webp", "width": 960, "height": 960 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/28dc9360-fe8a-4050-a4c7-8bf3b36cd697.webp", "width": 1600, "height": 1600 }
+      }
     }
   ]
 }
@@ -875,7 +920,7 @@ Replaces an image's file; it keeps its id, its place and its cover flag.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB; the type is read from the content | — | The image |
+| `file` | file | yes | JPEG, PNG or WebP, ≤ 10 MB, ≤ 50 million pixels (25 for a progressive JPEG); the type is read from the content | — | The photo, as the phone took it: the API turns it the right way up and makes the three sizes ([photos.md](photos.md)) |
 
 **Example request**
 
@@ -893,16 +938,22 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | `data` | object | no | The image, with its new `url` |
 | `data.id` | string | no | The image's id |
-| `data.url` | string | no | Its permanent address: use it as it is, never build one |
+| `data.url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data.cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data.sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
   "success": true,
   "data": {
     "id": "6b2e446130a1b2a0d4b9fde3",
-    "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1bdeed76-12fc-4f0f-a682-f35e39128055.png",
-    "cover": true
+    "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/4f05ce20-3569-4004-b66a-c59d908f21e5.webp",
+    "cover": true,
+    "sizes": {
+      "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/45b649a4-e629-412c-8a25-604a08c27d5c.webp", "width": 480, "height": 480 },
+      "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/73c8d54f-94b6-43c0-9544-5ae15276486e.webp", "width": 960, "height": 960 },
+      "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/4f05ce20-3569-4004-b66a-c59d908f21e5.webp", "width": 1600, "height": 1600 }
+    }
   }
 }
 ```
@@ -913,6 +964,8 @@ Content-Type: multipart/form-data; boundary=…
 |---|---|---|---|
 | 400 | `VALIDATION_ERROR` | No `file`, or an empty one: `details.fields.file` | "Choose an image" |
 | 400 | `UPLOAD_NOT_AN_IMAGE` | The file is not a JPEG, PNG or WebP image (read from its content) | Say which types are accepted |
+| 400 | `UPLOAD_IMAGE_UNREADABLE` | An image, but damaged, cut, animated (WebP) or in colours for print (CMYK) | "This photo cannot be read. Save it again as a JPEG, or choose another one" |
+| 400 | `UPLOAD_IMAGE_TOO_MANY_PIXELS` | More than 50 million pixels (25 million for a progressive JPEG). `details`: `width`, `height`, `maxMegapixels` | "This photo is too large (… × …). Make it smaller, or choose another one" |
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in |
 | 403 | `AUTH_FORBIDDEN` | Signed in with another role | Send the person to the app of their role ([basics.md](basics.md)) |
 | 404 | `NOT_FOUND` | No such experience of mine, or no such image in it | Reload the images |
@@ -920,6 +973,7 @@ Content-Type: multipart/form-data; boundary=…
 | 413 | `UPLOAD_TOO_LARGE` | The file is over 10 MB | Say the limit; best checked before sending |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The request is not `multipart/form-data` | A generic error: it is a bug in the app |
 | 429 | `RATE_LIMITED` | Too many uploads | Say how long to wait, from `details.retryAfterSeconds` ([basics.md](basics.md#limits)) |
+| 503 | `UPLOAD_BUSY` | Too many photos arrived at once and this one did not get its turn within 45 seconds: nothing changed | "Many photos are being sent. Try again in a minute" |
 | 503 | `STORAGE_UNAVAILABLE` | The file store did not answer: nothing changed | "Try again" |
 
 **Paging and sorting:** not a list.
@@ -957,8 +1011,9 @@ Host: api.marocsphere.com
 |---|---|---|---|
 | `data` | array of objects | no | All the images |
 | `data[].id` | string | no | The image's id |
-| `data[].url` | string | no | Its permanent address: use it as it is, never build one |
+| `data[].url` | string | no | The permanent address of its largest size: use it as it is, never build one |
 | `data[].cover` | boolean | no | Whether it is the cover, shown on cards |
+| `data[].sizes` | object | yes | Its three sizes, `card`, `page` and `full`, each with `url`, `width`, `height`: [photos.md](photos.md) |
 
 ```json
 {
@@ -966,13 +1021,23 @@ Host: api.marocsphere.com
   "data": [
     {
       "id": "6b2e446130a1b2a0d4b9fde4",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/b7ff49c9-9641-4a3a-8dbb-1d79da0c7e9d.png",
-      "cover": true
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp",
+      "cover": true,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1ca102d8-44ae-4778-b512-8b62cdb39c25.webp", "width": 480, "height": 360 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/70cb0895-84f5-48f8-8c9b-dde35840e728.webp", "width": 960, "height": 720 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/a750cb69-24a9-4737-b6a1-c169cdb73005.webp", "width": 1600, "height": 1200 }
+      }
     },
     {
       "id": "6b2e446130a1b2a0d4b9fde3",
-      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/1bdeed76-12fc-4f0f-a682-f35e39128055.png",
-      "cover": false
+      "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/4f05ce20-3569-4004-b66a-c59d908f21e5.webp",
+      "cover": false,
+      "sizes": {
+        "card": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/45b649a4-e629-412c-8a25-604a08c27d5c.webp", "width": 480, "height": 480 },
+        "page": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/73c8d54f-94b6-43c0-9544-5ae15276486e.webp", "width": 960, "height": 960 },
+        "full": { "url": "https://images.marocsphere.com/experiences/6b2e446130a1b2a0d4b9fde1/4f05ce20-3569-4004-b66a-c59d908f21e5.webp", "width": 1600, "height": 1600 }
+      }
     }
   ]
 }
@@ -1039,15 +1104,19 @@ Host: api.marocsphere.com
 ## What the frontend must build
 
 - **Screens:** the list, the form, the image manager (upload, order, cover, replace, remove).
-- **States:** loading, empty, error (with a retry), success; no experience yet, draft with what is missing, published but the guide is not on the marketplace, hidden by MarocSphere, 10 images reached.
+- **States:** loading, empty, error (with a retry), success; a photo being sent (a few seconds each: show it, and send several one after the other); no experience yet, draft with what is missing, published but the guide is not on the marketplace, hidden by MarocSphere, 10 images reached.
 - **Hidden by MarocSphere** (`hiddenAt` is set): on the list, a mark on the line; on its page, "Hidden by MarocSphere since …" with
   `hiddenReason`, and the publish button disabled. The two notifications: [notifications.md](notifications.md).
 - **Translation keys** (every language of the app: landing and partner-dash fr, en, ar;
-  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `EXPERIENCE_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`), and the texts of the
+  admin-dash fr, en): one text per error code of this feature (`EXPERIENCE_IMAGE_LIMIT_REACHED`, `EXPERIENCE_NOT_PUBLISHABLE`, `EXPERIENCE_HIDDEN`, `UPLOAD_NOT_AN_IMAGE`, `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS`, `UPLOAD_BUSY`), and the texts of the
   screens, including one text per category and status; `publishProblems` is in English: show your own text. Suggested names: `EXPERIENCE.ERROR.<CODE>` and `EXPERIENCE.<KEY>`.
 - **Rules to respect:** type prices in dirhams and send centimes; send the whole experience on save; ask before deleting.
 
 ## What changed for existing screens
+
+Since P5.2 (2026-12-29), each photo has three `sizes`, and the cover `coverSizes`: show `card` in the list and the image manager
+([photos.md](photos.md)). An upload lasts a few seconds more, and three new errors exist: `UPLOAD_BUSY`, `UPLOAD_IMAGE_UNREADABLE`,
+`UPLOAD_IMAGE_TOO_MANY_PIXELS`. The photo as it was sent is no longer published. Today's code keeps working.
 
 Since P2.8 (2026-12-28), `ratingAverage` and `ratingCount` are gone: they were always `0`, experiences have no rating of their own.
 

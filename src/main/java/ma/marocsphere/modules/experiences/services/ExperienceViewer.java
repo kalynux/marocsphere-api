@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import ma.marocsphere.core.images.ImageGallery;
+import ma.marocsphere.core.images.ImageView;
 import ma.marocsphere.modules.experiences.dto.ExperienceViews;
 import ma.marocsphere.modules.experiences.dto.ExperienceViews.GuideRef;
 import ma.marocsphere.modules.experiences.models.Experience;
@@ -33,7 +34,7 @@ public class ExperienceViewer {
 				e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(), e.getNotIncluded(),
 				e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(), e.getMinNoticeHours(),
 				e.getStatus(), e.getPublishedAt(), e.isPublic(), ExperienceRules.publishProblems(e),
-				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()),
+				e.getHiddenAt(), e.getHiddenReason(), gallery.views(e.getImages()), coverUrl(e), coverSizes(e),
 				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt());
 	}
 
@@ -43,7 +44,7 @@ public class ExperienceViewer {
 				e.getNotIncluded(), e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(),
 				e.getMinNoticeHours(), e.getStatus(), e.getPublishedAt(), e.isPublic(), e.isGuideListed(), e.getHiddenAt(),
 				e.getHiddenReason(), e.getHiddenBy(), ExperienceRules.publishProblems(e), gallery.views(e.getImages()),
-				gallery.coverUrl(e.getImages()), guideRefs(List.of(e)).get(e.getGuideId()),
+				coverUrl(e), coverSizes(e), guideRefs(List.of(e)).get(e.getGuideId()),
 				e.getBookingsCount(), e.getCreatedAt(), e.getUpdatedAt(), e.getDeletedAt());
 	}
 
@@ -52,7 +53,7 @@ public class ExperienceViewer {
 		return list.stream()
 			.map(e -> new ExperienceViews.StaffExperienceRow(e.getId(), e.getTitle(), e.getCategory(), e.getCity(),
 					e.getStatus(), e.getPublishedAt(), e.isPublic(), e.isGuideListed(), e.getHiddenAt(), e.getHiddenReason(),
-					e.getHiddenBy(), e.getPricePerPerson(), e.getCurrency(), gallery.coverUrl(e.getImages()),
+					e.getHiddenBy(), e.getPricePerPerson(), e.getCurrency(), coverUrl(e), coverSizes(e),
 					refs.get(e.getGuideId()), e.getCreatedAt(), e.getUpdatedAt()))
 			.toList();
 	}
@@ -63,7 +64,7 @@ public class ExperienceViewer {
 		return new ExperienceViews.PublicExperience(e.getId(), e.getTitle(), e.getDescription(), e.getCategory(),
 				e.getCity(), e.getMeetingPoint(), e.getDurationMinutes(), e.getLanguages(), e.getIncluded(),
 				e.getNotIncluded(), e.getProgram(), e.getMaxParticipants(), e.getPricePerPerson(), e.getCurrency(),
-				e.getMinNoticeHours(), gallery.views(e.getImages()), gallery.coverUrl(e.getImages()), guide,
+				e.getMinNoticeHours(), gallery.views(e.getImages()), coverUrl(e), coverSizes(e), guide,
 				e.getBookingsCount(), e.getPublishedAt());
 	}
 
@@ -71,10 +72,18 @@ public class ExperienceViewer {
 		Map<String, GuideRef> refs = guideRefs(list);
 		return list.stream()
 			.map(e -> new ExperienceViews.ExperienceCard(e.getId(), e.getTitle(), e.getCategory(), e.getCity(),
-					gallery.coverUrl(e.getImages()), e.getPricePerPerson(), e.getCurrency(), e.getDurationMinutes(),
+					coverUrl(e), coverSizes(e), e.getPricePerPerson(), e.getCurrency(), e.getDurationMinutes(),
 					e.getMaxParticipants(), e.getLanguages(), refs.get(e.getGuideId()),
 					e.getPublishedAt()))
 			.toList();
+	}
+
+	private String coverUrl(Experience e) {
+		return gallery.coverUrl(e.getImages());
+	}
+
+	private ImageView.Sizes coverSizes(Experience e) {
+		return gallery.coverSizes(e.getImages());
 	}
 
 	private Map<String, GuideRef> guideRefs(List<Experience> list) {

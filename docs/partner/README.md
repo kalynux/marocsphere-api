@@ -20,6 +20,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [artisan-profile.md](artisan-profile.md) | The artisan's profile, cooperative and pick-up address |
 | [guide-profile.md](guide-profile.md) | The guide's profile, certification, availability switch and private tour |
 | [my-products.md](my-products.md) | Products: create, change, publish, images, delete |
+| [photos.md](photos.md) | The three sizes of every photo, and how to show them |
 | [sustainability.md](sustainability.md) | A product's sustainability form and the artisan's totals |
 | [my-experiences.md](my-experiences.md) | Experiences: create, change, publish, images, delete |
 | [availability.md](availability.md) | Opening hours and days off of a workshop, an experience or the private tour |

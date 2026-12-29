@@ -1,6 +1,6 @@
 # Products and experiences: moderation
 
-> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-29 (P2.2).
+> For: admin-dash (staff). Added 2026-12-26 (P1.9), last changed 2026-12-29 (P5.2).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -68,8 +68,9 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `workshop.minNoticeHours` | integer | no | How long before a session it can still be booked, in hours |
 | `workshop.description` | string | yes | What happens there |
 | `workshop.meetingAddress` | object | yes | The full address, which visitors do not see: `fullName`, `phone`, `line1`, `line2`, `city`, `postalCode`, `countryCode`; `id` and `isDefault` mean nothing here |
-| `images[]` | array of objects | no | The images, in display order: `id`, `url` (use it as it is), `cover` (whether it is the cover). Empty once the product is deleted |
+| `images[]` | array of objects | no | The images, in display order: `id`, `url` (use it as it is), `cover` (whether it is the cover), `sizes` ([photos.md](photos.md)). Empty once the product is deleted |
 | `coverUrl` | string | yes | The cover image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `sustainability` | object | yes | The artisan's answers and the score worked out from them; `null` when not filled in. `materials`, `production` and `logistics` hold the answers; `computed` holds `score` (0 to 100), `badge`, `carbonFootprintKg`, `waterUsageLiters`, `materialCo2`, `productionCo2`, `transportCo2`, `packagingCo2`, `assessedAt` |
 | `publishProblems` | string array | no | What is missing to publish it, in English; empty when nothing is |
 | `artisan` | object | yes | Who sells it |
@@ -131,6 +132,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
   },
   "images": [],
   "coverUrl": null,
+  "coverSizes": null,
   "sustainability": null,
   "publishProblems": [],
   "artisan": {
@@ -162,6 +164,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `hiddenBy` | string | yes | The account id of the staff member who hid it, or changed the reason last. The artisan never sees it |
 | `sale`, `workshop` | object | yes | As in [a product](#a-product) |
 | `coverUrl` | string | yes | The cover image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `artisan` | object | yes | As in [a product](#a-product) |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
@@ -210,6 +213,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
     }
   },
   "coverUrl": null,
+  "coverSizes": null,
   "artisan": {
     "id": "6b2f939e56e767994389d73e",
     "firstName": "Fatima",
@@ -248,8 +252,9 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `hiddenAt` | string (UTC time) | yes | Since when staff hide it; `null` when they do not. Changing the reason does not change it |
 | `hiddenReason` | string | yes | Why: its guide reads it |
 | `hiddenBy` | string | yes | The account id of the staff member who hid it, or changed the reason last. The guide never sees it |
-| `images[]` | array of objects | no | The images, in display order: `id`, `url` (use it as it is), `cover` (whether it is the cover). Empty once the experience is deleted |
+| `images[]` | array of objects | no | The images, in display order: `id`, `url` (use it as it is), `cover` (whether it is the cover), `sizes` ([photos.md](photos.md)). Empty once the experience is deleted |
 | `coverUrl` | string | yes | The cover image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `publishProblems` | string array | no | What is missing to publish it, in English; empty when nothing is |
 | `guide` | object | yes | Who offers it |
 | `guide.id` | string | no | Their profile id: opens their account page |
@@ -291,6 +296,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
   "publishProblems": [],
   "images": [],
   "coverUrl": null,
+  "coverSizes": null,
   "guide": {
     "id": "6b2f939e56e767994389d742",
     "firstName": "Youssef",
@@ -324,6 +330,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
 | `pricePerPerson` | integer | yes | Price per person in centimes |
 | `currency` | string | no | Always `MAD` |
 | `coverUrl` | string | yes | The cover image |
+| `coverSizes` | object | yes | The cover in three sizes, `card`, `page` and `full`; `null` without a cover, or for a photo sent before the sizes existed: [photos.md](photos.md) |
 | `guide` | object | yes | As in [an experience](#an-experience) |
 | `createdAt` | string (UTC time) | no | When it was created |
 | `updatedAt` | string (UTC time) | no | When it last changed |
@@ -344,6 +351,7 @@ page of an artisan ([artisan-accounts.md](artisan-accounts.md)) or a guide ([gui
   "pricePerPerson": 30000,
   "currency": "MAD",
   "coverUrl": null,
+  "coverSizes": null,
   "guide": {
     "id": "6b2f939e56e767994389d742",
     "firstName": "Youssef",

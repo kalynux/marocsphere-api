@@ -21,6 +21,10 @@
 		<aws-sdk.version>2.61.5</aws-sdk.version>
 		<shedlock.version>7.13.0</shedlock.version>
 		<sentry.version>8.69.1</sentry.version>
+		<webp-imageio.version>0.11.0</webp-imageio.version>
+		<metadata-extractor.version>2.22.0</metadata-extractor.version>
+		<!-- Spring Boot's is older than the one webp-imageio is built with. Nothing else here uses Kotlin. -->
+		<kotlin.version>2.4.0</kotlin.version>
 	</properties>
 
 	<dependencyManagement>
@@ -108,6 +112,17 @@
 			<groupId>io.sentry</groupId>
 			<artifactId>sentry</artifactId>
 			<version>${sentry.version}</version>
+		</dependency>
+		<!-- Photos made into WebP (P5.2, D-102): the encoder, with its Linux and Windows libraries, and how a photo is turned -->
+		<dependency>
+			<groupId>com.github.usefulness</groupId>
+			<artifactId>webp-imageio</artifactId>
+			<version>${webp-imageio.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.drewnoakes</groupId>
+			<artifactId>metadata-extractor</artifactId>
+			<version>${metadata-extractor.version}</version>
 		</dependency>
 
 		<!-- Tests -->

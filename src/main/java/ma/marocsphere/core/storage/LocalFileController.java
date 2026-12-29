@@ -3,6 +3,7 @@ package ma.marocsphere.core.storage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Locale;
 
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
@@ -29,10 +30,15 @@ public class LocalFileController {
 		this.storage = storage;
 	}
 
+	/** Whatever the case: the disk of a Windows or a Mac computer finds {@code Originals/} too. */
+	private static boolean isOriginal(String key) {
+		return key.toLowerCase(Locale.ROOT).startsWith(StoredFiles.ORIGINALS);
+	}
+
 	@GetMapping("/api/public/files/{*key}")
 	public ResponseEntity<Resource> get(@PathVariable String key) {
 		String k = key.startsWith("/") ? key.substring(1) : key;
-		if (!(storage instanceof LocalFileStorage local)) {
+		if (!(storage instanceof LocalFileStorage local) || isOriginal(k)) {
 			throw new AppException(ErrorCode.NOT_FOUND);
 		}
 		Path file = local.resolve(k).filter(Files::isRegularFile)

@@ -260,7 +260,7 @@ roles (`/api/admin/support-agents`, suspend / reactivate, close and anonymise); 
 | manufacturingProcess? | String | |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED · UNPUBLISHED` (D-24). New products start `DRAFT`. |
 | publishedAt? | Instant | |
-| images | GalleryImage[] | `{id, key, cover}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* |
+| images | GalleryImage[] | `{id, key, cover, photo?}`, ≤ 10, exactly one `cover` once there is one image. *(3.3: no `order` field, the array's order is the display order.)* **P5.2** (D-102): `photo` = `{original, card, page, full}`; `original` is the key of the file as it was sent, never answered; each size is `{key, width, height}`; `key` is the one of `full`. Absent for an image stored before |
 | sustainability? | object | § 8a |
 | *sale / workshop options* | | **ADR-002** (D-17): price, stock, workshop price per person, duration, capacity. `price` + `currency` + `stock` live here. *(3.3: as ADR-002 D-1; completeness rules in D-52. P2.2: `sale.customs`, D-97.)* |
 | ~~ratingAverage, ratingCount~~ | | **P2.8** (D-88): removed, products keep no rating (D-56) |
@@ -309,7 +309,7 @@ artisan's figure, or the estimate).
 | maxParticipants? | int | |
 | *price, slots, booking rules* | | **ADR-002** (D-34): same booking flow as workshops. *(3.4: `pricePerPerson?` long, `currency` MAD, `minNoticeHours` default 24; slots in 3.5.)* |
 | **status** | PublicationStatus | `DRAFT · PUBLISHED` (the legacy toggle). `UNPUBLISHED` is allowed too, for symmetry with products. |
-| images | GalleryImage[] | `{id, key, cover}`, ≤ 10. *(3.4: shared with products, `core/images`; no `order` field, the array's order is the display order.)* |
+| images | GalleryImage[] | `{id, key, cover, photo?}` as on products (P5.2), ≤ 10. *(3.4: shared with products, `core/images`; no `order` field, the array's order is the display order.)* |
 | ~~ratingAverage, ratingCount~~ | | **P2.8** (D-88): removed, experiences keep no rating (D-56) |
 | bookingsCount | int | legacy `nombre_reservations`, maintained by bookings *(3.5: completed bookings)* |
 | deletedAt? | Instant | |
