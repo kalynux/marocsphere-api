@@ -112,3 +112,12 @@ test("asked for a bed and a table, the traveller gets two of each, whatever the 
   const beds = new Map([...found].filter(([, p]) => p.need === "stay"));
   assert.equal(eachNeed(beds, [beds.get("S1")!]).length, 1, "one thing asked: the model's choice stays");
 });
+
+test("the reply lists a second table when the model kept one", async () => {
+  const map = [1, 2, 3].flatMap((i) => [place(i, { name: `Riad Palmier ${i}`, need: "stay" }), place(10 + i, { name: `Table Safran ${i}`, need: "eat" })]);
+  const both = desire({ intent: "question", needs: ["stay", "eat"] });
+  const brain: Brain = { name: "says", readDesire: async () => both, traceQuest: async () => quest({ reply: "Voici quelques adresses.", used: ["P1", "P4"] }) };
+  const { reply } = await ask(brain, map);
+  assert.equal(reply.match(/Riad Palmier/g)?.length, 2);
+  assert.equal(reply.match(/Table Safran/g)?.length, 2);
+});
