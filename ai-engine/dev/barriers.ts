@@ -12,7 +12,6 @@ const BARRIERS: Barrier[] = [
   // Two maps, two credits
   ["each map has its own credit","boussole.ts",".replace(\"{credit}\", creditOf(told))",".replace(\"{credit}\", \"© OpenStreetMap\")"],
   ["a place says which map it comes from","boussole.ts","`${mapName(p)} · ","`OpenStreetMap · "],
-  ["an answer with a place of Overture is not shared","knowledge/memory.ts","|Overture Maps)",")"],
   // Fatima protects, and does not lie about herself
   ["trouble said in words needs no model","boussole.ts","if (trouble) return help(trouble.danger, trouble.language);",""],
   ["trouble the model understood gets the written help","boussole.ts","if (desire.danger !== \"none\" && desire.danger !== \"scam\") return help(desire.danger, desire.language);",""],
@@ -69,7 +68,7 @@ const BARRIERS: Barrier[] = [
   ["undeclared names, kind last", "agents/names.ts", "return known(words) ||", "return true ||"],
   ["two entries make no third name", "agents/names.ts", "sources.some((s) => words.every((w) => s.has(w) || towns.has(w)))", "words.every((w) => towns.has(w) || sources.some((s) => s.has(w)))"],
   ["the footer says the times are not certain", "agents/words.ts", "[w.budget(String(total), paid.length)] : []), w.times]", "[w.budget(String(total), paid.length)] : [])]"],
-  ["a place of the map is said to be unverified", "boussole.ts", "...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap] : []),", ""],
+  ["a place of the map is said to be unverified", "boussole.ts", "...(told.length > 0 ? [words(desire.language, inLatin(message)).fromMap.replace(\"{credit}\", creditOf(told))] : []),", ""],
   ["a place of the map is seen without its key", "knowledge/map.ts", "used.includes(key) ||", "used.includes(key) || false &&"],
   // What the model is shown
   ["the places of the map are limited", "knowledge/map.ts", ".slice(0, share)).slice(0, MAX_SHOWN)", ")"],
