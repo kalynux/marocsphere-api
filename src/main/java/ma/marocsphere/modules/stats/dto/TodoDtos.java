@@ -24,7 +24,7 @@ public final class TodoDtos {
 	/** {@code sold}: its agency agreed to sell it at today's price. */
 	public record NextDeparture(String id, String title, String city, LocalDate startDate, String startTime,
 			DepartureStatus status, LocalDate decideBy, int peopleCount, int minPeople, int maxPeople, boolean sold,
-			boolean paused) {
+			boolean paused, boolean hostOnSite) {
 	}
 
 	/** {@code items}: those above 0 that the caller may deal with. {@code nextDepartures}: null when they may not read them. */

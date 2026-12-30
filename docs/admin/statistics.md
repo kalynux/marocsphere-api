@@ -34,7 +34,7 @@ deal with it and something waits.
 |---|---|---|---|
 | `data.generatedAt` | string (UTC time) | no | Now |
 | `data.items[]` | array | no | `kind` and `count` (above 0), the most urgent first. Empty: nothing waits |
-| `data.nextDepartures[]` | array | yes | The six next ones: `id`, `title`, `city`, `startDate`, `startTime`, `status` (`OPEN`, `CONFIRMED`), `decideBy`, `peopleCount`, `minPeople`, `maxPeople`, `sold` (its agency agreed), `paused`. `null` without `COMMUNITY_VIEW` |
+| `data.nextDepartures[]` | array | yes | The six next ones: `id`, `title`, `city`, `startDate`, `startTime`, `status` (`OPEN`, `CONFIRMED`), `decideBy`, `peopleCount`, `minPeople`, `maxPeople`, `sold` (its agency agreed), `paused`, `hostOnSite` (false: its guide or cooperative has no public page, so no traveller finds it). `null` without `COMMUNITY_VIEW` |
 
 | `kind` | Permission | What waits |
 |---|---|---|

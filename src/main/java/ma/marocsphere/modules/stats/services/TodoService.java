@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 import ma.marocsphere.core.auth.Permission;
@@ -51,6 +53,7 @@ public class TodoService {
 	public TodoDtos.Todo todo() {
 		List<Departure> current = departures.current();
 		Set<String> sold = deals.sellersOf(current).keySet();
+		Set<String> hosts = departures.hostsOnSite(ids(current, Departure::getGuideId), ids(current, Departure::getCooperativeId));
 		LocalDate soon = LocalDate.ofInstant(clock.instant(), SlotCalculator.ZONE).plusDays(DAYS_LEFT);
 		List<TodoDtos.TodoItem> items = new ArrayList<>();
 		add(items, TodoKind.REPORT, Permission.REPORTS_HANDLE,
@@ -86,8 +89,13 @@ public class TodoService {
 					.limit(NEXT)
 					.map(d -> new TodoDtos.NextDeparture(d.getId(), d.getTitle(), d.getCity(), d.getStartDate(), d.getStartTime(),
 							d.getStatus(), d.getDecideBy(), d.getPeopleCount(), d.getMinPeople(), d.getMaxPeople(),
-							sold.contains(d.getId()), d.getPausedAt() != null))
+							sold.contains(d.getId()), d.getPausedAt() != null,
+							hosts.contains(d.getGuideId() == null ? d.getCooperativeId() : d.getGuideId())))
 					.toList());
+	}
+
+	private static List<String> ids(List<Departure> list, Function<Departure, String> id) {
+		return list.stream().map(id).filter(Objects::nonNull).distinct().toList();
 	}
 
 	private void add(List<TodoDtos.TodoItem> items, TodoKind kind, Permission permission, LongSupplier count) {

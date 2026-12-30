@@ -320,6 +320,7 @@ class NetworkTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data.items[?(@.kind=='PARTNER_WITHOUT_LINK')].count").value(1))
 			.andExpect(jsonPath("$.data.items[?(@.kind=='DEPARTURE_WITHOUT_AGENCY')].count").value(1))
 			.andExpect(jsonPath("$.data.nextDepartures[0].id").value(departure))
+			.andExpect(jsonPath("$.data.nextDepartures[0].hostOnSite").value(true))
 			.andExpect(jsonPath("$.data.nextDepartures[0].sold").value(false));
 		getAs(support, "/api/admin/stats/todo").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.items[?(@.kind=='LICENCE_TO_CHECK')]").isEmpty());
