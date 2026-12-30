@@ -19,6 +19,7 @@ import { sentences } from "./text.ts";
 import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { practicalFor } from "./knowledge/practical.ts";
+import { teamPlaces } from "./knowledge/team.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
 
 /** La Boussole: listens (A1), gathers what is verified (A4), traces and tells (A2, A5), makes it feasible (A3). */
@@ -70,7 +71,8 @@ export class Boussole {
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
     const places = findPlaces(this.map, items, desire, message, request.conversationId);
     const travels = desire.intent === "itinerary" || desire.openToOtherCities || desire.practical.includes("road") || desire.practical.includes("desert");
-    const facts = practicalFor(desire.practical.includes("road") ? [...desire.practical, "train_bus"] : desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate, desire.intent === "itinerary");
+    const team = teamPlaces([message, ...desire.topics].join(" "), desire.cities, desire.needs.includes("sight") || desire.practical.includes("tickets") || desire.practical.includes("prices"));
+    const facts = practicalFor(desire.practical.includes("road") ? [...desire.practical, "train_bus"] : desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate, desire.intent === "itinerary", team);
     const quest = await this.brain.traceQuest(
       { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), practical: facts.text, currentTrip: describeTrip(last, list), today },
       signal, meter);

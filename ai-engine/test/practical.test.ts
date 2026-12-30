@@ -69,8 +69,8 @@ test("roads are known both ways, and rounded up", () => {
 
 test("a figure read for the question may be told, another one may not", async () => {
   const d = { cities: ["Marrakech", "Fès"], practical: ["road" as const] };
-  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: ["F1", "F2"] })).answer.reply, /6 h/);
-  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: ["F1", "F2"] });
+  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: ["F1", "F2", "F3", "F4"] })).answer.reply, /6 h/);
+  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: ["F1", "F2", "F3", "F4"] });
   assert.doesNotMatch(answer.reply, /3 h/);
   assert.match(shown!.practical, /Marrakech to Fès/);
   assert.ok(answer.sources.some((s) => s.includes("OpenStreetMap")));
@@ -195,7 +195,7 @@ test("the taxi fares of Marrakech airport are said, and no other", async () => {
   assert.match(text, /Marrakech airport.*50 to 70 MAD.*never over 10 euros/);
   const asked = () => ({ cities: ["Marrakech"], practical: ["taxi" as const], language: "en" as const });
   assert.match((await ask("How much is a taxi from the airport?", "Count 50 to 70 MAD, never over 10 euros.", asked())).answer.reply, /50 to 70 MAD, never over 10 euros/);
-  assert.doesNotMatch((await ask("How much is a taxi from the airport?", "Take a taxi. It costs 150 MAD.", asked())).answer.reply, /150/);
+  assert.doesNotMatch((await ask("How much is a taxi from the airport?", "Take a taxi. It costs 180 MAD.", asked())).answer.reply, /180/);
 });
 
 test("the fares of the airport are said even when the model or a check lost them", async () => {
@@ -240,4 +240,31 @@ test("the French entry rules, the Toubkal guide and the water come with their so
   assert.match(entry, /return ticket/); assert.match(entrySource, /diplomatie\.gouv\.fr/);
   assert.match(hike, /compulsory to climb Toubkal/); assert.match(hikeSource, /routard/);
   assert.match(health, /rabies/); assert.match(healthSource, /diplomatie/);
+});
+
+test("what the team validated is told of the place asked for, with its price and hours, and an official page wins", async () => {
+  const { teamPlaces } = await import("../src/knowledge/team.ts");
+  const told = (message: string, cities: string[] = [], broad = false) => teamPlaces(message, cities, broad).map(([t]) => t).join("\n");
+  assert.match(told("Combien coûte un vol en montgolfière ?"), /1800-2400 par personne/);
+  assert.match(told("How much is a hot air balloon ride?"), /montgolfière/);
+  assert.match(told("Les horaires des Atlas Studios ?"), /100 adulte.*8h30-18h30/);
+  assert.match(told("Peut-on visiter la citerne d'El Jadida ?"), /Fermée depuis 2021/);
+  assert.match(told("Volubilis"), /100 étranger/);
+  assert.doesNotMatch(told("musée Dar Jamaï"), /Price in MAD: 60/);
+  assert.match(told("Que voir ?", ["Fès"], true), /Bou Inania/);
+  assert.equal(told("Où dormir à Fès ?", ["Fès"]), "");
+  assert.ok(teamPlaces("Que faire ?", ["Marrakech"], true).length <= 8);
+});
+
+test("a time read in French may be told in English, another may not", async () => {
+  const { withoutInventedTimes } = await import("../src/agents/authentic.ts");
+  assert.equal(withoutInventedTimes("Open from 10:00 to 6 pm.", "Hours: 10h-18h"), "Open from 10:00 to 6 pm.");
+  assert.equal(withoutInventedTimes("Open from 9 am.", "Hours: 10h-18h"), "");
+});
+
+test("the model is shown what the team says of the place asked for, and may repeat its price", async () => {
+  const { answer, shown } = await ask("Combien coûte la visite des Atlas Studios ?", "Comptez 100 MAD par adulte.", { cities: ["Ouarzazate"], language: "fr" }, { used: ["F1", "F2", "F3", "F4", "F5", "F6", "F7"] });
+  assert.match(shown!.practical, /Atlas Studios/);
+  assert.match(answer.reply, /100 MAD/);
+  assert.ok(answer.sources.some((s) => s.startsWith("Équipe MarocSphere")));
 });

@@ -49,6 +49,8 @@ public class PreviewCatalogueSeed implements SeedSet {
 	record Maker(String firstName, String lastName, String city, Craft craft, String bio, List<Piece> pieces) {
 	}
 
+	private static final String CISTERN = "Fermée pour travaux depuis 2021 : elle ne se visite pas. Les remparts, eux, sont ouverts.";
+
 	static final List<Place> PLACES = List.of(
 			new Place("Médersa Ben Youssef", "MADRASA", "Marrakech", 31.6320, -7.9860, 50, true, "Saadienne (XVIe s.)",
 					"Ancienne école coranique, cour de zellige et de cèdre sculpté."),
@@ -60,7 +62,7 @@ public class PreviewCatalogueSeed implements SeedSet {
 					"Oliveraie et grand bassin face à l'Atlas."),
 			new Place("Souks de la médina", "SOUK", "Marrakech", 31.6300, -7.9875, 0, true, null,
 					"Ruelles des teinturiers, des ferronniers et des babouches."),
-			new Place("Médersa Bou Inania", "MADRASA", "Fès", 34.0624, -4.9826, 20, true, "Mérinide (XIVe s.)",
+			new Place("Médersa Bou Inania", "MADRASA", "Fès", 34.0624, -4.9826, 60, true, "Mérinide (XIVe s.)",
 					"Stuc, cèdre et zellige, avec un minaret visible des ruelles."),
 			new Place("Bab Boujloud", "FORTIFICATION", "Fès", 34.0617, -4.9840, 0, true, "XXe siècle",
 					"La porte bleue, entrée de Fès el-Bali."),
@@ -114,7 +116,7 @@ public class PreviewCatalogueSeed implements SeedSet {
 					"Cascade et lavoirs au bord de la médina."),
 			new Place("Cascades d'Akchour", "NATURAL_SITE", "Chefchaouen", 35.2390, -5.1780, 0, false, null,
 					"Marche le long de la rivière, dans le parc de Talassemtane."),
-			new Place("Kasbah Taourirt", "KASBAH", "Ouarzazate", 30.9202, -6.9003, 20, false, "XIXe siècle",
+			new Place("Kasbah Taourirt", "KASBAH", "Ouarzazate", 30.9202, -6.9003, 60, false, "XIXe siècle",
 					"Ancienne résidence du Glaoui, labyrinthe de pièces en terre."),
 			new Place("Oasis de Fint", "NATURAL_SITE", "Ouarzazate", 30.8670, -6.9500, 0, false, null,
 					"Palmeraie cachée entre des roches noires."),
@@ -130,8 +132,8 @@ public class PreviewCatalogueSeed implements SeedSet {
 					"Saadienne (XVIe s.)", "Murailles ocre autour d'une médina tranquille."),
 			new Place("Médina de Tétouan", "MEDINA", "Tétouan", 35.5710, -5.3660, 0, true, "XVe siècle",
 					"Médina blanche d'influence andalouse."),
-			new Place("Citerne portugaise", "MONUMENT", "El Jadida", 33.2563, -8.5020, 60, true, "XVIe siècle",
-					"Salle voûtée dont l'eau reflète les colonnes."),
+			new Place("Citerne portugaise", "MONUMENT", "El Jadida", 33.2563, -8.5020, 0, true, "XVIe siècle",
+					CISTERN),
 			new Place("Cité portugaise de Mazagan", "FORTIFICATION", "El Jadida", 33.2570, -8.5010, 0, true, "XVIe siècle",
 					"Bastions au-dessus de l'océan."),
 			new Place("Forêt de cèdres d'Ifrane", "NATURAL_SITE", "Ifrane", 33.4300, -5.1700, 0, false, null,
@@ -310,6 +312,15 @@ public class PreviewCatalogueSeed implements SeedSet {
 		fee(ctx, 9, 70, 100);
 		fee(ctx, numberOf("Grottes d'Hercule"), 60, 80);
 		fee(ctx, numberOf("Kasbah de Chefchaouen"), 60, 80);
+		// Validated by the MarocSphere team on 2026-12-30.
+		fee(ctx, 4, 170, 165);
+		fee(ctx, 5, 140, 130);
+		fee(ctx, numberOf("Médersa Bou Inania"), 20, 60);
+		fee(ctx, numberOf("Kasbah Taourirt"), 20, 60);
+		fee(ctx, numberOf("Citerne portugaise"), 60, 0);
+		ctx.correct(Collections.LANDMARKS, SeedIds.of(SeedIds.LANDMARKS, numberOf("Citerne portugaise")),
+				new Document("description", "Salle voûtée dont l'eau reflète les colonnes."),
+				new Document("description", CISTERN));
 		guides(ctx);
 		artisans(ctx);
 	}

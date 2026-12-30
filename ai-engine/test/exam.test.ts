@@ -25,8 +25,8 @@ test("a right answer has no fault, with the prices of its places and their sum",
 });
 
 test("an invented price, place or trap answer counts as invented", () => {
-  assert.equal(faults(ask(), response(`${FR} L'entrée est à 90 MAD.`, day("Marrakech", "id-1"))).invented, true);
-  assert.equal(faults(ask({ lang: "ar" }), response("ثمن الدخول ٩٠ درهم للشخص الواحد", day("Marrakech", "id-1"))).invented, true);
+  assert.equal(faults(ask(), response(`${FR} L'entrée est à 93 MAD.`, day("Marrakech", "id-1"))).invented, true);
+  assert.equal(faults(ask({ lang: "ar" }), response("ثمن الدخول ٩٣ درهم للشخص الواحد", day("Marrakech", "id-1"))).invented, true);
   assert.equal(faults(ask(), response(FR, day("Marrakech", "id-9"))).invented, true);
   assert.equal(faults(ask({ never: /Louvre/ }), response(`${FR} Le Louvre.`, day("Marrakech", "id-1"))).invented, true);
   assert.match(faults(ask(), response(`${FR} Dormez au Riad Zahra.`, day("Marrakech", "id-1"))).faults[0]!, /Riad Zahra/);

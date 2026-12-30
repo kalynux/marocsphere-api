@@ -17,6 +17,7 @@
     "exposure": "node dev/exposure.ts",
     "import:map": "node dev/import-map.ts",
     "import:overture": "node dev/import-overture.ts",
+    "import:team": "node dev/import-team.ts",
     "import:traditions": "node dev/import-traditions.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",

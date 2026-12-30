@@ -32,9 +32,9 @@ public class LandmarksSeed implements SeedSet {
 				"Almohade (XIIe s.)", "Le minaret emblématique de Marrakech, visible de toute la ville.");
 		landmark(ctx, 3, "Palais de la Bahia", "PALACE", "Marrakech", 31.6216, -7.9831, 10_000, true,
 				"Alaouite (XIXe s.)", "Palais aux jardins et plafonds de cèdre peints.");
-		landmark(ctx, 4, "Jardin Majorelle", "GARDEN", "Marrakech", 31.6417, -8.0033, 17_000, false,
+		landmark(ctx, 4, "Jardin Majorelle", "GARDEN", "Marrakech", 31.6417, -8.0033, 16_500, false,
 				"XXe siècle", "Jardin botanique et villa bleue Majorelle.");
-		landmark(ctx, 5, "Mosquée Hassan II", "MOSQUE", "Casablanca", 33.6084, -7.6326, 14_000, false,
+		landmark(ctx, 5, "Mosquée Hassan II", "MOSQUE", "Casablanca", 33.6084, -7.6326, 13_000, false,
 				"XXe siècle", "Une des plus grandes mosquées du monde, ouverte aux visites guidées.");
 		landmark(ctx, 6, "Tour Hassan", "MONUMENT", "Rabat", 34.0240, -6.8227, 0, true,
 				"Almohade (XIIe s.)", "Minaret inachevé face au mausolée Mohammed V.");

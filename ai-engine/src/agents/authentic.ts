@@ -119,7 +119,11 @@ const CLOCK_TIME = /(?<!\d)(?:[01]?\d|2[0-3])\s?(?:h(?:\s?[0-5]\d)?(?![\p{L}\d])
  * and the itinerary's times come from the optimiser, never from the model. "2 h" of walking goes too.
  */
 export function withoutInventedTimes(text: string, said: string): string {
-  const compact = (s: string) => s.toLowerCase().replace(/\s/g, "");
+  // "10h", "10:00" and "10 am" are one time: a fact in French is told in every language.
+  const compact = (s: string) => {
+    const [, hour, minute] = /(\d+)\D*(\d+)?/.exec(s)!;
+    return ((Number(hour) % 12) + (/p\.?\s?m/i.test(s) || (Number(hour) >= 12 && !/a\.?\s?m/i.test(s)) ? 12 : 0)) * 60 + Number(minute ?? 0);
+  };
   const known = new Set([...said.matchAll(CLOCK_TIME)].map((m) => compact(m[0])));
   return sentences(text).filter((sentence) =>
     [...sentence.matchAll(CLOCK_TIME)].every((m) => known.has(compact(m[0])))).join("").trim();
