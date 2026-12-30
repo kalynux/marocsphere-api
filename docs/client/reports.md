@@ -1,12 +1,12 @@
 # Reporting something to MarocSphere
 
-> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-29 (P3.4), last changed 2026-12-29 (P3.4).
+> For: the landing site (clients) and partner-dash (artisans, guides). Added 2026-12-29 (P3.4), last changed 2026-12-30 (P6.1).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
 
 A signed-in client, artisan or guide tells MarocSphere that something is wrong: a product, an experience, an artisan, a
-guide, a review, or a message they received. They choose a reason and may add a note. Staff look at the item and decide; the
+guide, a review, a message they received, or a traveller's post. They choose a reason and may add a note. Staff look at the item and decide; the
 person then gets a notification that says whether action was taken, never which one. Whoever wrote or made the item is never
 told who reported it.
 
@@ -21,6 +21,7 @@ A person has at most one report waiting per item. Once staff decided, they may r
 | landing | the page of an artisan | `ARTISAN` | the artisan's `id` |
 | landing | the page of a guide | `GUIDE` | the guide's `id` |
 | landing | each review on those pages | `REVIEW` | the review's `id` |
+| landing | each post of the community, but their own | `POST` | the post's `id` |
 | landing, partner-dash | each message received in a conversation with a partner or a client | `MESSAGE` | the message's `id` |
 | partner-dash | each review received | `REVIEW` | the review's `id` |
 
@@ -28,7 +29,7 @@ A person has at most one report waiting per item. Once staff decided, they may r
 
 1. The person chooses "Report" → the dialog opens. A visitor who is not signed in goes to the sign-in first, then back to the page.
 2. They choose a reason, add a note if they want (they must with "Other") and send → [`POST /api/account/reports`](#post-apiaccountreports).
-3. `201` → the dialog says "Thank you, we will look at it and tell you here" and closes. Nothing changes on the page: the item stays visible.
+3. `201` → the dialog says "Thank you, we will look at it and tell you here" and closes. Nothing changes on the page: the item stays visible (a post is hidden once three people with a confirmed address reported it).
 4. They had reported it already (`409 REPORT_ALREADY_OPEN`), or many people did (`409 REPORT_LIMIT_REACHED`) → the dialog says that MarocSphere is looking at it already.
 5. Later, staff decide → a notification of kind `REPORT_DECIDED` ([notifications.md](notifications.md)): `data.outcome` is `ACTION_TAKEN` or `NO_PROBLEM_FOUND`.
 
@@ -62,7 +63,7 @@ Reports one item.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `itemType` | string | yes | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE` | — | What is reported |
+| `itemType` | string | yes | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST` | — | What is reported |
 | `itemId` | string | yes | not blank | — | Its id |
 | `reason` | string | yes | one of [the reasons](#the-reasons) | — | Why |
 | `note` | string | with `OTHER` | ≤ 1000 characters | none | More, in the person's own words. Only staff read it |
@@ -114,7 +115,7 @@ Content-Type: application/json
 | 401 | `AUTH_MISSING_TOKEN`, `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REVOKED` | Not signed in, or the session ended | Go to the sign-in, then back to the page |
 | 403 | `AUTH_FORBIDDEN` | The account is neither a client, an artisan nor a guide | "You cannot do this" |
 | 404 | `NOT_FOUND` | The person cannot see such an item: it was deleted, hidden or unpublished meanwhile, or it is a message of somebody else or of the support chat | "It is no longer online"; close the dialog |
-| 409 | `REPORT_NOT_ALLOWED` | It is their own product, experience, profile, review or message | Do not offer "Report" there; otherwise "You cannot report what is yours" |
+| 409 | `REPORT_NOT_ALLOWED` | It is their own product, experience, profile, review, message or post | Do not offer "Report" there; otherwise "You cannot report what is yours" |
 | 409 | `REPORT_ALREADY_OPEN` | They reported it already and staff have not decided yet | "You already reported this: we are looking at it" |
 | 409 | `REPORT_LIMIT_REACHED` | 200 people reported it already and staff have not decided yet | "We are already looking at it" |
 | 409 | `CONFLICT` | Many people reported it at the very same moment | Let the person try again |
@@ -149,4 +150,4 @@ Example, `409 REPORT_ALREADY_OPEN`:
 
 ## What changed for existing screens
 
-Nothing breaks: this is new.
+2026-12-30 (P6.1): one more `itemType`, `POST`, on the landing site only. Nothing breaks.

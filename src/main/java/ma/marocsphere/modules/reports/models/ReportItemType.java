@@ -7,5 +7,7 @@ public enum ReportItemType {
 	/** A review of an artisan or a guide. */
 	REVIEW,
 	/** One message of a conversation between a client and an artisan or guide. */
-	MESSAGE
+	MESSAGE,
+	/** A traveller's post (P6.1). */
+	POST
 }

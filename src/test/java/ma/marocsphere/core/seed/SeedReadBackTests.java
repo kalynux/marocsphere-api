@@ -57,6 +57,11 @@ import ma.marocsphere.modules.payouts.models.Rib;
 import ma.marocsphere.modules.payouts.services.PayoutAccountService;
 import ma.marocsphere.modules.payouts.services.PayoutRibs;
 import ma.marocsphere.modules.reviews.dto.PlatformReviewDtos;
+import ma.marocsphere.modules.community.dto.CommunityDtos;
+import ma.marocsphere.modules.community.models.PostLike;
+import ma.marocsphere.modules.community.services.InterestGroupService;
+import ma.marocsphere.modules.community.services.PostService;
+import ma.marocsphere.modules.community.services.PostViewer;
 import ma.marocsphere.modules.reviews.models.PlatformReview;
 import ma.marocsphere.modules.reviews.services.PlatformReviewService;
 import ma.marocsphere.modules.users.models.User;
@@ -70,6 +75,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -338,6 +345,23 @@ class SeedReadBackTests {
 		assertThat(artisan1.getUserId()).isEqualTo(users.findByEmail("artisan1@marocsphere.test").orElseThrow().getId());
 		assertThat(payoutAccounts.find(ProviderType.GUIDE, SeedIds.of(SeedIds.GUIDES, 1).toHexString())).isPresent();
 		assertThat(payoutAccounts.find(ProviderType.ARTISAN, SeedIds.of(SeedIds.ARTISANS, 2).toHexString())).isEmpty();
+	}
+
+	/** The groups are the migration's; the likes are counted as they are stored. */
+	@Test
+	void theCommunityReadsBackThroughTheServices(@Autowired PostService posts, @Autowired PostViewer viewer,
+			@Autowired InterestGroupService groups) {
+		PostService.Filter everything = new PostService.Filter(null, null, null, false);
+		List<CommunityDtos.PostView> feed = viewer.views(null, posts.feed(null, everything, PageRequest.of(0, 20)).getContent());
+		assertThat(feed).hasSize(4);
+		assertThat(feed).extracting(p -> p.author().name()).contains("Sophie M.", "John S.");
+		assertThat(feed).filteredOn(p -> p.group() != null).extracting(p -> p.group().slug())
+			.containsExactlyInAnyOrder("crafts", "food");
+		assertThat(feed).flatExtracting(CommunityDtos.PostView::tags).as("every tag is on the site").hasSize(4);
+		assertThat(feed).allSatisfy(p -> assertThat(mongo.count(
+				Query.query(Criteria.where("postId").is(p.id())), PostLike.class)).isEqualTo(p.likeCount()));
+		assertThat(groups.open(users.findByEmail("client1@marocsphere.test").orElseThrow().getId(), true))
+			.extracting(CommunityDtos.GroupView::slug).containsExactly("hiking", "crafts");
 	}
 
 	@Test

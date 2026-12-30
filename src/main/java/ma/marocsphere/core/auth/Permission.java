@@ -58,6 +58,10 @@ public enum Permission {
 	/** Private messages: not the data team's by default. */
 	REPORTED_CONVERSATIONS_VIEW(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, false),
 
+	// ── Community (P6.1, D-103) ──
+	COMMUNITY_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
+	COMMUNITY_MODERATE(Group.OPERATIONS, Role.SUPPORT, false, Role.SUPPORT, true),
+
 	// ── Products and experiences (P1.9, D-80) ──
 	CATALOG_VIEW(Group.OPERATIONS, Role.SUPPORT, true, Role.SUPPORT, false),
 	CATALOG_MODERATE(Group.OPERATIONS, Role.ADMIN, false, Role.SUPPORT, true),
@@ -82,6 +86,7 @@ public enum Permission {
 	LANDMARKS_IMPORT(Group.CONTENT, Role.ADMIN, false, Role.SUPPORT, true),
 	COOPERATIVES_VIEW(Group.CONTENT, Role.SUPPORT, true, Role.SUPPORT, false),
 	COOPERATIVES_EDIT(Group.CONTENT, Role.ADMIN, false, Role.SUPPORT, true),
+	COMMUNITY_GROUPS_EDIT(Group.CONTENT, Role.ADMIN, false, Role.SUPPORT, true),
 
 	// ── Analytics ──
 	STATS_VIEW(Group.ANALYTICS, Role.ADMIN, true, Role.SUPPORT, false),

@@ -57,7 +57,9 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `SUPPORT_CONVERSATION_CLOSED` | client, artisan, guide | Support closed their request | `conversationId` |
 | `PROVIDER_LISTING_HIDDEN` | artisan, guide | MarocSphere hid one of their products or experiences, or changed the reason | `listingType` (`PRODUCT` or `EXPERIENCE`), `listingId`, `title`, `reason` (as staff wrote it) |
 | `PROVIDER_LISTING_SHOWN` | artisan, guide | MarocSphere shows it again: visitors see it if it is published | `listingType`, `listingId`, `title` |
-| `REPORT_DECIDED` | client, artisan, guide | MarocSphere looked at something they reported | `outcome` (`ACTION_TAKEN` or `NO_PROBLEM_FOUND`), `itemType` (`PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW` or `MESSAGE`), `itemId`; `conversationId` for a message |
+| `REPORT_DECIDED` | client, artisan, guide | MarocSphere looked at something they reported | `outcome` (`ACTION_TAKEN` or `NO_PROBLEM_FOUND`), `itemType` (`PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE` or `POST`), `itemId`; `conversationId` for a message |
+| `CLIENT_POST_HIDDEN` | client | One of their posts is hidden | `postId`; `automatic` (`true`: several people reported it, staff are to look at it); `reason` (as staff wrote it, absent when `automatic`) |
+| `CLIENT_POST_SHOWN` | client | It is on the site again | `postId` |
 
 **Booking data** is `reference`, `offeringType`, `offeringId`, `title`, `providerType`, `providerId`,
 `startAt`, `timezone` and `participants`. Amounts are in centimes; a `refundAmount` of `0` is a late
@@ -69,7 +71,7 @@ not at all when the booking or the order moved first. The notification does not 
 is on the page of the booking, when the artisan or guide gave one.
 
 **Which ones are also emails.** Every kind of this table also sends an email in the person's language, except
-`CLIENT_BOOKING_COMPLETED` and `REPORT_DECIDED`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
+`CLIENT_BOOKING_COMPLETED`, `REPORT_DECIDED`, `CLIENT_POST_HIDDEN` and `CLIENT_POST_SHOWN`. A payment for several orders gives one `CLIENT_ORDER_PAID` per order and one
 email with all of them. A message gives its email only if it is still unread 10 minutes later. The emails of
 `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED` and `SUPPORT_CONVERSATION_CLOSED` can be switched off:
 [email-preferences.md](email-preferences.md). The notification comes in every case.
@@ -90,6 +92,7 @@ already. Its button opens the booking or the order; the `reviews` switch stops i
 | `PAYOUT_ACCOUNT` | the bank account | the bank account page |
 | `PRODUCT` | the product | the product; it may have been deleted since |
 | `EXPERIENCE` | the experience | the experience; it may have been deleted since |
+| `POST` | the post | the client's own posts; with the kind `REPORT_DECIDED`, nothing |
 | `ARTISAN`, `GUIDE`, `MESSAGE` | what they reported | nothing |
 
 **`REPORT_DECIDED` opens nothing**, whatever its `refType`: the item may have been hidden, and it is not the person's own.
@@ -99,7 +102,7 @@ already. Its button opens the booking or the order; the `reviews` switch stops i
 | Field | Type | Can be null | Meaning |
 |---|---|---|---|
 | `id` | string | no | Its id |
-| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`, `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED`, `REPORT_DECIDED` |
+| `kind` | string | no | What happened ([kinds](#kinds)). One of `PROVIDER_BOOKING_TO_ANSWER`, `CLIENT_BOOKING_CONFIRMED`, `CLIENT_BOOKING_REJECTED`, `CLIENT_BOOKING_EXPIRED`, `PROVIDER_BOOKING_EXPIRED`, `CLIENT_BOOKING_CANCELLED`, `PROVIDER_BOOKING_CANCELLED`, `CLIENT_BOOKING_COMPLETED`, `CLIENT_BOOKING_REFUNDED`, `PROVIDER_PAYOUT_PAID`, `PAYOUT_ACCOUNT_CHANGED`, `PROVIDER_ORDER_TO_SHIP`, `CLIENT_ORDER_PAID`, `CLIENT_ORDER_SHIPPED`, `CLIENT_ORDER_DELIVERED`, `CLIENT_ORDER_DELIVERY_PROBLEM`, `CLIENT_ORDER_CANCELLED`, `PROVIDER_ORDER_CANCELLED`, `PROVIDER_ORDER_RETURNED`, `CLIENT_ORDER_REFUNDED`, `PROVIDER_REVIEW_RECEIVED`, `MESSAGE_RECEIVED`, `SUPPORT_CONVERSATION_CLOSED`, `PROVIDER_LISTING_HIDDEN`, `PROVIDER_LISTING_SHOWN`, `PROVIDER_BOOKING_REMINDER`, `PROVIDER_ORDER_REMINDER`, `CLIENT_BOOKING_REMINDER`, `PROVIDER_PAYOUT_PREPARED`, `PROVIDER_PAYOUT_FAILED`, `REPORT_DECIDED`, `CLIENT_POST_HIDDEN`, `CLIENT_POST_SHOWN` |
 | `category` | string | no | The group it belongs to, for tabs or icons. One of `RESERVATION`, `REVIEW`, `ORDER`, `PAYMENT`, `MESSAGE`, `FAVORITE`, `SYSTEM` |
 | `title` | string | no | A French text, only for a `kind` the app does not know |
 | `message` | string | no | A French text, only for a `kind` the app does not know |
@@ -411,6 +414,8 @@ Host: api.marocsphere.com
 
 ## What changed for existing screens
 
+- **2026-12-30 (P6.1):** two new kinds to translate on the landing site, `CLIENT_POST_HIDDEN` (one text when `automatic`, another with the
+  `reason`) and `CLIENT_POST_SHOWN`; both open "my posts". `refType` and the `itemType` of `REPORT_DECIDED` can be `POST`. No email. partner-dash and admin-dash: nothing.
 - **2026-12-29 (P3.4):** a new kind to translate on the landing site and in partner-dash, `REPORT_DECIDED`, one text per
   `outcome`; it opens nothing. `refType` can also be `ARTISAN`, `GUIDE` or `MESSAGE`. admin-dash: nothing.
 - **2026-12-28 (P2.6):** five new kinds to translate: `CLIENT_BOOKING_REMINDER` on the landing site;

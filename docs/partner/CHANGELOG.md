@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | P6.1 | notifications.md, reports.md | The posts of the travellers, on the landing site only: nothing to do here | no |
+| 2026-12-30 | P6.1 | email-verification.md | A client's post waits for a confirmed address too | no |
+| 2026-12-30 | P6.1 | basics.md | `disabled` can hold `COMMUNITY`, which this app does not show | no |
 | 2026-12-29 | P4.3 | artisan-profile.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English, French and Arabic | yes: a list in place of the text field, translated; another text is refused with `400 REQUEST_MALFORMED` |
 | 2026-12-29 | P5.2 | photos.md | New document: the three sizes of a photo (480, 960, 1600 pixels wide) and how to give them to the browser with `srcset`. One shared photo component to build | no |
 | 2026-12-29 | P5.2 | my-products.md, my-experiences.md | `sizes` on each image and `coverSizes` beside `coverUrl`. An upload lasts a few seconds more. Three new errors to translate: `UPLOAD_IMAGE_UNREADABLE`, `UPLOAD_IMAGE_TOO_MANY_PIXELS`, `UPLOAD_BUSY` | no |

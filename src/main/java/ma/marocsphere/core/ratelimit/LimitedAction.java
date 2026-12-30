@@ -35,6 +35,10 @@ public enum LimitedAction {
 	/** Reporting an item to MarocSphere. Not {@link #ERROR_REPORT}. */
 	REPORT(false),
 	UPLOAD(false),
+	/** Starting a post (D-103). */
+	POST(false),
+	/** Likes, joining and leaving groups, blocking: all together (D-103). */
+	COMMUNITY(false),
 	PASSWORD_CHANGE(false),
 	/** Asking for the link that confirms an address again. */
 	EMAIL_LINK(false),

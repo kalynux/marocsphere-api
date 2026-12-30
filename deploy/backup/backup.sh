@@ -33,7 +33,7 @@ record() { # lastStartedAt | lastSuccessAt | lastFailureAt
 # How many documents people's work left. What the API writes by itself in a new, empty database does not count:
 # such a database is never saved (its copy would become the newest one), and a backup may be restored over it.
 data() {
-  mongo 'const own = ["schema_migrations", "job_runs", "shedlock", "fx_rates", "rate_limits", "login_attempts", "token_blacklist"];
+  mongo 'const own = ["schema_migrations", "job_runs", "shedlock", "fx_rates", "rate_limits", "login_attempts", "token_blacklist", "interest_groups"];
     print(d.getCollectionNames().filter(c => !own.includes(c)).reduce((sum, c) => sum + d.getCollection(c).countDocuments(), 0))'
 }
 

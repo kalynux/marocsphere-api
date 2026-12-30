@@ -81,6 +81,8 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `BOOKINGS_CANCEL` | Cancel a booking | `ADMIN` | no | `SUPPORT` |
 | `REVIEWS_VIEW` | See reviews | `SUPPORT` | yes | `SUPPORT` |
 | `REVIEWS_MODERATE` | Hide and show a review | `SUPPORT` | no | `SUPPORT` |
+| `COMMUNITY_VIEW` | See the travellers' posts and the interest groups ([community-management.md](community-management.md)) | `SUPPORT` | yes | `SUPPORT` |
+| `COMMUNITY_MODERATE` | Hide a post, show it again | `SUPPORT` | no | `SUPPORT` |
 | `CATALOG_VIEW` | See products and experiences | `SUPPORT` | yes | `SUPPORT` |
 | `CATALOG_MODERATE` | Hide a product or an experience, show it again | `ADMIN` | no | `SUPPORT` |
 | `REPORTS_VIEW` | See what people reported ([report-cases.md](report-cases.md)) | `SUPPORT` | yes | `SUPPORT` |
@@ -101,6 +103,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `LANDMARKS_IMPORT` | Import them from a file | `ADMIN` | no | `SUPPORT` |
 | `COOPERATIVES_VIEW` | See cooperatives in admin-dash | `SUPPORT` | yes | `SUPPORT` |
 | `COOPERATIVES_EDIT` | Create, rename, merge, delete them | `ADMIN` | no | `SUPPORT` |
+| `COMMUNITY_GROUPS_EDIT` | Create, change, archive the interest groups | `ADMIN` | no | `SUPPORT` |
 | `STATS_VIEW` | See the statistics, **the platform's money included** ([statistics.md](statistics.md)) | `ADMIN` | yes | `SUPPORT` |
 | `PRICING_VIEW` | See the price predictions | `ADMIN` | yes | `SUPPORT` |
 
@@ -508,6 +511,26 @@ The example is cut to 3 permissions; the answer always holds all of them.
       "grantable": true
     },
     {
+      "code": "COMMUNITY_VIEW",
+      "group": "OPERATIONS",
+      "write": false,
+      "byDefault": true,
+      "granted": false,
+      "revoked": false,
+      "effective": true,
+      "grantable": true
+    },
+    {
+      "code": "COMMUNITY_MODERATE",
+      "group": "OPERATIONS",
+      "write": true,
+      "byDefault": true,
+      "granted": false,
+      "revoked": false,
+      "effective": true,
+      "grantable": true
+    },
+    {
       "code": "CATALOG_VIEW",
       "group": "OPERATIONS",
       "write": false,
@@ -678,6 +701,16 @@ The example is cut to 3 permissions; the answer always holds all of them.
       "grantable": true
     },
     {
+      "code": "COMMUNITY_GROUPS_EDIT",
+      "group": "CONTENT",
+      "write": true,
+      "byDefault": true,
+      "granted": false,
+      "revoked": false,
+      "effective": true,
+      "grantable": true
+    },
+    {
       "code": "STATS_VIEW",
       "group": "ANALYTICS",
       "write": false,
@@ -741,7 +774,7 @@ Host: api.marocsphere.com
 | `data.role` | string | no | Your role. One of `CLIENT`, `ARTISAN`, `GUIDE`, `DMC`, `SUPPORT`, `ADMIN`, `ADMIN_DATA`, `SUPER_ADMIN`, `DEVELOPER` |
 | `data.level` | integer | yes | `0` to `3`; `null` for `ADMIN_DATA` and people who are not staff |
 | `data.staff` | boolean | no | Whether the account is staff |
-| `data.permissions` | string array | no | Every permission you hold now. One of `ACCOUNTS_VIEW`, `ACCOUNTS_EDIT`, `ACCOUNTS_SUSPEND`, `ACCOUNTS_CLOSE`, `GUIDES_CERTIFY`, `SUPPORT_STAFF_VIEW`, `SUPPORT_STAFF_EDIT`, `SUPPORT_STAFF_SUSPEND`, `SUPPORT_STAFF_CLOSE`, `DATA_STAFF_VIEW`, `DATA_STAFF_EDIT`, `DATA_STAFF_SUSPEND`, `DATA_STAFF_CLOSE`, `ADMIN_STAFF_VIEW`, `ADMIN_STAFF_EDIT`, `ADMIN_STAFF_SUSPEND`, `ADMIN_STAFF_CLOSE`, `SUPER_ADMIN_STAFF_VIEW`, `SUPER_ADMIN_STAFF_CREATE`, `SUPER_ADMIN_STAFF_MANAGE`, `DEVELOPER_STAFF_VIEW`, `PERMISSIONS_VIEW`, `PERMISSIONS_MANAGE`, `AUDIT_VIEW`, `BOOKINGS_VIEW`, `BOOKINGS_CANCEL`, `REVIEWS_VIEW`, `REVIEWS_MODERATE`, `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW`, `CATALOG_VIEW`, `CATALOG_MODERATE`, `ORDERS_VIEW`, `ORDERS_CANCEL`, `SHIPMENTS_MANAGE`, `PLATFORM_REVIEWS_MODERATE`, `PAYMENTS_VIEW`, `BOOKINGS_REFUND`, `ORDERS_REFUND`, `EARNINGS_VIEW`, `PAYOUTS_VIEW`, `PAYOUTS_MANAGE`, `LANDMARKS_VIEW`, `LANDMARKS_EDIT`, `LANDMARKS_IMPORT`, `COOPERATIVES_VIEW`, `COOPERATIVES_EDIT`, `STATS_VIEW`, `PRICING_VIEW` |
+| `data.permissions` | string array | no | Every permission you hold now. One of `ACCOUNTS_VIEW`, `ACCOUNTS_EDIT`, `ACCOUNTS_SUSPEND`, `ACCOUNTS_CLOSE`, `GUIDES_CERTIFY`, `SUPPORT_STAFF_VIEW`, `SUPPORT_STAFF_EDIT`, `SUPPORT_STAFF_SUSPEND`, `SUPPORT_STAFF_CLOSE`, `DATA_STAFF_VIEW`, `DATA_STAFF_EDIT`, `DATA_STAFF_SUSPEND`, `DATA_STAFF_CLOSE`, `ADMIN_STAFF_VIEW`, `ADMIN_STAFF_EDIT`, `ADMIN_STAFF_SUSPEND`, `ADMIN_STAFF_CLOSE`, `SUPER_ADMIN_STAFF_VIEW`, `SUPER_ADMIN_STAFF_CREATE`, `SUPER_ADMIN_STAFF_MANAGE`, `DEVELOPER_STAFF_VIEW`, `PERMISSIONS_VIEW`, `PERMISSIONS_MANAGE`, `AUDIT_VIEW`, `BOOKINGS_VIEW`, `BOOKINGS_CANCEL`, `REVIEWS_VIEW`, `REVIEWS_MODERATE`, `REPORTS_VIEW`, `REPORTS_HANDLE`, `REPORTED_CONVERSATIONS_VIEW`, `COMMUNITY_VIEW`, `COMMUNITY_MODERATE`, `CATALOG_VIEW`, `CATALOG_MODERATE`, `ORDERS_VIEW`, `ORDERS_CANCEL`, `SHIPMENTS_MANAGE`, `PLATFORM_REVIEWS_MODERATE`, `PAYMENTS_VIEW`, `BOOKINGS_REFUND`, `ORDERS_REFUND`, `EARNINGS_VIEW`, `PAYOUTS_VIEW`, `PAYOUTS_MANAGE`, `LANDMARKS_VIEW`, `LANDMARKS_EDIT`, `LANDMARKS_IMPORT`, `COOPERATIVES_VIEW`, `COOPERATIVES_EDIT`, `COMMUNITY_GROUPS_EDIT`, `STATS_VIEW`, `PRICING_VIEW` |
 
 ```json
 {
@@ -753,7 +786,7 @@ Host: api.marocsphere.com
     "permissions": [
       "ACCOUNTS_VIEW", "ACCOUNTS_EDIT", "ACCOUNTS_SUSPEND", "SUPPORT_STAFF_VIEW", "BOOKINGS_VIEW",
       "REVIEWS_VIEW", "REVIEWS_MODERATE", "REPORTS_VIEW", "REPORTS_HANDLE",
-      "REPORTED_CONVERSATIONS_VIEW", "CATALOG_VIEW", "ORDERS_VIEW", "SHIPMENTS_MANAGE",
+      "REPORTED_CONVERSATIONS_VIEW", "COMMUNITY_VIEW", "COMMUNITY_MODERATE", "CATALOG_VIEW", "ORDERS_VIEW", "SHIPMENTS_MANAGE",
       "LANDMARKS_VIEW", "COOPERATIVES_VIEW"
     ]
   }
@@ -1489,3 +1522,6 @@ names in each language. What they open: [listing-moderation.md](listing-moderati
 
 Since P3.4 (2026-12-29), there are three more: `REPORTS_VIEW`, `REPORTS_HANDLE` and `REPORTED_CONVERSATIONS_VIEW`. The matrix
 needs their names too. What they open: [report-cases.md](report-cases.md).
+
+Since P6.1 (2026-12-30), there are three more: `COMMUNITY_VIEW`, `COMMUNITY_MODERATE` and `COMMUNITY_GROUPS_EDIT`. The matrix
+needs their names too. What they open: [community-management.md](community-management.md).

@@ -80,6 +80,8 @@ public class RateLimiter {
 			case REVIEW -> limits.reviews();
 			case REPORT -> limits.reports();
 			case UPLOAD -> limits.uploads();
+			case POST -> limits.posts();
+			case COMMUNITY -> limits.community();
 			case PASSWORD_CHANGE -> limits.passwordChange();
 			case EMAIL_LINK -> limits.emailLink();
 			case EMAIL_CHANGE -> limits.emailChange();

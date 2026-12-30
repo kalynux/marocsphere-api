@@ -117,11 +117,11 @@ public class ReportCaseService {
 	// ── Decide ───────────────────────────────────────────────────────────────
 
 	public ReportCase dismiss(String staffUserId, String id, String reason) {
-		return decide(staffUserId, require(id), ReportAction.DISMISSED, reason, () -> {
-		});
+		ReportCase c = require(id);
+		return decide(staffUserId, c, ReportAction.DISMISSED, reason, () -> items.dismissed(c));
 	}
 
-	/** Products, experiences and reviews; the author reads {@code reason}. */
+	/** Products, experiences, reviews and posts; the author reads {@code reason}. */
 	public ReportCase hide(String staffUserId, String id, String reason) {
 		ReportCase c = require(id);
 		staff.require(ReportedItems.permissionToHide(c.getItemType()));

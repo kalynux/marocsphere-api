@@ -5,6 +5,11 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | P6.1 | community-management.md | New document: staff hide a post with a reason, show it again, and keep the interest groups. Pages to build | no |
+| 2026-12-30 | P6.1 | report-cases.md | One more `itemType`, `POST`; a post can be `HIDDEN` by its reports before staff decide, and dismissing shows it again | no |
+| 2026-12-30 | P6.1 | staff-and-permissions.md | Three more permissions: `COMMUNITY_VIEW`, `COMMUNITY_MODERATE`, `COMMUNITY_GROUPS_EDIT` | no |
+| 2026-12-30 | P6.1 | email-verification.md | A client's post waits for a confirmed address too | no |
+| 2026-12-30 | P6.1 | notifications.md, basics.md | Two kinds for clients, nothing to do here; `disabled` can hold `COMMUNITY` | no |
 | 2026-12-29 | P4.3 | artisan-accounts.md | `craftCategory` is a code of a list of 14 crafts, no longer a free text; the list, with suggested texts in English and French | yes: a list in place of the text field, translated also in the accounts list; another text is refused with `400 REQUEST_MALFORMED` |
 | 2026-12-29 | P4.3 | statistics.md | The keys of `artisanCrafts` are codes | yes: show their translation in the chart |
 | 2026-12-29 | P5.2 | photos.md | New document: the three sizes of a photo (480, 960, 1600 pixels wide) and how to give them to the browser with `srcset`. One shared photo component to build | no |

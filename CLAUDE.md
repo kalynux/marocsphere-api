@@ -19,7 +19,7 @@ src/main/java/ma/marocsphere/
 │               SecurityErrorHandlers, ErrorEnvelopeController, HealthController, ErrorReportController (P1.13)
 ├── config/     typed, validated settings from env vars (AppProperties, JwtProperties, CorsProperties,
 │               CommerceProperties, AuthCookieProperties, StorageProperties, BookingProperties,
-│               PaymentProperties, AiProperties, EncryptionProperties, RateLimitProperties, MonitoringProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
+│               PaymentProperties, AiProperties, CommunityProperties, EncryptionProperties, RateLimitProperties, MonitoringProperties), ProductionSafetyCheck, JobsConfig (Clock bean, @Scheduled + ShedLock)
 ├── core/
 │   ├── ai/         AiClient (assistant + pricing), FakeAiClient, N8nAiClient (webhooks), AiConfig (3.9);
 │   │               NoAiClient and AiOffRoutes: both turned off (P1.14)
@@ -75,6 +75,8 @@ src/main/java/ma/marocsphere/
     │                   MailProducers turns the same events into mails, MailFormats (dates, amounts) (P1.2)
     ├── reports/        "report this item": ReportService (one open case per item), ReportCaseService (the staff's one decision,
     │                   the reported conversation), ReportedItems (who sees what, hide), events/ReportEvents, jobs/ (erase) (P3.4)
+    ├── community/      the travellers' posts, likes, interest groups and blocks: PostService, InterestGroupService, BlockService,
+    │                   CommunityAccounts (an account's end), CommunityOffRoutes, events/, jobs/ (forgotten drafts) (P6.1)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
@@ -283,7 +285,7 @@ provider's rating through `ArtisanService` / `GuideService.setRating` (an update
 `version`). Artisans and guides carry `version`: save them through their service's `save`, which
 turns a stale write into `CONFLICT`. Notifications are written only by `NotificationProducers`,
 from events (`ReservationEvents.Moved`, `OrderEvents`, `ReviewEvents.Received`, `PayoutEvents`,
-`ProductEvents.Moderated`, `ExperienceEvents.Moderated`, `ReportEvents.Decided`): a module that needs a new one
+`ProductEvents.Moderated`, `ExperienceEvents.Moderated`, `ReportEvents.Decided`, `CommunityEvents.PostModerated`): a module that needs a new one
 publishes an event and adds a `NotificationKind`; never rename a kind once a frontend uses it.
 A booking move is published only once final (in `moveThenPay`, after the payment call). These listeners, and
 the earnings', run after the commit (`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution = true)`).
@@ -299,6 +301,12 @@ effect and the event are one transaction, and the effect goes through the servic
 permission. A new kind of item is a branch in each method of `ReportedItems`: what a person may report is what they can see. The reporter is
 told the outcome, never the action; nobody is told who reported. Staff read a client's conversation only through
 `ReportCaseService.messages`, while the case is open.
+
+**Community** (P6.1, D-103). A post is saved whole only while a draft; once published it moves by atomic updates in `PostService`, never by a
+save, which would lose likes. "On the site" is `Post.isPublic()` and `PostService.publicCriteria()`, changed together. A like and `likeCount` are one
+transaction. Nobody but staff gets an author's account id: views give a short name, and a block starts from a post. What a post points at is read when
+it is shown (`PostTags`): a new kind is a `PostTagType` and its line there. Reports hide a post through `PostService.reported`, never once staff left it on the site
+(`checkedAt`). A new public or client route stays under `/api/public/community` or `/api/client/community`, so that `COMMUNITY_ENABLED=false` turns it off.
 
 **Messaging** (3.7, D-58, D-59). Conversations have no `version`: every change is one atomic
 update in `MessageService` (send moves the last-message fields and both `unread` counters) or

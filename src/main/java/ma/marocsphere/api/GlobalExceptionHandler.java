@@ -50,7 +50,8 @@ public class GlobalExceptionHandler {
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
 	/** Refused because the owner turned the function off (D-77): nothing failed, so no ERROR line. */
-	private static final Set<ErrorCode> TURNED_OFF = Set.of(ErrorCode.ASSISTANT_DISABLED, ErrorCode.PRICING_DISABLED);
+	private static final Set<ErrorCode> TURNED_OFF = Set.of(ErrorCode.ASSISTANT_DISABLED, ErrorCode.PRICING_DISABLED,
+			ErrorCode.COMMUNITY_DISABLED);
 
 	private final ErrorResponses errors;
 

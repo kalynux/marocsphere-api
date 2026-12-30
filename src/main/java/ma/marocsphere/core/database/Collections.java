@@ -168,6 +168,23 @@ public final class Collections {
 	/** The change of address each account may have waiting, and its link (launch plan P1.5, D-86). TTL index. */
 	public static final String EMAIL_CHANGES = "email_changes";
 
+	// ── Community (launch plan P6.1, D-103) ──
+
+	/** What travellers share: text, photos, and what it points at on the site. Drafts too. */
+	public static final String POSTS = "posts";
+
+	/** Who likes which post, once each. */
+	public static final String POST_LIKES = "post_likes";
+
+	/** The groups of people who share an interest, kept by staff. */
+	public static final String INTEREST_GROUPS = "interest_groups";
+
+	/** Who is in which interest group. */
+	public static final String GROUP_MEMBERS = "group_members";
+
+	/** Whose posts someone no longer wants to see. */
+	public static final String USER_BLOCKS = "user_blocks";
+
 	private Collections() {
 	}
 }

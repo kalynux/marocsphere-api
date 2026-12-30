@@ -53,6 +53,8 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("GET /api/public/offerings/{type}/{id}/slots", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/itineraries/{token}", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/sitemap/{type}", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/community/posts", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/community/groups", LimitedAction.PUBLIC_SEARCH),
 
 			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
 
@@ -73,7 +75,15 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("POST /api/artisan/products/{id}/images", LimitedAction.UPLOAD),
 			entry("PUT /api/artisan/products/{id}/images/{imageId}", LimitedAction.UPLOAD),
 			entry("POST /api/guide/experiences/{id}/images", LimitedAction.UPLOAD),
-			entry("PUT /api/guide/experiences/{id}/images/{imageId}", LimitedAction.UPLOAD));
+			entry("PUT /api/guide/experiences/{id}/images/{imageId}", LimitedAction.UPLOAD),
+			entry("POST /api/client/community/posts/{id}/images", LimitedAction.UPLOAD),
+
+			entry("POST /api/client/community/posts", LimitedAction.POST),
+			entry("PUT /api/client/community/posts/{id}/like", LimitedAction.COMMUNITY),
+			entry("DELETE /api/client/community/posts/{id}/like", LimitedAction.COMMUNITY),
+			entry("PUT /api/client/community/groups/{id}/membership", LimitedAction.COMMUNITY),
+			entry("DELETE /api/client/community/groups/{id}/membership", LimitedAction.COMMUNITY),
+			entry("POST /api/client/community/blocks", LimitedAction.COMMUNITY));
 
 	private final RateLimiter limiter;
 

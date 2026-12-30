@@ -37,6 +37,9 @@ public final class SeedIds {
 	public static final int REVIEWS = 25;
 	public static final int ORDERS = 26;
 	public static final int CHECKOUTS = 27;
+	public static final int POSTS = 28;
+	public static final int POST_LIKES = 29;
+	public static final int GROUP_MEMBERS = 30;
 
 	private SeedIds() {
 	}

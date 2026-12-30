@@ -140,11 +140,17 @@ marocsphere:
     reviews: ${RATE_LIMIT_REVIEWS:10/1h}
     reports: ${RATE_LIMIT_REPORTS:10/1h}
     uploads: ${RATE_LIMIT_UPLOADS:60/10m}
+    posts: ${RATE_LIMIT_POSTS:10/1h}
+    community: ${RATE_LIMIT_COMMUNITY:60/1m}
     password-change: ${RATE_LIMIT_PASSWORD_CHANGE:10/1h}
     login-delay:
       free-tries: ${LOGIN_FREE_TRIES:3}
       waits: ${LOGIN_WAITS:1m,2m,4m,8m,15m,30m,60m}
       alert-after: ${LOGIN_ALERT_AFTER:10}
+  # The travellers' posts and interest groups (launch plan P6.1, D-103)
+  community:
+    enabled: ${COMMUNITY_ENABLED:true}
+    auto-hide-reports: ${COMMUNITY_AUTO_HIDE_REPORTS:3}
   jobs:
     enabled: ${JOBS_ENABLED:true}
   # Errors to GlitchTip, sign of life to Better Stack (launch plan P1.13, D-85)
