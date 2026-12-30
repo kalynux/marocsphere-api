@@ -167,7 +167,7 @@ test("a mosque read of may be named, and a model that repeats itself is asked ag
 
 test("the darija examples stay in darija answers", () => {
   assert.doesNotMatch(QUEST_PROMPT, /Mafhoum/);
-  const context = (language: Desire["language"]) => questContext({ conversation: { message: "salam", history: [] }, desire: desire({ language }), catalog: "", traditions: "", places: "", practical: "", groups: "", platform: "", currentTrip: "", today: TODAY });
+  const context = (language: Desire["language"]) => questContext({ conversation: { message: "salam", history: [] }, desire: desire({ language }), catalog: "", traditions: "", places: "", practical: "", groups: "", together: "", passport: "", platform: "", currentTrip: "", today: TODAY });
   assert.match(context("darija"), /Mafhoum/);
   assert.doesNotMatch(context("fr"), /Mafhoum/);
 });

@@ -56,6 +56,18 @@ export const LISTS: Record<string, unknown[]> = {
     { id: id(9, 2), name: "Babouches brodées", category: "LEATHERWORK", coverUrl: null, sale: { price: 22_000, currency: "MAD", stock: 0, inStock: false }, workshop: null, artisan: { id: id(3, 2), firstName: "Artisan", lastName: "Deux", city: "Fès" } },
     { id: id(9, 3), name: "Tapis Ouaouzguit", category: "CARPETS_RUGS", coverUrl: null, sale: { price: 90_000, currency: "MAD", stock: 0, inStock: false }, workshop: { pricePerPerson: 40_000, currency: "MAD", durationMinutes: 180, maxParticipants: 6, minNoticeHours: 48, description: null, city: "Taznakht" }, sustainabilityBadge: "GOLD", artisan: { id: id(3, 3), firstName: "Artisan", lastName: "Trois", city: "Taznakht", cooperativeName: "Coopérative Exemple" } },
   ],
+  departures: [
+    { id: id(23, 1), title: "Deux jours dans les ateliers de Marrakech", city: "Marrakech", status: "OPEN", joinable: true, startDate: "2027-02-08", startTime: "09:00", endDate: "2027-02-09", decideBy: "2027-02-01",
+      minPeople: 4, maxPeople: 8, peopleCount: 2, pricePerPerson: 60_000, included: ["Le guide", "Les ateliers"], languages: ["fr", "en"], host: { name: "Hassan Idrissi" }, seller: null },
+    { id: id(23, 2), title: "Une journée chez les potiers de Safi", city: "Safi", status: "CONFIRMED", joinable: true, startDate: "2027-02-14", startTime: "10:00", endDate: "2027-02-14", decideBy: "2027-02-10",
+      minPeople: 3, maxPeople: 6, peopleCount: 4, pricePerPerson: 35_000, included: ["L'atelier"], languages: ["fr"], host: { name: null }, seller: { name: "Agence fictive" } },
+    { id: id(23, 3), title: "Complet à Fès", city: "Fès", status: "CONFIRMED", joinable: false, startDate: "2027-02-20", startTime: "10:00", endDate: "2027-02-20", decideBy: "2027-02-10",
+      minPeople: 3, maxPeople: 6, peopleCount: 6, pricePerPerson: 35_000, included: ["L'atelier"], languages: ["fr"], host: { name: null }, seller: null },
+  ],
+  "community/trips": [
+    { id: id(21, 1), title: "Désert et étoiles", city: "Merzouga", startDate: "2027-03-14", endDate: "2027-03-18", places: 6, memberCount: 2, languages: ["fr"] },
+    { id: id(21, 2), title: "Groupe complet", city: "Merzouga", startDate: "2027-03-14", endDate: "2027-03-18", places: 2, memberCount: 2, languages: [] },
+  ],
   "community/groups": [
     { id: id(20, 1), slug: "hiking", name: { fr: "Randonnée et montagne", en: "Hiking and mountains", ar: "المشي والجبال" }, description: { fr: "Atlas, Rif et sentiers.", en: "Atlas, Rif and trails.", ar: "الأطلس والريف." }, cover: null, memberCount: 3, postCount: 1, joined: false },
   ],

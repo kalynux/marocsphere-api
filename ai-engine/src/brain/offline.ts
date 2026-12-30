@@ -35,8 +35,15 @@ export class OfflineBrain implements Brain {
     };
   }
 
-  async traceQuest({ desire, catalog }: QuestInput): Promise<Quest> {
+  async traceQuest({ desire, catalog, together }: QuestInput): Promise<Quest> {
     const fr = desire.language !== "en";
+    const joined = together.split("\n").filter(Boolean).map((line) => line.split(" | "));
+    if (desire.intent !== "itinerary" && (desire.needs.includes("departures") || desire.needs.includes("community")) && joined.length > 0) {
+      return {
+        reply: `${fr ? "[Mode hors ligne] À rejoindre :" : "[Offline mode] To join:"} ${joined.map(([, , title, city]) => `${title} (${city})`).join(", ")}`,
+        used: joined.map(([key = ""]) => key), names: joined.map(([, , title = ""]) => title), itinerary: null,
+      };
+    }
     const entries = catalog.split("\n").filter(Boolean).map((line) => {
       const [key = "", , name = "", city = ""] = line.split(" | ");
       return { key, name, city };

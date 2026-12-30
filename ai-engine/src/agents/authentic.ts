@@ -70,7 +70,7 @@ export function describe(list: Shortlist): string {
 
 /** The keys mean nothing to a traveller: "Palais de la Bahia (L3)". */
 export function withoutKeys(text: string): string {
-  return text.replace(/\s?[([][LEAGTPFMCH]\d{1,3}(?:\s?[,;/]\s?[LEAGTPFMCH]\d{1,3})*[)\]]/g, "");
+  return text.replace(/\s?[([][LEAGTPFMCHDVO]\d{1,3}(?:\s?[,;/]\s?[LEAGTPFMCHDVO]\d{1,3})*[)\]]/g, "");
 }
 
 const AMOUNT = /(\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu;

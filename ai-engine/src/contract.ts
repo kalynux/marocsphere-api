@@ -78,9 +78,9 @@ export interface GroupItem {
   name: { fr: string; en: string; ar: string };
   description: { fr: string; en: string; ar: string };
 }
-/** What the site opens from the reply: a page of the platform, by its id. A PAGE's `refId` is its code ("BOOKINGS"). */
+/** What the site opens from the reply: a page of the platform, by its id. A PAGE's `refId` is its code ("BOOKINGS"), a PASSPORT's its number. */
 export interface Link {
-  kind: LinkedKind | "COOPERATIVE" | "GROUP" | "PAGE";
+  kind: LinkedKind | "COOPERATIVE" | "GROUP" | "DEPARTURE" | "TRAVEL_GROUP" | "PASSPORT" | "PAGE";
   refId: string;
 }
 export interface AssistantResponse {

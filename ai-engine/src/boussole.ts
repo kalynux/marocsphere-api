@@ -21,6 +21,7 @@ import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { type Community, describeGroups, describePages, pagesFor, toldGroups } from "./knowledge/platform.ts";
 import { practicalFor } from "./knowledge/practical.ts";
+import { describeDepartures, describePassport, describeTravelGroups, fitting, keyed, passportAsked, type Together, told as toldOf } from "./knowledge/together.ts";
 import { teamPlaces } from "./knowledge/team.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
 
@@ -32,15 +33,17 @@ export class Boussole {
   private readonly now: () => Date;
   private readonly map: MapPlace[];
   private readonly community: Pick<Community, "groups"> | null;
+  private readonly together: Together | null;
   private readonly memory = new AnswerMemory();
 
-  constructor(brain: Brain, catalog: Pick<Catalog, "all">, traditions: Tradition[] = [], now: () => Date = () => new Date(), map: MapPlace[] = [], community: Pick<Community, "groups"> | null = null) {
+  constructor(brain: Brain, catalog: Pick<Catalog, "all">, traditions: Tradition[] = [], now: () => Date = () => new Date(), map: MapPlace[] = [], community: Pick<Community, "groups"> | null = null, together: Together | null = null) {
     this.brain = brain;
     this.catalog = catalog;
     this.traditions = traditions;
     this.now = now;
     this.map = map;
     this.community = community;
+    this.together = together;
   }
 
   async answer(request: AssistantRequest, signal: AbortSignal, meter = new Meter()): Promise<AssistantResponse> {
@@ -80,13 +83,24 @@ export class Boussole {
     const pages = pagesFor(desire, message);
     const open = desire.needs.includes("community") && this.community ? await this.community.groups() : [];
     const groups = new Map(open.map((g, i) => [`C${i + 1}`, g]));
+    const company = desire.needs.includes("community");
+    const number = passportAsked(message);
+    const [leaving, trips, object] = await Promise.all([
+      this.together?.departures() ?? [],
+      company || pages.includes("TRAVEL_GROUPS") ? this.together?.travelGroups() ?? [] : [],
+      number === null ? null : this.together?.passport(number) ?? null,
+    ]);
+    const departures = keyed("D", fitting(leaving, desire, company || desire.needs.includes("departures") || pages.includes("DEPARTURES")));
+    const travelGroups = keyed("V", fitting(trips, desire, true).slice(0, 3));
+    const together = [describeDepartures(departures), describeTravelGroups(travelGroups)].filter(Boolean).join("\n");
+    const passport = number === null ? "" : describePassport(object) || `No object has the passport number ${number} on MarocSphere`;
     const quest = await this.brain.traceQuest(
-      { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), practical: facts.text, groups: describeGroups(groups, desire.language), platform: describePages(pages), currentTrip: describeTrip(last, list), today },
+      { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), practical: facts.text, groups: describeGroups(groups, desire.language), together, passport, platform: describePages(pages), currentTrip: describeTrip(last, list), today },
       signal, meter);
 
     const said = [message, ...history.filter((t) => t.role === "user").map((t) => t.content)].join("\n");
     // What was read for this question may be quoted like what the traveller wrote.
-    const quotable = `${said}\n${facts.text}\n${describePages(pages)}`;
+    const quotable = `${said}\n${facts.text}\n${describePages(pages)}\n${together}\n${passport}`;
     const latinDarija = desire.language === "darija" && inLatin(message);
     const checks: [name: string, check: (text: string) => string][] = [
       ["past", withoutInventedPast],
@@ -95,7 +109,7 @@ export class Boussole {
       ["prices", (t) => withoutInventedPrices(t, list, quotable)],
       ["times", (t) => withoutInventedTimes(t, quotable)],
       ["roads", (t) => withoutInventedRoads(t, quotable, list.values())],
-      ["names", (t) => withoutUnknownNames(t, quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }, ...open.flatMap((g) => Object.values(g.name).map((name) => ({ name })))])],
+      ["names", (t) => withoutUnknownNames(t, quest.names, list.values(), said, [...traditions.values(), ...places.values(), FATIMA, { name: facts.text }, { name: together }, { name: passport }, ...open.flatMap((g) => Object.values(g.name).map((name) => ({ name })))])],
     ];
     const checked = (text: string) => {
       const clean = withoutOtherGuides(withoutStrayScripts(text, desire.language), said);
@@ -135,7 +149,8 @@ export class Boussole {
       ...(trip ? { itinerary: trip.itinerary } : {}),
       ...pointsOf(trip?.itinerary ?? null, used, told, items),
       ...(products.length > 0 ? { products: products.map((p) => p.id) } : {}),
-      ...linksOf(used, trip !== null, toldGroups(groups, quest.used, reply), pages),
+      ...linksOf(used, trip !== null, toldGroups(groups, quest.used, reply), pages,
+        { departures: toldOf(departures, quest.used, reply), travelGroups: toldOf(travelGroups, quest.used, reply), passport: object?.number ?? null }),
     };
     this.memory.keep(key, answer, desire, quest, now.getTime());
     return answer;
