@@ -362,7 +362,7 @@ class SeedReadBackTests {
 	void thePreviewCatalogueReadsBackToo(@Autowired List<SeedSet> sets) {
 		assertThat(new SeedRunner(sets, mongo, new AppProperties("preview")).run(false, true, PASSWORD).ok()).isTrue();
 
-		assertThat(landmarkRepository.findAll()).hasSize(59);
+		assertThat(landmarkRepository.findAll()).hasSize(68);
 		assertThat(guides.findAll()).hasSize(18);
 		assertThat(experiences.findAll()).hasSize(33);
 		assertThat(artisans.findAll()).hasSize(13);

@@ -147,7 +147,26 @@ public class PreviewCatalogueSeed implements SeedSet {
 			new Place("Colline des Potiers", "SOUK", "Safi", 32.3020, -9.2370, 0, false, null,
 					"Ateliers et fours où l'on façonne la céramique de Safi."),
 			new Place("Château de mer", "FORTIFICATION", "Safi", 32.2985, -9.2440, 0, false, "XVIe siècle",
-					"Forteresse portugaise sur les vagues."));
+					"Forteresse portugaise sur les vagues."),
+			// Positions of these nine: mostly Overture Maps. New places go last: a place's number is its rank.
+			new Place("Dar Jamaï, musée national de la musique", "MUSEUM", "Meknès", 33.8938, -5.5666, 30, false, "XIXe siècle",
+					"Musée installé dans un ancien palais. Fermé le mardi."),
+			new Place("Site archéologique de Lixus", "ARCHAEOLOGICAL_SITE", "Larache", 35.2004, -6.1108, 80, false, null,
+					"Ville antique au-dessus de l'estuaire du Loukkos."),
+			new Place("Parc Perdicaris", "GARDEN", "Tanger", 35.7914, -5.8615, 0, false, null,
+					"Parc boisé face au détroit. L'entrée du palais, à l'intérieur, est payante."),
+			new Place("Merja Zerga", "NATURAL_SITE", "Moulay Bousselham", 34.8333, -6.2500, 0, false, null,
+					"Lagune connue pour ses oiseaux, surtout en hiver."),
+			new Place("Cascades d'Ouzoud", "NATURAL_SITE", "Ouzoud", 32.0148, -6.7209, 0, false, null,
+					"Grandes cascades. Ne nourrissez pas les singes."),
+			new Place("Imlil", "OTHER", "Imlil", 31.1356, -7.9195, 0, false, null,
+					"Village de départ pour les marches autour du Toubkal."),
+			new Place("Plage de Legzira", "BEACH", "Sidi Ifni", 29.4398, -10.1211, 0, false, null,
+					"Arche de roche rouge. Descendez à marée basse. Une des arches est tombée en 2016."),
+			new Place("Oasis de Tighmert", "NATURAL_SITE", "Guelmim", 28.9436, -9.9568, 0, false, null,
+					"Palmeraie près de Guelmim. Prévoyez de l'eau et un chapeau."),
+			new Place("Lagune de Naïla", "NATURAL_SITE", "Akhfennir", 28.0287, -12.2400, 0, false, null,
+					"Lagune et dunes du parc de Khenifiss, riche en oiseaux d'octobre à avril."));
 
 	static final List<Host> HOSTS = List.of(
 			new Host("Samira", "Ouazzani", "Marrakech", List.of("fr", "en", "es"), List.of("Architecture", "Jardins"), 9, 260,
