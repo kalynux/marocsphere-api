@@ -36,6 +36,18 @@ public class DepartureSeat {
 	/** They said, in the last days, that they still come (D-214); null while they did not. */
 	private Instant comingAt;
 
+	/** Whose code they came with (D-216), else null: one only. */
+	@Field(targetType = FieldType.OBJECT_ID)
+	private String proposerId;
+
+	/** That partner may read their first name. */
+	private boolean nameShared;
+
+	/** How many of them came; null while nobody said. */
+	private Integer presentPeople;
+
+	private SeatReview review;
+
 	public DepartureSeat() {
 	}
 
@@ -82,6 +94,27 @@ public class DepartureSeat {
 
 	public void setComingAt(Instant comingAt) {
 		this.comingAt = comingAt;
+	}
+
+	public String getProposerId() {
+		return proposerId;
+	}
+
+	public boolean isNameShared() {
+		return nameShared;
+	}
+
+	public void setProposer(String proposerId, boolean nameShared) {
+		this.proposerId = proposerId;
+		this.nameShared = proposerId != null && nameShared;
+	}
+
+	public Integer getPresentPeople() {
+		return presentPeople;
+	}
+
+	public SeatReview getReview() {
+		return review;
 	}
 
 	public void setStatus(SeatStatus status) {

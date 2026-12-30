@@ -16,6 +16,9 @@ import ma.marocsphere.modules.departures.models.DepartureSeat;
 import ma.marocsphere.modules.departures.models.HostType;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.network.models.Partner;
+import ma.marocsphere.modules.network.services.DealService;
+import ma.marocsphere.modules.network.services.PartnerService;
 import ma.marocsphere.modules.reviews.services.ReviewViewer;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
@@ -30,14 +33,18 @@ public class DepartureViewer {
 	private final CooperativeService cooperatives;
 	private final ArtisanService artisans;
 	private final UserService users;
+	private final PartnerService partners;
+	private final DealService deals;
 
 	public DepartureViewer(DepartureService departures, GuideService guides, CooperativeService cooperatives,
-			ArtisanService artisans, UserService users) {
+			ArtisanService artisans, UserService users, PartnerService partners, DealService deals) {
 		this.departures = departures;
 		this.guides = guides;
 		this.cooperatives = cooperatives;
 		this.artisans = artisans;
 		this.users = users;
+		this.partners = partners;
+		this.deals = deals;
 	}
 
 	/** {@code viewerId} null: a visitor, or a host. */
@@ -55,6 +62,9 @@ public class DepartureViewer {
 		Map<String, User> artisanUsers = users.findByIds(artisanOf.values().stream().map(Artisan::getUserId).toList());
 		Set<String> onSite = departures.hostsOnSite(guideIds, cooperativeIds);
 		Map<String, DepartureSeat> mine = departures.seatsOf(viewerId, list.stream().map(Departure::getId).toList());
+		Map<String, Partner> sellers = deals.sellersOf(list);
+		Map<String, Partner> proposers = partners.findByIds(mine.values().stream().map(DepartureSeat::getProposerId).toList());
+		Set<String> receipts = deals.seatsWithReceipt(mine.values().stream().map(DepartureSeat::getId).toList());
 		return list.stream().map(d -> {
 			DepartureDtos.Host host;
 			if (d.getHostType() == HostType.GUIDE) {
@@ -70,6 +80,8 @@ public class DepartureViewer {
 			}
 			Artisan a = artisanOf.get(d.getArtisanId());
 			DepartureSeat seat = mine.get(d.getId());
+			Partner seller = sellers.get(d.getId());
+			Partner proposer = seat == null || seat.getProposerId() == null ? null : proposers.get(seat.getProposerId());
 			return new DepartureDtos.DepartureView(d.getId(), host,
 					a == null ? null : new DepartureDtos.Artisan(a.getId(), ReviewViewer.fullName(artisanUsers.get(a.getUserId()))),
 					d.getStatus(), d.getTitle(), d.getDescription(),
@@ -79,8 +91,12 @@ public class DepartureViewer {
 					host.onSite() && departures.isGoingOn(d) && d.getPeopleCount() < d.getMaxPeople(),
 					host.onSite() && departures.isGoingOn(d), departures.isPast(d),
 					seat == null ? null : new DepartureDtos.Mine(seat.getStatus(), seat.getPeople(), seat.getNote(),
-							departures.isAsked(d, seat)),
-					d.getCancelCause(), d.getCancelReason(), d.getCreatedAt());
+							departures.isAsked(d, seat), proposer == null ? null : proposer.getName(),
+							departures.isReviewable(d, seat), seat.getReview(), receipts.contains(seat.getId())),
+					d.getCancelCause(), d.getCancelReason(), d.getCreatedAt(),
+					seller == null ? null : new DepartureDtos.Seller(seller.getName(), seller.getLicenceNumber(),
+							seller.getLicenceVerifiedOn()),
+					d.getPausedAt() != null);
 		}).toList();
 	}
 

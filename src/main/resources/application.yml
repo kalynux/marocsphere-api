@@ -151,6 +151,8 @@ marocsphere:
   community:
     enabled: ${COMMUNITY_ENABLED:true}
     auto-hide-reports: ${COMMUNITY_AUTO_HIDE_REPORTS:3}
+  network:
+    commissions-allowed: ${NETWORK_COMMISSIONS_ALLOWED:false}
   jobs:
     enabled: ${JOBS_ENABLED:true}
   # Errors to GlitchTip, sign of life to Better Stack (launch plan P1.13, D-85)

@@ -199,6 +199,13 @@ public enum ErrorCode {
 
 	// ── Departures (D-213) ────────────────────────────────────────────────────
 	/** Cancelled, started, or its day to decide is over. */
+	/** Not 401: the visitor may be signed in as somebody else. */
+	NETWORK_KEY_INVALID(HttpStatus.FORBIDDEN, "This private link does not work any more"),
+	NETWORK_COMMISSION_NOT_ALLOWED(HttpStatus.CONFLICT, "No commission before the ministry has answered in writing"),
+	NETWORK_PARTNER_NOT_READY(HttpStatus.CONFLICT, "This partner is suspended, or their papers were not checked"),
+	NETWORK_NOT_ACCEPTED(HttpStatus.CONFLICT, "The agency has not agreed to sell this departure"),
+	NETWORK_RECEIPT_EXISTS(HttpStatus.CONFLICT, "This traveller already has a receipt"),
+	DEPARTURE_NOT_YET(HttpStatus.CONFLICT, "Not before the day of the departure"),
 	DEPARTURE_CLOSED(HttpStatus.CONFLICT, "This departure is closed"),
 	DEPARTURE_FULL(HttpStatus.CONFLICT, "Not enough places left in this departure"),
 	/** Support took them out once. */

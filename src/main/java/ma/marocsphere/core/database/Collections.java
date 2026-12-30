@@ -213,6 +213,20 @@ public final class Collections {
 	/** What is known of one object, behind its QR code (D-215). */
 	public static final String PASSPORTS = "passports";
 
+	// ── The partners around a departure (D-216) ──
+
+	/** Hosts of riads, ambassadors, animators, agencies: no account, a private link. */
+	public static final String NETWORK_PARTNERS = "network_partners";
+
+	/** Who sells a departure and how its price is shared, one per departure. */
+	public static final String DEPARTURE_DEALS = "departure_deals";
+
+	/** What the agencies wrote that travellers paid them. */
+	public static final String DEPARTURE_RECEIPTS = "departure_receipts";
+
+	/** What partners told staff about a departure. */
+	public static final String PARTNER_REPORTS = "partner_reports";
+
 	private Collections() {
 	}
 }

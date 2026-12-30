@@ -47,6 +47,7 @@ public final class SeedIds {
 	public static final int DEPARTURES = 35;
 	public static final int DEPARTURE_SEATS = 36;
 	public static final int PASSPORTS = 37;
+	public static final int NETWORK_PARTNERS = 38;
 
 	private SeedIds() {
 	}

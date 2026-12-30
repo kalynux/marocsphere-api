@@ -35,9 +35,11 @@ import ma.marocsphere.modules.departures.models.DepartureSeat;
 import ma.marocsphere.modules.departures.models.DepartureStatus;
 import ma.marocsphere.modules.departures.models.HostType;
 import ma.marocsphere.modules.departures.models.ProgrammeStep;
+import ma.marocsphere.modules.departures.models.SeatReview;
 import ma.marocsphere.modules.departures.models.SeatStatus;
 import ma.marocsphere.modules.guides.models.Guide;
 import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.network.services.PartnerService;
 import ma.marocsphere.modules.users.services.UserService;
 import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
@@ -94,19 +96,21 @@ public class DepartureService {
 	private final CooperativePageService cooperatives;
 	private final ArtisanService artisans;
 	private final BookingService bookings;
+	private final PartnerService partners;
 	private final Reminders reminders;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public DepartureService(MongoTemplate mongo, Transactions transactions, GuideService guides,
 			CooperativePageService cooperatives, ArtisanService artisans, BookingService bookings,
-			Reminders reminders, ApplicationEventPublisher events, Clock clock) {
+			PartnerService partners, Reminders reminders, ApplicationEventPublisher events, Clock clock) {
 		this.mongo = mongo;
 		this.transactions = transactions;
 		this.guides = guides;
 		this.cooperatives = cooperatives;
 		this.artisans = artisans;
 		this.bookings = bookings;
+		this.partners = partners;
 		this.reminders = reminders;
 		this.events = events;
 		this.clock = clock;
@@ -121,7 +125,7 @@ public class DepartureService {
 
 	/** To come, neither cancelled nor about to be. */
 	private Criteria goingOn() {
-		return new Criteria().andOperator(Criteria.where("startDate").gt(today()),
+		return new Criteria().andOperator(Criteria.where("startDate").gt(today()), Criteria.where("pausedAt").is(null),
 				new Criteria().orOperator(Criteria.where("status").is(DepartureStatus.CONFIRMED),
 						Criteria.where("status").is(DepartureStatus.OPEN).and("decideBy").gte(today())));
 	}
@@ -196,7 +200,7 @@ public class DepartureService {
 	}
 
 	public boolean isGoingOn(Departure d) {
-		return d.getStartDate().isAfter(today()) && (d.getStatus() == DepartureStatus.CONFIRMED
+		return d.getPausedAt() == null && d.getStartDate().isAfter(today()) && (d.getStatus() == DepartureStatus.CONFIRMED
 				|| d.getStatus() == DepartureStatus.OPEN && !d.getDecideBy().isBefore(today()));
 	}
 
@@ -255,6 +259,11 @@ public class DepartureService {
 			throw new AppException(ErrorCode.DEPARTURE_JOIN_LIMIT_REACHED);
 		}
 		DepartureSeat seat = new DepartureSeat(id, userId, req.people(), blankToNull(req.note()), clock.instant());
+		if (known != null) {
+			seat.setProposer(known.getProposerId(), known.isNameShared());
+		}
+		partners.proposer(req.via())
+			.ifPresent(p -> seat.setProposer(p.getId(), Boolean.TRUE.equals(req.shareName())));
 		if (leavesSoon(d)) {
 			// They have just said that they come.
 			seat.setComingAt(clock.instant());
@@ -282,6 +291,8 @@ public class DepartureService {
 					.set("people", seat.getPeople())
 					.set("note", seat.getNote())
 					.set("adultConfirmedAt", seat.getAdultConfirmedAt())
+					.set("proposerId", seat.getProposerId() == null ? null : new ObjectId(seat.getProposerId()))
+					.set("nameShared", seat.isNameShared())
 					.set("statusAt", seat.getStatusAt()), DepartureSeat.class).getModifiedCount() == 0) {
 					throw changedMeanwhile();
 				}
@@ -377,6 +388,56 @@ public class DepartureService {
 				Departure.class).stream().map(Departure::getId).toList();
 		mongo.updateMulti(Query.query(Criteria.where("departureId").in(old).and("note").ne(null)),
 				new Update().unset("note"), DepartureSeat.class);
+	}
+
+	/** From the day it starts, once: who joined and was not said to be absent. */
+	public boolean isReviewable(Departure d, DepartureSeat seat) {
+		return seat.getStatus() == SeatStatus.JOINED && seat.getReview() == null
+				&& !Integer.valueOf(0).equals(seat.getPresentPeople()) && d.getStatus() == DepartureStatus.CONFIRMED
+				&& !clock.instant().isBefore(d.startAt());
+	}
+
+	public void review(String userId, String id, DepartureDtos.ReviewRequest req) {
+		Departure d = require(id);
+		DepartureSeat seat = seat(id, userId).orElseThrow(DepartureService::notFound);
+		if (!isReviewable(d, seat)) {
+			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
+		}
+		mongo.updateFirst(seatIn(seat).addCriteria(Criteria.where("review").is(null)),
+				Update.update("review", new SeatReview(req.rating(), blankToNull(req.text()), req.priceAsShown(),
+						seat.getProposerId() != null && Boolean.TRUE.equals(req.forProposer()), clock.instant())),
+				DepartureSeat.class);
+	}
+
+	/** On the day or in the week after. {@code people}: how many of them came. */
+	public void markPresent(Departure d, String seatId, int people) {
+		requireDay(d);
+		if (today().isAfter(d.getEndDate().plusDays(7))) {
+			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
+		}
+		DepartureSeat seat = requireSeat(d.getId(), seatId);
+		if (people > seat.getPeople()) {
+			throw UserService.invalidField("people", "They are " + seat.getPeople() + " at most");
+		}
+		mongo.updateFirst(seatIn(seat), Update.update("presentPeople", people), DepartureSeat.class);
+	}
+
+	/** It left, today or before. */
+	public void requireDay(Departure d) {
+		if (d.getStatus() != DepartureStatus.CONFIRMED) {
+			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
+		}
+		if (d.getStartDate().isAfter(today())) {
+			throw new AppException(ErrorCode.DEPARTURE_NOT_YET);
+		}
+	}
+
+	/** Someone who is in it. */
+	public DepartureSeat requireSeat(String departureId, String seatId) {
+		return seats(departureId, false).stream()
+			.filter(s -> s.getId().equals(seatId) && s.getStatus() == SeatStatus.JOINED)
+			.findFirst()
+			.orElseThrow(() -> new AppException(ErrorCode.NOT_FOUND, "Traveller not found"));
 	}
 
 	/** Free until it starts. It stays confirmed: the host decides what to do with the people who are left. */
@@ -699,6 +760,22 @@ public class DepartureService {
 			events.publishEvent(new DepartureEvents.Approved(approved));
 			return approved;
 		});
+	}
+
+	/** Off the site while staff look at something; who is in it stays in it. */
+	public Departure pause(String id) {
+		Departure d = require(id);
+		if (d.getStatus() == DepartureStatus.CANCELLED || !clock.instant().isBefore(d.startAt())) {
+			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
+		}
+		return mongo.findAndModify(byId(id), change().set("pausedAt", clock.instant()), RETURN_NEW, Departure.class);
+	}
+
+	/** Places given back meanwhile go to those who wait. */
+	public Departure resume(String id) {
+		require(id);
+		return transactions.writeAgainOnConflict(
+				() -> letIn(mongo.findAndModify(byId(id), change().unset("pausedAt"), RETURN_NEW, Departure.class)));
 	}
 
 	/** Staff write a cooperative's departures, never a guide's: they can only cancel it. */

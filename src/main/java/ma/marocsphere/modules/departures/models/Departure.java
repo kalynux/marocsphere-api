@@ -97,6 +97,9 @@ public class Departure {
 
 	private List<String> languages = new ArrayList<>();
 
+	/** Staff look at something: nobody finds or joins it meanwhile (D-216). */
+	private Instant pausedAt;
+
 	private Instant confirmedAt;
 
 	private Instant cancelledAt;
@@ -311,6 +314,10 @@ public class Departure {
 
 	public void setLanguages(List<String> languages) {
 		this.languages = languages;
+	}
+
+	public Instant getPausedAt() {
+		return pausedAt;
 	}
 
 	public Instant getConfirmedAt() {

@@ -117,6 +117,19 @@ public class AdminDepartureController {
 		return ApiResponse.ok(viewer.staff(cancelled), "Departure cancelled");
 	}
 
+	/** Nobody finds or joins it while staff look at something; who is in it stays in it (D-216). */
+	@RequiresPermission(Permission.COMMUNITY_MODERATE)
+	@PostMapping("/{id}/pause")
+	public ApiResponse<DepartureDtos.StaffDeparture> pause(@PathVariable String id) {
+		return ApiResponse.ok(viewer.staff(departures.pause(id)), "Departure off the site");
+	}
+
+	@RequiresPermission(Permission.COMMUNITY_MODERATE)
+	@PostMapping("/{id}/resume")
+	public ApiResponse<DepartureDtos.StaffDeparture> resume(@PathVariable String id) {
+		return ApiResponse.ok(viewer.staff(departures.resume(id)), "Departure on the site again");
+	}
+
 	@RequiresPermission(Permission.COMMUNITY_MODERATE)
 	@DeleteMapping("/{id}/seats/{seatId}")
 	public ApiResponse<List<DepartureDtos.StaffSeat>> remove(@PathVariable String id, @PathVariable String seatId) {

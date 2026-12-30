@@ -7,6 +7,8 @@ import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.modules.departures.dto.DepartureDtos;
 import ma.marocsphere.modules.departures.services.DepartureService;
 import ma.marocsphere.modules.departures.services.DepartureViewer;
+import ma.marocsphere.modules.network.dto.NetworkDtos;
+import ma.marocsphere.modules.network.services.DealService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,10 +28,13 @@ public class ClientDepartureController {
 
 	private final DepartureService departures;
 	private final DepartureViewer viewer;
+	private final DealService deals;
 
-	public ClientDepartureController(DepartureService departures, DepartureViewer viewer) {
+	public ClientDepartureController(DepartureService departures, DepartureViewer viewer,
+			DealService deals) {
 		this.departures = departures;
 		this.viewer = viewer;
+		this.deals = deals;
 	}
 
 	/** Those they are in, the ended and cancelled ones too. */
@@ -57,6 +62,20 @@ public class ClientDepartureController {
 	public ApiResponse<DepartureDtos.DepartureView> coming(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		departures.stillComes(jwt.getSubject(), id);
 		return ApiResponse.ok(viewer.view(jwt.getSubject(), departures.require(id)));
+	}
+
+	/** After the outing, once. */
+	@PostMapping("/{id}/review")
+	public ApiResponse<DepartureDtos.DepartureView> review(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+			@Valid @RequestBody DepartureDtos.ReviewRequest body) {
+		departures.review(jwt.getSubject(), id, body);
+		return ApiResponse.ok(viewer.view(jwt.getSubject(), departures.require(id)));
+	}
+
+	/** What the agency wrote that they paid (D-216). */
+	@GetMapping("/{id}/receipt")
+	public ApiResponse<NetworkDtos.ReceiptView> receipt(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		return ApiResponse.ok(deals.receiptOf(jwt.getSubject(), departures.require(id)));
 	}
 
 	@DeleteMapping("/{id}/seat")
