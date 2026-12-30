@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-212 | travel-groups.md | New document: clients open a group for a trip, others join, they talk, vote on the stops and a guide. Pages to build: the list, a group, "new group", "my groups", a block on the home page | no |
+| 2026-12-30 | D-212 | notifications.md, reports.md, email-verification.md | Eight kinds `TRIP_…` that open the group; two more `itemType`, `TRIP` and `TRIP_MESSAGE`; joining and writing need a confirmed address | no |
 | 2026-12-30 | D-211 | cooperatives.md | New document: the cooperatives have a page: story, artisans, products, workshops, licences declared or verified. Pages to build: the list with its map, one cooperative | no |
 | 2026-12-30 | D-211 | artisans-and-guides.md, sign-up.md | `cooperative` has a new field, `hasPage`: link its name to its page when it is true | no |
 | 2026-12-30 | D-211 | sitemap.md | One more `type`, `COOPERATIVE` | no |

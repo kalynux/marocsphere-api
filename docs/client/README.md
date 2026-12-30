@@ -35,6 +35,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [reviews.md](reviews.md) | Reviewing an artisan or a guide after a session or a delivery |
 | [messages.md](messages.md) | Writing to an artisan or a guide |
 | [community.md](community.md) | The travellers' posts, their likes and the interest groups |
+| [travel-groups.md](travel-groups.md) | Travelling together: find or open a group, talk, choose the stops and the guide |
 | [reports.md](reports.md) | Reporting a product, an experience, an artisan, a guide, a review, a message or a post |
 | [itineraries.md](itineraries.md) | Planning a trip: days and stops |
 | [assistant.md](assistant.md) | The AI assistant: chat, conversations, saving a trip draft |

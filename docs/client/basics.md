@@ -142,7 +142,7 @@ A few routes refuse too many calls, to stop robots. A person using the app norma
 | Opening a new support conversation | 5 an hour | account |
 | Writing reviews | 10 an hour | account |
 | [Reporting something](reports.md) to MarocSphere | 10 an hour | account |
-| Starting a [post](community.md), drafts included | 10 an hour | account |
+| Starting a [post](community.md), drafts included, or a [travel group](travel-groups.md) | 10 an hour | account |
 | Liking, joining or leaving a group, blocking, all together | 60 a minute | account |
 | Uploading photos | 60 in 10 minutes | account |
 | Changing the password | 10 an hour | account |

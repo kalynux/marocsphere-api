@@ -82,7 +82,7 @@ the lowest level it may be given to. `ADMIN_DATA` can only ever hold permissions
 | `REVIEWS_VIEW` | See reviews | `SUPPORT` | yes | `SUPPORT` |
 | `REVIEWS_MODERATE` | Hide and show a review | `SUPPORT` | no | `SUPPORT` |
 | `COMMUNITY_VIEW` | See the travellers' posts and the interest groups ([community-management.md](community-management.md)) | `SUPPORT` | yes | `SUPPORT` |
-| `COMMUNITY_MODERATE` | Hide a post, show it again | `SUPPORT` | no | `SUPPORT` |
+| `COMMUNITY_MODERATE` | Hide a post or a [travel group](travel-groups.md), show it again, invite or take out a traveller | `SUPPORT` | no | `SUPPORT` |
 | `CATALOG_VIEW` | See products and experiences | `SUPPORT` | yes | `SUPPORT` |
 | `CATALOG_MODERATE` | Hide a product or an experience, show it again | `ADMIN` | no | `SUPPORT` |
 | `REPORTS_VIEW` | See what people reported ([report-cases.md](report-cases.md)) | `SUPPORT` | yes | `SUPPORT` |

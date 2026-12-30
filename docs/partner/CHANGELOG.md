@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-212 | notifications.md, reports.md, email-verification.md | The travel groups of the landing site: nothing to do | no |
 | 2026-12-30 | P6.1 | notifications.md, reports.md | The posts of the travellers, on the landing site only: nothing to do here | no |
 | 2026-12-30 | P6.1 | email-verification.md | A client's post waits for a confirmed address too | no |
 | 2026-12-30 | P6.1 | basics.md | `disabled` can hold `COMMUNITY`, which this app does not show | no |

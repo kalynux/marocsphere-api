@@ -49,6 +49,8 @@ A decision cannot be changed here. A hidden item is shown again from its own pag
 | `REVIEW` | A review of an artisan or a guide | [the review](review-moderation.md) | yes |
 | `MESSAGE` | A message between a client and an artisan or a guide | the conversation, on this page only | no |
 | `POST` | A traveller's post | [the post](community-management.md) | yes |
+| `TRIP` | A travel group | [the group](travel-groups.md) | yes |
+| `TRIP_MESSAGE` | One message of a travel group's private discussion | nothing: only the reported copy is read, with `REPORTED_CONVERSATIONS_VIEW` | yes |
 
 | `reason` | The person says |
 |---|---|
@@ -143,7 +145,7 @@ The open cases, or the decided ones.
 | Name | Type | Required | Default | Allowed values / limits | Meaning |
 |---|---|---|---|---|---|
 | `open` | boolean | no | `true` | `true`, `false` | The open ones, or the decided ones |
-| `itemType` | string | no | none | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST` | Only this kind |
+| `itemType` | string | no | none | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST`, `TRIP`, `TRIP_MESSAGE` | Only this kind |
 | `reason` | string | no | none | one of [the reasons](#values) | Cases with at least one report for this reason |
 | `ownerUserId` | string | no | none | an account id | Every case about what one person made |
 | `page` | integer | no | 1 | ≥ 1 | Page number |

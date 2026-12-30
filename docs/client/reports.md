@@ -22,6 +22,8 @@ A person has at most one report waiting per item. Once staff decided, they may r
 | landing | the page of a guide | `GUIDE` | the guide's `id` |
 | landing | each review on those pages | `REVIEW` | the review's `id` |
 | landing | each post of the community, but their own | `POST` | the post's `id` |
+| landing | each travel group, but their own | `TRIP` | the group's `id` |
+| landing | each message of a travel group's discussion, but their own | `TRIP_MESSAGE` | the message's `id` |
 | landing, partner-dash | each message received in a conversation with a partner or a client | `MESSAGE` | the message's `id` |
 | partner-dash | each review received | `REVIEW` | the review's `id` |
 
@@ -63,7 +65,7 @@ Reports one item.
 
 | Field | Type | Required | Limits / allowed values | Default | Meaning |
 |---|---|---|---|---|---|
-| `itemType` | string | yes | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST` | — | What is reported |
+| `itemType` | string | yes | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `REVIEW`, `MESSAGE`, `POST`, `TRIP`, `TRIP_MESSAGE` | — | What is reported |
 | `itemId` | string | yes | not blank | — | Its id |
 | `reason` | string | yes | one of [the reasons](#the-reasons) | — | Why |
 | `note` | string | with `OTHER` | ≤ 1000 characters | none | More, in the person's own words. Only staff read it |
@@ -151,3 +153,5 @@ Example, `409 REPORT_ALREADY_OPEN`:
 ## What changed for existing screens
 
 2026-12-30 (P6.1): one more `itemType`, `POST`, on the landing site only. Nothing breaks.
+
+2026-12-30 (D-212): two more, `TRIP` and `TRIP_MESSAGE`, on the landing site only. Nothing breaks.
