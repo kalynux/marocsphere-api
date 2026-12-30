@@ -34,7 +34,7 @@ export type LastItinerary = z.infer<typeof LastItinerary>;
 export type AssistantRequest = z.infer<typeof AssistantRequest>;
 
 export const LIMITS = {
-  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20, places: 60, products: 6,
+  days: 30, stopsPerDay: 20, title: 120, notes: 2000, city: 80, note: 1000, stopTitle: 150, sources: 20, places: 60, products: 6, links: 8,
 } as const;
 
 export type LinkedKind = "LANDMARK" | "EXPERIENCE" | "ARTISAN" | "GUIDE";
@@ -72,6 +72,17 @@ export interface Point {
   day: number | null;
   verified: boolean;
 }
+/** An interest group of the community, in the three languages of the site. */
+export interface GroupItem {
+  id: string;
+  name: { fr: string; en: string; ar: string };
+  description: { fr: string; en: string; ar: string };
+}
+/** What the site opens from the reply: a page of the platform, by its id. A PAGE's `refId` is its code ("BOOKINGS"). */
+export interface Link {
+  kind: LinkedKind | "GROUP" | "PAGE";
+  refId: string;
+}
 export interface AssistantResponse {
   reply: string;
   sources: string[];
@@ -80,4 +91,6 @@ export interface AssistantResponse {
   places?: Point[];
   /** Ids of the products the answer proposes; the API shows each as it is now. */
   products?: string[];
+  /** What can be opened, booked or joined from the answer; the API names each as it is now. */
+  links?: Link[];
 }

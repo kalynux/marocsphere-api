@@ -11,6 +11,7 @@ import ma.marocsphere.modules.assistant.models.AssistantConversation;
 import ma.marocsphere.modules.assistant.models.AssistantMessage;
 import ma.marocsphere.modules.assistant.models.MessageRole;
 import ma.marocsphere.modules.catalog.dto.ProductViews;
+import ma.marocsphere.modules.community.dto.CommunityDtos;
 import ma.marocsphere.modules.itineraries.dto.ItineraryDtos;
 
 /** What {@code /api/client/assistant} reads and answers (3.9, inventory #12–16, #31, #104). */
@@ -66,19 +67,27 @@ public final class AssistantDtos {
 	}
 
 	/**
+	 * What the site can open from a reply, as it is now. {@code name}: the item's, null on a {@code PAGE} and a
+	 * {@code GROUP}, whose words are in {@code group}. {@code city}: null when it has none.
+	 */
+	public record LinkView(String kind, String refId, String name, String city, CommunityDtos.GroupRef group) {
+	}
+
+	/**
 	 * {@code sources}, {@code intent}, {@code itinerary}: replies only. {@code itinerary}: a trip
 	 * draft to save with {@code POST /messages/{id}/itinerary}; {@code savedItineraryId} once saved.
 	 * {@code places}: the points to show on the map, empty when there are none.
 	 * {@code products}: the marketplace cards of the products proposed, as they are now.
+	 * {@code links}: the pages the reply can open, empty when there are none.
 	 */
 	public record MessageView(String id, MessageRole role, String body, List<String> sources, String intent,
 			ItineraryDtos.Request itinerary, List<PlaceView> places, List<ProductViews.ProductCard> products,
-			String savedItineraryId, Instant createdAt) {
+			List<LinkView> links, String savedItineraryId, Instant createdAt) {
 
 		public static MessageView of(AssistantMessage m, List<PlaceView> places,
-				List<ProductViews.ProductCard> products) {
+				List<ProductViews.ProductCard> products, List<LinkView> links) {
 			return new MessageView(m.getId(), m.getRole(), m.getBody(), m.getSources(), m.getIntent(),
-					m.getItinerary(), places, products, m.getSavedItineraryId(), m.getCreatedAt());
+					m.getItinerary(), places, products, links, m.getSavedItineraryId(), m.getCreatedAt());
 		}
 	}
 

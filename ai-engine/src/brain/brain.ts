@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DANGERS } from "../agents/protection.ts";
 import type { AssistantRequest } from "../contract.ts";
 import { NEEDS } from "../knowledge/map.ts";
+import { PAGES } from "../knowledge/platform.ts";
 import { TOPICS } from "../knowledge/practical.ts";
 import type { Meter } from "./meter.ts";
 
@@ -21,10 +22,12 @@ export const Desire = z.object({
   pace: z.enum(["slow", "normal", "full"]).describe("slow: calm, rest, children, older people. full: wants to see a lot"),
   topics: z.array(z.string())
     .describe("Moroccan traditions their wish touches (music, dish, craft, symbol, feast), as short English keywords like 'gnawa music'. Empty if none"),
-  needs: z.array(z.enum([...NEEDS, "products"]))
-    .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), products (to buy something handmade: craft, rug, pottery, jewel, souvenir, gift), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
+  needs: z.array(z.enum([...NEEDS, "products", "workshop", "community"]))
+    .describe("Practical places the last message asks for: eat (restaurant), stay (hotel, riad), exchange (change money), going_out (bar, club, evening), products (to buy something handmade: craft, rug, pottery, jewel, souvenir, gift), workshop (to make something with an artisan, learn a craft, also in a plan), community (to meet other travellers, not to travel alone, a group, what others lived or showed), shopping (mall, market), health (pharmacy, hospital), sight (what to see). Empty for a plan or if none"),
   practical: z.array(z.enum(TOPICS))
     .describe("What the last message asks to know: road (how far, how to go from one town to another), train_bus, taxi (also from an airport), driving (hire a car, licence), money (cash, cards, changing, budget), entry (visa, immigration, passport rules, length of stay), phone (SIM, internet, plugs), weather (season, heat, clothes, swimming), desert, mosque, ramadan (and the feasts), law (alcohol, photos, couples, drone, drugs, fossils), alone (safety, a woman or a person alone), guide, hiking (the mountains), manners (greeting, being invited, gifts, table), tickets (what the entry of a monument, a palace or a site costs, for whom, and the hours of a museum or garden), health (tap water, animals, vaccines, medicines, insurance), family (children, a baby, a disability, an old parent), food (allergy, diet, dishes), lodging (riad or hotel, booking, camping, unmarried couple), prices (what a meal, a souvenir, a hammam, a tip, the tourist tax or an outing costs, how to bargain). Empty if none"),
+  pages: z.array(z.enum(PAGES))
+    .describe("What they ask to do or find on MarocSphere itself, never a place of Morocco: BOOKINGS (how to book, cancel or be refunded, their bookings), ORDERS (a parcel, delivery, returns), CART (paying for products), FAVORITES, MESSAGES (writing to an artisan or a guide), SUPPORT (a problem, a complaint, someone to talk to), ITINERARIES (saving, finding or sharing their trip), COMMUNITY (how groups work), POSTS (showing their photos or story), PROFILE (their account, reviews, emails). Empty if none"),
   danger: z.enum(DANGERS)
     .describe("What is happening to the traveller, or to someone with them, now or just before, in the last message: medical (accident, injury, illness that cannot wait, an animal's bite, fire), despair (wants to die or to hurt themselves), assault (attacked, followed, threatened, touched, held against their will; not remarks or insistent sellers), lost (a person of theirs is missing, or they are lost in the desert or the mountains; not looking for their way in a town), papers (passport lost or stolen), theft, scam (cheated, or asking how not to be). none for all the rest: a stomach ache, a pharmacy, a museum, whether a city is safe"),
   underlying: z.string().nullable().describe("What they really want beyond their words, one short sentence"),
@@ -69,6 +72,10 @@ export interface QuestInput {
   places: string;
   /** What is true of roads, weather, money, papers and customs, one per line, each starting with its key. */
   practical: string;
+  /** The community's groups, one per line, each starting with its key. Empty when they do not ask for other travellers. */
+  groups: string;
+  /** How MarocSphere's own pages work, one per line, each starting with its key. Empty when none is asked for. */
+  platform: string;
   /** The trip proposed before, day by day, with catalogue keys. Empty when there is none. */
   currentTrip: string;
   today: string;

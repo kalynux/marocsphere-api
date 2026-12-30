@@ -77,8 +77,8 @@ export function findPlaces(all: MapPlace[], items: Item[], desire: Desire, said:
   const cities = desire.cities.map(townKey);
   const here = items.filter((i) => i.kind === "LANDMARK" && cities.includes(townKey(i.city)));
   // What to see, and what to buy, comes from the verified catalogue as long as it has something.
-  const covered = new Set([...(here.length > 0 ? ["sight"] : []), ...(desire.needs.includes("products") && items.some((i) => i.kind === "PRODUCT") ? ["shopping"] : [])]);
-  const needs = desire.needs.filter((n): n is Need => n !== "products" && !covered.has(n));
+  const covered = new Set([...(here.length > 0 ? ["sight"] : []), ...(desire.needs.includes("products") && items.some((i) => i.kind === "PRODUCT" && i.price !== null) ? ["shopping"] : [])]);
+  const needs = desire.needs.filter((n): n is Need => n !== "products" && n !== "workshop" && n !== "community" && !covered.has(n));
   const verified = new Set(here.map((i) => nameKey(i.name)));
   const wanted = all.filter((p) => needs.includes(p.need) && cities.includes(townKey(p.city)) && !verified.has(nameKey(p.name)));
   if (wanted.length === 0) return new Map();

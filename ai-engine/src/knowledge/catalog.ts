@@ -20,6 +20,8 @@ export interface Item {
   rating: { average: number; count: number } | null;
   /** A product's artisan. */
   madeBy?: string;
+  /** Made with the artisan, by the traveller: per person. A product may be sold, made in a workshop, or both. */
+  workshop?: { price: number; minutes: number; people: number; city: string };
 }
 /** Somewhere to go: a product is bought, never visited. */
 export type Place = Item & { kind: LinkedKind };
@@ -43,7 +45,7 @@ const Person = z.object({
 });
 /** A code ("MUSICAL_INSTRUMENTS") told as words. */
 const words = (code: string): string => code.toLowerCase().replaceAll("_", " ");
-const Artisan = Person.extend({ craftCategory: z.string() });
+const Artisan = Person.extend({ craftCategory: z.string(), cooperative: z.object({ name: z.string() }).nullish() });
 const Guide = Person.extend({
   specialties: z.array(z.string()),
   privateTour: z.object({ pricePerHour: z.number() }).nullish(),
@@ -52,7 +54,9 @@ const Product = z.object({
   id: z.string(), name: z.string(), category: z.string(),
   /** Null when the artisan only offers a workshop around it. */
   sale: z.object({ price: z.number(), inStock: z.boolean() }).nullish(),
-  artisan: z.object({ id: z.string(), firstName: text, lastName: text, city: text }),
+  workshop: z.object({ pricePerPerson: z.number(), durationMinutes: z.number(), maxParticipants: z.number(), city: text }).nullish(),
+  sustainabilityBadge: text,
+  artisan: z.object({ id: z.string(), firstName: text, lastName: text, city: text, cooperativeName: text }),
 });
 const Page = z.object({ data: z.array(z.unknown()), meta: z.object({ pages: z.number() }) });
 
@@ -125,17 +129,21 @@ export class Catalog {
         rating: { average: e.guide.ratingAverage, count: e.guide.ratingCount },
       })),
       this.list("artisans", Artisan, (a): Item => ({
-        ...person(a), kind: "ARTISAN", category: words(a.craftCategory), description: a.bio, hourlyPrice: null,
+        ...person(a), kind: "ARTISAN", category: words(a.craftCategory), hourlyPrice: null,
+        description: [a.cooperative && `member of the cooperative ${a.cooperative.name}`, a.bio].filter(Boolean).join(". ") || null,
       })),
       this.list("guides", Guide, (g): Item => ({
         ...person(g), kind: "GUIDE", category: g.specialties.join(", "), description: g.bio,
         hourlyPrice: g.privateTour?.pricePerHour ?? null,
       })),
-      // What cannot be bought today is not proposed.
-      this.list("products", Product, (p): Item | null => (p.sale?.inStock ? {
+      // What can be neither bought today nor made in a workshop is not proposed.
+      this.list("products", Product, (p): Item | null => (p.sale?.inStock || p.workshop ? {
         kind: "PRODUCT", id: p.id, name: p.name, city: p.artisan.city ?? "", category: p.category,
-        description: `made by ${[p.artisan.firstName, p.artisan.lastName].filter(Boolean).join(" ")}`,
-        price: p.sale.price, hourlyPrice: null, minutes: null, position: null, rating: null, madeBy: p.artisan.id,
+        description: `made by ${[p.artisan.firstName, p.artisan.lastName].filter(Boolean).join(" ")}`
+          + (p.artisan.cooperativeName ? `, of the cooperative ${p.artisan.cooperativeName}` : "")
+          + (p.sustainabilityBadge && p.sustainabilityBadge !== "NONE" ? `; sustainability level ${words(p.sustainabilityBadge)}, from what the artisan declares` : ""),
+        price: p.sale?.inStock ? p.sale.price : null, hourlyPrice: null, minutes: null, position: null, rating: null, madeBy: p.artisan.id,
+        ...(p.workshop ? { workshop: { price: p.workshop.pricePerPerson, minutes: p.workshop.durationMinutes, people: p.workshop.maxParticipants, city: p.workshop.city ?? p.artisan.city ?? "" } } : {}),
       } : null)),
     ]);
     const people = [...artisans, ...guides].map((i) => (misplaced(i, landmarks) ? { ...i, position: null } : i));

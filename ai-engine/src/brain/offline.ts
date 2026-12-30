@@ -29,6 +29,7 @@ export class OfflineBrain implements Brain {
       topics: [],
       needs: [],
       practical: [],
+      pages: [],
       danger: "none",
       underlying: null,
     };

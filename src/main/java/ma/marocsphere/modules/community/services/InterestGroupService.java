@@ -70,8 +70,8 @@ public class InterestGroupService {
 		return find(idOrSlug).filter(g -> !g.isArchived()).orElseThrow(InterestGroupService::notFound);
 	}
 
-	/** The groups to show beside posts, by id: the archived ones are left out. */
-	Map<String, CommunityDtos.GroupRef> openRefs(Collection<String> ids) {
+	/** The groups to show beside posts or the assistant's replies, by id: the archived ones are left out. */
+	public Map<String, CommunityDtos.GroupRef> openRefs(Collection<String> ids) {
 		List<String> wanted = ids.stream().filter(Objects::nonNull).distinct().toList();
 		if (wanted.isEmpty()) {
 			return Map.of();

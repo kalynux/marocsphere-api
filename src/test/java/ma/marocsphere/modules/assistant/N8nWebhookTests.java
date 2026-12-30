@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,9 +21,13 @@ import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.BookingApiTest;
 import ma.marocsphere.core.common.PublicationStatus;
 import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.community.models.InterestGroup;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -221,6 +226,39 @@ class N8nWebhookTests extends BookingApiTest {
 		products.save(product);
 		getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
 			.andExpect(jsonPath("$.data[1].products.length()").value(0));
+	}
+
+	/** A button must open something: never an item that left the site, nor a page the site does not have. */
+	@Test
+	void theLinksOfTheReplyAreShownAsTheyAreNow() throws Exception {
+		String artisanId = artisans.findByUserId(artisan.getId()).orElseThrow().getId();
+		String groupId = read(getAs(null, "/api/public/community/groups/food").andExpect(status().isOk()), "$.data.id");
+		ANSWERS.put("/webhook/assistant", new Object[] { 200, """
+				{"reply":"Join and book.","links":[{"kind":"PAGE","refId":"BOOKINGS"},{"kind":"PAGE","refId":"ADMIN"},
+				 {"kind":"GROUP","refId":"%s"},{"kind":"GUIDE","refId":"%s"},{"kind":"ARTISAN","refId":"%s"},
+				 {"kind":"ARTISAN","refId":"%s"},{"kind":"LANDMARK","refId":"%s"},{"kind":"CASTLE","refId":"%s"},
+				 {"kind":"GROUP","refId":"food"},{"kind":"PAGE"}, 7]}"""
+			.formatted(groupId, guideId, artisanId, artisanId, "a".repeat(24), guideId) });
+		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"With whom?\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.message.links").isEmpty())
+			.andExpect(jsonPath("$.data.reply.links.length()").value(4))
+			.andExpect(jsonPath("$.data.reply.links[0].refId").value("BOOKINGS"))
+			.andExpect(jsonPath("$.data.reply.links[1].group.slug").value("food"))
+			.andExpect(jsonPath("$.data.reply.links[2].kind").value("GUIDE"))
+			.andExpect(jsonPath("$.data.reply.links[2].name").isNotEmpty())
+			.andExpect(jsonPath("$.data.reply.links[3].refId").value(artisanId)), "$.data.conversation.id");
+
+		mongo.updateFirst(Query.query(Criteria.where("slug").is("food")), Update.update("archivedAt", Instant.now()),
+				InterestGroup.class);
+		try {
+			getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
+				.andExpect(jsonPath("$.data[1].links.length()").value(3));
+		}
+		finally {
+			mongo.updateFirst(Query.query(Criteria.where("slug").is("food")), new Update().unset("archivedAt"),
+					InterestGroup.class);
+		}
 	}
 
 	@Test

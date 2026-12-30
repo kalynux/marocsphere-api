@@ -1,0 +1,90 @@
+package ma.marocsphere.modules.assistant.services;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import ma.marocsphere.config.CommunityProperties;
+import ma.marocsphere.core.ai.AiClient;
+import ma.marocsphere.modules.artisans.services.ArtisanService;
+import ma.marocsphere.modules.assistant.dto.AssistantDtos;
+import ma.marocsphere.modules.community.services.InterestGroupService;
+import ma.marocsphere.modules.experiences.services.ExperienceService;
+import ma.marocsphere.modules.guides.services.GuideService;
+import ma.marocsphere.modules.landmarks.services.LandmarkService;
+import org.springframework.stereotype.Component;
+
+/**
+ * What the site can open from the assistant's replies (D-210), read through the modules that own it each time: what left
+ * the site leaves the old replies too, and so does the community while it is off.
+ */
+@Component
+public class AssistantLinks {
+
+	private static final Set<String> COMMUNITY_PAGES = Set.of("COMMUNITY", "POSTS");
+
+	private final LandmarkService landmarks;
+	private final ExperienceService experiences;
+	private final ArtisanService artisans;
+	private final GuideService guides;
+	private final InterestGroupService groups;
+	private final CommunityProperties community;
+
+	public AssistantLinks(LandmarkService landmarks, ExperienceService experiences, ArtisanService artisans,
+			GuideService guides, InterestGroupService groups, CommunityProperties community) {
+		this.landmarks = landmarks;
+		this.experiences = experiences;
+		this.artisans = artisans;
+		this.guides = guides;
+		this.groups = groups;
+		this.community = community;
+	}
+
+	/** One lookup per kind. A link that cannot be opened now is not in the answer. */
+	Map<AiClient.Link, AssistantDtos.LinkView> views(Collection<AiClient.Link> links) {
+		Map<String, Set<String>> ids = links.stream()
+			.collect(Collectors.groupingBy(AiClient.Link::kind,
+					Collectors.mapping(AiClient.Link::refId, Collectors.toSet())));
+		Map<AiClient.Link, AssistantDtos.LinkView> found = new HashMap<>();
+		ids.forEach((kind, wanted) -> of(kind, wanted)
+			.forEach(v -> found.put(new AiClient.Link(v.kind(), v.refId()), v)));
+		return found;
+	}
+
+	private List<AssistantDtos.LinkView> of(String kind, Set<String> ids) {
+		return switch (kind) {
+			case "LANDMARK" -> landmarks.findByIds(ids).values().stream()
+				.map(l -> item(kind, l.getId(), l.getName(), l.getZone()))
+				.toList();
+			case "EXPERIENCE" -> experiences.publicByIds(ids).stream()
+				.map(e -> item(kind, e.getId(), e.getTitle(), e.getCity()))
+				.toList();
+			case "ARTISAN" -> artisans.publicProfiles(ids).values().stream()
+				.map(a -> item(kind, a.id(), name(a.firstName(), a.lastName()), a.city()))
+				.toList();
+			case "GUIDE" -> guides.publicProfiles(ids).values().stream()
+				.map(g -> item(kind, g.id(), name(g.firstName(), g.lastName()), g.city()))
+				.toList();
+			case "GROUP" -> community.isOff() ? List.of() : groups.openRefs(ids).values().stream()
+				.map(g -> new AssistantDtos.LinkView(kind, g.id(), null, null, g))
+				.toList();
+			case "PAGE" -> ids.stream()
+				.filter(page -> !(community.isOff() && COMMUNITY_PAGES.contains(page)))
+				.map(page -> new AssistantDtos.LinkView(kind, page, null, null, null))
+				.toList();
+			default -> List.of();
+		};
+	}
+
+	private static AssistantDtos.LinkView item(String kind, String id, String name, String city) {
+		return new AssistantDtos.LinkView(kind, id, name, city, null);
+	}
+
+	private static String name(String first, String last) {
+		return Stream.of(first, last).filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(" "));
+	}
+}

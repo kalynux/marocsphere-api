@@ -54,10 +54,12 @@ test("the shops of the map only stand in when there is nothing to buy on MarocSp
   assert.match((await ask({ reply: "Voici." }, "un centre commercial", { needs: ["shopping"] })).shown.places, /Galerie Menara/);
 });
 
-test("what is out of stock, or only a workshop, is not proposed", async (t) => {
+test("what is out of stock is not proposed, a workshop is, without a price of sale", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string) => Response.json({ data: LISTS[new URL(url).pathname.replace("/api/public/", "")], meta: { pages: 1 } }));
   const products = (await new Catalog("http://api", 60_000).all()).filter((i) => i.kind === "PRODUCT");
-  assert.deepEqual(products.map((p) => [p.name, p.city, p.price, p.description]), [["Tajine émaillé de Safi", "Safi", 28_000, "made by Fatima Zahra"]]);
+  assert.deepEqual(products.map((p) => [p.name, p.city, p.price, p.description]), [["Tajine émaillé de Safi", "Safi", 28_000, "made by Fatima Zahra"],
+    ["Tapis Ouaouzguit", "Taznakht", null, "made by Artisan Trois, of the cooperative Coopérative Exemple; sustainability level gold, from what the artisan declares"]]);
+  assert.deepEqual(products[1]!.workshop, { price: 40_000, minutes: 180, people: 6, city: "Taznakht" });
 });
 
 test("the wish to buy is heard in the languages of the travellers", () => {

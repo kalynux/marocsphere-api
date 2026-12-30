@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 
 /**
- * A stand-in for the API's five public lists, so the engine runs without Java, Docker or MongoDB.
+ * A stand-in for the API's public lists, so the engine runs without Java, Docker or MongoDB.
  * Same ids, names and shapes as the API's seed (`core/seed/sets`): fictional people, approximate places.
  */
 const id = (collection: number, n: number) =>
@@ -54,7 +54,10 @@ export const LISTS: Record<string, unknown[]> = {
   products: [
     { id: id(9, 1), name: "Tajine émaillé de Safi", category: "POTTERY_CERAMICS", coverUrl: null, sale: { price: 28_000, currency: "MAD", stock: 6, inStock: true }, workshop: null, artisan: { id: id(3, 1), firstName: "Fatima", lastName: "Zahra", city: "Safi" } },
     { id: id(9, 2), name: "Babouches brodées", category: "LEATHERWORK", coverUrl: null, sale: { price: 22_000, currency: "MAD", stock: 0, inStock: false }, workshop: null, artisan: { id: id(3, 2), firstName: "Artisan", lastName: "Deux", city: "Fès" } },
-    { id: id(9, 3), name: "Tapis Ouaouzguit", category: "CARPETS_RUGS", coverUrl: null, sale: null, workshop: { pricePerPerson: 40_000 }, artisan: { id: id(3, 3), firstName: "Artisan", lastName: "Trois", city: "Taznakht" } },
+    { id: id(9, 3), name: "Tapis Ouaouzguit", category: "CARPETS_RUGS", coverUrl: null, sale: null, workshop: { pricePerPerson: 40_000, currency: "MAD", durationMinutes: 180, maxParticipants: 6, minNoticeHours: 48, description: null, city: "Taznakht" }, sustainabilityBadge: "GOLD", artisan: { id: id(3, 3), firstName: "Artisan", lastName: "Trois", city: "Taznakht", cooperativeName: "Coopérative Exemple" } },
+  ],
+  "community/groups": [
+    { id: id(20, 1), slug: "hiking", name: { fr: "Randonnée et montagne", en: "Hiking and mountains", ar: "المشي والجبال" }, description: { fr: "Atlas, Rif et sentiers.", en: "Atlas, Rif and trails.", ar: "الأطلس والريف." }, cover: null, memberCount: 3, postCount: 1, joined: false },
   ],
 };
 

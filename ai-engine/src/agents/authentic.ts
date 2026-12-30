@@ -38,9 +38,11 @@ export function shortlist(items: Item[], desire: Desire, inTrip: ReadonlySet<str
   if (desire.openToOtherCities || chosen.length === 0) {
     take(others.filter((i) => !wanted.includes(townKey(i.city))), ELSEWHERE);
   }
-  if (desire.needs.includes("products")) {
-    const products = others.filter((i) => i.kind === "PRODUCT");
-    const here = (i: Item) => named(i) || wanted.includes(townKey(i.city));
+  const [buys, makes] = [desire.needs.includes("products"), desire.needs.includes("workshop")];
+  if (buys || makes) {
+    const products = others.filter((i) => i.kind === "PRODUCT" && ((buys && i.price !== null) || (makes && i.workshop)));
+    // A piece is sent home, a workshop is a place to be: its own town counts.
+    const here = (i: Item) => named(i) || wanted.includes(townKey(makes && i.workshop ? i.workshop.city : i.city));
     chosen.push(...[...products.filter(here), ...products.filter((i) => !here(i))].slice(0, PRODUCTS));
   }
   const count = { LANDMARK: 0, EXPERIENCE: 0, ARTISAN: 0, GUIDE: 0, PRODUCT: 0 };
@@ -57,6 +59,7 @@ export function describe(list: Shortlist): string {
     const facts = [key, i.kind, oneLine(i.name), oneLine(i.city), oneLine(i.category)];
     if (i.price !== null && !isPlace(i)) facts.push(mad(i.price));
     else if (i.price !== null) facts.push(i.price === 0 ? "free entry" : `${mad(i.price)} per person`);
+    if (i.workshop) facts.push(`workshop with the artisan ${mad(i.workshop.price)} per person, ${i.workshop.minutes} minutes, ${i.workshop.people} people at most, in ${oneLine(i.workshop.city)}`);
     if (i.hourlyPrice !== null) facts.push(`private tour ${mad(i.hourlyPrice)} an hour for the group`);
     if (i.minutes !== null) facts.push(`${i.minutes} minutes`);
     if (i.rating && i.rating.count > 0) facts.push(`rated ${i.rating.average}/5 by ${i.rating.count}`);
@@ -67,7 +70,7 @@ export function describe(list: Shortlist): string {
 
 /** The keys mean nothing to a traveller: "Palais de la Bahia (L3)". */
 export function withoutKeys(text: string): string {
-  return text.replace(/\s?[([][LEAGTPFM]\d{1,3}(?:\s?[,;/]\s?[LEAGTPFM]\d{1,3})*[)\]]/g, "");
+  return text.replace(/\s?[([][LEAGTPFMCH]\d{1,3}(?:\s?[,;/]\s?[LEAGTPFMCH]\d{1,3})*[)\]]/g, "");
 }
 
 const AMOUNT = /(\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(?:MAD|DHS?|dirhams?|درهم)(?![\p{L}])/giu;
@@ -89,7 +92,7 @@ function amount(raw: string): number {
 export function withoutInventedPrices(text: string, list: Shortlist, said: string): string {
   const known = new Set<number>();
   for (const i of list.values()) {
-    for (const p of [i.price, i.hourlyPrice]) if (p !== null) known.add(p / 100);
+    for (const p of [i.price, i.hourlyPrice, i.workshop?.price ?? null]) if (p !== null) known.add(p / 100);
   }
   // Their budget is often written "2000" or "2000 dh": every number they wrote is theirs.
   for (const m of said.matchAll(/\d{1,3}(?:[  .,]\d{3})+|\d+(?:[.,]\d{1,2})?/g)) known.add(amount(m[0]));
@@ -139,7 +142,7 @@ export function withoutInventedRoads(text: string, quotable: string, shown: Iter
     const [hours, half] = [Number(m[1]), /^[ .,]*(?:30|5)/.test(quotable.slice(m.index + m[0].length)) || /[.,]\d/.test(m[0])];
     for (const h of half ? [hours, hours + 1, 2 * hours + 1] : [hours, 2 * hours]) known.add(h);
   }
-  for (const i of shown) if (i.minutes) known.add(Math.floor(i.minutes / 60)).add(Math.ceil(i.minutes / 60));
+  for (const i of shown) for (const m of [i.minutes, i.workshop?.minutes]) if (m) known.add(Math.floor(m / 60)).add(Math.ceil(m / 60));
   return sentences(text).filter((s) => !ON_THE_ROAD.test(s) || [...s.matchAll(HOURS)].every((m) => known.has(Number(m[1])))).join("").trim();
 }
 

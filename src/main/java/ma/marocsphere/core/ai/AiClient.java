@@ -42,10 +42,18 @@ public interface AiClient {
 	/**
 	 * {@code reply} is never blank. {@code itinerary}: an optional trip draft, in the shape of
 	 * {@code POST /api/client/itineraries}; the assistant module checks it. {@code places}: where the
-	 * places the reply speaks of stand, for the map; empty when there are none.
+	 * places the reply speaks of stand, for the map; empty when there are none. {@code links}: what the site can
+	 * open from the reply (D-210).
 	 */
 	record AssistantReply(String reply, List<String> sources, String intent, JsonNode itinerary, List<Place> places,
-			List<String> products) {
+			List<String> products, List<Link> links) {
+	}
+
+	/**
+	 * {@code kind}: a stop's kind or {@code GROUP}, with the id of the item; or {@code PAGE}, with the code of one of the
+	 * client's own pages ({@code BOOKINGS}).
+	 */
+	record Link(String kind, String refId) {
 	}
 
 	/**

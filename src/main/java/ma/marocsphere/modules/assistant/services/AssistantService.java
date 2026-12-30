@@ -90,6 +90,7 @@ public class AssistantService {
 	private final GuideService guides;
 	private final ProductService products;
 	private final ProductViewer productViewer;
+	private final AssistantLinks links;
 	private final AiClient ai;
 	private final RateLimiter limiter;
 	private final MongoTemplate mongo;
@@ -99,7 +100,7 @@ public class AssistantService {
 
 	public AssistantService(AssistantConversationRepository conversations, AssistantMessageRepository messages,
 			ClientService clients, ItineraryService itineraries, UserService users, ArtisanService artisans,
-			GuideService guides, ProductService products, ProductViewer productViewer, AiClient ai, RateLimiter limiter, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
+			GuideService guides, ProductService products, ProductViewer productViewer, AssistantLinks links, AiClient ai, RateLimiter limiter, MongoTemplate mongo, ObjectMapper json, Validator validator, MongoTransactionManager transactionManager) {
 		this.conversations = conversations;
 		this.messages = messages;
 		this.clients = clients;
@@ -109,6 +110,7 @@ public class AssistantService {
 		this.guides = guides;
 		this.products = products;
 		this.productViewer = productViewer;
+		this.links = links;
 		this.ai = ai;
 		this.limiter = limiter;
 		this.mongo = mongo;
@@ -214,10 +216,13 @@ public class AssistantService {
 			.cards(products.publicByIds(list.stream().flatMap(m -> m.getProducts().stream()).toList()))
 			.stream()
 			.collect(Collectors.toMap(ProductViews.ProductCard::id, c -> c));
+		Map<AiClient.Link, AssistantDtos.LinkView> opened = links.views(
+				list.stream().flatMap(m -> m.getLinks().stream()).toList());
 		return list.stream()
 			.map(m -> AssistantDtos.MessageView.of(m,
 					m.getPlaces().stream().map(p -> placeNow(p, shown)).filter(Objects::nonNull).toList(),
-					m.getProducts().stream().map(cards::get).filter(Objects::nonNull).toList()))
+					m.getProducts().stream().map(cards::get).filter(Objects::nonNull).toList(),
+					m.getLinks().stream().map(opened::get).filter(Objects::nonNull).toList()))
 			.toList();
 	}
 
@@ -290,7 +295,8 @@ public class AssistantService {
 			}
 			AssistantMessage question = messages.insert(AssistantMessage.question(conversationId, clientId, text, asked));
 			AssistantMessage reply = messages.insert(AssistantMessage.reply(conversationId, clientId, answer.reply(),
-					answer.sources(), answer.intent(), draft, answer.places(), answer.products(), answered));
+					answer.sources(), answer.intent(), draft, answer.places(), answer.products(), answer.links(),
+					answered));
 			mongo.updateFirst(Query.query(Criteria.where("_id").is(conversationId)),
 					new Update().inc("messageCount", 2)
 						.set("lastActivityAt", answered)

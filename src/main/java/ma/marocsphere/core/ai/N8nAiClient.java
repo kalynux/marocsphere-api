@@ -42,7 +42,15 @@ public class N8nAiClient implements AiClient {
 
 	public static final int MAX_PRODUCTS = 6;
 
+	public static final int MAX_LINKS = 8;
+
 	private static final Set<String> PLACE_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "MAP");
+
+	private static final Set<String> LINK_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "GROUP");
+
+	/** The client's own pages a reply can open (D-210): a new one needs its button on the site. */
+	private static final Set<String> PAGES = Set.of("BOOKINGS", "ORDERS", "CART", "FAVORITES", "MESSAGES", "SUPPORT",
+			"ITINERARIES", "COMMUNITY", "POSTS", "PROFILE");
 
 	private static final Logger log = LoggerFactory.getLogger(N8nAiClient.class);
 
@@ -108,7 +116,29 @@ public class N8nAiClient implements AiClient {
 		JsonNode itinerary = root.get("itinerary");
 		return new AssistantReply(reply, sources, intent == null || intent.isBlank() ? null : intent,
 				itinerary != null && itinerary.isObject() ? itinerary : null, places(root.get("places")),
-				products(root.get("products")));
+				products(root.get("products")), links(root.get("links")));
+	}
+
+	/** Those that can be ones, each once: whether the item is on the site is read when it is shown. */
+	private static List<Link> links(JsonNode list) {
+		List<Link> out = new ArrayList<>();
+		if (list == null || !list.isArray()) {
+			return out;
+		}
+		for (JsonNode n : list) {
+			String kind = text(n.get("kind"));
+			String refId = text(n.get("refId"));
+			if (kind == null || refId == null) {
+				continue;
+			}
+			Link link = new Link(kind, refId);
+			boolean known = "PAGE".equals(kind) ? PAGES.contains(refId)
+					: LINK_KINDS.contains(kind) && ObjectId.isValid(refId);
+			if (known && out.size() < MAX_LINKS && !out.contains(link)) {
+				out.add(link);
+			}
+		}
+		return out;
 	}
 
 	/** The ids that can be ones, each once: whether the product is on the marketplace is read when it is shown. */

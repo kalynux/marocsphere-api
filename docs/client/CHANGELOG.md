@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-210 | assistant.md | A reply has a new field, `links`: the items, the interest groups and the client's own pages it can open | no |
 | 2026-12-30 | P6.1 | community.md | New document: travellers post text and photos, like, share, join interest groups, block a person. Everybody reads. Pages to build: the feed, a post (made on the server, for shared links), the groups, "new post", "my posts" | no |
 | 2026-12-30 | P6.1 | reports.md | One more `itemType`, `POST` | no |
 | 2026-12-30 | P6.1 | notifications.md | New kinds `CLIENT_POST_HIDDEN` and `CLIENT_POST_SHOWN`: translate them, they open "my posts" | no |
