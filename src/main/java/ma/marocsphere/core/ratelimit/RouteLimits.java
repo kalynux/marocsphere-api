@@ -64,6 +64,7 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("GET /api/public/network/me", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/network/departures", LimitedAction.PUBLIC_SEARCH),
 			entry("POST /api/public/network/departures/{id}/reports", LimitedAction.ERROR_REPORT),
+			entry("POST /api/public/network/applications", LimitedAction.SIGN_UP),
 
 			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
 

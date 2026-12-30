@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.departures;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -378,6 +379,17 @@ class DepartureTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data.departure.host.type").value("COOPERATIVE")), "$.data.departure.id");
 		assertThat(ids(null, PUBLIC + "?cooperativeId=" + cooperative)).containsExactly(id);
 		join(client, id, 1).andExpect(status().isOk());
+		getAs(artisan, "/api/artisan/departures").andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(id))
+			.andExpect(jsonPath("$.data[0].peopleCount").value(1));
+		getAs(guide, "/api/artisan/departures").andExpect(status().isForbidden());
+		postAs(admin, "/api/admin/network/partners", "{\"kind\":\"COOPERATIVE\",\"partner\":{\"name\":\"X\",\"city\":\"Safi\"}}")
+			.andExpect(status().isBadRequest());
+		String partner = read(postAs(admin, "/api/admin/network/partners", "{\"kind\":\"COOPERATIVE\",\"cooperativeId\":\"" + cooperative
+				+ "\",\"partner\":{\"name\":\"X\",\"city\":\"Safi\"}}").andExpect(status().isCreated()), "$.data.id");
+		String key = read(postAs(admin, "/api/admin/network/partners/" + partner + "/key", null), "$.data.key");
+		call(get("/api/public/network/departures").header("X-Partner-Key", key), (User) null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data[0].departure.id").value(id))
+			.andExpect(jsonPath("$.data[0].travellers[0].name").value(client.getFirstName()));
 		deleteAs(admin, "/api/admin/cooperatives/" + cooperative).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("COOPERATIVE_IN_USE"));
 		postAs(admin, STAFF + "/" + id + "/confirm", null).andExpect(jsonPath("$.data.departure.status").value("CONFIRMED"));

@@ -90,12 +90,13 @@ public class NetworkService {
 			.filter(s -> s.getStatus() == SeatStatus.JOINED && alive.contains(s.getDepartureId()))
 			.toList();
 		return new NetworkDtos.Me(p.getName(), p.getCity(), p.getKind(), p.getCode(), p.getLicenceNumber(),
+				p.getCooperativeId(),
 				(int) in.stream().map(DepartureSeat::getDepartureId).distinct().count(), people(in), present(in));
 	}
 
 	/**
 	 * Who proposes reads the departures to come of their city, and those of the last 30 days they sent someone to; an
-	 * animator theirs until a week after; an agency those it sells until 90 days after.
+	 * animator or a cooperative theirs until a week after; an agency those it sells until 90 days after.
 	 */
 	public List<NetworkDtos.SpaceDeparture> departures(Partner p) {
 		List<Departure> list;
@@ -157,7 +158,11 @@ public class NetworkService {
 			}).toList();
 			DepartureDeal deal = dealOf.get(d.getId());
 			PriceShare.Role own = proposes ? PriceShare.Role.PROPOSER
-					: p.getKind() == PartnerKind.ANIMATOR ? PriceShare.Role.ANIMATOR : null;
+					: switch (p.getKind()) {
+						case ANIMATOR -> PriceShare.Role.ANIMATOR;
+						case COOPERATIVE -> PriceShare.Role.WORKSHOP;
+						default -> null;
+					};
 			result.add(new NetworkDtos.SpaceDeparture(views.get(i), deal != null && deal.isAccepted(d.getPricePerPerson()),
 					people(here.stream().filter(s -> s.getStatus() == SeatStatus.JOINED).toList()), travellers,
 					deal == null ? List.of() : deal.getShares().stream().filter(s -> own == null || s.role() == own).toList(),

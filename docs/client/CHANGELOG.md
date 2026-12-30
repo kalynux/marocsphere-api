@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-217 | partner-space.md | `POST /api/public/network/applications`: ask to work with MarocSphere. A sixth kind, `COOPERATIVE`, and `cooperativeId` on `me`. A page "work with us" to build | no |
+| 2026-12-30 | D-217 | assistant.md | `links`: the kinds `DEPARTURE`, `TRAVEL_GROUP` and `PASSPORT`, and five more pages. Give them their address | no |
 | 2026-12-30 | D-216 | partner-space.md, departures.md | New document: the private page of a partner. On a departure: `seller`, `paused`, `?via=` with `via` and `shareName` when joining, a review and the agency's receipt afterwards | no |
 | 2026-12-30 | D-215 | passports.md | New document: the page an object's QR code opens. Page to build | no |
 | 2026-12-30 | D-214 | departures.md | A waiting list (`waitlist` when joining, `waitable`, `mine.status` `WAITING`), "do you still come?" three days before (`mine.askedToConfirm`, `POST …/{id}/seat/coming`); `CONFIRMED` is shown as "Guaranteed"; `decideBy` is earlier | no |

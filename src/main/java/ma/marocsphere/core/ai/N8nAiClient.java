@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import ma.marocsphere.config.AiProperties;
 import org.bson.types.ObjectId;
@@ -46,11 +47,16 @@ public class N8nAiClient implements AiClient {
 
 	private static final Set<String> PLACE_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "MAP");
 
-	private static final Set<String> LINK_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "COOPERATIVE", "GROUP");
+	private static final Set<String> LINK_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "COOPERATIVE", "GROUP",
+			"DEPARTURE", "TRAVEL_GROUP");
+
+	/** The number printed under the QR code of an object. */
+	private static final Pattern PASSPORT_NUMBER = Pattern.compile("[1-9][0-9]{0,8}");
 
 	/** The client's own pages a reply can open (D-210): a new one needs its button on the site. */
 	private static final Set<String> PAGES = Set.of("BOOKINGS", "ORDERS", "CART", "FAVORITES", "MESSAGES", "SUPPORT",
-			"ITINERARIES", "COMMUNITY", "POSTS", "PROFILE");
+			"ITINERARIES", "COMMUNITY", "POSTS", "PROFILE", "DEPARTURES", "MY_DEPARTURES", "TRAVEL_GROUPS", "COOPERATIVES",
+			"PARTNERS");
 
 	private static final Logger log = LoggerFactory.getLogger(N8nAiClient.class);
 
@@ -132,8 +138,11 @@ public class N8nAiClient implements AiClient {
 				continue;
 			}
 			Link link = new Link(kind, refId);
-			boolean known = "PAGE".equals(kind) ? PAGES.contains(refId)
-					: LINK_KINDS.contains(kind) && ObjectId.isValid(refId);
+			boolean known = switch (kind) {
+				case "PAGE" -> PAGES.contains(refId);
+				case "PASSPORT" -> PASSPORT_NUMBER.matcher(refId).matches();
+				default -> LINK_KINDS.contains(kind) && ObjectId.isValid(refId);
+			};
 			if (known && out.size() < MAX_LINKS && !out.contains(link)) {
 				out.add(link);
 			}

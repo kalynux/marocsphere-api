@@ -23,6 +23,34 @@ fees, what is left, and who sold most. Both are counted at each call.
 |---|---|
 | [`GET /api/admin/stats`](#get-apiadminstats) | Every figure of the dashboard but the money. |
 | [`GET /api/admin/stats/money`](#get-apiadminstatsmoney) | The money of a period, in total and per month. |
+| [`GET /api/admin/stats/todo`](#get-apiadminstatstodo) | What waits for the member who asks, and the next departures. |
+
+### `GET /api/admin/stats/todo`
+
+What waits for the member who asks (D-217). Every staff member may call it; a line is there only when they hold the permission to
+deal with it and something waits.
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `data.generatedAt` | string (UTC time) | no | Now |
+| `data.items[]` | array | no | `kind` and `count` (above 0), the most urgent first. Empty: nothing waits |
+| `data.nextDepartures[]` | array | yes | The six next ones: `id`, `title`, `city`, `startDate`, `startTime`, `status` (`OPEN`, `CONFIRMED`), `decideBy`, `peopleCount`, `minPeople`, `maxPeople`, `sold` (its agency agreed), `paused`. `null` without `COMMUNITY_VIEW` |
+
+| `kind` | Permission | What waits |
+|---|---|---|
+| `REPORT` | `REPORTS_HANDLE` | Open report cases |
+| `PARTNER_REPORT` | `COOPERATIVES_EDIT` | What partners told about a departure |
+| `ORDER_LATE` | `ORDERS_VIEW` | Orders whose day to ship is over |
+| `DELIVERY_FAILED` | `SHIPMENTS_MANAGE` | Parcels the carrier could not deliver |
+| `DEPARTURE_TO_READ` | `COMMUNITY_MODERATE` | A guide's first departure |
+| `DEPARTURE_SHORT` | `COMMUNITY_VIEW` | Too few people, and a week or less to find them |
+| `DEPARTURE_WITHOUT_AGENCY` | `COOPERATIVES_EDIT` | No licensed agency agreed to sell it |
+| `GUIDE_TO_CERTIFY` | `GUIDES_CERTIFY` | Guides whose card has to be read |
+| `APPLICATION` | `COOPERATIVES_EDIT` | Those who ask to become a partner |
+| `LICENCE_TO_CHECK` | `COOPERATIVES_EDIT` | Agencies whose licence nobody saw |
+| `ANIMATOR_TO_TRAIN` | `COOPERATIVES_EDIT` | Animators without their training |
+| `PARTNER_WITHOUT_LINK` | `COOPERATIVES_EDIT` | Partners who have no private link yet |
+| `PAYOUT` | `PAYOUTS_MANAGE` | Payouts to make |
 
 ### `GET /api/admin/stats`
 

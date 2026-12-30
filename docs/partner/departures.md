@@ -1,6 +1,6 @@
 # Departures
 
-> For: the partner dashboard, guides only. Added 2026-12-30 (D-213).
+> For: the partner dashboard. A guide opens them; an artisan reads those they receive (D-217). Added 2026-12-30 (D-213).
 > Sign-in, the response format, errors and paging: [basics.md](basics.md).
 
 ## What it does
@@ -61,6 +61,7 @@ booking. Once someone joined, the dates, the city, the price and the minimum no 
 | `PUT /api/guide/departures/{id}` | Changes it, same body | `200`, the departure |
 | `GET /api/guide/departures/{id}/seats` | Who comes: `id`, `name` (may be null), `people`, `note` (may be null), `status` (`JOINED`, or `WAITING`: not in it yet), `since`, `comingAt` (when they said they still come, else null) | `200`, a list |
 | `POST /api/guide/departures/{id}/confirm` | Leaves with fewer people than the minimum | `200`, the departure |
+| `GET /api/artisan/departures` | An artisan's: the departures of their cooperative that they receive, until 30 days after, the first to leave first. Staff write them | `200`, departures |
 | `POST /api/guide/departures/{id}/cancel` | For good: `reason` (500 characters), which the travellers read | `200`, the departure |
 
 ## Errors

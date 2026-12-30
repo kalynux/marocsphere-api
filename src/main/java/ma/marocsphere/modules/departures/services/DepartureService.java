@@ -182,6 +182,30 @@ public class DepartureService {
 		return onSite;
 	}
 
+	/** Of these ids, the departures visitors find. */
+	public List<Departure> onSite(Collection<String> ids) {
+		return mongo.find(Query.query(Criteria.where("_id").in(ids.stream().filter(ObjectId::isValid).toList())), Departure.class)
+			.stream()
+			.filter(this::isOnSite)
+			.toList();
+	}
+
+	/** Those that visitors may join or that leave today, whoever the host is; the first to leave first. */
+	public List<Departure> current() {
+		return mongo.find(Query.query(Criteria.where("status")
+			.in(DepartureStatus.OPEN, DepartureStatus.CONFIRMED)
+			.and("endDate")
+			.gte(today())).with(SOONEST), Departure.class);
+	}
+
+	/** The departures of their cooperative that this artisan receives, until 30 days after; the first to leave first. */
+	public List<Departure> receivedBy(String userId) {
+		return mongo.find(Query.query(Criteria.where("artisanId")
+			.is(artisans.requireOwn(userId).getId())
+			.and("endDate")
+			.gte(today().minusDays(30))).with(SOONEST), Departure.class);
+	}
+
 	public boolean isOnSite(Departure d) {
 		return isGoingOn(d) && !hostsOnSite(d.getGuideId() == null ? List.of() : List.of(d.getGuideId()),
 				d.getCooperativeId() == null ? List.of() : List.of(d.getCooperativeId()))

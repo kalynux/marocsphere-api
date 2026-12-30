@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -15,9 +16,12 @@ import ma.marocsphere.modules.assistant.dto.AssistantDtos;
 import ma.marocsphere.modules.community.services.InterestGroupService;
 import ma.marocsphere.modules.cooperatives.models.Cooperative;
 import ma.marocsphere.modules.cooperatives.services.CooperativeService;
+import ma.marocsphere.modules.departures.services.DepartureService;
 import ma.marocsphere.modules.experiences.services.ExperienceService;
 import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.landmarks.services.LandmarkService;
+import ma.marocsphere.modules.passports.services.PassportService;
+import ma.marocsphere.modules.trips.services.TripService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,7 +31,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AssistantLinks {
 
-	private static final Set<String> COMMUNITY_PAGES = Set.of("COMMUNITY", "POSTS");
+	private static final Set<String> COMMUNITY_PAGES = Set.of("COMMUNITY", "POSTS", "TRAVEL_GROUPS");
 
 	private final LandmarkService landmarks;
 	private final ExperienceService experiences;
@@ -35,16 +39,23 @@ public class AssistantLinks {
 	private final GuideService guides;
 	private final CooperativeService cooperatives;
 	private final InterestGroupService groups;
+	private final DepartureService departures;
+	private final TripService trips;
+	private final PassportService passports;
 	private final CommunityProperties community;
 
 	public AssistantLinks(LandmarkService landmarks, ExperienceService experiences, ArtisanService artisans,
-			GuideService guides, CooperativeService cooperatives, InterestGroupService groups, CommunityProperties community) {
+			GuideService guides, CooperativeService cooperatives, InterestGroupService groups,
+			DepartureService departures, TripService trips, PassportService passports, CommunityProperties community) {
 		this.landmarks = landmarks;
 		this.experiences = experiences;
 		this.artisans = artisans;
 		this.guides = guides;
 		this.cooperatives = cooperatives;
 		this.groups = groups;
+		this.departures = departures;
+		this.trips = trips;
+		this.passports = passports;
 		this.community = community;
 	}
 
@@ -79,6 +90,20 @@ public class AssistantLinks {
 				.toList();
 			case "GROUP" -> community.isOff() ? List.of() : groups.openRefs(ids).values().stream()
 				.map(g -> new AssistantDtos.LinkView(kind, g.id(), null, null, g))
+				.toList();
+			case "DEPARTURE" -> departures.onSite(ids).stream()
+				.map(d -> item(kind, d.getId(), d.getTitle(), d.getCity()))
+				.toList();
+			case "TRAVEL_GROUP" -> community.isOff() ? List.of() : ids.stream()
+				.map(trips::find)
+				.flatMap(Optional::stream)
+				.filter(trips::isListed)
+				.map(t -> item(kind, t.getId(), t.getTitle(), t.getCity()))
+				.toList();
+			case "PASSPORT" -> ids.stream()
+				.map(number -> passports.findPublic(Integer.parseInt(number)))
+				.flatMap(Optional::stream)
+				.map(p -> item(kind, String.valueOf(p.getNumber()), p.getName(), null))
 				.toList();
 			case "PAGE" -> ids.stream()
 				.filter(page -> !(community.isOff() && COMMUNITY_PAGES.contains(page)))

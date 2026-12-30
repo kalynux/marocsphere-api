@@ -50,7 +50,8 @@ public interface AiClient {
 	}
 
 	/**
-	 * {@code kind}: a stop's kind or {@code GROUP}, with the id of the item; or {@code PAGE}, with the code of one of the
+	 * {@code kind}: a stop's kind, {@code GROUP}, {@code DEPARTURE} or {@code TRAVEL_GROUP}, with the id of the item;
+	 * {@code PASSPORT}, with its number (D-217); or {@code PAGE}, with the code of one of the
 	 * client's own pages ({@code BOOKINGS}).
 	 */
 	record Link(String kind, String refId) {

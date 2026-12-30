@@ -45,6 +45,13 @@ public class PublicNetworkController {
 		return ApiResponse.ok(new NetworkDtos.Proposer(p.getCode(), p.getName(), p.getKind()));
 	}
 
+	/** Anybody asks to work with MarocSphere: staff answer them (D-217). */
+	@PostMapping("/applications")
+	public ApiResponse<Void> apply(@Valid @RequestBody NetworkDtos.ApplicationRequest body) {
+		partners.apply(body);
+		return ApiResponse.message("The team will answer you");
+	}
+
 	@GetMapping("/me")
 	public ApiResponse<NetworkDtos.Me> me(@RequestHeader(name = KEY, required = false) String key) {
 		return ApiResponse.ok(network.me(partners.requireKey(key)));
@@ -65,7 +72,7 @@ public class PublicNetworkController {
 		return ApiResponse.ok(network.departure(p, id));
 	}
 
-	/** The animator or the agency: how many of them came. */
+	/** The animator, the cooperative or the agency: how many of them came. */
 	@PutMapping("/departures/{id}/seats/{seatId}/presence")
 	public ApiResponse<NetworkDtos.SpaceDeparture> presence(@RequestHeader(name = KEY, required = false) String key,
 			@PathVariable String id, @PathVariable String seatId, @Valid @RequestBody NetworkDtos.PeopleRequest body) {

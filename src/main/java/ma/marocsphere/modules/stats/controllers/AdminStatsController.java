@@ -8,8 +8,10 @@ import ma.marocsphere.core.auth.StaffOnly;
 import ma.marocsphere.core.responses.ApiResponse;
 import ma.marocsphere.modules.stats.dto.MoneyDtos;
 import ma.marocsphere.modules.stats.dto.StatsDtos;
+import ma.marocsphere.modules.stats.dto.TodoDtos;
 import ma.marocsphere.modules.stats.services.MoneyStatsService;
 import ma.marocsphere.modules.stats.services.StatsService;
+import ma.marocsphere.modules.stats.services.TodoService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,16 +26,25 @@ public class AdminStatsController {
 
 	private final StatsService stats;
 	private final MoneyStatsService money;
+	private final TodoService todo;
 
-	public AdminStatsController(StatsService stats, MoneyStatsService money) {
+	public AdminStatsController(StatsService stats, MoneyStatsService money, TodoService todo) {
 		this.stats = stats;
 		this.money = money;
+		this.todo = todo;
 	}
 
 	@GetMapping
 	@RequiresPermission(Permission.STATS_VIEW)
 	public ApiResponse<StatsDtos.Stats> stats() {
 		return ApiResponse.ok(stats.stats());
+	}
+
+	/** What waits for the caller and the next departures (D-217): every member may ask, each line has its permission. */
+	@GetMapping("/todo")
+	@RequiresPermission(inService = true)
+	public ApiResponse<TodoDtos.Todo> todo() {
+		return ApiResponse.ok(todo.todo());
 	}
 
 	/**

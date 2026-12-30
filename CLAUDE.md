@@ -95,7 +95,8 @@ src/main/java/ma/marocsphere/
     ├── staff/          staff accounts and permission matrices, StaffAccess, PermissionInterceptor, audit log (3.10)
     ├── sitemap/        the pages search engines should know, for the landing site's sitemap.xml (P4.4)
     └── stats/          GET /api/admin/stats: counts and breakdowns for the dashboards (3.10);
-                        MoneyStatsService, GET /api/admin/stats/money: the money of a period (P3.3)
+                        MoneyStatsService, GET /api/admin/stats/money: the money of a period (P3.3);
+                        TodoService, GET /api/admin/stats/todo: what waits for the member who asks (D-217)
 
 deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, rollback) ·
           backup/ (the image of the nightly backup and of the restore, P1.12) · rehearsal/ (the server on a laptop, the restore drill) ·

@@ -237,23 +237,25 @@ class N8nWebhookTests extends BookingApiTest {
 				{"reply":"Join and book.","links":[{"kind":"PAGE","refId":"BOOKINGS"},{"kind":"PAGE","refId":"ADMIN"},
 				 {"kind":"GROUP","refId":"%s"},{"kind":"GUIDE","refId":"%s"},{"kind":"ARTISAN","refId":"%s"},
 				 {"kind":"ARTISAN","refId":"%s"},{"kind":"LANDMARK","refId":"%s"},{"kind":"CASTLE","refId":"%s"},
-				 {"kind":"GROUP","refId":"food"},{"kind":"PAGE"}, 7]}"""
+				 {"kind":"GROUP","refId":"food"},{"kind":"PAGE"}, 7,
+				 {"kind":"PAGE","refId":"MY_DEPARTURES"},{"kind":"DEPARTURE","refId":"food"},{"kind":"PASSPORT","refId":"0"},{"kind":"PASSPORT","refId":"99"}]}"""
 			.formatted(groupId, guideId, artisanId, artisanId, "a".repeat(24), guideId) });
 		String id = read(postAs(client, "/api/client/assistant/chat", "{\"message\":\"With whom?\"}")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.message.links").isEmpty())
-			.andExpect(jsonPath("$.data.reply.links.length()").value(4))
+			.andExpect(jsonPath("$.data.reply.links.length()").value(5))
 			.andExpect(jsonPath("$.data.reply.links[0].refId").value("BOOKINGS"))
 			.andExpect(jsonPath("$.data.reply.links[1].group.slug").value("food"))
 			.andExpect(jsonPath("$.data.reply.links[2].kind").value("GUIDE"))
 			.andExpect(jsonPath("$.data.reply.links[2].name").isNotEmpty())
-			.andExpect(jsonPath("$.data.reply.links[3].refId").value(artisanId)), "$.data.conversation.id");
+			.andExpect(jsonPath("$.data.reply.links[3].refId").value(artisanId))
+			.andExpect(jsonPath("$.data.reply.links[4].refId").value("MY_DEPARTURES")), "$.data.conversation.id");
 
 		mongo.updateFirst(Query.query(Criteria.where("slug").is("food")), Update.update("archivedAt", Instant.now()),
 				InterestGroup.class);
 		try {
 			getAs(client, "/api/client/assistant/conversations/" + id + "/messages").andExpect(status().isOk())
-				.andExpect(jsonPath("$.data[1].links.length()").value(3));
+				.andExpect(jsonPath("$.data[1].links.length()").value(4));
 		}
 		finally {
 			mongo.updateFirst(Query.query(Criteria.where("slug").is("food")), new Update().unset("archivedAt"),

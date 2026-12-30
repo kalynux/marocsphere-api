@@ -256,6 +256,8 @@ public class CooperativeService {
 					new Update().set("cooperativeId", into.getId()).set("independent", false), Artisan.class);
 			mongo.updateMulti(Query.query(ofCooperative(from)), new Update().set("cooperativeId", new ObjectId(into.getId())),
 					Collections.DEPARTURES);
+			mongo.updateMulti(Query.query(Criteria.where("cooperativeId").is(new ObjectId(from.getId()))),
+					new Update().set("cooperativeId", new ObjectId(into.getId())), Collections.NETWORK_PARTNERS);
 			cooperatives.delete(from);
 		});
 		deleteCover(from);

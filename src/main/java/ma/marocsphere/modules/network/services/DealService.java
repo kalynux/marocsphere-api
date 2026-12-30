@@ -76,8 +76,15 @@ public class DealService {
 					.collect(Collectors.toMap(DepartureDeal::getId, Function.identity()));
 	}
 
-	/** The departures an agency sells, or an animator receives. */
+	/** The departures an agency sells, or an animator or a cooperative receives. */
 	public List<String> departuresOf(Partner p) {
+		if (p.getKind() == PartnerKind.COOPERATIVE) {
+			return mongo
+				.find(Query.query(Criteria.where("cooperativeId").is(p.getCooperativeId()).and("approvedAt").ne(null)), Departure.class)
+				.stream()
+				.map(Departure::getId)
+				.toList();
+		}
 		return mongo
 			.find(Query.query(Criteria.where(p.getKind() == PartnerKind.AGENCY ? "agencyId" : "animatorId").is(p.getId())),
 					DepartureDeal.class)

@@ -15,6 +15,9 @@ public enum PartnerKind {
 	/** Receives the group in the workshop. Never walks with it in the street: that is the guide's work (law 05-12). */
 	ANIMATOR("ANI"),
 
+	/** Receives its own departures: the cooperative whose page is on the site (D-217). */
+	COOPERATIVE("COO"),
+
 	/** The licensed agency that sells the departure, takes the money and pays the others. */
 	AGENCY("AGE");
 

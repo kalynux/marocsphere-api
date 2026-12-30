@@ -182,7 +182,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
-| `STATS_VIEW` | The platform statistics (`/api/admin/stats`) and its money: charges, commission, fees, best sellers (`/api/admin/stats/money`, P3.3) | ADMIN + DATA | SUPPORT |
+| `STATS_VIEW` | The platform statistics (`/api/admin/stats`) and its money: charges, commission, fees, best sellers (`/api/admin/stats/money`, P3.3). What waits (`/api/admin/stats/todo`, D-217) needs no permission of its own: each line has one | ADMIN + DATA | SUPPORT |
 | `PRICING_VIEW` | The price predictions | ADMIN + DATA | SUPPORT |
 
 ### Not in the matrix

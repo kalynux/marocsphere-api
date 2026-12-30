@@ -47,6 +47,10 @@ public class Partner {
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String licenceVerifiedBy;
 
+	/** A cooperative's: its page on the site. */
+	@Field(targetType = FieldType.OBJECT_ID)
+	private String cooperativeId;
+
 	/** An animator's: the day they finished the training. */
 	private LocalDate trainedOn;
 
@@ -88,6 +92,10 @@ public class Partner {
 		this.licenceNumber = number;
 		this.licenceVerifiedOn = verifiedOn;
 		this.licenceVerifiedBy = verifiedBy;
+	}
+
+	public void setCooperativeId(String cooperativeId) {
+		this.cooperativeId = cooperativeId;
 	}
 
 	public void setTrainedOn(LocalDate trainedOn) {
@@ -142,6 +150,10 @@ public class Partner {
 
 	public String getLicenceVerifiedBy() {
 		return licenceVerifiedBy;
+	}
+
+	public String getCooperativeId() {
+		return cooperativeId;
 	}
 
 	public LocalDate getTrainedOn() {

@@ -4,6 +4,7 @@ package ma.marocsphere.core.ratelimit;
 public enum LimitedAction {
 
 	LOGIN(true),
+	/** Opening an account, or asking to work with MarocSphere. */
 	SIGN_UP(true),
 	/** Asking for password reset links, whatever the email. */
 	PASSWORD_RESET(true),

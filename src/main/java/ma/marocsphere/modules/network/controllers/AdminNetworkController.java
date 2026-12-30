@@ -13,6 +13,7 @@ import ma.marocsphere.core.responses.PageQuery;
 import ma.marocsphere.modules.departures.services.DepartureService;
 import ma.marocsphere.modules.network.dto.NetworkDtos;
 import ma.marocsphere.modules.network.models.Partner;
+import ma.marocsphere.modules.network.models.PartnerApplication;
 import ma.marocsphere.modules.network.models.PartnerKind;
 import ma.marocsphere.modules.network.services.DealService;
 import ma.marocsphere.modules.network.services.NetworkService;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -100,6 +102,30 @@ public class AdminNetworkController {
 	@PostMapping("/partners/{id}/resume")
 	public ApiResponse<NetworkDtos.StaffPartner> resume(@PathVariable String id) {
 		return ApiResponse.ok(NetworkDtos.StaffPartner.of(partners.resume(id)), "Partner back");
+	}
+
+	/** Those who ask to work with MarocSphere, the first first (D-217). */
+	@RequiresPermission(Permission.COOPERATIVES_VIEW)
+	@GetMapping("/applications")
+	public ApiResponse<List<NetworkDtos.StaffApplication>> applications(@Valid PageQuery paging) {
+		Page<PartnerApplication> page = partners.applications(paging.pageable(Sort.by("createdAt", "_id")));
+		return ApiResponse.page(page.getContent().stream().map(NetworkDtos.StaffApplication::of).toList(), PageMeta.from(page));
+	}
+
+	/** They become a partner; what they wrote is erased. */
+	@RequiresPermission(Permission.COOPERATIVES_EDIT)
+	@PostMapping("/applications/{id}/accept")
+	public ApiResponse<NetworkDtos.StaffPartner> acceptApplication(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+			@Valid @RequestBody NetworkDtos.AcceptRequest body) {
+		return ApiResponse.ok(NetworkDtos.StaffPartner.of(partners.accept(jwt.getSubject(), id, body.cooperativeId())));
+	}
+
+	/** Not for now: what they wrote is erased. */
+	@RequiresPermission(Permission.COOPERATIVES_EDIT)
+	@DeleteMapping("/applications/{id}")
+	public ApiResponse<Void> declineApplication(@PathVariable String id) {
+		partners.decline(id);
+		return ApiResponse.message("Application closed");
 	}
 
 	@RequiresPermission(Permission.COOPERATIVES_VIEW)

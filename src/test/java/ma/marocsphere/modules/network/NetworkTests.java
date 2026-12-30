@@ -291,4 +291,43 @@ class NetworkTests extends BookingApiTest {
 		postAs(admin, STAFF + "/reports/" + report + "/close", "{\"text\":\"Vu avec le guide\"}").andExpect(status().isOk());
 		getAs(support, STAFF + "/reports?open=true").andExpect(jsonPath("$.data").value(hasSize(0)));
 	}
+
+	/** Whoever asks is a person to answer: what they wrote leaves with the answer (D-217). */
+	@Test
+	void anApplicationBecomesAPartnerOrLeaves() throws Exception {
+		String asks = "{\"kind\":\"AGENCY\",\"name\":\"Atlas\",\"city\":\"Agadir\",\"contact\":\"a@atlas.test\",\"licenceNumber\":\"7/2019\"}";
+		postAs(null, SPACE + "/applications", asks.replace("a@atlas.test", " ")).andExpect(status().isBadRequest());
+		postAs(null, SPACE + "/applications", asks).andExpect(status().isOk());
+		postAs(null, SPACE + "/applications", asks.replace("Atlas", "Copie")).andExpect(status().isOk());
+		getAs(client, STAFF + "/applications").andExpect(status().isForbidden());
+		String first = read(getAs(support, STAFF + "/applications").andExpect(jsonPath("$.data").value(hasSize(2))), "$.data[0].id");
+		postAs(support, STAFF + "/applications/" + first + "/accept", "{}").andExpect(status().isForbidden());
+		postAs(admin, STAFF + "/applications/" + first + "/accept", "{}").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.code").value("AGE-AGADIR-001"))
+			.andExpect(jsonPath("$.data.contact").value("a@atlas.test"))
+			.andExpect(jsonPath("$.data.licenceNumber").value("7/2019"))
+			.andExpect(jsonPath("$.data.licenceVerifiedOn").doesNotExist());
+		String second = read(getAs(support, STAFF + "/applications").andExpect(jsonPath("$.data").value(hasSize(1))), "$.data[0].id");
+		deleteAs(admin, STAFF + "/applications/" + second).andExpect(status().isOk());
+		assertThat(mongo.getCollection("partner_applications").countDocuments()).isZero();
+	}
+
+	@Test
+	void theTeamReadsWhatWaitsForThem() throws Exception {
+		partner("AGENCY", "");
+		getAs(admin, "/api/admin/stats/todo").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items[?(@.kind=='LICENCE_TO_CHECK')].count").value(1))
+			.andExpect(jsonPath("$.data.items[?(@.kind=='PARTNER_WITHOUT_LINK')].count").value(1))
+			.andExpect(jsonPath("$.data.items[?(@.kind=='DEPARTURE_WITHOUT_AGENCY')].count").value(1))
+			.andExpect(jsonPath("$.data.nextDepartures[0].id").value(departure))
+			.andExpect(jsonPath("$.data.nextDepartures[0].sold").value(false));
+		getAs(support, "/api/admin/stats/todo").andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.items[?(@.kind=='LICENCE_TO_CHECK')]").isEmpty());
+		getAs(client, "/api/admin/stats/todo").andExpect(status().isForbidden());
+		String agency = agency();
+		deal(agency, null, GUIDE_SHARE).andExpect(status().isOk());
+		with(key(agency), post(SPACE + "/departures/" + departure + "/accept")).andExpect(status().isOk());
+		getAs(admin, "/api/admin/stats/todo").andExpect(jsonPath("$.data.nextDepartures[0].sold").value(true))
+			.andExpect(jsonPath("$.data.items[?(@.kind=='DEPARTURE_WITHOUT_AGENCY')]").isEmpty());
+	}
 }

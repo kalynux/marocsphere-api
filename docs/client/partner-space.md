@@ -5,7 +5,7 @@
 
 ## What it does
 
-The host of a riad, an ambassador, a showcase, an animator or a licensed agency works around the [departures](departures.md)
+The host of a riad, an ambassador, a showcase, an animator, a cooperative or a licensed agency works around the [departures](departures.md)
 without an account. Staff write them and give them a link, `/partner-space#key=…`.
 
 - **The secret stays after the `#`** and goes in the header `X-Partner-Key` of each call: never in the address of a call, never in a message
@@ -14,19 +14,21 @@ without an account. Staff write them and give them a link, `/partner-space#key=�
 - **MarocSphere writes to nobody for them**: the page prepares a text, they send it. If they are paid, the text says so.
 - A traveller's first name is given to them only when that traveller agreed.
 - An `ANIMATOR` receives the group in the workshop. Never write that they guide, or that they are certified.
+- A `COOPERATIVE` (D-217) receives the departures of its page on the site: it reads who comes and notes who came.
 - MarocSphere takes no money: the agency writes what it received and paid.
 
-**Screens that need it:** the private page, on a phone first and not for search engines.
+**Screens that need it:** a public page that says what each one does and lets them ask (guides and artisans open an account instead), the private page, on a phone first and not for search engines.
 
 ## Routes
 
 | Route | Who | What it does | Answer |
 |---|---|---|---|
 | `GET /api/public/network/codes/{code}` | everybody | Who proposes with this code: `code`, `name`, `kind` | `200`; `404` when nobody does |
-| `GET /api/public/network/me` | all partners | `name`, `city`, `kind`, `code`, `licenceNumber` (or null), `departures`, `people` (joined), `present` (came) | `200` |
-| `GET …/departures` | all partners | Who proposes: those to come in their city (everywhere for a showcase) and those of the last 30 days they sent someone to. An animator: theirs until a week after. An agency: those staff gave it until 90 days after | `200`, a list |
+| `POST /api/public/network/applications` | everybody | Asks to work with MarocSphere (D-217): `kind`, `name` (80), `city` (80), `contact` (120), and `licenceNumber` (60, an agency's) and `message` (1,000), or null. Staff answer; what was written is erased with the answer. 10 an hour per address, with the sign-ups | `200` |
+| `GET /api/public/network/me` | all partners | `name`, `city`, `kind`, `code`, `licenceNumber` and `cooperativeId` (or null), `departures`, `people` (joined), `present` (came) | `200` |
+| `GET …/departures` | all partners | Who proposes: those to come in their city (everywhere for a showcase) and those of the last 30 days they sent someone to. An animator or a cooperative: theirs until a week after. An agency: those staff gave it until 90 days after | `200`, a list |
 | `POST …/departures/{id}/accept` | agency | Agrees to sell it at this price with these shares. Another price or share, and it has to agree again | `200`, the departure |
-| `PUT …/departures/{id}/seats/{seatId}/presence` | animator, agency | `people`: how many came, 0 to their places, from the day until a week after | `200`, the departure |
+| `PUT …/departures/{id}/seats/{seatId}/presence` | animator, cooperative, agency | `people`: how many came, 0 to their places, from the day until a week after | `200`, the departure |
 | `POST …/departures/{id}/seats/{seatId}/receipt` | agency | `people`: how many paid. From the day of a departure that left | `200`, the departure |
 | `POST …/receipts/{id}/cancel` | agency | `text`: why. It stays in the list; another can be given | `200` |
 | `PUT …/departures/{id}/shares/{role}` | agency | `paidOn`: the day it paid this one, or null | `200`, the departure |

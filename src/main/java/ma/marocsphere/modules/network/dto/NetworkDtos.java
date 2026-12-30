@@ -15,6 +15,7 @@ import ma.marocsphere.modules.departures.models.SeatReview;
 import ma.marocsphere.modules.departures.models.SeatStatus;
 import ma.marocsphere.modules.network.models.DepartureReceipt;
 import ma.marocsphere.modules.network.models.Partner;
+import ma.marocsphere.modules.network.models.PartnerApplication;
 import ma.marocsphere.modules.network.models.PartnerKind;
 import ma.marocsphere.modules.network.models.PriceShare;
 
@@ -35,8 +36,13 @@ public final class NetworkDtos {
 			LocalDate licenceVerifiedOn, LocalDate trainedOn) {
 	}
 
+	/** {@code cooperativeId}: the page of a {@code COOPERATIVE}, for this kind alone. */
 	public record NewPartner(@NotNull(message = "kind is required") PartnerKind kind,
-			@NotNull(message = "partner is required") @Valid PartnerRequest partner) {
+			@NotNull(message = "partner is required") @Valid PartnerRequest partner, String cooperativeId) {
+	}
+
+	/** {@code cooperativeId}: for a {@code COOPERATIVE}, its page. */
+	public record AcceptRequest(String cooperativeId) {
 	}
 
 	public record ShareRequest(@NotNull(message = "role is required") PriceShare.Role role,
@@ -56,6 +62,15 @@ public final class NetworkDtos {
 	}
 
 	// ── Requests of partners ─────────────────────────────────────────────────
+
+	/** Anybody asks to work with MarocSphere. {@code contact}: how staff answer them. */
+	public record ApplicationRequest(@NotNull(message = "kind is required") PartnerKind kind,
+			@NotBlank(message = "name is required") @Size(max = 80, message = "name has at most 80 characters") String name,
+			@NotBlank(message = "city is required") @Size(max = 80, message = "city has at most 80 characters") String city,
+			@NotBlank(message = "contact is required") @Size(max = 120, message = "contact has at most 120 characters") String contact,
+			@Size(max = 60, message = "licenceNumber has at most 60 characters") String licenceNumber,
+			@Size(max = 1000, message = "message has at most 1000 characters") String message) {
+	}
 
 	public record PeopleRequest(@NotNull(message = "people is required") @Min(value = 0, message = "people is 0 or more")
 			@Max(value = DepartureDtos.MAX_SEATS, message = "people is 8 at most") Integer people) {
@@ -84,8 +99,8 @@ public final class NetworkDtos {
 	}
 
 	/** {@code people}: joined with their code, or in their departures. {@code present}: those who came. */
-	public record Me(String name, String city, PartnerKind kind, String code, String licenceNumber, int departures,
-			int people, int present) {
+	public record Me(String name, String city, PartnerKind kind, String code, String licenceNumber,
+			String cooperativeId, int departures, int people, int present) {
 	}
 
 	/** {@code name}: null when they did not agree that this partner reads it. {@code present}: null while nobody said. */
@@ -109,13 +124,23 @@ public final class NetworkDtos {
 
 	/** {@code hasLink}: a private link was made. The link itself is only ever read when it is made. */
 	public record StaffPartner(String id, PartnerKind kind, String code, String name, String city, String contact,
-			String licenceNumber, LocalDate licenceVerifiedOn, LocalDate trainedOn, boolean hasLink, Instant linkMadeAt,
+			String licenceNumber, LocalDate licenceVerifiedOn, LocalDate trainedOn, String cooperativeId, boolean hasLink, Instant linkMadeAt,
 			Instant suspendedAt, String suspendedReason, Instant createdAt) {
 
 		public static StaffPartner of(Partner p) {
 			return new StaffPartner(p.getId(), p.getKind(), p.getCode(), p.getName(), p.getCity(), p.getContact(),
-					p.getLicenceNumber(), p.getLicenceVerifiedOn(), p.getTrainedOn(), p.getKeyAt() != null, p.getKeyAt(),
+					p.getLicenceNumber(), p.getLicenceVerifiedOn(), p.getTrainedOn(), p.getCooperativeId(), p.getKeyAt() != null, p.getKeyAt(),
 					p.getSuspendedAt(), p.getSuspendedReason(), p.getCreatedAt());
+		}
+	}
+
+	/** Waits for staff. */
+	public record StaffApplication(String id, PartnerKind kind, String name, String city, String contact, String licenceNumber,
+			String message, Instant createdAt) {
+
+		public static StaffApplication of(PartnerApplication a) {
+			return new StaffApplication(a.getId(), a.getKind(), a.getName(), a.getCity(), a.getContact(), a.getLicenceNumber(),
+					a.getMessage(), a.getCreatedAt());
 		}
 	}
 

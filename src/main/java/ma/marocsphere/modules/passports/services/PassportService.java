@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -65,11 +66,13 @@ public class PassportService {
 
 	/** On the site: published, and the artisan's account is open. */
 	public Passport requirePublic(int number) {
-		Passport p = mongo.findOne(Query.query(Criteria.where("number").is(number).and("publishedAt").ne(null)), Passport.class);
-		if (p == null || !isShown(p)) {
-			throw notFound();
-		}
-		return p;
+		return findPublic(number).orElseThrow(PassportService::notFound);
+	}
+
+	public Optional<Passport> findPublic(int number) {
+		return Optional
+			.ofNullable(mongo.findOne(Query.query(Criteria.where("number").is(number).and("publishedAt").ne(null)), Passport.class))
+			.filter(this::isShown);
 	}
 
 	/** Those of the objects sold as this product, the last one first. */

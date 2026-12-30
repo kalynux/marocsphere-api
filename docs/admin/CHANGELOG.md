@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-217 | statistics.md | New call `GET /api/admin/stats/todo`: what waits for the member, and the next departures. To show first on the dashboard | no |
+| 2026-12-30 | D-217 | network.md | Applications to become a partner: read, accept, decline. A sixth kind, `COOPERATIVE`, with `cooperativeId`. Pages to complete | no |
 | 2026-12-30 | D-216 | network.md, departures.md | New document: the partners around a departure, their private links, the agency that sells, the price shares, the reports, the results; a departure can be paused (`paused`). Pages to build | no |
 | 2026-12-30 | D-215 | passports.md | New document: write the passport of an object, publish it, print its QR code. Pages to build | no |
 | 2026-12-30 | D-214 | departures.md | The last day to join is at least 3 days before a one-day outing, 8 before a longer one. Seats: `WAITING` and `comingAt` | no |

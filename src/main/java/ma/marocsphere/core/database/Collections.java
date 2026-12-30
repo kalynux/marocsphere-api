@@ -227,6 +227,9 @@ public final class Collections {
 	/** What partners told staff about a departure. */
 	public static final String PARTNER_REPORTS = "partner_reports";
 
+	/** Who asks to work with MarocSphere, until staff answer (D-217). */
+	public static final String PARTNER_APPLICATIONS = "partner_applications";
+
 	private Collections() {
 	}
 }
