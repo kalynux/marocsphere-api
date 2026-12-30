@@ -218,3 +218,11 @@ test("an area of a city is not taken for a business, a hotel is", async () => {
 test("who asks about money learns that euros are often accepted", () => {
   assert.match(practicalFor(["money"], ["Marrakech"], [], "2026-12-29", null).text, /Euros are often accepted/);
 });
+
+test("advice on guides and cash machines comes with its official source", () => {
+  const guide = practicalFor(["guide"], [], [], TODAY, null), money = practicalFor(["money"], [], [], TODAY, null), hike = practicalFor(["hiking"], [], [], TODAY, null);
+  assert.match(guide.text, /posing as official guides/);
+  assert.match(money.text, /cover the keypad/);
+  assert.match(hike.text, /recommended by the hotel/);
+  for (const p of [money, hike]) assert.ok([...p.sources.values()].some((s) => s?.includes("travel.gc.ca")));
+});

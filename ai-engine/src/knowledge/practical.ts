@@ -11,7 +11,7 @@ export const TOPICS = ["road", "train_bus", "taxi", "driving", "money", "entry",
 export type Topic = (typeof TOPICS)[number];
 interface Fact { topic: Topic; text: string; source: string | null }
 
-const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk";
+const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk", CANADA = "Canada travel advice, Morocco · travel.gc.ca";
 /** Common knowledge that nobody at MarocSphere confirmed yet: told, without a source. */
 const USE = null;
 export const FACTS: Fact[] = [
@@ -23,6 +23,7 @@ export const FACTS: Fact[] = [
   { topic: "driving", source: UK, text: "Avoid driving at night: badly lit roads, people and animals on them. Mountain roads are hard in bad weather. Any alcohol at the wheel is an offence. Ask the hire company which licence it wants: a British one needs the 1968 international permit with it" },
   { topic: "money", source: UK, text: "The dirham is a closed currency: it is hard to get or to change outside Morocco. 100,000 MAD or more in foreign money is declared on entering or leaving" },
   { topic: "money", source: CHANGE, text: "Change at a bank or a licensed exchange office and keep each receipt: it is asked for when changing dirhams back. At the airport, on leaving, up to 2,000 MAD a passport are changed back with the boarding pass" },
+  { topic: "money", source: CANADA, text: "Card fraud and thefts at cash machines happen: use one inside a bank or in a busy place, cover the keypad, and check the account afterwards" },
   { topic: "money", source: USE, text: "Keep cash for souks, small shops and taxis. MarocSphere has no verified daily budget: say so, never give an amount" },
   // Told by the owner on 2026-12-29.
   { topic: "money", source: null, text: "Euros are often accepted too, as MarocSphere's own team knows it: ask first what rate they count and in which money the change comes. Dirhams stay simpler for small purchases" },
@@ -33,10 +34,11 @@ export const FACTS: Fact[] = [
   { topic: "ramadan", source: UK, text: "The next Ramadan is expected around 8 February to 9 March 2027, confirmed by the moon a day before. In the daytime do not eat, drink or smoke in the street; many cafés are closed then and hours change. Streets come alive after sunset" },
   { topic: "law", source: UK, text: "Alcohol is only for licensed places, never in the street. Drugs are illegal. Same-sex relations are illegal, and affection in public can bring trouble. No photo of police, soldiers or official buildings; ask people first" },
   { topic: "alone", source: UK, text: "Hold bag and telephone away from the road, take lit streets at night, share a guide's or driver's details with someone. Remarks in the street happen, to women above all: a short no and walking on is usually enough" },
-  { topic: "guide", source: UK, text: "An official guide has a badge: ask to see it. Agree on the length and the price before leaving" },
+  { topic: "guide", source: UK, text: "An official guide has a badge: ask to see it, above all in the old medinas, where people posing as official guides are common. Agree on the length and the price before leaving" },
   { topic: "manners", source: USE, text: "Greet first: \"salam\". Invited to a home: bring pastries, dates, fruit or a sugar loaf, never alcohol; take off shoes at the door when the hosts do; eat with the right hand from the shared dish, from one's own side. Accept the tea" },
   { topic: "hiking", source: USE, text: "The mountains nearest to Marrakech are around Imlil and the Ourika valley; Toubkal is climbed from Imlil, over two days or more, with a guide" },
   { topic: "hiking", source: UK, text: "In the Atlas take a professional guide, tell someone the route, and keep away from river beds after rain: floods come fast" },
+  { topic: "hiking", source: CANADA, text: "In remote areas, take only an official guide recommended by the hotel, a travel agency or the local tourist office, and never hike alone" },
 ];
 
 const Climate = z.object({ normals: z.array(z.tuple([z.string(), z.array(z.tuple([z.number(), z.number()])).length(12)])) });
