@@ -11,7 +11,7 @@ import type { Item } from "./catalog.ts";
  * everything else: © OpenStreetMap contributors. Written by `npm run import:map`. `overture/places.json`, of other towns, comes from
  * Overture Maps under its own licences, in its own file: written by `npm run import:overture`.
  */
-export const NEEDS = ["eat", "cafe", "stay", "exchange", "going_out", "cinema", "shopping", "hammam", "health", "police", "transport", "sight"] as const;
+export const NEEDS = ["eat", "cafe", "stay", "exchange", "going_out", "cinema", "shopping", "hammam", "health", "police", "transport", "sight", "sport"] as const;
 export type Need = (typeof NEEDS)[number];
 export interface MapPlace {
   need: Need;
@@ -25,11 +25,13 @@ export interface MapPlace {
   known: number;
   /** Overture Maps instead of OpenStreetMap: each has its own credit. */
   overture?: true;
+  /** Given by the team, its point found on one or the other: both are credited. */
+  either?: true;
 }
-export const mapName = (p: MapPlace) => (p.overture ? "Overture Maps" : "OpenStreetMap");
+export const mapName = (p: MapPlace) => (p.either ? "Overture Maps, OpenStreetMap" : p.overture ? "Overture Maps" : "OpenStreetMap");
 /** The credit each licence asks for, of the places told only. */
 export const creditOf = (told: MapPlace[]): string => [
-  ...(told.some((p) => !p.overture) ? ["© OpenStreetMap"] : []),
+  ...(told.some((p) => p.either || !p.overture) ? ["© OpenStreetMap"] : []),
   ...(told.some((p) => p.overture) ? ["Overture Maps Foundation, Meta, Microsoft, Foursquare, overturemaps.org"] : []),
 ].join(" ; ");
 const Row = z.tuple([z.enum(NEEDS), z.string(), z.string().min(1), z.string(), z.number(), z.number(), z.number()]);
@@ -45,7 +47,9 @@ export function readOverture(file: string | URL = new URL("./overture/places.jso
     .map(([need, type, name, city, lat, lng]) => ({ need, type, name, city, lat, lng, known: 0, overture: true }));
 }
 /** Every place the engine may tell of beside the verified catalogue. */
-export const readPlaces = (): MapPlace[] => [...readMap(), ...readOverture()];
+/** The addresses the team gave: no fame, no rank, each in its turn like the others. */
+export const readEstablishments = (): MapPlace[] => readOverture(new URL("./overture/team.json", import.meta.url)).map((p) => ({ ...p, either: true }));
+export const readPlaces = (): MapPlace[] => [...readMap(), ...readOverture(), ...readEstablishments()];
 
 type Point = { lat: number; lng: number };
 export const metres = (a: Point, b: Point) =>
@@ -125,7 +129,7 @@ export function withMapList(reply: string, told: MapPlace[], items: Item[], word
 }
 
 /** Asked for in so many words, and nothing but the map can answer: the code gives them even when the model forgot to. */
-const PRACTICAL: ReadonlySet<Need> = new Set(["eat", "cafe", "stay", "exchange", "going_out", "cinema", "hammam", "health", "police", "transport"]);
+const PRACTICAL: ReadonlySet<Need> = new Set(["eat", "cafe", "stay", "exchange", "going_out", "cinema", "hammam", "health", "police", "transport", "sport"]);
 export const forgotten = (found: Map<string, MapPlace>, answered = false): MapPlace[] =>
   [...found.values()].filter((p) => PRACTICAL.has(p.need) && !(answered && p.need === "transport")).slice(0, 3);
 
