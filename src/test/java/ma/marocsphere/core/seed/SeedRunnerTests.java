@@ -215,6 +215,23 @@ class SeedRunnerTests {
 		assertThat(count(Collections.AVAILABILITY_RULES)).isEqualTo(7 + 16 + 29);
 	}
 
+	/** A preview seeded with the old entry fees gets the ministry's; a fee typed by staff since then stays. */
+	@Test
+	void aPreviewsOldEntryFeesAreCorrectedOnce() {
+		SeedRunner preview = new SeedRunner(sets, mongo, new AppProperties("preview"));
+		assertThat(preview.run(false, true, PASSWORD).ok()).isTrue();
+		var landmarks = mongo.getCollection(Collections.LANDMARKS);
+		Document volubilis = new Document("name", "Site archéologique de Volubilis");
+		Document caves = new Document("name", "Grottes d'Hercule");
+		landmarks.updateOne(volubilis, new Document("$set", new Document("entryFee", 7_000L)));
+		landmarks.updateOne(caves, new Document("$set", new Document("entryFee", 9_000L)));
+
+		assertThat(preview.run(false, true, PASSWORD).ok()).isTrue();
+
+		assertThat(landmarks.find(volubilis).first()).containsEntry("entryFee", 10_000L);
+		assertThat(landmarks.find(caves).first()).containsEntry("entryFee", 9_000L);
+	}
+
 	/** What the guides and artisans of a preview see, read back through the services their dashboard calls. */
 	@Test
 	void aPreviewsPartnersHaveBookingsOrdersEarningsAndReviews() {

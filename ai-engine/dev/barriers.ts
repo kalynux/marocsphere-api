@@ -45,6 +45,7 @@ const BARRIERS: Barrier[] = [
   ["no Arabic for who writes none","agents/language.ts","if (read === \"ar\" && !/\\p{Script=Arabic}/u.test(message))","if (false)"],
   ["an unusable answer is asked again","brain/local.ts","if (signal.aborted || !(e instanceof Unusable || e instanceof SyntaxError || e instanceof z.ZodError)) throw e;","throw e;"],
   ["no darija for who writes none", "agents/language.ts", "if (read === \"darija\" && !DARIJA.test(message)", "if (false && !DARIJA.test(message)"],
+  ["an entry fee brings the official ones", "agents/needs.ts", "if (TICKETS.test(message) &&", "if (false &&"],
   ["the Atlas brings the mountain's facts", "agents/needs.ts", "if (MOUNTAINS.test(message) &&", "if (false &&"],
   // What the traveller reads
   ["reply is checked", "boussole.ts", "trip ? withoutNightCount(withoutWrongLegs(checked(quest.reply), towns), towns) : withAirportTaxi(checked(quest.reply), message, desire)", "quest.reply"],

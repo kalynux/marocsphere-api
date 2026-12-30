@@ -226,3 +226,10 @@ test("advice on guides and cash machines comes with its official source", () => 
   assert.match(hike.text, /recommended by the hotel/);
   for (const p of [money, hike]) assert.ok([...p.sources.values()].some((s) => s?.includes("travel.gc.ca")));
 });
+
+test("an entry fee asked for brings the ministry's prices, and nothing else does", () => {
+  const read = (message: string) => withSaidNeeds(desire({ intent: "question" }), message).practical.includes("tickets");
+  for (const m of ["Combien coûte l'entrée du palais Bahia ?", "What is the entrance fee of Volubilis?", "¿Cuánto cuesta la entrada al palacio Bahia?", "Was kostet der Eintritt zum Bahia Palast?", "كم ثمن الدخول إلى قصر الباهية؟"]) assert.ok(read(m), m);
+  for (const m of ["Où dormir à Fès ?", "Combien coûte un taxi ?", "How much is a carpet?"]) assert.ok(!read(m), m);
+  assert.match(practicalFor(["tickets"], [], [], TODAY, null).text, /100 MAD: Bahia palace.*Volubilis/);
+});

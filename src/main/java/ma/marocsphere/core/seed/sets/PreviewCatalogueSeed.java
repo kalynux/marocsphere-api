@@ -12,6 +12,8 @@ import ma.marocsphere.modules.artisans.models.Craft;
 import ma.marocsphere.modules.bookings.models.OfferingType;
 import ma.marocsphere.modules.catalog.models.ProductCategory;
 import ma.marocsphere.modules.experiences.models.ExperienceCategory;
+import ma.marocsphere.modules.landmarks.models.PriceCategory;
+import org.bson.Document;
 import org.springframework.stereotype.Component;
 
 /**
@@ -98,7 +100,7 @@ public class PreviewCatalogueSeed implements SeedSet {
 					"Barques bleues, filets et mouettes."),
 			new Place("Plage d'Essaouira", "BEACH", "Essaouira", 31.5040, -9.7640, 0, false, null,
 					"Longue baie de sable, souvent ventée."),
-			new Place("Grottes d'Hercule", "NATURAL_SITE", "Tanger", 35.7600, -5.9393, 60, false, null,
+			new Place("Grottes d'Hercule", "NATURAL_SITE", "Tanger", 35.7600, -5.9393, 80, false, null,
 					"Grotte marine dont l'ouverture rappelle la carte de l'Afrique."),
 			new Place("Cap Spartel", "NATURAL_SITE", "Tanger", 35.7913, -5.9237, 0, false, null,
 					"Là où l'Atlantique rejoint la Méditerranée, avec son phare."),
@@ -106,7 +108,7 @@ public class PreviewCatalogueSeed implements SeedSet {
 					"Le haut de la médina, vue sur le détroit."),
 			new Place("Grand Socco", "SQUARE", "Tanger", 35.7843, -5.8130, 0, false, null,
 					"Place vivante entre la médina et la ville nouvelle."),
-			new Place("Kasbah de Chefchaouen", "KASBAH", "Chefchaouen", 35.1687, -5.2622, 60, false, "XVe siècle",
+			new Place("Kasbah de Chefchaouen", "KASBAH", "Chefchaouen", 35.1687, -5.2622, 80, false, "XVe siècle",
 					"Jardin, tour et petit musée au cœur de la ville bleue."),
 			new Place("Source Ras El Maa", "NATURAL_SITE", "Chefchaouen", 35.1710, -5.2560, 0, false, null,
 					"Cascade et lavoirs au bord de la médina."),
@@ -285,8 +287,21 @@ public class PreviewCatalogueSeed implements SeedSet {
 			LandmarksSeed.landmark(ctx, n++, p.name(), p.category(), p.city(), p.lat(), p.lng(), centimes(p.fee()),
 					p.unesco(), p.period(), p.description());
 		}
+		// The ministry's ticket office (e-services.minculture.gov.ma, read on 2026-12-30), on a preview seeded with the old fees.
+		fee(ctx, 9, 70, 100);
+		fee(ctx, numberOf("Grottes d'Hercule"), 60, 80);
+		fee(ctx, numberOf("Kasbah de Chefchaouen"), 60, 80);
 		guides(ctx);
 		artisans(ctx);
+	}
+
+	private static int numberOf(String place) {
+		return FIRST + PLACES.stream().map(Place::name).toList().indexOf(place);
+	}
+
+	private static void fee(SeedContext ctx, int landmark, int wrong, int right) {
+		ctx.correct(Collections.LANDMARKS, SeedIds.of(SeedIds.LANDMARKS, landmark), new Document("entryFee", centimes(wrong)),
+				new Document("entryFee", centimes(right)).append("priceCategory", PriceCategory.of(centimes(right)).name()));
 	}
 
 	private static void guides(SeedContext ctx) {

@@ -43,7 +43,7 @@ public class LandmarksSeed implements SeedSet {
 		landmark(ctx, 8, "Ksar d'Aït-Ben-Haddou", "ARCHAEOLOGICAL_SITE", "Ouarzazate", 31.0472, -7.1295, 0, true,
 				"XVIIe siècle", "Ksar en terre crue au bord de l'oued Ounila.");
 		landmark(ctx, 9, "Site archéologique de Volubilis", "ARCHAEOLOGICAL_SITE", "Meknès", 34.0740, -5.5546,
-				7_000, true, "Romaine (IIIe s. av. J.-C.)", "Ruines romaines et mosaïques au pied du Zerhoun.");
+				10_000, true, "Romaine (IIIe s. av. J.-C.)", "Ruines romaines et mosaïques au pied du Zerhoun.");
 		landmark(ctx, 10, "Médina de Chefchaouen", "MEDINA", "Chefchaouen", 35.1688, -5.2636, 0, false,
 				"XVe siècle", "La médina bleue du Rif.");
 	}

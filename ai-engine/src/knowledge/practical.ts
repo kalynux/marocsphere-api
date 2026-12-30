@@ -7,11 +7,12 @@ import { townKey } from "../text.ts";
  * where it was read, so that the model never answers from memory. Read on 2026-12-28: read again before each season.
  */
 export const TOPICS = ["road", "train_bus", "taxi", "driving", "money", "entry", "phone", "weather", "desert", "mosque", "ramadan",
-  "law", "alone", "guide", "hiking", "manners"] as const;
+  "law", "alone", "guide", "hiking", "manners", "tickets"] as const;
 export type Topic = (typeof TOPICS)[number];
 interface Fact { topic: Topic; text: string; source: string | null }
 
-const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk", CANADA = "Canada travel advice, Morocco · travel.gc.ca";
+const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk", CANADA = "Canada travel advice, Morocco · travel.gc.ca",
+  TICKETS = "Ministry of Culture ticket office · e-services.minculture.gov.ma";
 /** Common knowledge that nobody at MarocSphere confirmed yet: told, without a source. */
 const USE = null;
 export const FACTS: Fact[] = [
@@ -39,6 +40,9 @@ export const FACTS: Fact[] = [
   { topic: "hiking", source: USE, text: "The mountains nearest to Marrakech are around Imlil and the Ourika valley; Toubkal is climbed from Imlil, over two days or more, with a guide" },
   { topic: "hiking", source: UK, text: "In the Atlas take a professional guide, tell someone the route, and keep away from river beds after rain: floods come fast" },
   { topic: "hiking", source: CANADA, text: "In remote areas, take only an official guide recommended by the hotel, a travel agency or the local tourist office, and never hike alone" },
+  // Read on 2026-12-30. Adult visitor from abroad, then the Moroccan or resident adult.
+  { topic: "tickets", source: TICKETS, text: "Entry for a foreign adult (a foreign child of 7 to 13 pays half: 50, 40 or 30 MAD; 30 MAD for a Moroccan or resident adult, 10 for their child), read on 30 December 2026. 100 MAD: Bahia palace, Saadian tombs, El Badi palace and Almoravid dome in Marrakech, Volubilis. 80 MAD: Lixus, the kasbah of Chefchaouen, the caves of Hercules in Tanger, the Marinid medersa of Salé, Tamuda near Tétouan. 60 MAD: the pavilion of the Ménara in Marrakech, the Sqala of the port in Essaouira, the Perdicaris palace in Tanger, Dar Sanaa in Tétouan. A price may change: confirm it, and the hours, at the ticket office" },
+  { topic: "tickets", source: "Médersa Ben Youssef · medersabenyoussef.ma", text: "Ben Youssef medersa, Marrakech: 50 MAD for a foreign visitor, 20 for a Moroccan, 10 under 12 years, read on 30 December 2026" },
 ];
 
 const Climate = z.object({ normals: z.array(z.tuple([z.string(), z.array(z.tuple([z.number(), z.number()])).length(12)])) });
