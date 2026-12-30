@@ -110,8 +110,8 @@ class DepartureTests extends BookingApiTest {
 	/** The same departure, that many days later. */
 	String later(String body, int days) {
 		return body.replace(day.plusDays(10).toString(), "DECIDE")
-			.replace(day.plusDays(20).toString(), day.plusDays(20 + days).toString())
 			.replace(day.plusDays(21).toString(), day.plusDays(21 + days).toString())
+			.replace(day.plusDays(20).toString(), day.plusDays(20 + days).toString())
 			.replace("DECIDE", day.plusDays(10).toString());
 	}
 
