@@ -96,6 +96,13 @@ marocsphere:
     connect-timeout: ${AI_CONNECT_TIMEOUT:5s}
     assistant-timeout: ${AI_ASSISTANT_TIMEOUT:60s}
     pricing-timeout: ${AI_PRICING_TIMEOUT:30s}
+  # The assistant on WhatsApp, off until it has a number (D-217)
+  whatsapp:
+    enabled: ${WHATSAPP_ENABLED:false}
+    url: ${WHATSAPP_URL:}
+    api-key: ${WHATSAPP_API_KEY:}
+    session: ${WHATSAPP_SESSION:default}
+    webhook-secret: ${WHATSAPP_WEBHOOK_SECRET:}
   # Emails and the addresses they link to (launch plan P1.1, D-79)
   email:
     provider: ${EMAIL_PROVIDER:fake}

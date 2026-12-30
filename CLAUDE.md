@@ -79,6 +79,8 @@ src/main/java/ma/marocsphere/
     │                   CommunityAccounts (an account's end), CommunityOffRoutes, events/, jobs/ (forgotten drafts) (P6.1)
     ├── passports/      the passport of an object behind its QR code: facts declared or verified, on a day (D-215)
     ├── network/        the partners around a departure, by private link: who proposes, who sells, who receives; shares, receipts (D-216)
+    ├── whatsapp/       the assistant on WhatsApp through WAHA, off until it has a number (D-217, docs/no-role/whatsapp): it only answers;
+    │                   a number is never kept, logged or put in an exception
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)
@@ -102,7 +104,7 @@ deploy/   docker-compose.prod.yml (Dokploy stack) + README.md (deploy, release, 
           backup/ (the image of the nightly backup and of the restore, P1.12) · rehearsal/ (the server on a laptop, the restore drill) ·
           monitoring/ (GlitchTip stack, uptime checks, what to do when an alert arrives)
 docs/     client/ (landing) · partner/ (partner-dash) · admin/ (admin-dash): one folder per frontend developer ·
-          no-role/ (Stripe webhook, health checks) · n8n/ (the workflows' contract) ·
+          no-role/ (Stripe webhook, WhatsApp, health checks) · n8n/ (the workflows' contract) ·
           restructure/ (plan, inventory) · ADR-*.md (from Step 2) · ADMIN-PERMISSIONS.md (3.10)
 ```
 

@@ -309,6 +309,30 @@ public class AssistantService {
 		});
 	}
 
+	/** What the assistant says to someone without an account. */
+	public record VisitorReply(String reply, List<AssistantDtos.LinkView> links) {
+	}
+
+	/**
+	 * Answers someone who writes from elsewhere than the site (WhatsApp, D-217), within the same limits as a client.
+	 * Nothing is kept here: the caller holds the conversation.
+	 *
+	 * @param who counted for the day; never a number
+	 */
+	public VisitorReply answerVisitor(String who, String conversationId, String text, List<AiClient.Turn> history) {
+		countTheCost(who);
+		try {
+			AiClient.AssistantReply answer = ai.assistant(new AiClient.AssistantRequest(new ObjectId().toHexString(),
+					conversationId, "visitor", text, history, null));
+			Map<AiClient.Link, AssistantDtos.LinkView> opened = links.views(answer.links());
+			return new VisitorReply(answer.reply(),
+					answer.links().stream().map(opened::get).filter(Objects::nonNull).toList());
+		}
+		catch (AiClient.Unavailable ex) {
+			throw new AppException(ErrorCode.ASSISTANT_UNAVAILABLE, "The assistant could not answer, try again");
+		}
+	}
+
 	/** The last trip drafted in the conversation, however long ago: "change day 2" is about that one (D-203). */
 	private JsonNode lastDraft(String conversationId) {
 		AssistantMessage m = mongo.findOne(

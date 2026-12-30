@@ -230,6 +230,9 @@ public final class Collections {
 	/** Who asks to work with MarocSphere, until staff answer (D-217). */
 	public static final String PARTNER_APPLICATIONS = "partner_applications";
 
+	/** The last day of each WhatsApp conversation with the assistant, under a fingerprint of its number (D-217). */
+	public static final String WHATSAPP_CHATS = "whatsapp_chats";
+
 	private Collections() {
 	}
 }

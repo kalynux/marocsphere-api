@@ -24,7 +24,7 @@ value as `requestId` in the body, for tracing). Any non-2xx status, a timeout, o
 not follow this contract counts as a failure: the client sees "unavailable, try again" and nothing
 is saved.
 
-The API never sends names, emails or phone numbers. `clientId` is an opaque id. Keep the
+The API never sends names, emails or phone numbers. `clientId` is an opaque id. It is `visitor` for someone who writes from WhatsApp. Keep the
 webhooks reachable only by the API (same Docker network, or the secret over HTTPS).
 
 ---
