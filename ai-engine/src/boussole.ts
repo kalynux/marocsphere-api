@@ -13,12 +13,13 @@ import { presentedBy, roadsOf, tripFooter, withAirportTaxi, words } from "./agen
 import type { Brain, Desire } from "./brain/brain.ts";
 import { inLatin, toLatin } from "./brain/prompts.ts";
 import { Meter } from "./brain/meter.ts";
-import { creditOf, describePlaces, findPlaces, forgotten, mapName, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
+import { creditOf, describePlaces, eachNeed, findPlaces, forgotten, mapName, type MapPlace, toldPlaces, withMapList, withoutEmptyPromise, withTown } from "./knowledge/map.ts";
 import { type AssistantRequest, type AssistantResponse, LIMITS } from "./contract.ts";
 import { sentences } from "./text.ts";
 import { type Catalog, isPlace } from "./knowledge/catalog.ts";
 import { AnswerMemory } from "./knowledge/memory.ts";
 import { practicalFor } from "./knowledge/practical.ts";
+import { teamPlaces } from "./knowledge/team.ts";
 import { describeTraditions, findTraditions, type Tradition } from "./knowledge/traditions.ts";
 
 /** La Boussole: listens (A1), gathers what is verified (A4), traces and tells (A2, A5), makes it feasible (A3). */
@@ -70,7 +71,8 @@ export class Boussole {
     const traditions = findTraditions(this.traditions, [message, ...desire.topics].join(" "));
     const places = findPlaces(this.map, items, desire, message, request.conversationId);
     const travels = desire.intent === "itinerary" || desire.openToOtherCities || desire.practical.includes("road") || desire.practical.includes("desert");
-    const facts = practicalFor(desire.practical.includes("road") ? [...desire.practical, "train_bus"] : desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate, desire.intent === "itinerary");
+    const team = teamPlaces([message, ...desire.topics].join(" "), desire.cities, desire.needs.includes("sight") || desire.practical.includes("tickets") || desire.practical.includes("prices"));
+    const facts = practicalFor(desire.practical.includes("road") ? [...desire.practical, "train_bus"] : desire.practical, desire.cities, travels ? [...list.values()].map((i) => i.city) : [], today, desire.startDate, desire.intent === "itinerary", team);
     const quest = await this.brain.traceQuest(
       { conversation, desire, catalog: describe(list), traditions: describeTraditions(traditions), places: describePlaces(places, items), practical: facts.text, currentTrip: describeTrip(last, list), today },
       signal, meter);
@@ -104,7 +106,7 @@ export class Boussole {
       return { reply: words(desire.language, inLatin(message)).none, sources: [], intent: desire.intent };
     }
     const named = toldPlaces(places, quest.used, reply);
-    const told = named.length > 0 || trip ? named : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
+    const told = trip ? named : named.length > 0 ? eachNeed(places, named) : forgotten(places, quest.used.some((k) => facts.sources.has(k)));
     if (recites(quest.reply)) return { reply: refusal(message, desire.language), sources: [], intent: "other" };
     if (!reply && !trip && told.length === 0) throw new Error("Nothing was left of the reply once checked");
     const products = toldProducts(quest.used, reply, list);

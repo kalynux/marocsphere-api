@@ -117,6 +117,18 @@ public final class SeedContext {
 			.updateOne(filter, new Document("$set", new Document(field, value)).append("$inc", new Document("version", 1L)));
 	}
 
+	/** Corrects a seeded document on a server seeded before, as long as nobody changed the wrong values since. */
+	public void correct(String collection, Object id, Document wrong, Document right) {
+		Document filter = new Document("_id", id);
+		filter.putAll(wrong);
+		if (dryRun) {
+			log.info("would correct {} of {} {} if still {}", right, collection, id, wrong);
+			return;
+		}
+		mongo.getCollection(collection)
+			.updateOne(filter, new Document("$set", right).append("$inc", new Document("version", 1L)));
+	}
+
 	int inserted() {
 		return inserted;
 	}

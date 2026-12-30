@@ -104,7 +104,7 @@ function landmarkNear(p: MapPlace, items: Item[]): string | null {
 }
 
 const names = (text: string, p: MapPlace) => nameKey(p.name).length > 3 && nameKey(text).includes(nameKey(p.name));
-export const MAX_LISTED = 5;
+export const MAX_LISTED = 6;
 
 /**
  * The code itself writes the line of each place: name, kind, landmark nearby. A model adds "live music" or "traditional cooking" from
@@ -128,6 +128,17 @@ export function withMapList(reply: string, told: MapPlace[], items: Item[], word
 const PRACTICAL: ReadonlySet<Need> = new Set(["eat", "cafe", "stay", "exchange", "going_out", "cinema", "hammam", "health", "police", "transport"]);
 export const forgotten = (found: Map<string, MapPlace>, answered = false): MapPlace[] =>
   [...found.values()].filter((p) => PRACTICAL.has(p.need) && !(answered && p.need === "transport")).slice(0, 3);
+
+/** "Where to sleep and eat": two of each, one after the other, when the model gave three beds and one table. */
+export function eachNeed(found: Map<string, MapPlace>, told: MapPlace[]): MapPlace[] {
+  const needs = [...new Set([...found.values()].map((p) => p.need))];
+  if (told.length === 0 || needs.length < 2 || needs.some((n) => !PRACTICAL.has(n))) return told;
+  return needs.slice(0, MAX_LISTED / 2).flatMap((n) => {
+    const chosen = told.filter((p) => p.need === n);
+    const others = [...found.values()].filter((p) => p.need === n && !told.includes(p));
+    return [...chosen, ...others.slice(0, Math.max(0, 2 - chosen.length))].slice(0, Math.floor(MAX_LISTED / Math.min(needs.length, MAX_LISTED / 2)));
+  });
+}
 
 const ADDRESSES = /(?<!\p{L})(?:adresses?|addresses|direcciones|adressen|indirizzi|endereços|moradas|adresat|عناوين|places? (?:below|here)|here are (?:a few|some))(?!\p{L})/iu;
 /** "Here are a few addresses", and none below: the promise leaves with them. */

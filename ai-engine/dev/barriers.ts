@@ -45,6 +45,8 @@ const BARRIERS: Barrier[] = [
   ["no Arabic for who writes none","agents/language.ts","if (read === \"ar\" && !/\\p{Script=Arabic}/u.test(message))","if (false)"],
   ["an unusable answer is asked again","brain/local.ts","if (signal.aborted || !(e instanceof Unusable || e instanceof SyntaxError || e instanceof z.ZodError)) throw e;","throw e;"],
   ["no darija for who writes none", "agents/language.ts", "if (read === \"darija\" && !DARIJA.test(message)", "if (false && !DARIJA.test(message)"],
+  ["the team's word on a place is told", "boussole.ts", "desire.intent === \"itinerary\", team);", "desire.intent === \"itinerary\");"],
+  ["an entry fee brings the official ones", "agents/needs.ts", "if (TICKETS.test(message) &&", "if (false &&"],
   ["the Atlas brings the mountain's facts", "agents/needs.ts", "if (MOUNTAINS.test(message) &&", "if (false &&"],
   // What the traveller reads
   ["reply is checked", "boussole.ts", "trip ? withoutNightCount(withoutWrongLegs(checked(quest.reply), towns), towns) : withAirportTaxi(checked(quest.reply), message, desire)", "quest.reply"],
@@ -89,7 +91,8 @@ const BARRIERS: Barrier[] = [
   ["products only when they want to buy", "agents/authentic.ts", "desire.needs.includes(\"products\")", "true"],
   ["a product named without its key is shown", "agents/authentic.ts", "(used.includes(key) || (", "(used.includes(key) || false && ("],
   ["a verified place is not shown as unverified", "knowledge/map.ts", " && !verified.has(nameKey(p.name))", ""],
-  ["the map answers even when the model forgets it", "boussole.ts", "named.length > 0 || trip ? named : forgotten(places, quest.used.some((k) => facts.sources.has(k)))", "named"],
+  ["the map answers even when the model forgets it", "boussole.ts", "named.length > 0 ? eachNeed(places, named) : forgotten(places, quest.used.some((k) => facts.sources.has(k)))", "named"],
+  ["a bed and a table: two of each", "boussole.ts", "eachNeed(places, named)", "named"],
   ["a need said in words is heard", "boussole.ts", "withSaidNeeds(continued({ ...read, language: languageOf(message, read.language), danger: ill ? \"none\" : believed(read.danger, message) }, last), message)", "continued({ ...read, language: languageOf(message, read.language), danger: ill ? \"none\" : believed(read.danger, message) }, last)"],
   ["no other guide is recommended", "boussole.ts", "withoutOtherGuides(withoutStrayScripts(text, desire.language), said)", "withoutStrayScripts(text, desire.language)"],
   ["no Chinese word slips in", "boussole.ts", "withoutStrayScripts(text, desire.language)", "text"],

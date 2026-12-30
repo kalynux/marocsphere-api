@@ -18,9 +18,13 @@ const ONLY_SAID: Partial<Record<Desire["needs"][number], RegExp>> = {
 /** The mountains near Marrakech have their own facts, which the model did not ask for when "the Atlas" was only half of the wish. */
 const MOUNTAINS = /(?<!\p{L})(?:atlas|toubkal|imlil|ourika|hik(?:e|es|ing)|trek\p{L}*|randonn\p{L}+|senderismo|wander(?:n|ung|ungen)|escursion[ei]|caminhadas?|wandelen|الأطلس|توبقال)(?!\p{L})/iu;
 
+/** "How much is the Bahia?": the official fees, for a visitor, a resident and a child, which the catalogue does not hold. */
+const TICKETS = /(?:prix|tarifs?|coûte|billets?|ticket|combien).{0,40}(?:entrée|entrer|visite|palais|bahia|badi|tombeaux|saadien|médersa|volubilis|kasbah|grottes|ménara|monument|musée|majorelle|sqala|lixus)|(?:how much|price|cost|fee|tickets?).{0,40}(?:entr(?:y|ance)|enter|visit|palace|bahia|badi|tombs|medersa|madrasa|volubilis|kasbah|caves|monument|menara|museum|majorelle)|entr(?:y|ance) (?:fee|price|ticket)|prix d['’]entrée|(?:precio|cuánto|entradas?|biglietti?|quanto|eintritt\p{L}*|bilhetes?|toegang\p{L}*|kaartjes).{0,40}(?:entra\p{L}+|palacio|palazzo|palast|palácio|paleis|bahia|volubilis|kasbah|monument\p{L}*|kost\p{L}*)|(?:ثمن|كم|سعر).{0,30}(?:الدخول|دخول|تذكرة|قصر|وليلي)/iu;
+
 /** What they need: what the model read, and what the message says in so many words. A plan has its own free moments for meals. */
 export function withSaidNeeds(desire: Desire, message: string): Desire {
   if (MOUNTAINS.test(message) && !desire.practical.includes("hiking")) desire = { ...desire, practical: [...desire.practical, "hiking"] };
+  if (TICKETS.test(message) && !desire.practical.includes("tickets")) desire = { ...desire, practical: [...desire.practical, "tickets"] };
   if (desire.intent === "itinerary") return desire;
   const said = SAID.filter(([, words]) => words.test(message)).map(([need]) => need);
   // A hospital or a bus station that nobody asked for came below "is Fès safe?" and "can a wheelchair go there?".

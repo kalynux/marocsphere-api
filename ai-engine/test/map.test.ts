@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Boussole } from "../src/boussole.ts";
 import type { Brain, QuestInput } from "../src/brain/brain.ts";
-import { describePlaces, findPlaces, type MapPlace, readMap, readOverture } from "../src/knowledge/map.ts";
+import { describePlaces, eachNeed, findPlaces, type MapPlace, readMap, readOverture } from "../src/knowledge/map.ts";
 import { desire, item, quest } from "./helpers.ts";
 
 const place = (n: number, extra: Partial<MapPlace> = {}): MapPlace =>
@@ -101,4 +101,23 @@ test("a place of Overture Maps has its own name and credit, and its answer is gi
   assert.deepEqual(answer.sources, ["Overture Maps · Dar Zitoun (Rabat)"]);
   await say();
   assert.equal(asked, 2);
+});
+
+test("asked for a bed and a table, the traveller gets two of each, whatever the model kept", () => {
+  const found = new Map([1, 2, 3].flatMap((i): [string, MapPlace][] => [
+    [`S${i}`, place(i, { name: `Riad ${i}`, need: "stay" })], [`E${i}`, place(10 + i, { name: `Table ${i}`, need: "eat" })]]));
+  const told = eachNeed(found, [found.get("S1")!, found.get("S3")!, found.get("E2")!]).map((p) => p.name);
+  assert.deepEqual(told, ["Riad 1", "Riad 3", "Table 2", "Table 1"]);
+  assert.deepEqual(eachNeed(found, []), [], "a reply with no address stays without");
+  const beds = new Map([...found].filter(([, p]) => p.need === "stay"));
+  assert.equal(eachNeed(beds, [beds.get("S1")!]).length, 1, "one thing asked: the model's choice stays");
+});
+
+test("the reply lists a second table when the model kept one", async () => {
+  const map = [1, 2, 3].flatMap((i) => [place(i, { name: `Riad Palmier ${i}`, need: "stay" }), place(10 + i, { name: `Table Safran ${i}`, need: "eat" })]);
+  const both = desire({ intent: "question", needs: ["stay", "eat"] });
+  const brain: Brain = { name: "says", readDesire: async () => both, traceQuest: async () => quest({ reply: "Voici quelques adresses.", used: ["P1", "P4"] }) };
+  const { reply } = await ask(brain, map);
+  assert.equal(reply.match(/Riad Palmier/g)?.length, 2);
+  assert.equal(reply.match(/Table Safran/g)?.length, 2);
 });
