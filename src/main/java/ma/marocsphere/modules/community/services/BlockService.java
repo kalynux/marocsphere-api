@@ -47,7 +47,11 @@ public class BlockService {
 		if (post == null || !post.isPublished()) {
 			throw new AppException(ErrorCode.NOT_FOUND, "Post not found");
 		}
-		String other = post.getAuthorUserId();
+		return blockPerson(userId, post.getAuthorUserId());
+	}
+
+	/** The one another module knows by something else than a post (a member of a travel group, D-212). */
+	public CommunityDtos.BlockView blockPerson(String userId, String other) {
 		if (other.equals(userId)) {
 			throw new AppException(ErrorCode.BLOCK_NOT_ALLOWED);
 		}
@@ -81,9 +85,22 @@ public class BlockService {
 	}
 
 	/** {@code userId} null: a visitor, who blocks nobody. */
-	Set<String> blockedBy(String userId) {
+	public Set<String> blockedBy(String userId) {
 		return userId == null ? Set.of()
 				: mongo.find(of(userId), UserBlock.class).stream().map(UserBlock::getBlockedUserId).collect(Collectors.toSet());
+	}
+
+	/** Those they blocked and those who blocked them: people who are not to travel together (D-212). */
+	public Set<String> apartFrom(String userId) {
+		if (userId == null) {
+			return Set.of();
+		}
+		return mongo
+			.find(Query.query(new Criteria().orOperator(Criteria.where("blockerUserId").is(userId),
+					Criteria.where("blockedUserId").is(userId))), UserBlock.class)
+			.stream()
+			.map(b -> b.getBlockerUserId().equals(userId) ? b.getBlockedUserId() : b.getBlockerUserId())
+			.collect(Collectors.toSet());
 	}
 
 	private static Query of(String userId) {

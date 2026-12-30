@@ -161,7 +161,7 @@ public enum ErrorCode {
 	/** Another staff member decided first, or the conversation of a decided case is asked for. */
 	REPORT_CASE_DECIDED(HttpStatus.CONFLICT, "This case is already decided"),
 	/** An artisan, a guide or a message: only the account can be suspended. */
-	REPORT_NOT_HIDEABLE(HttpStatus.CONFLICT, "Only products, experiences, reviews and posts can be hidden"),
+	REPORT_NOT_HIDEABLE(HttpStatus.CONFLICT, "Only products, experiences, reviews, posts, travel groups and their messages can be hidden"),
 
 	// ── Community (P6.1, D-103) ────────────────────────────────────────────────
 	/** Turned off on this deployment ({@code COMMUNITY_ENABLED=false}): trying again changes nothing. */
@@ -177,6 +177,22 @@ public enum ErrorCode {
 	GROUP_EXISTS(HttpStatus.CONFLICT, "A group already has this address"),
 	BLOCK_NOT_ALLOWED(HttpStatus.CONFLICT, "You cannot block yourself"),
 	BLOCK_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 500 people can be blocked"),
+
+	// ── Travel groups (D-212) ─────────────────────────────────────────────────
+	/** Closed, over, or hidden by MarocSphere: it can only be read. */
+	TRIP_CLOSED(HttpStatus.CONFLICT, "This travel group is closed"),
+	TRIP_FULL(HttpStatus.CONFLICT, "This travel group has no place left"),
+	/** They were declined or taken out once. */
+	TRIP_REQUEST_REFUSED(HttpStatus.CONFLICT, "This traveller cannot join this group"),
+	TRIP_REQUEST_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 10 requests can wait for an answer"),
+	TRIP_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 5 travel groups can be open at once"),
+	/** The organiser closes the group, never leaves it. */
+	TRIP_ORGANISER_STAYS(HttpStatus.CONFLICT, "The organiser closes the group instead of leaving it"),
+	TRIP_ORGANISER_ONLY(HttpStatus.FORBIDDEN, "Only the organiser of the group does this"),
+	TRIP_PROPOSAL_EXISTS(HttpStatus.CONFLICT, "Someone proposed this already for this day: vote for it"),
+	TRIP_PROPOSAL_LIMIT_REACHED(HttpStatus.CONFLICT, "A group has at most 100 proposals"),
+	/** Nothing to copy: the organiser kept no proposal yet. */
+	TRIP_NOTHING_KEPT(HttpStatus.CONFLICT, "The organiser has kept no stop yet"),
 
 	// ── Landmarks and itineraries ─────────────────────────────────────────────
 	/** Another landmark has this name in this zone. */

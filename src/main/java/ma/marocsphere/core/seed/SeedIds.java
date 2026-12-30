@@ -40,6 +40,10 @@ public final class SeedIds {
 	public static final int POSTS = 28;
 	public static final int POST_LIKES = 29;
 	public static final int GROUP_MEMBERS = 30;
+	public static final int TRIP_GROUPS = 31;
+	public static final int TRIP_MEMBERS = 32;
+	public static final int TRIP_MESSAGES = 33;
+	public static final int TRIP_PROPOSALS = 34;
 
 	private SeedIds() {
 	}

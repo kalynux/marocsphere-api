@@ -9,5 +9,9 @@ public enum ReportItemType {
 	/** One message of a conversation between a client and an artisan or guide. */
 	MESSAGE,
 	/** A traveller's post (P6.1). */
-	POST
+	POST,
+	/** A travel group: its title and its description (D-212). */
+	TRIP,
+	/** One message of the private discussion of a travel group (D-212). */
+	TRIP_MESSAGE
 }

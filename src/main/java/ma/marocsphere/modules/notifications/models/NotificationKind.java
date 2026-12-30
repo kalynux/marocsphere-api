@@ -88,7 +88,21 @@ public enum NotificationKind {
 	 */
 	CLIENT_POST_HIDDEN(NotificationCategory.SYSTEM),
 	/** The post is on the site again. */
-	CLIENT_POST_SHOWN(NotificationCategory.SYSTEM);
+	CLIENT_POST_SHOWN(NotificationCategory.SYSTEM),
+	/** Someone asked to join a travel group (D-212): its organiser answers. {@code data.tripId}, {@code data.tripTitle}. */
+	TRIP_REQUEST_RECEIVED(NotificationCategory.MESSAGE),
+	/** The organiser accepted them. */
+	TRIP_REQUEST_ACCEPTED(NotificationCategory.MESSAGE),
+	TRIP_REQUEST_DECLINED(NotificationCategory.MESSAGE),
+	/** Support proposes a group to them: they accept or refuse. */
+	TRIP_INVITATION(NotificationCategory.MESSAGE),
+	/** They were taken out of the group. */
+	TRIP_MEMBER_REMOVED(NotificationCategory.MESSAGE),
+	/** Only the first message they have not read: one notification for a burst. */
+	TRIP_MESSAGE_RECEIVED(NotificationCategory.MESSAGE),
+	/** MarocSphere hid the group, or changed the reason: {@code data.reason}. To its organiser. */
+	TRIP_HIDDEN(NotificationCategory.SYSTEM),
+	TRIP_SHOWN(NotificationCategory.SYSTEM);
 
 	private final NotificationCategory category;
 

@@ -24,7 +24,8 @@ class CommunityOffTests extends ApiTest {
 		getAs(null, "/api/public/platform").andExpect(jsonPath("$.data.disabled.length()").value(1))
 			.andExpect(jsonPath("$.data.disabled[0]").value("COMMUNITY"));
 		for (String path : new String[] { "/api/public/community/posts", "/api/public/community/groups/food",
-				"/api/client/community/posts", "/api/client/community/groups", "/api/client/community/blocks" }) {
+				"/api/client/community/posts", "/api/client/community/groups", "/api/client/community/blocks",
+				"/api/public/community/trips", "/api/client/community/trips" }) {
 			getAs(path.startsWith("/api/public") ? null : client, path).andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.error.code").value("COMMUNITY_DISABLED"));
 		}

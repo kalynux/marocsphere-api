@@ -47,7 +47,8 @@ public class ReportCaseViewer {
 			.concat(Stream.of(c.getOwnerUserId()), c.getReports().stream().map(ReportCase.Report::reporterUserId))
 			.toList());
 		User owner = people.get(c.getOwnerUserId());
-		boolean privateText = c.getItemType() == ReportItemType.MESSAGE;
+		boolean privateText = c.getItemType() == ReportItemType.MESSAGE
+				|| c.getItemType() == ReportItemType.TRIP_MESSAGE;
 		boolean withheld = privateText && !staff.has(Permission.REPORTED_CONVERSATIONS_VIEW);
 		if (privateText && !withheld) {
 			staff.requireAudited(Permission.REPORTED_CONVERSATIONS_VIEW);

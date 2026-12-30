@@ -35,6 +35,8 @@ import ma.marocsphere.modules.reports.models.ReportAction;
 import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
+import ma.marocsphere.modules.trips.events.TripEvents;
+import ma.marocsphere.modules.trips.models.TripGroup;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.models.UserStatus;
 import ma.marocsphere.modules.users.services.UserService;
@@ -75,6 +77,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  *   <li>a payout is prepared, or its transfer failed → the artisan or guide (P2.6);</li>
  *   <li>staff decided about a report → everyone who reported the item, unless their account is closed (P3.4);</li>
  *   <li>a post is hidden, by staff or by its reports, or shown again → its author (P6.1). A like tells no one.</li>
+ *   <li>a travel group: a request → its organiser; the answer, an invitation, a removal → the person; the first unread
+ *   message → each member (D-212).</li>
  * </ul>
  */
 @Component
@@ -91,6 +95,7 @@ public class NotificationProducers {
 	static final String PRODUCT = "PRODUCT";
 	static final String EXPERIENCE = "EXPERIENCE";
 	static final String POST = "POST";
+	static final String TRIP = "TRIP";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
@@ -464,6 +469,67 @@ public class NotificationProducers {
 		}
 		catch (RuntimeException ex) {
 			log.error("could not notify the moderation of the post {}: {}", p.getId(), ex.toString());
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripRequested(TripEvents.Requested event) {
+		TripGroup t = event.trip();
+		trip(t, t.getOrganiserUserId(), NotificationKind.TRIP_REQUEST_RECEIVED, "Demande pour votre groupe",
+				"Une personne demande à rejoindre « " + t.getTitle() + " ».");
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripAnswered(TripEvents.Answered event) {
+		String title = "« " + event.trip().getTitle() + " »";
+		switch (event.status()) {
+			case MEMBER -> trip(event.trip(), event.userId(), NotificationKind.TRIP_REQUEST_ACCEPTED, "Vous êtes du voyage",
+					"Vous faites maintenant partie du groupe " + title + ".");
+			case DECLINED -> trip(event.trip(), event.userId(), NotificationKind.TRIP_REQUEST_DECLINED,
+					"Demande non retenue", "Votre demande pour le groupe " + title + " n'a pas été retenue.");
+			case INVITED -> trip(event.trip(), event.userId(), NotificationKind.TRIP_INVITATION,
+					"Un groupe vous est proposé", "MarocSphere vous propose de rejoindre le groupe " + title + ".");
+			case REMOVED -> trip(event.trip(), event.userId(), NotificationKind.TRIP_MEMBER_REMOVED,
+					"Vous n'êtes plus dans le groupe", "Vous ne faites plus partie du groupe " + title + ".");
+			case REQUESTED, LEFT -> {
+			}
+		}
+	}
+
+	/** Who wrote is not said: the discussion is private, a notification is read over a shoulder. */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripMessage(TripEvents.MessageSent event) {
+		for (String userId : event.firstUnreadUserIds()) {
+			trip(event.trip(), userId, NotificationKind.TRIP_MESSAGE_RECEIVED, "Nouveau message du groupe",
+					"Nouveau message dans « " + event.trip().getTitle() + " ».");
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripModerated(TripEvents.Moderated event) {
+		TripGroup t = event.trip();
+		if (t.isHidden()) {
+			trip(t, t.getOrganiserUserId(), NotificationKind.TRIP_HIDDEN, "Groupe masqué",
+					"MarocSphere a masqué votre groupe « " + t.getTitle() + " » : " + t.getHiddenReason());
+		}
+		else {
+			trip(t, t.getOrganiserUserId(), NotificationKind.TRIP_SHOWN, "Groupe rétabli",
+					"Votre groupe « " + t.getTitle() + " » est de nouveau visible.");
+		}
+	}
+
+	private void trip(TripGroup t, String userId, NotificationKind kind, String title, String message) {
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("tripId", t.getId());
+			data.put("tripTitle", t.getTitle());
+			if (kind == NotificationKind.TRIP_HIDDEN) {
+				putIfSet(data, "reason", t.getHiddenReason());
+			}
+			notifications.send(userId, kind, title, message, data, TRIP, t.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify {} for the travel group {}: {}", kind, t.getId(), ex.toString());
 		}
 	}
 

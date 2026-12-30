@@ -185,6 +185,20 @@ public final class Collections {
 	/** Whose posts someone no longer wants to see. */
 	public static final String USER_BLOCKS = "user_blocks";
 
+	// ── Travel groups (D-212) ──
+
+	/** Travellers who make a trip together: city, dates, places. */
+	public static final String TRIP_GROUPS = "trip_groups";
+
+	/** Who asked for, is invited to, or is in which travel group. */
+	public static final String TRIP_MEMBERS = "trip_members";
+
+	/** The private discussion of each travel group. */
+	public static final String TRIP_MESSAGES = "trip_messages";
+
+	/** The stops its members propose and vote on. */
+	public static final String TRIP_PROPOSALS = "trip_proposals";
+
 	private Collections() {
 	}
 }

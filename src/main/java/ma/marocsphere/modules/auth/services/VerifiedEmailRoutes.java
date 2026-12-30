@@ -28,6 +28,10 @@ public class VerifiedEmailRoutes implements WebMvcConfigurer {
 			"POST /api/client/conversations/{id}/messages",
 			"POST /api/client/community/posts",
 			"POST /api/client/community/posts/{id}/publish",
+			"POST /api/client/community/trips",
+			"POST /api/client/community/trips/{id}/requests",
+			"POST /api/client/community/trips/{id}/invitation/accept",
+			"POST /api/client/community/trips/{id}/messages",
 			"POST /api/artisan/products/{id}/publish",
 			"POST /api/guide/experiences/{id}/publish");
 

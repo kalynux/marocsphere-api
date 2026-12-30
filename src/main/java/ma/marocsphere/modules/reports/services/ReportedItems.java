@@ -26,6 +26,10 @@ import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reports.models.ReportItemType;
 import ma.marocsphere.modules.reviews.models.Review;
 import ma.marocsphere.modules.reviews.services.ReviewService;
+import ma.marocsphere.modules.trips.models.TripGroup;
+import ma.marocsphere.modules.trips.models.TripMessage;
+import ma.marocsphere.modules.trips.services.TripDiscussionService;
+import ma.marocsphere.modules.trips.services.TripService;
 import org.springframework.stereotype.Component;
 
 /** The items a report can be about, read and hidden through the modules that own them (P3.4). */
@@ -43,9 +47,12 @@ public class ReportedItems {
 	private final ReviewService reviews;
 	private final DirectConversationService conversations;
 	private final PostService posts;
+	private final TripService trips;
+	private final TripDiscussionService discussions;
 
 	public ReportedItems(ProductService products, ExperienceService experiences, ArtisanService artisans,
-			GuideService guides, ReviewService reviews, DirectConversationService conversations, PostService posts) {
+			GuideService guides, ReviewService reviews, DirectConversationService conversations, PostService posts,
+			TripService trips, TripDiscussionService discussions) {
 		this.products = products;
 		this.experiences = experiences;
 		this.artisans = artisans;
@@ -53,6 +60,8 @@ public class ReportedItems {
 		this.reviews = reviews;
 		this.conversations = conversations;
 		this.posts = posts;
+		this.trips = trips;
+		this.discussions = discussions;
 	}
 
 	/** @throws AppException NOT_FOUND when this person cannot see it: a report never tells that it exists */
@@ -103,6 +112,14 @@ public class ReportedItems {
 				Post p = posts.requireVisible(null, id);
 				yield new Item(p.getId(), p.getAuthorUserId(), null, copy(null, null, p.getText()));
 			}
+			case TRIP -> {
+				TripGroup t = trips.requireVisible(userId, id);
+				yield new Item(t.getId(), t.getOrganiserUserId(), null, copy(t.getTitle(), null, t.getDescription()));
+			}
+			case TRIP_MESSAGE -> {
+				TripMessage m = discussions.messageOf(userId, id);
+				yield new Item(m.getId(), m.getSenderUserId(), null, copy(null, null, m.getBody()));
+			}
 		};
 	}
 
@@ -129,6 +146,14 @@ public class ReportedItems {
 				Optional<Post> p = posts.find(id);
 				yield state(p.isEmpty(), p.map(Post::isHidden).orElse(false), p.map(Post::isPublic).orElse(false));
 			}
+			case TRIP -> {
+				Optional<TripGroup> t = trips.find(id);
+				yield state(t.isEmpty(), t.map(TripGroup::isHidden).orElse(false), t.map(trips::isListed).orElse(false));
+			}
+			case TRIP_MESSAGE -> {
+				Optional<TripMessage> m = discussions.find(id);
+				yield state(m.isEmpty(), m.map(TripMessage::isHidden).orElse(false), true);
+			}
 		};
 	}
 
@@ -137,7 +162,7 @@ public class ReportedItems {
 		return switch (type) {
 			case PRODUCT, EXPERIENCE -> Permission.CATALOG_MODERATE;
 			case REVIEW -> Permission.REVIEWS_MODERATE;
-			case POST -> Permission.COMMUNITY_MODERATE;
+			case POST, TRIP, TRIP_MESSAGE -> Permission.COMMUNITY_MODERATE;
 			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
 		};
 	}
@@ -152,6 +177,8 @@ public class ReportedItems {
 			case EXPERIENCE -> experiences.hide(staffUserId, c.getItemId(), reason);
 			case REVIEW -> reviews.hide(staffUserId, c.getItemId(), reason);
 			case POST -> posts.hide(staffUserId, c.getItemId(), reason);
+			case TRIP -> trips.hide(staffUserId, c.getItemId(), reason);
+			case TRIP_MESSAGE -> discussions.hide(staffUserId, c.getItemId(), reason);
 			case ARTISAN, GUIDE, MESSAGE -> throw new AppException(ErrorCode.REPORT_NOT_HIDEABLE);
 		}
 	}

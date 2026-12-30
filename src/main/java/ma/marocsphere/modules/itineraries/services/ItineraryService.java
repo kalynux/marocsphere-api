@@ -218,6 +218,23 @@ public class ItineraryService {
 		}).toList();
 	}
 
+	/** Stops kept elsewhere (the proposals of a travel group, D-212), each as it is now, in the same order. */
+	public List<ItineraryDtos.StopView> stopViews(List<Itinerary.Stop> stops) {
+		Targets targets = targets(stops);
+		return stops.stream().map(s -> stopView(s, targets)).toList();
+	}
+
+	/** One stop by the rules of a trip, with its target's name. @throws AppException when nothing on the site has this id */
+	public Itinerary.Stop checkedStop(StopKind kind, String refId, String title, String note) {
+		Itinerary.Stop s = checked(new ItineraryDtos.StopRequest(kind, refId, title, null, note), "stop");
+		if (!kind.linked()) {
+			return s;
+		}
+		String name = targets(List.of(s)).title(kind, s.refId())
+			.orElseThrow(() -> UserService.invalidField("stop.refId", "Nothing on the site has this id"));
+		return new Itinerary.Stop(kind, s.refId(), name, null, s.note());
+	}
+
 	private static ItineraryDtos.StopView stopView(Itinerary.Stop s, Targets targets) {
 		if (!s.kind().linked()) {
 			return new ItineraryDtos.StopView(s.kind(), null, s.title(), s.time(), s.note(), true, null, null);
