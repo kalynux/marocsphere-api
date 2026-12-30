@@ -2,19 +2,23 @@ package ma.marocsphere.modules.trips.services;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.community.services.BlockService;
 import ma.marocsphere.modules.trips.events.TripEvents;
+import ma.marocsphere.modules.trips.models.TripGroup;
 import ma.marocsphere.modules.trips.models.TripMember;
 import ma.marocsphere.modules.trips.models.TripMemberStatus;
 import ma.marocsphere.modules.trips.models.TripMessage;
 import ma.marocsphere.modules.users.services.UserService;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
@@ -31,6 +35,9 @@ public class TripDiscussionService {
 	static final int DEFAULT_LIMIT = 50;
 
 	static final int MAX_LIMIT = 100;
+
+	/** After the last day of the trip. */
+	public static final int DAYS_TO_KEEP = 90;
 
 	private final MongoTemplate mongo;
 	private final TripService trips;
@@ -123,6 +130,27 @@ public class TripDiscussionService {
 	private TripMessage cursor(String tripId, String id, String field) {
 		return find(id).filter(m -> m.getTripId().equals(tripId))
 			.orElseThrow(() -> UserService.invalidField(field, "No message of this group has this id"));
+	}
+
+	/**
+	 * Erases the discussions of the trips that ended {@link #DAYS_TO_KEEP} days ago (D-214); a message staff still have to
+	 * read, because someone reported it, waits for their decision.
+	 */
+	public long erase(LocalDate today) {
+		List<ObjectId> talked = mongo.findDistinct(new Query(), "tripId", TripMessage.class, ObjectId.class);
+		List<String> over = mongo.find(Query.query(Criteria.where("_id").in(talked).and("endDate")
+			.lt(today.minusDays(DAYS_TO_KEEP))), TripGroup.class).stream().map(TripGroup::getId).toList();
+		if (over.isEmpty()) {
+			return 0;
+		}
+		// Read by its name: the reports know the groups, not the other way round.
+		List<ObjectId> reported = mongo.findDistinct(
+				Query.query(Criteria.where("open").is(true).and("itemType").is("TRIP_MESSAGE")), "itemId",
+				Collections.REPORT_CASES, Document.class, ObjectId.class);
+		mongo.updateMulti(Query.query(Criteria.where("tripId").in(over).and("unread").gt(0)), Update.update("unread", 0),
+				TripMember.class);
+		return mongo.remove(Query.query(Criteria.where("tripId").in(over).and("_id").nin(reported)), TripMessage.class)
+			.getDeletedCount();
 	}
 
 	// ── Reports ──────────────────────────────────────────────────────────────

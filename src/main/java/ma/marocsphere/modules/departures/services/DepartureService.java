@@ -1,6 +1,7 @@
 package ma.marocsphere.modules.departures.services;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 import ma.marocsphere.core.database.Transactions;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.reminders.Reminders;
 import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.bookings.services.BookingService;
@@ -66,8 +68,21 @@ public class DepartureService {
 	/** Departures to come that one traveller may be in at once. */
 	public static final int MAX_JOINED = 10;
 
-	/** Between the day to decide and the first one, at least: nobody learns on the eve that it is cancelled. */
-	public static final int DAYS_TO_TELL = 2;
+	/**
+	 * Between the last day to join and the first one, at least: it is cancelled the day after, so 48 hours before an
+	 * outing of one day, and a week before a longer one (D-214).
+	 */
+	public static final int DAYS_TO_TELL = 3;
+
+	public static final int DAYS_TO_TELL_LONGER = 8;
+
+	/** "Do you still come?", that many days before it leaves (D-214). */
+	public static final int DAYS_TO_ASK = 3;
+
+	/** What travellers wrote to the host is erased that many days after the end (D-214). */
+	public static final int DAYS_TO_KEEP_NOTES = 90;
+
+	private static final List<SeatStatus> IN_IT = List.of(SeatStatus.JOINED, SeatStatus.WAITING);
 
 	public static final Sort SOONEST = Sort.by("startDate", "_id");
 
@@ -79,18 +94,20 @@ public class DepartureService {
 	private final CooperativePageService cooperatives;
 	private final ArtisanService artisans;
 	private final BookingService bookings;
+	private final Reminders reminders;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
 
 	public DepartureService(MongoTemplate mongo, Transactions transactions, GuideService guides,
 			CooperativePageService cooperatives, ArtisanService artisans, BookingService bookings,
-			ApplicationEventPublisher events, Clock clock) {
+			Reminders reminders, ApplicationEventPublisher events, Clock clock) {
 		this.mongo = mongo;
 		this.transactions = transactions;
 		this.guides = guides;
 		this.cooperatives = cooperatives;
 		this.artisans = artisans;
 		this.bookings = bookings;
+		this.reminders = reminders;
 		this.events = events;
 		this.clock = clock;
 	}
@@ -171,7 +188,7 @@ public class DepartureService {
 	public Departure requireVisible(String viewerId, String id) {
 		Departure d = require(id);
 		boolean inIt = viewerId != null
-				&& seat(id, viewerId).filter(s -> s.getStatus() == SeatStatus.JOINED).isPresent();
+				&& seat(id, viewerId).filter(s -> IN_IT.contains(s.getStatus())).isPresent();
 		if (!inIt && !isOnSite(d)) {
 			throw notFound();
 		}
@@ -193,10 +210,10 @@ public class DepartureService {
 
 	// ── The travellers ───────────────────────────────────────────────────────
 
-	/** Those they are in, the ended and cancelled ones too. */
+	/** Those they are in or wait for, the ended and cancelled ones too. */
 	public List<Departure> joinedBy(String userId) {
 		List<String> ids = mongo
-			.find(Query.query(Criteria.where("userId").is(userId).and("status").is(SeatStatus.JOINED)), DepartureSeat.class)
+			.find(Query.query(Criteria.where("userId").is(userId).and("status").in(IN_IT)), DepartureSeat.class)
 			.stream()
 			.map(DepartureSeat::getDepartureId)
 			.toList();
@@ -215,7 +232,7 @@ public class DepartureService {
 
 	/**
 	 * Takes the places at once: the host has nothing to accept. The one who completes the minimum confirms the departure.
-	 * Joining again changes nothing.
+	 * Joining again changes nothing. With {@code waitlist}, who does not fit waits for places to be given back.
 	 */
 	public void join(String userId, String id, DepartureDtos.JoinRequest req) {
 		Departure d = requireVisible(userId, id);
@@ -223,36 +240,54 @@ public class DepartureService {
 		if (known != null && known.getStatus() == SeatStatus.JOINED) {
 			return;
 		}
+		boolean wait = Boolean.TRUE.equals(req.waitlist());
+		if (known != null && known.getStatus() == SeatStatus.WAITING && wait && known.getPeople() == req.people()) {
+			return;
+		}
 		if (known != null && known.getStatus() == SeatStatus.REMOVED) {
 			throw new AppException(ErrorCode.DEPARTURE_JOIN_REFUSED);
 		}
 		requireGoingOn(d);
-		if (joinedBy(userId).stream().filter(this::isGoingOn).count() >= MAX_JOINED) {
+		if (req.people() > d.getMaxPeople()) {
+			throw UserService.invalidField("people", "This departure takes " + d.getMaxPeople() + " people at most");
+		}
+		if (joinedBy(userId).stream().filter(o -> isGoingOn(o) && !o.getId().equals(id)).count() >= MAX_JOINED) {
 			throw new AppException(ErrorCode.DEPARTURE_JOIN_LIMIT_REACHED);
 		}
 		DepartureSeat seat = new DepartureSeat(id, userId, req.people(), blankToNull(req.note()), clock.instant());
+		if (leavesSoon(d)) {
+			// They have just said that they come.
+			seat.setComingAt(clock.instant());
+		}
 		try {
 			transactions.writeAgainOnConflict(() -> {
 				Departure joined = mongo.findAndModify(Query.query(new Criteria().andOperator(goingOn(),
 						Criteria.where("_id").is(id).and("maxPeople").is(d.getMaxPeople()).and("peopleCount")
 							.lte(d.getMaxPeople() - req.people()))),
 						change().inc("peopleCount", req.people()), RETURN_NEW, Departure.class);
+				seat.setStatus(joined == null ? SeatStatus.WAITING : SeatStatus.JOINED);
 				if (joined == null) {
-					throw new AppException(ErrorCode.DEPARTURE_FULL);
+					// Written too, so that places given back at the same moment are not missed.
+					if (!wait || mongo.findAndModify(Query.query(new Criteria().andOperator(goingOn(),
+							Criteria.where("_id").is(id).and("maxPeople").is(d.getMaxPeople()))), change(), RETURN_NEW,
+							Departure.class) == null) {
+						throw new AppException(ErrorCode.DEPARTURE_FULL);
+					}
 				}
 				if (known == null) {
 					mongo.insert(seat);
 				}
-				else if (mongo.updateFirst(seatIn(known), new Update().set("status", SeatStatus.JOINED)
+				else if (mongo.updateFirst(seatIn(known), new Update().set("status", seat.getStatus())
+					.set("comingAt", seat.getComingAt())
 					.set("people", seat.getPeople())
 					.set("note", seat.getNote())
 					.set("adultConfirmedAt", seat.getAdultConfirmedAt())
 					.set("statusAt", seat.getStatusAt()), DepartureSeat.class).getModifiedCount() == 0) {
 					throw changedMeanwhile();
 				}
-				events.publishEvent(new DepartureEvents.Joined(joined, req.people()));
-				if (joined.getStatus() == DepartureStatus.OPEN && joined.getPeopleCount() >= joined.getMinPeople()) {
-					confirm(joined, false);
+				if (joined != null) {
+					events.publishEvent(new DepartureEvents.Joined(joined, req.people()));
+					confirmIfEnough(joined);
 				}
 				return null;
 			});
@@ -262,10 +297,92 @@ public class DepartureService {
 		}
 	}
 
+	private void confirmIfEnough(Departure d) {
+		if (d.getStatus() == DepartureStatus.OPEN && d.getPeopleCount() >= d.getMinPeople()) {
+			confirm(d, false);
+		}
+	}
+
+	/**
+	 * Gives the free places to those who wait, the first to come first; who is too many for them keeps waiting. In the
+	 * transaction that freed the places.
+	 */
+	private Departure letIn(Departure freed) {
+		Departure d = freed;
+		if (!isGoingOn(d)) {
+			return d;
+		}
+		for (DepartureSeat next : mongo.find(Query
+			.query(Criteria.where("departureId").is(d.getId()).and("status").is(SeatStatus.WAITING))
+			.with(Sort.by("statusAt", "_id")), DepartureSeat.class)) {
+			if (next.getPeople() > d.getMaxPeople() - d.getPeopleCount()) {
+				continue;
+			}
+			Instant now = clock.instant();
+			if (mongo.updateFirst(seatIn(next), new Update().set("status", SeatStatus.JOINED).set("statusAt", now),
+					DepartureSeat.class).getModifiedCount() == 0) {
+				throw changedMeanwhile();
+			}
+			d = mongo.findAndModify(byId(d.getId()), change().inc("peopleCount", next.getPeople()), RETURN_NEW,
+					Departure.class);
+			events.publishEvent(new DepartureEvents.Joined(d, next.getPeople()));
+			events.publishEvent(new DepartureEvents.PlaceFound(d, next.getUserId(), now));
+			confirmIfEnough(d);
+		}
+		return d;
+	}
+
+	private boolean leavesSoon(Departure d) {
+		return !d.getStartDate().isAfter(today().plusDays(DAYS_TO_ASK));
+	}
+
+	/** It leaves in three days or less, and they have not said yet that they still come. */
+	public boolean isAsked(Departure d, DepartureSeat seat) {
+		return seat.getStatus() == SeatStatus.JOINED && seat.getComingAt() == null
+				&& d.getStatus() == DepartureStatus.CONFIRMED && isGoingOn(d) && leavesSoon(d);
+	}
+
+	/** The answer yes; to say no, they give their places back. Answering again changes nothing. */
+	public void stillComes(String userId, String id) {
+		DepartureSeat seat = seat(id, userId).filter(s -> s.getStatus() == SeatStatus.JOINED)
+			.orElseThrow(DepartureService::notFound);
+		if (seat.getComingAt() != null) {
+			return;
+		}
+		if (!isAsked(require(id), seat)) {
+			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
+		}
+		mongo.updateFirst(seatIn(seat), Update.update("comingAt", clock.instant()), DepartureSeat.class);
+	}
+
+	/** Once each. Nobody loses their places by not answering: the host reads who did, and may ask them. */
+	public int askWhoStillComes() {
+		Map<String, Departure> soon = mongo
+			.find(Query.query(Criteria.where("status").is(DepartureStatus.CONFIRMED).and("startDate").gt(today())
+				.lte(today().plusDays(DAYS_TO_ASK))), Departure.class)
+			.stream()
+			.collect(Collectors.toMap(Departure::getId, d -> d));
+		List<DepartureSeat> silent = mongo.find(Query.query(Criteria.where("departureId").in(soon.keySet())
+			.and("status").is(SeatStatus.JOINED).and("comingAt").is(null)), DepartureSeat.class);
+		return reminders.send(silent, clock.instant(),
+				s -> "departure-coming:" + s.getId() + ":" + s.getStatusAt().toEpochMilli(),
+				s -> seat(s.getDepartureId(), s.getUserId()).filter(now -> isAsked(require(now.getDepartureId()), now))
+					.map(now -> new DepartureEvents.StillComing(require(now.getDepartureId()), now.getUserId(),
+							now.getStatusAt())));
+	}
+
+	/** What they wrote may be about their health or their family: it has no use once the outing is long over. */
+	public void eraseNotes() {
+		List<String> old = mongo.find(Query.query(Criteria.where("endDate").lt(today().minusDays(DAYS_TO_KEEP_NOTES))),
+				Departure.class).stream().map(Departure::getId).toList();
+		mongo.updateMulti(Query.query(Criteria.where("departureId").in(old).and("note").ne(null)),
+				new Update().unset("note"), DepartureSeat.class);
+	}
+
 	/** Free until it starts. It stays confirmed: the host decides what to do with the people who are left. */
 	public void leave(String userId, String id) {
 		DepartureSeat seat = seat(id, userId).orElseThrow(DepartureService::notFound);
-		if (seat.getStatus() != SeatStatus.JOINED) {
+		if (!IN_IT.contains(seat.getStatus())) {
 			return;
 		}
 		Departure d = require(id);
@@ -273,18 +390,23 @@ public class DepartureService {
 			throw new AppException(ErrorCode.DEPARTURE_CLOSED);
 		}
 		transactions.writeAgainOnConflict(() -> {
-			events.publishEvent(new DepartureEvents.Left(giveBack(seat, SeatStatus.LEFT), seat.getPeople()));
+			Departure left = giveBack(seat, SeatStatus.LEFT);
+			if (seat.getStatus() == SeatStatus.JOINED) {
+				events.publishEvent(new DepartureEvents.Left(left, seat.getPeople()));
+				letIn(left);
+			}
 			return null;
 		});
 	}
 
+	/** Who only waited had no place to give back. */
 	private Departure giveBack(DepartureSeat seat, SeatStatus status) {
 		if (mongo.updateFirst(seatIn(seat), new Update().set("status", status).set("statusAt", clock.instant()),
 				DepartureSeat.class)
 			.getModifiedCount() == 0) {
 			throw changedMeanwhile();
 		}
-		return mongo.findAndModify(byId(seat.getDepartureId()), change().inc("peopleCount", -seat.getPeople()), RETURN_NEW,
+		return mongo.findAndModify(byId(seat.getDepartureId()), change().inc("peopleCount", seat.getStatus() == SeatStatus.JOINED ? -seat.getPeople() : 0), RETURN_NEW,
 				Departure.class);
 	}
 
@@ -356,7 +478,8 @@ public class DepartureService {
 			}
 		}
 		apply(d, req);
-		return writeWithItsTime(() -> mongo.save(d));
+		// With more room, those who wait may come in.
+		return writeWithItsTime(() -> letIn(mongo.save(d)));
 	}
 
 	/** The departure and the days its guide or artisan keeps for it, both or neither. */
@@ -384,12 +507,15 @@ public class DepartureService {
 		if (req.startDate().isAfter(today().plusYears(2))) {
 			throw UserService.invalidField("startDate", "It starts in the two years to come");
 		}
+		boolean sameDays = req.startDate().equals(d.getStartDate()) && req.endDate().equals(d.getEndDate())
+				&& req.decideBy().equals(d.getDecideBy());
+		int toTell = days == 1 ? DAYS_TO_TELL : DAYS_TO_TELL_LONGER;
 		if (!req.decideBy().equals(d.getDecideBy()) && req.decideBy().isBefore(today())) {
 			throw UserService.invalidField("decideBy", "The day to decide is today or later");
 		}
-		if (req.decideBy().isAfter(req.startDate().minusDays(DAYS_TO_TELL))) {
+		if (!sameDays && req.decideBy().isAfter(req.startDate().minusDays(toTell))) {
 			throw UserService.invalidField("decideBy",
-					"The day to decide is at least " + DAYS_TO_TELL + " days before the first one");
+					"The day to decide is at least " + toTell + " days before the first one");
 		}
 		if (req.maxPeople() < req.minPeople()) {
 			throw UserService.invalidField("maxPeople", "maxPeople is not below minPeople");
@@ -465,7 +591,8 @@ public class DepartureService {
 			Departure cancelled = mongo.findAndModify(Query.query(which), update, RETURN_NEW, Departure.class);
 			if (cancelled != null) {
 				bookings.release(cancelled.getId());
-				events.publishEvent(new DepartureEvents.Cancelled(cancelled, travellers(cancelled.getId())));
+				events.publishEvent(new DepartureEvents.Cancelled(cancelled,
+						seats(cancelled.getId(), false).stream().map(DepartureSeat::getUserId).toList()));
 			}
 			return cancelled;
 		}));
@@ -498,20 +625,21 @@ public class DepartureService {
 		for (DepartureSeat seat : mongo.findAllAndRemove(Query.query(Criteria.where("userId").is(userId)),
 				DepartureSeat.class)) {
 			if (seat.getStatus() == SeatStatus.JOINED) {
-				mongo.updateFirst(byId(seat.getDepartureId()), change().inc("peopleCount", -seat.getPeople()), Departure.class);
+				letIn(mongo.findAndModify(byId(seat.getDepartureId()), change().inc("peopleCount", -seat.getPeople()), RETURN_NEW,
+						Departure.class));
 			}
 		}
 	}
 
-	/** Who is in it, the first to join first; for staff, those who left too. */
+	/** Who is in it or waits for a place, the first to come first; for staff, those who left too. */
 	public List<DepartureSeat> seats(String departureId, boolean everyone) {
 		Criteria c = Criteria.where("departureId").is(departureId);
-		return mongo.find(Query.query(everyone ? c : c.and("status").is(SeatStatus.JOINED)).with(Sort.by("statusAt", "_id")),
+		return mongo.find(Query.query(everyone ? c : c.and("status").in(IN_IT)).with(Sort.by("statusAt", "_id")),
 				DepartureSeat.class);
 	}
 
 	private List<String> travellers(String departureId) {
-		return seats(departureId, false).stream().map(DepartureSeat::getUserId).toList();
+		return seats(departureId, false).stream().filter(s -> s.getStatus() == SeatStatus.JOINED).map(DepartureSeat::getUserId).toList();
 	}
 
 	// ── Staff ────────────────────────────────────────────────────────────────
@@ -592,11 +720,13 @@ public class DepartureService {
 		if (seat.getStatus() == SeatStatus.REMOVED) {
 			return;
 		}
-		if (seat.getStatus() != SeatStatus.JOINED) {
+		if (!IN_IT.contains(seat.getStatus())) {
 			throw changedMeanwhile();
 		}
 		transactions.writeAgainOnConflict(() -> {
-			events.publishEvent(new DepartureEvents.Removed(giveBack(seat, SeatStatus.REMOVED), seat.getUserId()));
+			Departure left = giveBack(seat, SeatStatus.REMOVED);
+			events.publishEvent(new DepartureEvents.Removed(left, seat.getUserId()));
+			letIn(left);
 			return null;
 		});
 	}

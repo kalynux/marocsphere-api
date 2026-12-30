@@ -52,6 +52,13 @@ public class ClientDepartureController {
 		return ApiResponse.ok(viewer.view(jwt.getSubject(), departures.require(id)));
 	}
 
+	/** Asked three days before: yes. To say no, give the places back. */
+	@PostMapping("/{id}/seat/coming")
+	public ApiResponse<DepartureDtos.DepartureView> coming(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		departures.stillComes(jwt.getSubject(), id);
+		return ApiResponse.ok(viewer.view(jwt.getSubject(), departures.require(id)));
+	}
+
 	@DeleteMapping("/{id}/seat")
 	public ApiResponse<Void> leave(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
 		departures.leave(jwt.getSubject(), id);

@@ -77,6 +77,8 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `PROVIDER_DEPARTURE_CANCELLED` | guide | Cancelled, but not by them | the same, `cause` (`MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `STAFF`) and `reason` (with `STAFF`) |
 | `CLIENT_DEPARTURE_CONFIRMED` | client | A departure they joined leaves for sure | `departureId`, `departureTitle`, `startAt`, `meetingPoint` |
 | `CLIENT_DEPARTURE_CANCELLED` | client | It is cancelled | the same, `cause` (`MINIMUM_NOT_REACHED`, `HOST`, `STAFF`, `HOST_LEFT`) and `reason` (with `HOST` and `STAFF`) |
+| `CLIENT_DEPARTURE_PLACE_FOUND` | client | They waited, and are in (D-214) | the same as confirmed |
+| `CLIENT_DEPARTURE_STILL_COMING` | client | It leaves in three days: do they still come? (D-214) | the same as confirmed |
 | `CLIENT_DEPARTURE_REMOVED` | client | Support took them out of it | the same as confirmed |
 
 **Booking data** is `reference`, `offeringType`, `offeringId`, `title`, `providerType`, `providerId`,

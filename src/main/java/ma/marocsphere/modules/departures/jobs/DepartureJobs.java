@@ -10,7 +10,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Cancels the departures too few people joined in time, and tells those who did (D-213). */
+/**
+ * Cancels the departures too few people joined in time, and tells those who did (D-213); asks the travellers of those
+ * that leave whether they still come (D-214).
+ */
 @Component
 public class DepartureJobs {
 
@@ -27,7 +30,21 @@ public class DepartureJobs {
 	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT5M")
 	@SchedulerLock(name = "departures-decide", lockAtMostFor = "PT30M")
 	public void decide() {
-		runs.run(Job.DEPARTURES_DECIDE, this::cancelTheUndecided);
+		runs.run(Job.DEPARTURES_DECIDE, () -> {
+			cancelTheUndecided();
+			departures.eraseNotes();
+		});
+	}
+
+	@Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT6M")
+	@SchedulerLock(name = "departures-remind", lockAtMostFor = "PT30M")
+	public void remind() {
+		runs.run(Job.DEPARTURES_REMIND, () -> {
+			int sent = departures.askWhoStillComes();
+			if (sent > 0) {
+				log.info("departures: {} travellers asked whether they still come", sent);
+			}
+		});
 	}
 
 	public void cancelTheUndecided() {

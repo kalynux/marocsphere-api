@@ -582,14 +582,26 @@ public class NotificationProducers {
 	}
 
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDeparturePlaceFound(DepartureEvents.PlaceFound event) {
+		departure(event.departure(), event.userId(), NotificationKind.CLIENT_DEPARTURE_PLACE_FOUND, "Une place pour vous",
+				"Une place s'est libérée : vous êtes inscrit au départ « " + event.departure().getTitle() + " ».", null);
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureStillComing(DepartureEvents.StillComing event) {
+		departure(event.departure(), event.userId(), NotificationKind.CLIENT_DEPARTURE_STILL_COMING, "Venez-vous toujours ?",
+				"Le départ « " + event.departure().getTitle() + " » approche. Dites à l'organisateur si vous venez.", null);
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onDepartureConfirmed(DepartureEvents.Confirmed event) {
 		Departure d = event.departure();
-		String message = "Le départ « " + d.getTitle() + " » est confirmé.";
+		String message = "Le départ « " + d.getTitle() + " » est garanti.";
 		for (String userId : event.userIds()) {
-			departure(d, userId, NotificationKind.CLIENT_DEPARTURE_CONFIRMED, "Départ confirmé", message, null);
+			departure(d, userId, NotificationKind.CLIENT_DEPARTURE_CONFIRMED, "Départ garanti", message, null);
 		}
 		if (!event.byHost()) {
-			departure(d, d.getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_CONFIRMED, "Départ confirmé", message, null);
+			departure(d, d.getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_CONFIRMED, "Départ garanti", message, null);
 		}
 	}
 

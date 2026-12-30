@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-214 | departures.md | A waiting list (`waitlist` when joining, `waitable`, `mine.status` `WAITING`), "do you still come?" three days before (`mine.askedToConfirm`, `POST …/{id}/seat/coming`); `CONFIRMED` is shown as "Guaranteed"; `decideBy` is earlier | no |
+| 2026-12-30 | D-214 | notifications.md | Two more kinds, `CLIENT_DEPARTURE_PLACE_FOUND` and `CLIENT_DEPARTURE_STILL_COMING`: translate them | no |
+| 2026-12-30 | D-214 | travel-groups.md | A discussion is erased 90 days after the trip: say it | no |
 | 2026-12-30 | D-213 | departures.md | New document: a guide or a cooperative opens a departure on a fixed date, travellers join, it leaves once enough people are in; nothing is paid online. Pages to build: the list, one departure at `/departures/{id}`, "my departures", a block on the home page, on a guide's page and on a cooperative's | no |
 | 2026-12-30 | D-213 | travel-groups.md | A change of city or dates asks the members whether they still come (`changeToAccept` on a group and on a member, `POST …/{id}/change/accept`); the organiser can give the group to a member (`POST …/{id}/members/{memberId}/organiser`) | no |
 | 2026-12-30 | D-213 | notifications.md, email-verification.md | Four more `TRIP_…` kinds and three `CLIENT_DEPARTURE_…`: translate them. `TRIP_HIDDEN` and `TRIP_SHOWN` go to every member. Joining a departure needs a confirmed address | no |

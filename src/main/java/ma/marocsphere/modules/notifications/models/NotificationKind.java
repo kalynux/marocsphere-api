@@ -126,7 +126,11 @@ public enum NotificationKind {
 	/** {@code data.cause} is MINIMUM_NOT_REACHED, HOST, STAFF or HOST_LEFT; {@code data.reason} with HOST and STAFF. */
 	CLIENT_DEPARTURE_CANCELLED(NotificationCategory.RESERVATION),
 	/** Support took their places back. */
-	CLIENT_DEPARTURE_REMOVED(NotificationCategory.RESERVATION);
+	CLIENT_DEPARTURE_REMOVED(NotificationCategory.RESERVATION),
+	/** They waited for places, and are in (D-214). */
+	CLIENT_DEPARTURE_PLACE_FOUND(NotificationCategory.RESERVATION),
+	/** It leaves in three days: they say whether they still come (D-214). */
+	CLIENT_DEPARTURE_STILL_COMING(NotificationCategory.RESERVATION);
 
 	private final NotificationCategory category;
 

@@ -264,8 +264,29 @@ public class MailProducers {
 							: phrase(to, "departure." + d.getCancelCause().name()))));
 	}
 
+	/** Someone may wait, leave and wait again: {@code at} makes each time its own mail. */
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onDeparturePlaceFound(DepartureEvents.PlaceFound event) {
+		Departure d = event.departure();
+		tell(event.userId(), to -> departure("departure-place:" + d.getId() + ":" + event.at().toEpochMilli(), to, d,
+				MailTemplate.DEPARTURE_PLACE_FOUND, d.getMeetingPoint(), money(d.getPricePerPerson(), d.getCurrency(), to))
+			.expiringAt(d.startAt()));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onDepartureStillComing(DepartureEvents.StillComing event) {
+		Departure d = event.departure();
+		tell(event.userId(), to -> departure("departure-coming:" + d.getId() + ":" + event.at().toEpochMilli(), to, d,
+				MailTemplate.DEPARTURE_STILL_COMING, d.getMeetingPoint())
+			.expiringAt(d.startAt()));
+	}
+
 	private NewMail departure(User to, Departure d, MailTemplate template, String... more) {
-		return NewMail.of("departure-" + d.getStatus() + ":" + d.getId(), template, page(to, "/departures/", d.getId()),
+		return departure("departure-" + d.getStatus() + ":" + d.getId(), to, d, template, more);
+	}
+
+	private NewMail departure(String key, User to, Departure d, MailTemplate template, String... more) {
+		return NewMail.of(key, template, page(to, "/departures/", d.getId()),
 				Stream.concat(
 						Stream.of(d.getTitle(),
 								phrase(to, "when", MailFormats.date(d.startAt(), MailFormats.MOROCCO, language(to)))),

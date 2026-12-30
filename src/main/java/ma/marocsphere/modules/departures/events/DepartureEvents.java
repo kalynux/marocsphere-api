@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.departures.events;
 
+import java.time.Instant;
 import java.util.List;
 
 import ma.marocsphere.modules.departures.models.Departure;
@@ -21,6 +22,14 @@ public final class DepartureEvents {
 	public record Left(Departure departure, int people) {
 	}
 
+	/** Places were given back: this traveller was waiting for them, and is in (D-214). */
+	public record PlaceFound(Departure departure, String userId, Instant at) {
+	}
+
+	/** It leaves in three days: do they still come? (D-214) {@code at}: when they joined. */
+	public record StillComing(Departure departure, String userId, Instant at) {
+	}
+
 	/** Support took their places back. */
 	public record Removed(Departure departure, String userId) {
 	}
@@ -29,7 +38,7 @@ public final class DepartureEvents {
 	public record Confirmed(Departure departure, List<String> userIds, boolean byHost) {
 	}
 
-	/** {@code userIds}: the travellers who were in it. */
+	/** {@code userIds}: the travellers who were in it, or waiting for a place. */
 	public record Cancelled(Departure departure, List<String> userIds) {
 	}
 }

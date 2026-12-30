@@ -9,7 +9,7 @@ Travellers open groups to make a trip together ([what they see](../client/travel
 groups whose organiser does not answer, invites a traveller, takes someone out, hides a group. Every change goes in the
 [audit log](audit-log.md). These routes also work when the community is turned off.
 
-**The discussions are private.** Staff never list them. They read one message only when a member reported it, in its
+**The discussions are private**, and erased 90 days after the last day of the trip, but for a message whose report waits (D-214). Staff never list them. They read one message only when a member reported it, in its
 [report case](report-cases.md) (`TRIP_MESSAGE`), with `REPORTED_CONVERSATIONS_VIEW`; hiding it there leaves "hidden by MarocSphere"
 in the discussion. **Nobody is put in a group**: a traveller who is invited answers.
 

@@ -14,9 +14,12 @@ import java.util.concurrent.Future;
 import ma.marocsphere.core.auth.Role;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.modules.bookings.BookingApiTest;
+import ma.marocsphere.modules.trips.models.TripGroup;
+import ma.marocsphere.modules.trips.services.TripDiscussionService;
 import ma.marocsphere.modules.users.models.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** The travel groups: find, join, talk, choose, and what support does (D-212). */
@@ -27,6 +30,9 @@ class TripGroupTests extends BookingApiTest {
 	static final String TRIPS = "/api/client/community/trips";
 
 	static final String STAFF = "/api/admin/community/trips";
+
+	@Autowired
+	TripDiscussionService discussions;
 
 	User amina;
 
@@ -298,6 +304,19 @@ class TripGroupTests extends BookingApiTest {
 		postAs(client, TRIPS + "/" + id + "/messages", "{\"body\":\"Hi\"}").andExpect(status().isConflict())
 			.andExpect(jsonPath("$.error.code").value("TRIP_CLOSED"));
 		assertThat(ids(null, PUBLIC)).isEmpty();
+	}
+
+	@Test
+	void theMessagesAreErasedNinetyDaysAfterTheTrip() throws Exception {
+		String id = shared(4);
+		say(amina, id, "Hello");
+		String reported = say(amina, id, "Send me money");
+		postAs(client, "/api/account/reports", "{\"itemType\":\"TRIP_MESSAGE\",\"itemId\":\"" + reported
+				+ "\",\"reason\":\"OFFENSIVE\"}").andExpect(status().isCreated());
+		java.time.LocalDate end = mongo.findById(id, TripGroup.class).getEndDate();
+		assertThat(discussions.erase(end.plusDays(90))).isZero();
+		assertThat(discussions.erase(end.plusDays(91))).isEqualTo(1);
+		assertThat(ids(client, TRIPS + "/" + id + "/messages")).as("staff have not decided").containsExactly(reported);
 	}
 
 	@Test

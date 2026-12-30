@@ -11,6 +11,10 @@ person, a minimum and a maximum. Neither the transport nor the nights are part o
 - Travellers who do not know each other join, alone or for several people (8 at most).
 - **The one who completes the minimum confirms it.** It then stays confirmed, even if someone leaves.
 - The day after `decideBy`, one that still has too few people **is cancelled by itself** and everyone in it is told.
+- **Full, one can wait** (D-214). Places given back go at once to the first who waits and fits; they are told by mail.
+- **Three days before, each traveller is asked whether they still come** (D-214). Who does not answer keeps their places: the host
+  reads who said yes.
+- What travellers wrote to the host is erased 90 days after the end.
 - **No money moves on MarocSphere.** The price is paid to the host on the spot. Never show a payment screen for it.
 
 A traveller reads how many people come, never who. Joining is for people of 18 or older and needs a
@@ -26,18 +30,19 @@ a cooperative's.
 | `id` | string | no | Its id |
 | `host` | object | no | `type` (`GUIDE`, `COOPERATIVE`), `id` (of the guide or the cooperative), `name`, `city` (both may be null), `onSite` (their page can be opened) |
 | `artisan` | object | yes | A cooperative's: `id` and `name` of its member who receives the travellers |
-| `status` | string | no | `PROPOSED` (staff read it first), `OPEN` (it needs people), `CONFIRMED` (it leaves), `CANCELLED` |
+| `status` | string | no | `PROPOSED` (staff read it first), `OPEN` (it needs people), `CONFIRMED` (it leaves: show **Guaranteed**), `CANCELLED` |
 | `title`, `description`, `city`, `meetingPoint` | string | no | Plain text: 80, 2,000, 80 and 200 characters at most |
 | `startDate`, `startTime`, `endDate` | date, `09:00`, date | no | Morocco time; one to three days |
-| `decideBy` | date | no | The last day to reach the minimum, at least two days before the first one |
+| `decideBy` | date | no | The last day to reach the minimum, at least 3 days before the first one, 8 when it lasts two or three days: it is then cancelled 48 hours, or a week, before |
 | `minPeople`, `maxPeople`, `peopleCount` | integer | no | 30 at most |
 | `pricePerPerson`, `currency` | integer, string | no | In centimes, `MAD`. **Paid to the host on the spot, never on MarocSphere** |
 | `included` | string array | no | What the price pays, 1 to 12 lines |
 | `programme` | array | no | `day` (from 1), `title`, `details` (may be null), day by day |
 | `languages` | string array | no | `fr`, `en`, `ar`… |
 | `joinable` | boolean | no | Places are left and it is still time |
+| `waitable` | boolean | no | It is still time, with places or not: offer the waiting list when they are too few |
 | `past` | boolean | no | The last day is over |
-| `mine` | object | yes | The reader's places: `status` (`JOINED`, `LEFT`, `REMOVED`), `people`, `note` |
+| `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?") |
 | `cancelCause` | string | yes | `MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `HOST`, `STAFF`, `HOST_LEFT`: translate it |
 | `cancelReason` | string | yes | What the host or staff wrote |
 | `createdAt` | string (UTC time) | no | When |
@@ -48,10 +53,11 @@ a cooperative's.
 |---|---|---|
 | `GET /api/public/departures` | Those to come, the first to leave first; full ones stay in it. Paged. Filters: `city` (without case or accents), `from`, `to` (one day at least is in between), `language`, `guideId`, `cooperativeId` | `200`, departures |
 | `GET /api/public/departures/{id}` | One that is to come | `200`, a departure |
-| `GET /api/client/departures` | Those the client is in, the ended and cancelled ones too. Not paged | `200`, departures |
+| `GET /api/client/departures` | Those the client is in or waits for, the ended and cancelled ones too. Not paged | `200`, departures |
 | `GET /api/client/departures/{id}` | One, with `mine`; who joined it also reads an ended or cancelled one | `200`, a departure |
-| `POST /api/client/departures/{id}/seat` | Joins: `people` (1 to 8, the client included), `note` for the host (500 characters, may be null), `adult: true` | `200`, the departure |
-| `DELETE /api/client/departures/{id}/seat` | Gives the places back, until it starts. To change how many, give them back and join again | `200` |
+| `POST /api/client/departures/{id}/seat` | Joins: `people` (1 to 8, the client included), `note` for the host (500 characters, may be null), `adult: true`. With `waitlist: true`, who does not fit waits (`mine.status` `WAITING`) instead of `DEPARTURE_FULL` | `200`, the departure |
+| `POST /api/client/departures/{id}/seat/coming` | "I still come", when `mine.askedToConfirm` is true. To say no, give the places back | `200`, the departure |
+| `DELETE /api/client/departures/{id}/seat` | Gives the places back, or leaves the waiting list, until it starts. To change how many, give them back and join again | `200` |
 
 ## Errors
 
@@ -65,4 +71,4 @@ a cooperative's.
 | `DEPARTURE_JOIN_LIMIT_REACHED` | 409 | They are in 10 departures to come |
 
 **Notifications** ([notifications.md](notifications.md)): the `CLIENT_DEPARTURE_…` kinds open the departure, `data.departureId`. A mail
-also tells that it is confirmed or cancelled; its button opens `/departures/{id}`: keep this address.
+also tells that it is confirmed or cancelled, that a place was found, and asks whether they still come; its button opens `/departures/{id}`: keep this address.

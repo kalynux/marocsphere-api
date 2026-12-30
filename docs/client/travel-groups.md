@@ -90,7 +90,8 @@ Those of `/api/client` need a signed-in client.
 ### A message
 
 `id`, `memberId` (to block its author), `name` (may be null), `mine`, `body` (**`null` when `hidden`**: say "MarocSphere hid this
-message"), `hidden`, `createdAt`. Plain text: never show it as HTML.
+message"), `hidden`, `createdAt`. Plain text: never show it as HTML. The
+discussion is erased 90 days after the last day of the trip (D-214): say it above the field.
 
 ### A proposal
 

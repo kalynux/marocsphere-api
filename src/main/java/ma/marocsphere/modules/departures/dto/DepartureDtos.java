@@ -73,11 +73,12 @@ public final class DepartureDtos {
 			@NotNull(message = "departure is required") @Valid DepartureRequest departure) {
 	}
 
+	/** {@code waitlist}: on the waiting list when there is not enough room, instead of a refusal. */
 	public record JoinRequest(
 			@NotNull(message = "people is required") @Min(value = 1, message = "people is 1 to 8")
 			@Max(value = MAX_SEATS, message = "people is 1 to 8") Integer people,
 			@Size(max = 500, message = "note has at most 500 characters") String note,
-			@NotNull(message = ADULT) @AssertTrue(message = ADULT) Boolean adult) {
+			@NotNull(message = ADULT) @AssertTrue(message = ADULT) Boolean adult, Boolean waitlist) {
 	}
 
 	public record ReasonRequest(
@@ -95,23 +96,27 @@ public final class DepartureDtos {
 	public record Artisan(String id, String name) {
 	}
 
-	/** {@code people}: with the traveller themselves. */
-	public record Mine(SeatStatus status, int people, String note) {
+	/**
+	 * {@code people}: with the traveller themselves. {@code askedToConfirm}: it leaves in three days or less, and they
+	 * have not said yet that they still come.
+	 */
+	public record Mine(SeatStatus status, int people, String note, boolean askedToConfirm) {
 	}
 
 	/**
-	 * {@code joinable}: places are left and it is still time. {@code mine}: the reader's own places, null when they never
+	 * {@code joinable}: places are left and it is still time. {@code waitable}: it is still time, places or not. {@code mine}: the reader's own places, null when they never
 	 * joined. {@code artisan}: null for a guide's.
 	 */
 	public record DepartureView(String id, Host host, Artisan artisan, DepartureStatus status, String title, String description,
 			String city, String meetingPoint, LocalDate startDate, String startTime, LocalDate endDate, LocalDate decideBy,
 			int minPeople, int maxPeople, int peopleCount, long pricePerPerson, String currency, List<String> included,
-			List<ProgrammeStep> programme, List<String> languages, boolean joinable, boolean past, Mine mine,
+			List<ProgrammeStep> programme, List<String> languages, boolean joinable, boolean waitable, boolean past, Mine mine,
 			CancelCause cancelCause, String cancelReason, Instant createdAt) {
 	}
 
-	/** For the host and staff. {@code name}: null once the account is closed. */
-	public record SeatView(String id, String name, int people, String note, SeatStatus status, Instant since) {
+	/** For the host and staff. {@code name}: null once the account is closed. {@code comingAt}: they said they still come. */
+	public record SeatView(String id, String name, int people, String note, SeatStatus status, Instant since,
+			Instant comingAt) {
 	}
 
 	// ── Staff ────────────────────────────────────────────────────────────────

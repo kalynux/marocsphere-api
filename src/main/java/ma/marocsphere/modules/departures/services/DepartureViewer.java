@@ -77,8 +77,9 @@ public class DepartureViewer {
 					d.getMinPeople(), d.getMaxPeople(), d.getPeopleCount(), d.getPricePerPerson(), d.getCurrency(),
 					d.getIncluded(), d.getProgramme(), d.getLanguages(),
 					host.onSite() && departures.isGoingOn(d) && d.getPeopleCount() < d.getMaxPeople(),
-					departures.isPast(d),
-					seat == null ? null : new DepartureDtos.Mine(seat.getStatus(), seat.getPeople(), seat.getNote()),
+					host.onSite() && departures.isGoingOn(d), departures.isPast(d),
+					seat == null ? null : new DepartureDtos.Mine(seat.getStatus(), seat.getPeople(), seat.getNote(),
+							departures.isAsked(d, seat)),
 					d.getCancelCause(), d.getCancelReason(), d.getCreatedAt());
 		}).toList();
 	}
@@ -96,7 +97,7 @@ public class DepartureViewer {
 		return list.stream().map(s -> {
 			User u = people.get(s.getUserId());
 			return new DepartureDtos.StaffSeat(new DepartureDtos.SeatView(s.getId(), ReviewViewer.fullName(u), s.getPeople(),
-					s.getNote(), s.getStatus(), s.getStatusAt()), s.getUserId(), u == null ? null : u.getEmail());
+					s.getNote(), s.getStatus(), s.getStatusAt(), s.getComingAt()), s.getUserId(), u == null ? null : u.getEmail());
 		}).toList();
 	}
 

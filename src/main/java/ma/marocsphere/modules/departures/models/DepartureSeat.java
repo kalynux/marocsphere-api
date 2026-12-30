@@ -33,6 +33,9 @@ public class DepartureSeat {
 
 	private Instant statusAt;
 
+	/** They said, in the last days, that they still come (D-214); null while they did not. */
+	private Instant comingAt;
+
 	public DepartureSeat() {
 	}
 
@@ -71,6 +74,18 @@ public class DepartureSeat {
 
 	public Instant getAdultConfirmedAt() {
 		return adultConfirmedAt;
+	}
+
+	public Instant getComingAt() {
+		return comingAt;
+	}
+
+	public void setComingAt(Instant comingAt) {
+		this.comingAt = comingAt;
+	}
+
+	public void setStatus(SeatStatus status) {
+		this.status = status;
 	}
 
 	public Instant getStatusAt() {

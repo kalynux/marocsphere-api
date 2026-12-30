@@ -412,6 +412,98 @@ class DepartureTests extends BookingApiTest {
 		assertThat(notified(amina, "CLIENT_DEPARTURE_CANCELLED")).isEmpty();
 	}
 
+	// ── Who waits, and who still comes (D-214) ───────────────────────────────
+
+	ResultActions waitFor(User as, String id, int people) throws Exception {
+		return postAs(as, CLIENT + "/" + id + "/seat", "{\"people\":" + people + ",\"adult\":true,\"waitlist\":true}");
+	}
+
+	@Test
+	void whoWaitsGetsThePlacesGivenBack() throws Exception {
+		String id = open(2, 4);
+		join(client, id, 4).andExpect(status().isOk());
+		join(amina, id, 1).andExpect(jsonPath("$.error.code").value("DEPARTURE_FULL"));
+		waitFor(amina, id, 5).andExpect(status().isBadRequest());
+		waitFor(amina, id, 3).andExpect(status().isOk()).andExpect(jsonPath("$.data.mine.status").value("WAITING"))
+			.andExpect(jsonPath("$.data.peopleCount").value(4)).andExpect(jsonPath("$.data.waitable").value(true));
+		waitFor(omar, id, 2).andExpect(status().isOk());
+		assertThat(ids(omar, CLIENT)).containsExactly(id);
+		List<String> hostReads = read(getAs(guide, GUIDE + "/" + id + "/seats"), "$.data[*].status");
+		assertThat(hostReads).containsExactly("JOINED", "WAITING", "WAITING");
+
+		deleteAs(client, CLIENT + "/" + id + "/seat").andExpect(status().isOk());
+		getAs(amina, CLIENT + "/" + id).andExpect(jsonPath("$.data.mine.status").value("JOINED"))
+			.andExpect(jsonPath("$.data.peopleCount").value(3));
+		getAs(omar, CLIENT + "/" + id).andExpect(jsonPath("$.data.mine.status").value("WAITING"));
+		assertThat(notified(amina, "CLIENT_DEPARTURE_PLACE_FOUND")).hasSize(1);
+		assertThat(mails(amina, "DEPARTURE_PLACE_FOUND")).isEqualTo(1);
+		assertThat(notified(omar, "CLIENT_DEPARTURE_PLACE_FOUND")).isEmpty();
+
+		putAs(guide, GUIDE + "/" + id, body(2, 6, 60_000)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.peopleCount").value(5));
+		getAs(omar, CLIENT + "/" + id).andExpect(jsonPath("$.data.mine.status").value("JOINED"));
+	}
+
+	@Test
+	void whoOnlyWaitsLeavesWithoutFreeingAPlace() throws Exception {
+		String id = open(2, 2);
+		join(client, id, 2).andExpect(status().isOk());
+		waitFor(amina, id, 1).andExpect(status().isOk());
+		waitFor(omar, id, 1).andExpect(status().isOk());
+		deleteAs(amina, CLIENT + "/" + id + "/seat").andExpect(status().isOk());
+		getAs(null, PUBLIC + "/" + id).andExpect(jsonPath("$.data.peopleCount").value(2));
+		assertThat(notified(guide, "PROVIDER_DEPARTURE_LEFT")).isEmpty();
+		postAs(guide, GUIDE + "/" + id + "/cancel", "{\"reason\":\"Malade\"}").andExpect(status().isOk());
+		assertThat(notified(omar, "CLIENT_DEPARTURE_CANCELLED")).as("who waits is told too").hasSize(1);
+		assertThat(notified(amina, "CLIENT_DEPARTURE_CANCELLED")).isEmpty();
+	}
+
+	@Test
+	void theTravellersSayWhetherTheyStillCome() throws Exception {
+		String id = open(2, 6);
+		join(client, id, 1).andExpect(status().isOk());
+		join(amina, id, 1).andExpect(jsonPath("$.data.mine.askedToConfirm").value(false));
+		postAs(client, CLIENT + "/" + id + "/seat/coming", null).andExpect(status().isConflict());
+		jobs.remind();
+		assertThat(notified(client, "CLIENT_DEPARTURE_STILL_COMING")).as("too early").isEmpty();
+
+		java.time.LocalDate soon = java.time.LocalDate.now(ma.marocsphere.modules.bookings.services.SlotCalculator.ZONE)
+			.plusDays(3);
+		mongo.updateMulti(new Query(), new Update().set("startDate", soon).set("endDate", soon)
+			.set("decideBy", soon.minusDays(3)), Departure.class);
+		jobs.remind();
+		jobs.remind();
+		assertThat(notified(client, "CLIENT_DEPARTURE_STILL_COMING")).as("once").hasSize(1);
+		assertThat(mails(amina, "DEPARTURE_STILL_COMING")).isEqualTo(1);
+		postAs(client, CLIENT + "/" + id + "/seat/coming", null).andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.mine.askedToConfirm").value(false));
+		getAs(amina, CLIENT + "/" + id).andExpect(jsonPath("$.data.mine.askedToConfirm").value(true));
+		join(omar, id, 1).andExpect(jsonPath("$.data.mine.askedToConfirm").value(false));
+		List<Object> answers = read(getAs(guide, GUIDE + "/" + id + "/seats"), "$.data[?(@.comingAt)].name");
+		assertThat(answers).hasSize(2);
+	}
+
+	@Test
+	void anOutingIsCancelledTwoDaysBeforeAndALongerOneAWeek() throws Exception {
+		String longer = body(2, 6, 60_000);
+		String oneDay = longer.replace(day.plusDays(21).toString(), day.plusDays(20).toString()).replace("\"day\":2", "\"day\":1");
+		String decide = day.plusDays(10).toString();
+		postAs(guide, GUIDE, longer.replace(decide, day.plusDays(13).toString())).andExpect(status().isBadRequest());
+		postAs(guide, GUIDE, oneDay.replace(decide, day.plusDays(18).toString())).andExpect(status().isBadRequest());
+		postAs(guide, GUIDE, oneDay.replace(decide, day.plusDays(17).toString())).andExpect(status().isCreated());
+	}
+
+	@Test
+	void whatTheyWroteIsErasedNinetyDaysAfter() throws Exception {
+		String id = open(2, 6);
+		join(client, id, 1).andExpect(status().isOk());
+		jobs.decide();
+		assertThat(mongo.findOne(new Query(), DepartureSeat.class).getNote()).isEqualTo("Hello");
+		mongo.updateMulti(new Query(), Update.update("endDate", day.minusDays(120)), Departure.class);
+		jobs.decide();
+		assertThat(mongo.findOne(new Query(), DepartureSeat.class).getNote()).isNull();
+	}
+
 	// ── The end of an account ────────────────────────────────────────────────
 
 	@Test

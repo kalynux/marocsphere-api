@@ -11,6 +11,10 @@ person, a minimum and a maximum. Neither the transport nor the nights are part o
 - Travellers who do not know each other join, alone or for several people (8 at most).
 - **The one who completes the minimum confirms it.** It then stays confirmed, even if someone leaves.
 - The day after `decideBy`, one that still has too few people **is cancelled by itself** and everyone in it is told.
+- **Full, one can wait** (D-214). Places given back go at once to the first who waits and fits; they are told by mail.
+- **Three days before, each traveller is asked whether they still come** (D-214). Who does not answer keeps their places: the host
+  reads who said yes.
+- What travellers wrote to the host is erased 90 days after the end.
 - **No money moves on MarocSphere.** The price is paid to the host on the spot. Never show a payment screen for it.
 
 Only a certified guide who is available opens one. **Staff read a guide's first one** (`PROPOSED`) before it is on the site; the next
@@ -26,18 +30,19 @@ booking. Once someone joined, the dates, the city, the price and the minimum no 
 | `id` | string | no | Its id |
 | `host` | object | no | `type` (`GUIDE`, `COOPERATIVE`), `id` (of the guide or the cooperative), `name`, `city` (both may be null), `onSite` (their page can be opened) |
 | `artisan` | object | yes | A cooperative's: `id` and `name` of its member who receives the travellers |
-| `status` | string | no | `PROPOSED` (staff read it first), `OPEN` (it needs people), `CONFIRMED` (it leaves), `CANCELLED` |
+| `status` | string | no | `PROPOSED` (staff read it first), `OPEN` (it needs people), `CONFIRMED` (it leaves: show **Guaranteed**), `CANCELLED` |
 | `title`, `description`, `city`, `meetingPoint` | string | no | Plain text: 80, 2,000, 80 and 200 characters at most |
 | `startDate`, `startTime`, `endDate` | date, `09:00`, date | no | Morocco time; one to three days |
-| `decideBy` | date | no | The last day to reach the minimum, at least two days before the first one |
+| `decideBy` | date | no | The last day to reach the minimum, at least 3 days before the first one, 8 when it lasts two or three days: it is then cancelled 48 hours, or a week, before |
 | `minPeople`, `maxPeople`, `peopleCount` | integer | no | 30 at most |
 | `pricePerPerson`, `currency` | integer, string | no | In centimes, `MAD`. **Paid to the host on the spot, never on MarocSphere** |
 | `included` | string array | no | What the price pays, 1 to 12 lines |
 | `programme` | array | no | `day` (from 1), `title`, `details` (may be null), day by day |
 | `languages` | string array | no | `fr`, `en`, `ar`… |
 | `joinable` | boolean | no | Places are left and it is still time |
+| `waitable` | boolean | no | It is still time, with places or not: offer the waiting list when they are too few |
 | `past` | boolean | no | The last day is over |
-| `mine` | object | yes | The reader's places: `status` (`JOINED`, `LEFT`, `REMOVED`), `people`, `note` |
+| `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?") |
 | `cancelCause` | string | yes | `MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `HOST`, `STAFF`, `HOST_LEFT`: translate it |
 | `cancelReason` | string | yes | What the host or staff wrote |
 | `createdAt` | string (UTC time) | no | When |
@@ -52,7 +57,7 @@ booking. Once someone joined, the dates, the city, the price and the minimum no 
 | `POST /api/guide/departures` | Opens one: `title`, `description`, `city`, `meetingPoint`, `startDate`, `startTime`, `endDate`, `decideBy`, `minPeople`, `maxPeople`, `pricePerPerson` (100 to 10,000,000 centimes), `included`, `programme` (`day`, `title`, `details`), `languages` (1 to 5). All are required, `details` excepted | `201`, the departure |
 | `GET /api/guide/departures/{id}` | One of mine | `200`, a departure |
 | `PUT /api/guide/departures/{id}` | Changes it, same body | `200`, the departure |
-| `GET /api/guide/departures/{id}/seats` | Who comes: `id`, `name` (may be null), `people`, `note` (may be null), `status`, `since` | `200`, a list |
+| `GET /api/guide/departures/{id}/seats` | Who comes: `id`, `name` (may be null), `people`, `note` (may be null), `status` (`JOINED`, or `WAITING`: not in it yet), `since`, `comingAt` (when they said they still come, else null) | `200`, a list |
 | `POST /api/guide/departures/{id}/confirm` | Leaves with fewer people than the minimum | `200`, the departure |
 | `POST /api/guide/departures/{id}/cancel` | For good: `reason` (500 characters), which the travellers read | `200`, the departure |
 

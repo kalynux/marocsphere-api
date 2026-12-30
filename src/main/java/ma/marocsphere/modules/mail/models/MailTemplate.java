@@ -64,6 +64,10 @@ public enum MailTemplate {
 	DEPARTURE_CONFIRMED("departureConfirmed"),
 	/** {2} why. */
 	DEPARTURE_CANCELLED("departureCancelled"),
+	/** They waited for places, and are in (D-214). {2} where to meet, {3} the price per person. */
+	DEPARTURE_PLACE_FOUND("departurePlaceFound"),
+	/** Three days before (D-214). {2} where to meet. */
+	DEPARTURE_STILL_COMING("departureStillComing"),
 
 	// ── Travel groups (D-212). {0} the group's title. Never who wrote or asked ──
 
