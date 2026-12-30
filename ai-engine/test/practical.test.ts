@@ -69,8 +69,8 @@ test("roads are known both ways, and rounded up", () => {
 
 test("a figure read for the question may be told, another one may not", async () => {
   const d = { cities: ["Marrakech", "Fès"], practical: ["road" as const] };
-  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: ["F1", "F2", "F3", "F4"] })).answer.reply, /6 h/);
-  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: ["F1", "F2", "F3", "F4"] });
+  assert.match((await ask("How far is Fes?", "Count 6 h by car.", d, { used: Array.from({ length: 9 }, (_, i) => `F${i + 1}`) })).answer.reply, /6 h/);
+  const { answer, shown } = await ask("How far is Fes?", "Good question. Count 3 h by car.", d, { used: Array.from({ length: 9 }, (_, i) => `F${i + 1}`) });
   assert.doesNotMatch(answer.reply, /3 h/);
   assert.match(shown!.practical, /Marrakech to Fès/);
   assert.ok(answer.sources.some((s) => s.includes("OpenStreetMap")));
