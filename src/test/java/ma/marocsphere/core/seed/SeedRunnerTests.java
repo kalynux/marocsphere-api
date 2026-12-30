@@ -207,7 +207,7 @@ class SeedRunnerTests {
 			.containsExactlyInAnyOrder("CLIENT", "ARTISAN", "GUIDE", "DMC");
 		assertThat(count(Collections.SUPPORT_AGENTS)).isZero();
 		// The small catalogue, then the preview's own (PreviewCatalogueSeed).
-		assertThat(count(Collections.LANDMARKS)).isEqualTo(10 + 49);
+		assertThat(count(Collections.LANDMARKS)).isEqualTo(10 + 152);
 		assertThat(count(Collections.GUIDES)).isEqualTo(2 + 16);
 		assertThat(count(Collections.EXPERIENCES)).isEqualTo(4 + 29);
 		assertThat(count(Collections.ARTISANS)).isEqualTo(3 + 10);
