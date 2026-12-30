@@ -254,7 +254,7 @@ class SitemapTests extends BookingApiTest {
 		getAs(null, "/api/public/sitemap/PRODUCT?page=abc").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
 			.andExpect(jsonPath("$.error.details.fields.page").exists());
-		getAs(null, "/api/public/sitemap/COOPERATIVE").andExpect(status().isBadRequest())
+		getAs(null, "/api/public/sitemap/HOTEL").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.error.code").value("REQUEST_MALFORMED"));
 	}
 }
