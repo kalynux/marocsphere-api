@@ -76,7 +76,10 @@ test("the wish for an outing with others and the new pages are heard", () => {
 
 test("read from the API for a minute, only what can be joined, and nothing when it is down", async (t) => {
   let calls = 0;
+  // Mocked once: a second mock would restore the first one, and leave it to the other tests.
+  let down = false;
   t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (down) throw new Error("down");
     calls++;
     const list = LISTS[new URL(url).pathname.replace("/api/public/", "")];
     return list ? Response.json({ data: list }) : Response.json({}, { status: url.includes("passports") ? 404 : 503 });
@@ -87,7 +90,7 @@ test("read from the API for a minute, only what can be joined, and nothing when 
   assert.equal(calls, 1);
   assert.equal((await api.travelGroups()).length, 1);
   assert.equal(await api.passport(3), null);
-  t.mock.method(globalThis, "fetch", async () => { throw new Error("down"); });
+  down = true;
   t.mock.method(console, "warn", () => {});
   assert.deepEqual(await new PublicTogether("http://api").departures(), []);
 });
