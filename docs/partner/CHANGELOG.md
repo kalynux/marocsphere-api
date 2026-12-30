@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-216 | departures.md | `seller` (the agency that sells the departure and pays the guide) and `paused`: show them | no |
 | 2026-12-30 | D-214 | departures.md | The last day to join is at least 3 days before a one-day outing, 8 before a longer one. Who comes: `WAITING` and `comingAt` | no |
 | 2026-12-30 | D-214 | notifications.md | Two more kinds of the landing site: nothing to do | no |
 | 2026-12-30 | D-213 | departures.md | New document: a certified guide opens a departure on a fixed date, travellers join, it leaves once enough people are in; nothing is paid online. Pages to build: the list, the form, one departure | no |

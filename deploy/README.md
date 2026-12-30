@@ -104,6 +104,8 @@ settings mean, and what production needs:
   reports every day (admin-dash, "Reports"). Optional: `COMMUNITY_AUTO_HIDE_REPORTS` (3): how many people must report a post before it is
   hidden until staff look; `COMMUNITY_ENABLED=false` turns it all off: the landing site hides its pages, nothing is deleted, staff keep
   theirs. `migrate up` creates the eight first groups; staff change them in admin-dash.
+- **Partners around a departure (D-216):** nothing to set. `NETWORK_COMMISSIONS_ALLOWED=true` lets staff write a part of the price for who proposes a
+  departure and for MarocSphere: only after the written answer of the ministry (law 11-16).
 - **Emails (launch plan P1.1, D-79): Gmail, for now.** Production refuses `EMAIL_PROVIDER=fake`, and
   any hosted API refuses a mail server without encryption and sign-in. Set:
   - `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`.

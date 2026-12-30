@@ -16,6 +16,8 @@ person, a minimum and a maximum. Neither the transport nor the nights are part o
   reads who said yes.
 - What travellers wrote to the host is erased 90 days after the end.
 - **No money moves on MarocSphere.** The price is paid to the host on the spot. Never show a payment screen for it.
+- An address may carry `?via=AMB-MARRAKECH-001`: who proposed the departure ([partner-space.md](partner-space.md)). Show their name, and keep the code
+  through the sign-in.
 
 A traveller reads how many people come, never who. Joining is for people of 18 or older and needs a
 [confirmed address](email-verification.md).
@@ -42,7 +44,9 @@ a cooperative's.
 | `joinable` | boolean | no | Places are left and it is still time |
 | `waitable` | boolean | no | It is still time, with places or not: offer the waiting list when they are too few |
 | `past` | boolean | no | The last day is over |
-| `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?") |
+| `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?"), and since D-216 `proposedBy` (the partner whose code they came with, or null), `reviewable`, `review` (`rating`, `text`, `priceAsShown`, or null), `hasReceipt` |
+| `seller` | object | yes | The licensed agency that sells it (D-216): `name`, `licenceNumber`, `licenceVerifiedOn`. Say that it is paid on the spot, that day, and gives a receipt. `null`: the host is paid |
+| `paused` | boolean | no | Staff are checking something (D-216): it is off the site and nobody joins it; who is in it keeps their places |
 | `cancelCause` | string | yes | `MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `HOST`, `STAFF`, `HOST_LEFT`: translate it |
 | `cancelReason` | string | yes | What the host or staff wrote |
 | `createdAt` | string (UTC time) | no | When |
@@ -55,7 +59,9 @@ a cooperative's.
 | `GET /api/public/departures/{id}` | One that is to come | `200`, a departure |
 | `GET /api/client/departures` | Those the client is in or waits for, the ended and cancelled ones too. Not paged | `200`, departures |
 | `GET /api/client/departures/{id}` | One, with `mine`; who joined it also reads an ended or cancelled one | `200`, a departure |
-| `POST /api/client/departures/{id}/seat` | Joins: `people` (1 to 8, the client included), `note` for the host (500 characters, may be null), `adult: true`. With `waitlist: true`, who does not fit waits (`mine.status` `WAITING`) instead of `DEPARTURE_FULL` | `200`, the departure |
+| `POST /api/client/departures/{id}/seat` | Joins: `people` (1 to 8, the client included), `note` for the host (500 characters, may be null), `adult: true`. With `waitlist: true`, who does not fit waits (`mine.status` `WAITING`) instead of `DEPARTURE_FULL`. `via`: the code of the address's `?via=`, ignored when nobody has it; `shareName: true` only if the client ticked that this partner may read their first name (D-216) | `200`, the departure |
+| `POST /api/client/departures/{id}/review` | Once, from the start of a departure that left, when `mine.reviewable`: `rating` (1 to 5), `text` (1,000 characters, may be null), `priceAsShown` (did they pay the price of the page?), `forProposer` (the partner who sent them may read it, without a name) | `200`, the departure |
+| `GET /api/client/departures/{id}/receipt` | What the agency wrote that they paid, when `mine.hasReceipt`: see [partner-space.md](partner-space.md) | `200`, a receipt; `404` |
 | `POST /api/client/departures/{id}/seat/coming` | "I still come", when `mine.askedToConfirm` is true. To say no, give the places back | `200`, the departure |
 | `DELETE /api/client/departures/{id}/seat` | Gives the places back, or leaves the waiting list, until it starts. To change how many, give them back and join again | `200` |
 

@@ -58,6 +58,8 @@ Reading needs `COMMUNITY_VIEW`; writing a cooperative's `COOPERATIVES_EDIT`; app
 | `joinable` | boolean | no | Places are left and it is still time |
 | `waitable` | boolean | no | It is still time, with places or not: offer the waiting list when they are too few |
 | `past` | boolean | no | The last day is over |
+| `paused` | boolean | no | Staff took it off the site while they check something (D-216): `POST /api/admin/departures/{id}/pause` and `…/resume`, `COMMUNITY_MODERATE`. Who is in it stays in it |
+| `seller` | object | yes | The agency that sells it: [network.md](network.md) |
 | `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?") |
 | `cancelCause` | string | yes | `MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `HOST`, `STAFF`, `HOST_LEFT`: translate it |
 | `cancelReason` | string | yes | What the host or staff wrote |

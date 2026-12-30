@@ -37,6 +37,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [community.md](community.md) | The travellers' posts, their likes and the interest groups |
 | [travel-groups.md](travel-groups.md) | Travelling together: find or open a group, talk, choose the stops and the guide |
 | [passports.md](passports.md) | What the QR code of an object opens |
+| [partner-space.md](partner-space.md) | The private page of a host, an ambassador, an animator or an agency |
 | [departures.md](departures.md) | The departures of a guide or a cooperative: find one, join, give the places back |
 | [reports.md](reports.md) | Reporting a product, an experience, an artisan, a guide, a review, a message or a post |
 | [itineraries.md](itineraries.md) | Planning a trip: days and stops |

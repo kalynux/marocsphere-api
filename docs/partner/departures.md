@@ -43,6 +43,8 @@ booking. Once someone joined, the dates, the city, the price and the minimum no 
 | `waitable` | boolean | no | It is still time, with places or not: offer the waiting list when they are too few |
 | `past` | boolean | no | The last day is over |
 | `mine` | object | yes | The reader's places: `status` (`JOINED`, `WAITING`, `LEFT`, `REMOVED`), `people`, `note`, `askedToConfirm` (ask "do you still come?") |
+| `seller` | object | yes | The licensed agency that sells it (D-216): `name`, `licenceNumber`, `licenceVerifiedOn`. Say that it is paid on the spot, that day, and gives a receipt. `null`: the host is paid |
+| `paused` | boolean | no | Staff are checking something (D-216): it is off the site and nobody joins it; who is in it keeps their places |
 | `cancelCause` | string | yes | `MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `HOST`, `STAFF`, `HOST_LEFT`: translate it |
 | `cancelReason` | string | yes | What the host or staff wrote |
 | `createdAt` | string (UTC time) | no | When |
