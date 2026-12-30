@@ -17,6 +17,7 @@
     "exposure": "node dev/exposure.ts",
     "import:map": "node dev/import-map.ts",
     "import:overture": "node dev/import-overture.ts",
+    "import:establishments": "node dev/import-establishments.ts",
     "import:team": "node dev/import-team.ts",
     "import:traditions": "node dev/import-traditions.ts",
     "typecheck": "tsc --noEmit",

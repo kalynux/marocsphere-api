@@ -121,3 +121,16 @@ test("the reply lists a second table when the model kept one", async () => {
   assert.equal(reply.match(/Riad Palmier/g)?.length, 2);
   assert.equal(reply.match(/Table Safran/g)?.length, 2);
 });
+
+test("the team's addresses add none that the map already holds, and are neither starred nor put first", async () => {
+  const { readEstablishments, readMap, metres } = await import("../src/knowledge/map.ts");
+  const { nameKey } = await import("../src/text.ts");
+  const team = readEstablishments(), map = [...readMap(), ...readOverture()];
+  assert.ok(team.length > 70);
+  for (const p of team) {
+    assert.ok(!map.some((o) => o.city === p.city && nameKey(o.name) === nameKey(p.name) && metres(o, p) < 500), p.name);
+    assert.ok(p.known === 0 && !/étoile|star|luxe|gastro/i.test(p.type), p.name);
+    assert.ok(p.lat > 20 && p.lat < 36.1 && p.lng > -17.5 && p.lng < -0.9, p.name);
+  }
+  assert.ok(team.some((p) => p.need === "sport"));
+});
