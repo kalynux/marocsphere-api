@@ -58,6 +58,7 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("GET /api/public/community/posts", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/community/groups", LimitedAction.PUBLIC_SEARCH),
 			entry("GET /api/public/community/trips", LimitedAction.PUBLIC_SEARCH),
+			entry("GET /api/public/departures", LimitedAction.PUBLIC_SEARCH),
 
 			entry("POST /api/public/email-preferences/stop", LimitedAction.EMAIL_STOP),
 
@@ -93,7 +94,10 @@ public class RouteLimits implements WebMvcConfigurer {
 			entry("POST /api/client/community/trips/{id}/requests", LimitedAction.COMMUNITY),
 			entry("POST /api/client/community/trips/{id}/proposals", LimitedAction.COMMUNITY),
 			entry("PUT /api/client/community/trips/{id}/proposals/{proposalId}/vote", LimitedAction.COMMUNITY),
-			entry("DELETE /api/client/community/trips/{id}/proposals/{proposalId}/vote", LimitedAction.COMMUNITY));
+			entry("DELETE /api/client/community/trips/{id}/proposals/{proposalId}/vote", LimitedAction.COMMUNITY),
+
+			entry("POST /api/client/departures/{id}/seat", LimitedAction.COMMUNITY),
+			entry("POST /api/guide/departures", LimitedAction.POST));
 
 	private final RateLimiter limiter;
 

@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import com.mongodb.MongoException;
 import ma.marocsphere.config.BookingProperties;
@@ -18,6 +19,7 @@ import ma.marocsphere.core.errors.ErrorCode;
 import ma.marocsphere.modules.bookings.dto.BookingDtos;
 import ma.marocsphere.modules.bookings.models.AvailabilityRule;
 import ma.marocsphere.modules.bookings.models.OfferingType;
+import ma.marocsphere.modules.bookings.models.ProviderHold;
 import ma.marocsphere.modules.bookings.models.ProviderType;
 import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
@@ -261,13 +263,41 @@ public class BookingService {
 		}
 	}
 
-	/** The provider's bookings that hold time between {@code from} and {@code to}. */
+	/**
+	 * Keeps this time for something else than a booking (D-213), in the caller's transaction: a booking made at the same
+	 * moment makes one of the two fail. The same {@code id} again moves it.
+	 *
+	 * @throws AppException PROVIDER_BUSY when the provider has a booking or something else then
+	 */
+	public void hold(ProviderHold hold) {
+		mongo.upsert(Query.query(Criteria.where("_id").is(hold.providerType() + ":" + hold.providerId())),
+				new Update().inc("n", 1), Collections.PROVIDER_LOCKS);
+		mongo.remove(Query.query(Criteria.where("_id").is(hold.id())), ProviderHold.class);
+		if (!busy(hold.providerType(), hold.providerId(), hold.startAt(), hold.endAt(), clock.instant()).isEmpty()) {
+			throw new AppException(ErrorCode.PROVIDER_BUSY);
+		}
+		mongo.insert(hold);
+	}
+
+	/** In the caller's transaction, if there is one. */
+	public void release(String holdId) {
+		mongo.remove(Query.query(Criteria.where("_id").is(holdId)), ProviderHold.class);
+	}
+
+	/** The provider's bookings, and what else they do, that hold time between {@code from} and {@code to}. */
 	List<SlotCalculator.Busy> busy(ProviderType type, String providerId, Instant from, Instant to, Instant now) {
-		return mongo.find(ReservationService.holdingTime(type, providerId, from, to, now), Reservation.class)
+		Stream<SlotCalculator.Busy> booked = mongo
+			.find(ReservationService.holdingTime(type, providerId, from, to, now), Reservation.class)
 			.stream()
 			.map(b -> new SlotCalculator.Busy(b.getOfferingType(), b.getOfferingId(), b.getStartAt(), b.getEndAt(),
-					b.getParticipants()))
-			.toList();
+					b.getParticipants()));
+		// Of no offering: it shares its time with no booking.
+		Stream<SlotCalculator.Busy> held = mongo
+			.find(Query.query(Criteria.where("providerType").is(type).and("providerId").is(providerId).and("startAt").lt(to)
+				.and("endAt").gt(from)), ProviderHold.class)
+			.stream()
+			.map(h -> new SlotCalculator.Busy(null, h.id(), h.startAt(), h.endAt(), 0));
+		return Stream.concat(booked, held).toList();
 	}
 
 	static boolean retryable(Throwable ex) {

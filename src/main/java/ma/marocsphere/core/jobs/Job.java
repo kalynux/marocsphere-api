@@ -26,6 +26,7 @@ public enum Job {
 	REVIEWS_INVITE("reviews-invite", Duration.ofHours(3)),
 	REPORTS_ERASE("reports-erase", Duration.ofDays(3)),
 	POSTS_DELETE_DRAFTS("posts-delete-drafts", Duration.ofDays(3)),
+	DEPARTURES_DECIDE("departures-decide", Duration.ofHours(3)),
 	SHIPMENTS_TRACK("shipments-track", Duration.ofHours(6)),
 	EARNINGS_RELEASE("earnings-release", Duration.ofHours(3)),
 	/** Late one hour after the 1st or the 15th at 07:00, however long ago the last run. */

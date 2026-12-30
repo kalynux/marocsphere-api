@@ -43,7 +43,7 @@ public class TripViewer {
 					t.getEndDate(), t.getPlaces(), t.getMemberCount(), t.getLanguages(), t.getInterestGroupId(),
 					t.getStatus(), trips.isPast(t), ReviewViewer.shortName(people.get(t.getOrganiserUserId())),
 					me == null ? null : me.getStatus(), t.getOrganiserUserId().equals(viewerId),
-					member ? me.getUnread() : 0, member ? t.getHiddenReason() : null, t.getCreatedAt());
+					member ? me.getUnread() : 0, member && me.isChangeToAccept(), member ? t.getHiddenReason() : null, t.getCreatedAt());
 		}).toList();
 	}
 
@@ -56,7 +56,7 @@ public class TripViewer {
 		return list.stream()
 			.map(m -> new TripDtos.MemberView(m.getId(), ReviewViewer.shortName(people.get(m.getUserId())),
 					m.isOrganiser(), m.getUserId().equals(viewerId), m.getStatus(),
-					m.getStatus() == TripMemberStatus.REQUESTED ? m.getNote() : null, m.getStatusAt()))
+					m.getStatus() == TripMemberStatus.REQUESTED ? m.getNote() : null, m.isChangeToAccept(), m.getStatusAt()))
 			.toList();
 	}
 

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -220,9 +221,23 @@ public class TripService {
 		if (req.places() < trip.getMemberCount()) {
 			throw UserService.invalidField("places", "There are already " + trip.getMemberCount() + " people in this group");
 		}
+		String cityBefore = trip.getCityKey();
+		LocalDate startBefore = trip.getStartDate();
+		LocalDate endBefore = trip.getEndDate();
 		apply(trip, req);
+		boolean moved = !trip.getCityKey().equals(cityBefore) || !trip.getStartDate().equals(startBefore)
+				|| !trip.getEndDate().equals(endBefore);
 		try {
-			return mongo.save(trip);
+			return transactions.write(() -> {
+				TripGroup saved = mongo.save(trip);
+				List<String> others = moved ? otherMembers(saved) : List.of();
+				if (!others.isEmpty()) {
+					mongo.updateMulti(Query.query(Criteria.where("tripId").is(id).and("status").is(TripMemberStatus.MEMBER)
+						.and("organiser").is(false)), Update.update("changeToAccept", true), TripMember.class);
+					events.publishEvent(new TripEvents.Changed(saved, others));
+				}
+				return saved;
+			});
 		}
 		catch (OptimisticLockingFailureException ex) {
 			throw new AppException(ErrorCode.CONFLICT, "The group changed meanwhile: reload it and try again");
@@ -252,8 +267,47 @@ public class TripService {
 
 	/** For good: nobody joins or writes any more. Closing again changes nothing. */
 	public TripGroup close(String userId, String id) {
-		requireOrganised(userId, id);
-		return mongo.findAndModify(byId(id), change().set("status", TripStatus.CLOSED), RETURN_NEW, TripGroup.class);
+		TripGroup trip = requireOrganised(userId, id);
+		if (trip.getStatus() == TripStatus.CLOSED) {
+			return trip;
+		}
+		return transactions.writeAgainOnConflict(() -> {
+			TripGroup closed = mongo.findAndModify(byId(id), change().set("status", TripStatus.CLOSED), RETURN_NEW,
+					TripGroup.class);
+			events.publishEvent(new TripEvents.Closed(closed, otherMembers(closed)));
+			return closed;
+		});
+	}
+
+	/** Another member organises it from now on; the organiser stays in it as a member, and may leave. */
+	public void give(String userId, String id, String memberId) {
+		TripGroup trip = requireOrganised(userId, id);
+		requireGoingOn(trip);
+		TripMember next = requireOther(id, memberId);
+		requireStatus(next, TripMemberStatus.MEMBER);
+		if (!users.findById(next.getUserId()).map(User::isEnabled).orElse(false)) {
+			throw new AppException(ErrorCode.TRIP_REQUEST_REFUSED);
+		}
+		transactions.writeAgainOnConflict(() -> {
+			TripGroup given = mongo.findAndModify(
+					Query.query(Criteria.where("_id").is(id).and("organiserUserId").is(new ObjectId(userId))),
+					change().set("organiserUserId", new ObjectId(next.getUserId())).set("organiserEnabled", true), RETURN_NEW,
+					TripGroup.class);
+			if (given == null || mongo.updateFirst(memberIn(next), new Update().set("organiser", true)
+				.set("changeToAccept", false), TripMember.class).getModifiedCount() == 0) {
+				throw changedMeanwhile();
+			}
+			mongo.updateFirst(Query.query(Criteria.where("tripId").is(id).and("userId").is(userId)),
+					Update.update("organiser", false), TripMember.class);
+			events.publishEvent(new TripEvents.Given(given));
+			return null;
+		});
+	}
+
+	/** The members the organiser tells things to. */
+	private List<String> otherMembers(TripGroup trip) {
+		return mongo.find(Query.query(Criteria.where("tripId").is(trip.getId()).and("status").is(TripMemberStatus.MEMBER)
+			.and("organiser").is(false)), TripMember.class).stream().map(TripMember::getUserId).toList();
 	}
 
 	/** @throws AppException TRIP_FULL when the last place was taken meanwhile */
@@ -265,8 +319,7 @@ public class TripService {
 			return;
 		}
 		requireStatus(asked, TripMemberStatus.REQUESTED);
-		enter(trip, asked);
-		events.publishEvent(new TripEvents.Answered(trip, asked.getUserId(), TripMemberStatus.MEMBER));
+		enter(trip, asked, new TripEvents.Answered(trip, asked.getUserId(), TripMemberStatus.MEMBER));
 	}
 
 	public void decline(String userId, String id, String memberId) {
@@ -313,23 +366,31 @@ public class TripService {
 		TripMember asked;
 		if (mine == null) {
 			try {
-				asked = mongo.insert(new TripMember(id, userId, TripMemberStatus.REQUESTED, false, note, now, now));
+				asked = transactions.write(() -> {
+					TripMember inserted = mongo
+						.insert(new TripMember(id, userId, TripMemberStatus.REQUESTED, false, note, now, now));
+					events.publishEvent(new TripEvents.Requested(trip, inserted));
+					return inserted;
+				});
 			}
-			catch (DuplicateKeyException ex) {
+			catch (DuplicateKeyException | OptimisticLockingFailureException ex) {
 				// Asked twice at once: the other request counts, and told the organiser.
 				return member(id, userId).orElseThrow(TripService::notFound);
 			}
 		}
 		else {
-			asked = mongo.findAndModify(memberIn(mine),
-					new Update().set("status", TripMemberStatus.REQUESTED).set("note", note).set("adultConfirmedAt", now)
-						.set("statusAt", now).set("unread", 0),
-					RETURN_NEW, TripMember.class);
-			if (asked == null) {
-				throw changedMeanwhile();
-			}
+			asked = transactions.writeAgainOnConflict(() -> {
+				TripMember again = mongo.findAndModify(memberIn(mine),
+						new Update().set("status", TripMemberStatus.REQUESTED).set("note", note).set("adultConfirmedAt", now)
+							.set("statusAt", now).set("unread", 0).set("changeToAccept", false),
+						RETURN_NEW, TripMember.class);
+				if (again == null) {
+					throw changedMeanwhile();
+				}
+				events.publishEvent(new TripEvents.Requested(trip, again));
+				return again;
+			});
 		}
-		events.publishEvent(new TripEvents.Requested(trip));
 		return asked;
 	}
 
@@ -343,7 +404,13 @@ public class TripService {
 		requireStatus(mine, TripMemberStatus.INVITED);
 		requireGoingOn(trip);
 		mongo.updateFirst(memberIn(mine), Update.update("adultConfirmedAt", clock.instant()), TripMember.class);
-		enter(trip, mine);
+		enter(trip, mine, null);
+	}
+
+	/** They still come, after the city or the dates changed. */
+	public void acceptChange(String userId, String id) {
+		mongo.updateFirst(Query.query(Criteria.where("_id").is(requireMember(userId, id).getId())),
+				Update.update("changeToAccept", false), TripMember.class);
 	}
 
 	/** Leaves the group, takes the request back or refuses the invitation. */
@@ -353,7 +420,10 @@ public class TripService {
 			throw new AppException(ErrorCode.TRIP_ORGANISER_STAYS);
 		}
 		switch (mine.getStatus()) {
-			case MEMBER -> out(mine, TripMemberStatus.LEFT);
+			case MEMBER -> {
+				out(mine, TripMemberStatus.LEFT);
+				find(id).ifPresent(trip -> events.publishEvent(new TripEvents.MemberLeft(trip)));
+			}
 			case REQUESTED, INVITED -> move(mine, TripMemberStatus.LEFT);
 			case LEFT, DECLINED, REMOVED -> {
 			}
@@ -452,7 +522,9 @@ public class TripService {
 		if (changed == null) {
 			throw notFound();
 		}
-		events.publishEvent(new TripEvents.Moderated(changed));
+		List<String> everyone = new ArrayList<>(otherMembers(changed));
+		everyone.add(changed.getOrganiserUserId());
+		events.publishEvent(new TripEvents.Moderated(changed, everyone));
 		return changed;
 	}
 
@@ -470,22 +542,26 @@ public class TripService {
 		Instant now = clock.instant();
 		if (known == null) {
 			try {
-				mongo.insert(new TripMember(id, person.getId(), TripMemberStatus.INVITED, false, null, null, now));
+				transactions.write(() -> {
+					mongo.insert(new TripMember(id, person.getId(), TripMemberStatus.INVITED, false, null, null, now));
+					events.publishEvent(new TripEvents.Answered(trip, person.getId(), TripMemberStatus.INVITED));
+					return null;
+				});
 			}
-			catch (DuplicateKeyException ex) {
+			catch (DuplicateKeyException | OptimisticLockingFailureException ex) {
 				throw changedMeanwhile();
 			}
 		}
 		else if (known.getStatus() == TripMemberStatus.LEFT) {
-			move(known, TripMemberStatus.INVITED);
+			transactions.writeAgainOnConflict(() -> {
+				move(known, TripMemberStatus.INVITED);
+				events.publishEvent(new TripEvents.Answered(trip, person.getId(), TripMemberStatus.INVITED));
+				return null;
+			});
 		}
 		else if (known.getStatus() == TripMemberStatus.DECLINED || known.getStatus() == TripMemberStatus.REMOVED) {
 			throw new AppException(ErrorCode.TRIP_REQUEST_REFUSED);
 		}
-		else {
-			return;
-		}
-		events.publishEvent(new TripEvents.Answered(trip, person.getId(), TripMemberStatus.INVITED));
 	}
 
 	public void staffRemove(String id, String memberId) {
@@ -497,7 +573,7 @@ public class TripService {
 	private static final FindAndModifyOptions RETURN_NEW = FindAndModifyOptions.options().returnNew(true);
 
 	/** Takes a place and makes them a member, both or neither. */
-	private void enter(TripGroup trip, TripMember member) {
+	private void enter(TripGroup trip, TripMember member, Object event) {
 		transactions.writeAgainOnConflict(() -> {
 			if (mongo.updateFirst(
 					Query.query(Criteria.where("_id").is(trip.getId()).and("status").is(TripStatus.OPEN).and("hiddenAt").is(null)
@@ -507,6 +583,9 @@ public class TripService {
 				throw new AppException(ErrorCode.TRIP_FULL);
 			}
 			move(member, TripMemberStatus.MEMBER);
+			if (event != null) {
+				events.publishEvent(event);
+			}
 			return null;
 		});
 	}
@@ -522,7 +601,8 @@ public class TripService {
 	/** Only from the status it was read with: two answers at once cannot both count. */
 	private void move(TripMember member, TripMemberStatus status) {
 		if (mongo.updateFirst(memberIn(member),
-				new Update().set("status", status).set("statusAt", clock.instant()).set("unread", 0), TripMember.class)
+				new Update().set("status", status).set("statusAt", clock.instant()).set("unread", 0)
+					.set("changeToAccept", false), TripMember.class)
 			.getModifiedCount() == 0) {
 			throw changedMeanwhile();
 		}

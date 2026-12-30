@@ -110,6 +110,21 @@ public class ClientTripController {
 		return ApiResponse.ok(viewer.view(jwt.getSubject(), trips.require(id)));
 	}
 
+	/** The reader still comes, after the city or the dates changed. */
+	@PostMapping("/{id}/change/accept")
+	public ApiResponse<TripDtos.TripView> acceptChange(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+		trips.acceptChange(jwt.getSubject(), id);
+		return ApiResponse.ok(viewer.view(jwt.getSubject(), trips.require(id)));
+	}
+
+	/** The organiser gives the group to another member, for example before leaving it. */
+	@PostMapping("/{id}/members/{memberId}/organiser")
+	public ApiResponse<List<TripDtos.MemberView>> give(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
+			@PathVariable String memberId) {
+		trips.give(jwt.getSubject(), id, memberId);
+		return members(jwt, id);
+	}
+
 	/** Leaves the group, takes the request back or refuses the invitation. */
 	@DeleteMapping("/{id}/membership")
 	public ApiResponse<Void> leave(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {

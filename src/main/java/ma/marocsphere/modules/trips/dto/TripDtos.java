@@ -79,17 +79,18 @@ public final class TripDtos {
 
 	/**
 	 * One group in a list. {@code organiser}: "Amina B.", null for a visitor. {@code mine}: where the reader stands,
-	 * null when they never asked. {@code unread}: a member's.
+	 * null when they never asked. {@code unread}: a member's. {@code changeToAccept}: the city or the dates changed, and
+	 * the reader has not said that they still come.
 	 */
 	public record TripView(String id, String title, String description, String city, LocalDate startDate,
 			LocalDate endDate, int places, int memberCount, List<String> languages, String interestGroupId,
 			TripStatus status, boolean past, String organiser, TripMemberStatus mine, boolean organisedByMe, int unread,
-			String hiddenReason, Instant createdAt) {
+			boolean changeToAccept,			String hiddenReason, Instant createdAt) {
 	}
 
-	/** {@code id} stands for the person in this group. {@code note}: for the organiser, on a request. */
+	/** {@code id} stands for the person in this group. {@code note}: for the organiser, on a request. {@code changeToAccept}: see {@link TripView}. */
 	public record MemberView(String id, String name, boolean organiser, boolean me, TripMemberStatus status, String note,
-			Instant since) {
+			boolean changeToAccept, Instant since) {
 	}
 
 	/** {@code body} is null when MarocSphere hid the message. {@code name} is null once the account is closed. */

@@ -230,13 +230,19 @@ public class CooperativeService {
 					"Artisans belong to this cooperative: merge it into another one instead",
 					Map.of("artisanCount", members));
 		}
+		long departures = mongo.count(Query.query(ofCooperative(coop).and("status").ne("CANCELLED")
+			.and("startDate").gt(clock.instant())), Collections.DEPARTURES);
+		if (departures > 0) {
+			throw new AppException(ErrorCode.COOPERATIVE_IN_USE, "Travellers can still join its departures: cancel them first",
+					Map.of("departureCount", departures));
+		}
 		cooperatives.delete(coop);
 		deleteCover(coop);
 	}
 
 	/**
 	 * A duplicate ({@code id}) is folded into the cooperative that stays ({@code intoId}): its
-	 * artisans move over, then it is deleted, with its page and its licences. One transaction.
+	 * artisans and its departures move over, then it is deleted, with its page and its licences. One transaction.
 	 */
 	public Cooperative merge(String id, String intoId) {
 		if (id.equals(intoId)) {
@@ -248,10 +254,17 @@ public class CooperativeService {
 		tx.executeWithoutResult(status -> {
 			mongo.updateMulti(Query.query(Criteria.where("cooperativeId").is(from.getId())),
 					new Update().set("cooperativeId", into.getId()).set("independent", false), Artisan.class);
+			mongo.updateMulti(Query.query(ofCooperative(from)), new Update().set("cooperativeId", new ObjectId(into.getId())),
+					Collections.DEPARTURES);
 			cooperatives.delete(from);
 		});
 		deleteCover(from);
 		return into;
+	}
+
+	/** Its departures (D-213), by the name of their collection: that module knows this one. */
+	private static Criteria ofCooperative(Cooperative c) {
+		return Criteria.where("cooperativeId").is(new ObjectId(c.getId()));
 	}
 
 	private void deleteCover(Cooperative gone) {

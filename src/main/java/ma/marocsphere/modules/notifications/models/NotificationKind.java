@@ -100,9 +100,33 @@ public enum NotificationKind {
 	TRIP_MEMBER_REMOVED(NotificationCategory.MESSAGE),
 	/** Only the first message they have not read: one notification for a burst. */
 	TRIP_MESSAGE_RECEIVED(NotificationCategory.MESSAGE),
-	/** MarocSphere hid the group, or changed the reason: {@code data.reason}. To its organiser. */
+	/** MarocSphere hid the group, or changed the reason: {@code data.reason}. To everyone in it. */
 	TRIP_HIDDEN(NotificationCategory.SYSTEM),
-	TRIP_SHOWN(NotificationCategory.SYSTEM);
+	TRIP_SHOWN(NotificationCategory.SYSTEM),
+	/** The organiser changed the city or the dates: they say whether they still come. */
+	TRIP_CHANGED(NotificationCategory.MESSAGE),
+	/** The organiser ended the group. */
+	TRIP_CLOSED(NotificationCategory.MESSAGE),
+	/** Someone left the group they organise. */
+	TRIP_MEMBER_LEFT(NotificationCategory.MESSAGE),
+	/** The organiser gave them the group. */
+	TRIP_ORGANISER_GIVEN(NotificationCategory.MESSAGE),
+	/** Someone joined a guide's departure (D-213): {@code data.departureId}, {@code data.departureTitle}, {@code data.people}. */
+	PROVIDER_DEPARTURE_JOINED(NotificationCategory.RESERVATION),
+	/** Staff read their first one: it is on the site. */
+	PROVIDER_DEPARTURE_APPROVED(NotificationCategory.RESERVATION),
+	/** They gave their places back: {@code data.people}. */
+	PROVIDER_DEPARTURE_LEFT(NotificationCategory.RESERVATION),
+	/** Enough people are in: the guide leaves. */
+	PROVIDER_DEPARTURE_CONFIRMED(NotificationCategory.RESERVATION),
+	/** Not by the guide: {@code data.cause} is MINIMUM_NOT_REACHED, NOT_APPROVED or STAFF, with {@code data.reason}. */
+	PROVIDER_DEPARTURE_CANCELLED(NotificationCategory.RESERVATION),
+	/** It leaves for sure: {@code data.startAt}, {@code data.meetingPoint}. */
+	CLIENT_DEPARTURE_CONFIRMED(NotificationCategory.RESERVATION),
+	/** {@code data.cause} is MINIMUM_NOT_REACHED, HOST, STAFF or HOST_LEFT; {@code data.reason} with HOST and STAFF. */
+	CLIENT_DEPARTURE_CANCELLED(NotificationCategory.RESERVATION),
+	/** Support took their places back. */
+	CLIENT_DEPARTURE_REMOVED(NotificationCategory.RESERVATION);
 
 	private final NotificationCategory category;
 

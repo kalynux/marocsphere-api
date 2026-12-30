@@ -35,6 +35,9 @@ public class TripMember {
 	/** Messages they have not read. */
 	private int unread;
 
+	/** The city or the dates changed since they joined, and they have not said that they still come. */
+	private boolean changeToAccept;
+
 	/** The last change of {@code status}. */
 	private Instant statusAt;
 
@@ -85,6 +88,10 @@ public class TripMember {
 
 	public int getUnread() {
 		return unread;
+	}
+
+	public boolean isChangeToAccept() {
+		return changeToAccept;
 	}
 
 	public Instant getStatusAt() {

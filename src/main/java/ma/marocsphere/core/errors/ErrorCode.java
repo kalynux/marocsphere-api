@@ -187,12 +187,31 @@ public enum ErrorCode {
 	TRIP_REQUEST_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 10 requests can wait for an answer"),
 	TRIP_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 5 travel groups can be open at once"),
 	/** The organiser closes the group, never leaves it. */
-	TRIP_ORGANISER_STAYS(HttpStatus.CONFLICT, "The organiser closes the group instead of leaving it"),
+	TRIP_ORGANISER_STAYS(HttpStatus.CONFLICT, "The organiser closes the group, or gives it to another member first"),
 	TRIP_ORGANISER_ONLY(HttpStatus.FORBIDDEN, "Only the organiser of the group does this"),
 	TRIP_PROPOSAL_EXISTS(HttpStatus.CONFLICT, "Someone proposed this already for this day: vote for it"),
 	TRIP_PROPOSAL_LIMIT_REACHED(HttpStatus.CONFLICT, "A group has at most 100 proposals"),
 	/** Nothing to copy: the organiser kept no proposal yet. */
 	TRIP_NOTHING_KEPT(HttpStatus.CONFLICT, "The organiser has kept no stop yet"),
+
+	// ── Departures (D-213) ────────────────────────────────────────────────────
+	/** Cancelled, started, or its day to decide is over. */
+	DEPARTURE_CLOSED(HttpStatus.CONFLICT, "This departure is closed"),
+	DEPARTURE_FULL(HttpStatus.CONFLICT, "Not enough places left in this departure"),
+	/** Support took them out once. */
+	DEPARTURE_JOIN_REFUSED(HttpStatus.CONFLICT, "This traveller cannot join this departure"),
+	DEPARTURE_JOIN_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 10 departures to come can be joined at once"),
+	DEPARTURE_LIMIT_REACHED(HttpStatus.CONFLICT, "At most 10 departures to come can be open at once"),
+	/** Only a certified guide who is on the marketplace opens one. */
+	DEPARTURE_HOST_NOT_LISTED(HttpStatus.CONFLICT, "Only a certified guide who is available can open a departure"),
+	/** Someone joined: the dates, the city, the price and the minimum stay as they are. */
+	DEPARTURE_LOCKED(HttpStatus.CONFLICT, "Travellers joined: the dates, the city, the price and the minimum no longer change"),
+	/** The guide or the artisan has a booking or another departure on these days. */
+	PROVIDER_BUSY(HttpStatus.CONFLICT, "There is already a booking or a departure on these days"),
+	/** Nobody to leave with. */
+	DEPARTURE_EMPTY(HttpStatus.CONFLICT, "Nobody joined this departure yet"),
+	/** Staff cancel a guide's departure, but never write it. */
+	DEPARTURE_GUIDE_ONLY(HttpStatus.CONFLICT, "Only its guide changes this departure"),
 
 	// ── Landmarks and itineraries ─────────────────────────────────────────────
 	/** Another landmark has this name in this zone. */

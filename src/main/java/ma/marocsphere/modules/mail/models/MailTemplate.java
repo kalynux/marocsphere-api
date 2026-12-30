@@ -58,6 +58,22 @@ public enum MailTemplate {
 	/** To the client: {3} participants, {4} where to meet, {5} the phone to call or nothing (P2.6). */
 	BOOKING_SESSION_REMINDER("bookingSessionReminder"),
 
+	// ── Departures (D-213), to the travellers. {0} title, {1} when it starts ──
+
+	/** {2} where to meet, {3} the price per person. */
+	DEPARTURE_CONFIRMED("departureConfirmed"),
+	/** {2} why. */
+	DEPARTURE_CANCELLED("departureCancelled"),
+
+	// ── Travel groups (D-212). {0} the group's title. Never who wrote or asked ──
+
+	TRIP_REQUEST("tripRequest", EmailTopic.MESSAGES),
+	TRIP_ACCEPTED("tripAccepted"),
+	TRIP_INVITATION("tripInvitation", EmailTopic.MESSAGES),
+	/** {1} the city, {2} the first day, {3} the last one. */
+	TRIP_CHANGED("tripChanged"),
+	TRIP_CLOSED("tripClosed"),
+
 	// ── Orders (P1.2). {0} reference ──
 
 	/** One per payment: {0} the references, {1} every order with its lines, {2} the total. */

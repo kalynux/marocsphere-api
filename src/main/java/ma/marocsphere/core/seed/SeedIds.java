@@ -44,6 +44,8 @@ public final class SeedIds {
 	public static final int TRIP_MEMBERS = 32;
 	public static final int TRIP_MESSAGES = 33;
 	public static final int TRIP_PROPOSALS = 34;
+	public static final int DEPARTURES = 35;
+	public static final int DEPARTURE_SEATS = 36;
 
 	private SeedIds() {
 	}

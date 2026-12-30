@@ -35,6 +35,9 @@ import ma.marocsphere.modules.reports.models.ReportAction;
 import ma.marocsphere.modules.reports.models.ReportCase;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
+import ma.marocsphere.modules.departures.events.DepartureEvents;
+import ma.marocsphere.modules.departures.models.CancelCause;
+import ma.marocsphere.modules.departures.models.Departure;
 import ma.marocsphere.modules.trips.events.TripEvents;
 import ma.marocsphere.modules.trips.models.TripGroup;
 import ma.marocsphere.modules.users.models.User;
@@ -96,6 +99,8 @@ public class NotificationProducers {
 	static final String EXPERIENCE = "EXPERIENCE";
 	static final String POST = "POST";
 	static final String TRIP = "TRIP";
+
+	static final String DEPARTURE = "DEPARTURE";
 
 	private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRENCH);
 
@@ -508,13 +513,119 @@ public class NotificationProducers {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void onTripModerated(TripEvents.Moderated event) {
 		TripGroup t = event.trip();
-		if (t.isHidden()) {
-			trip(t, t.getOrganiserUserId(), NotificationKind.TRIP_HIDDEN, "Groupe masqué",
-					"MarocSphere a masqué votre groupe « " + t.getTitle() + " » : " + t.getHiddenReason());
+		for (String userId : event.memberUserIds()) {
+			if (t.isHidden()) {
+				trip(t, userId, NotificationKind.TRIP_HIDDEN, "Groupe masqué",
+						"MarocSphere a masqué le groupe « " + t.getTitle() + " » : " + t.getHiddenReason());
+			}
+			else {
+				trip(t, userId, NotificationKind.TRIP_SHOWN, "Groupe rétabli",
+						"Le groupe « " + t.getTitle() + " » est de nouveau visible.");
+			}
 		}
-		else {
-			trip(t, t.getOrganiserUserId(), NotificationKind.TRIP_SHOWN, "Groupe rétabli",
-					"Votre groupe « " + t.getTitle() + " » est de nouveau visible.");
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripChanged(TripEvents.Changed event) {
+		for (String userId : event.memberUserIds()) {
+			trip(event.trip(), userId, NotificationKind.TRIP_CHANGED, "Le voyage a changé",
+					"La ville ou les dates de « " + event.trip().getTitle() + " » ont changé : dites si vous venez toujours.");
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripClosed(TripEvents.Closed event) {
+		for (String userId : event.memberUserIds()) {
+			trip(event.trip(), userId, NotificationKind.TRIP_CLOSED, "Groupe fermé",
+					"L'organisateur a fermé le groupe « " + event.trip().getTitle() + " ».");
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripMemberLeft(TripEvents.MemberLeft event) {
+		trip(event.trip(), event.trip().getOrganiserUserId(), NotificationKind.TRIP_MEMBER_LEFT, "Un départ du groupe",
+				"Une personne a quitté le groupe « " + event.trip().getTitle() + " ».");
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onTripGiven(TripEvents.Given event) {
+		trip(event.trip(), event.trip().getOrganiserUserId(), NotificationKind.TRIP_ORGANISER_GIVEN,
+				"Vous organisez le groupe", "Le groupe « " + event.trip().getTitle() + " » est maintenant à vous.");
+	}
+
+	// ── Departures (D-213). A cooperative has no account: staff read its departures in the admin ──
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureJoined(DepartureEvents.Joined event) {
+		departure(event.departure(), event.departure().getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_JOINED,
+				"Nouvelle inscription", "Une nouvelle inscription pour « " + event.departure().getTitle() + " ».",
+				event.people());
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureApproved(DepartureEvents.Approved event) {
+		departure(event.departure(), event.departure().getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_APPROVED,
+				"Départ en ligne", "Votre départ « " + event.departure().getTitle() + " » est sur le site.", null);
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureLeft(DepartureEvents.Left event) {
+		departure(event.departure(), event.departure().getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_LEFT,
+				"Désistement", "Une inscription est annulée pour « " + event.departure().getTitle() + " ».", event.people());
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureRemoved(DepartureEvents.Removed event) {
+		departure(event.departure(), event.userId(), NotificationKind.CLIENT_DEPARTURE_REMOVED,
+				"Vous n'êtes plus inscrit", "Vous ne faites plus partie du départ « " + event.departure().getTitle() + " ».",
+				null);
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureConfirmed(DepartureEvents.Confirmed event) {
+		Departure d = event.departure();
+		String message = "Le départ « " + d.getTitle() + " » est confirmé.";
+		for (String userId : event.userIds()) {
+			departure(d, userId, NotificationKind.CLIENT_DEPARTURE_CONFIRMED, "Départ confirmé", message, null);
+		}
+		if (!event.byHost()) {
+			departure(d, d.getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_CONFIRMED, "Départ confirmé", message, null);
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+	public void onDepartureCancelled(DepartureEvents.Cancelled event) {
+		Departure d = event.departure();
+		String message = "Le départ « " + d.getTitle() + " » est annulé."
+				+ (d.getCancelReason() == null ? "" : " " + d.getCancelReason());
+		for (String userId : event.userIds()) {
+			departure(d, userId, NotificationKind.CLIENT_DEPARTURE_CANCELLED, "Départ annulé", message, null);
+		}
+		if (d.getCancelCause() != CancelCause.HOST && d.getCancelCause() != CancelCause.HOST_LEFT) {
+			departure(d, d.getHostUserId(), NotificationKind.PROVIDER_DEPARTURE_CANCELLED, "Départ annulé", message, null);
+		}
+	}
+
+	private void departure(Departure d, String userId, NotificationKind kind, String title, String message,
+			Integer people) {
+		if (userId == null) {
+			return;
+		}
+		try {
+			Map<String, Object> data = new LinkedHashMap<>();
+			data.put("departureId", d.getId());
+			data.put("departureTitle", d.getTitle());
+			data.put("startAt", d.startAt().toString());
+			data.put("meetingPoint", d.getMeetingPoint());
+			putIfSet(data, "people", people);
+			if (d.getCancelCause() != null) {
+				data.put("cause", d.getCancelCause().name());
+				putIfSet(data, "reason", d.getCancelReason());
+			}
+			notifications.send(userId, kind, title, message, data, DEPARTURE, d.getId());
+		}
+		catch (RuntimeException ex) {
+			log.error("could not notify {} for the departure {}: {}", kind, d.getId(), ex.toString());
 		}
 	}
 

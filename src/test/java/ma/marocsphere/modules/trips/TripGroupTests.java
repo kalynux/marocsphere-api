@@ -230,6 +230,50 @@ class TripGroupTests extends BookingApiTest {
 		ask(client, id).andExpect(status().isConflict());
 	}
 
+	long mails(User to, String template) {
+		return mongo.getCollection(Collections.MAIL_OUTBOX)
+			.countDocuments(new org.bson.Document("recipient", to.getEmail()).append("template", template));
+	}
+
+	// ── What the organiser changes ───────────────────────────────────────────
+
+	@Test
+	void theMembersSayWhetherTheyStillComeWhenTheTripChanges() throws Exception {
+		String id = shared(4);
+		assertThat(mails(amina, "TRIP_REQUEST")).isEqualTo(1);
+		assertThat(mails(client, "TRIP_ACCEPTED")).isEqualTo(1);
+		putAs(amina, TRIPS + "/" + id, body("Fès", 10, 5)).andExpect(status().isOk());
+		assertThat(notified(client, "TRIP_CHANGED")).as("more places: nothing to accept").isEmpty();
+
+		putAs(amina, TRIPS + "/" + id, body("Safi", 12, 5)).andExpect(jsonPath("$.data.changeToAccept").value(false));
+		assertThat(notified(client, "TRIP_CHANGED")).hasSize(1);
+		assertThat(mails(client, "TRIP_CHANGED")).isEqualTo(1);
+		getAs(client, TRIPS + "/" + id).andExpect(jsonPath("$.data.changeToAccept").value(true));
+		getAs(amina, TRIPS + "/" + id + "/members").andExpect(jsonPath("$.data[1].changeToAccept").value(true));
+		postAs(omar, TRIPS + "/" + id + "/change/accept", null).andExpect(status().isNotFound());
+		postAs(client, TRIPS + "/" + id + "/change/accept", null).andExpect(jsonPath("$.data.changeToAccept").value(false));
+
+		postAs(amina, TRIPS + "/" + id + "/close", null).andExpect(status().isOk());
+		postAs(amina, TRIPS + "/" + id + "/close", null).andExpect(status().isOk());
+		assertThat(notified(client, "TRIP_CLOSED")).hasSize(1);
+		assertThat(mails(client, "TRIP_CLOSED")).isEqualTo(1);
+	}
+
+	@Test
+	void theOrganiserGivesTheGroupThenLeaves() throws Exception {
+		String id = shared(4);
+		ask(omar, id).andExpect(status().isOk());
+		String members = TRIPS + "/" + id + "/members/";
+		postAs(client, members + memberId(client, id, "John S.") + "/organiser", null).andExpect(status().isNotFound());
+		postAs(amina, members + memberId(amina, id, "Omar K.") + "/organiser", null).andExpect(status().isConflict());
+		postAs(amina, members + memberId(amina, id, "John S.") + "/organiser", null).andExpect(status().isOk());
+		assertThat(notified(client, "TRIP_ORGANISER_GIVEN")).hasSize(1);
+		getAs(client, TRIPS + "/" + id).andExpect(jsonPath("$.data.organisedByMe").value(true));
+		deleteAs(amina, TRIPS + "/" + id + "/membership").andExpect(status().isOk());
+		assertThat(notified(client, "TRIP_MEMBER_LEFT")).hasSize(1);
+		accept(client, id, "Omar K.").andExpect(status().isOk());
+	}
+
 	// ── Talk ─────────────────────────────────────────────────────────────────
 
 	@Test

@@ -3,7 +3,9 @@ package ma.marocsphere.modules.notifications.services;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -21,6 +23,8 @@ import ma.marocsphere.modules.bookings.models.Reservation;
 import ma.marocsphere.modules.bookings.models.ReservationStatus;
 import ma.marocsphere.modules.catalog.events.ProductEvents;
 import ma.marocsphere.modules.catalog.models.Product;
+import ma.marocsphere.modules.departures.events.DepartureEvents;
+import ma.marocsphere.modules.departures.models.Departure;
 import ma.marocsphere.modules.experiences.events.ExperienceEvents;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.guides.services.GuideService;
@@ -42,6 +46,9 @@ import ma.marocsphere.modules.payouts.models.Payout;
 import ma.marocsphere.modules.payouts.models.PayoutAccount;
 import ma.marocsphere.modules.reviews.events.ReviewEvents;
 import ma.marocsphere.modules.reviews.models.Review;
+import ma.marocsphere.modules.trips.events.TripEvents;
+import ma.marocsphere.modules.trips.models.TripGroup;
+import ma.marocsphere.modules.trips.models.TripMemberStatus;
 import ma.marocsphere.modules.users.models.User;
 import ma.marocsphere.modules.users.services.UserService;
 import org.slf4j.Logger;
@@ -72,6 +79,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class MailProducers {
 
 	private static final Logger log = LoggerFactory.getLogger(MailProducers.class);
+
+	/** Read the same in the three languages. */
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ROOT);
 
 	/** Someone who is reading the conversation gets no mail about it. */
 	static final Duration MESSAGE_WAIT = Duration.ofMinutes(10);
@@ -233,6 +243,71 @@ public class MailProducers {
 
 	private String bookingPage(User to, Reservation r) {
 		return page(to, isPartner(to) ? "/reservations/" : "/account/bookings/", r.getId());
+	}
+
+	// ── Departures (D-213): the two things a traveller must not miss ─────────
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onDepartureConfirmed(DepartureEvents.Confirmed event) {
+		Departure d = event.departure();
+		event.userIds()
+			.forEach(userId -> tell(userId, to -> departure(to, d, MailTemplate.DEPARTURE_CONFIRMED, d.getMeetingPoint(),
+					money(d.getPricePerPerson(), d.getCurrency(), to))));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onDepartureCancelled(DepartureEvents.Cancelled event) {
+		Departure d = event.departure();
+		event.userIds()
+			.forEach(userId -> tell(userId, to -> departure(to, d, MailTemplate.DEPARTURE_CANCELLED,
+					d.getCancelReason() != null ? phrase(to, "reason", d.getCancelReason())
+							: phrase(to, "departure." + d.getCancelCause().name()))));
+	}
+
+	private NewMail departure(User to, Departure d, MailTemplate template, String... more) {
+		return NewMail.of("departure-" + d.getStatus() + ":" + d.getId(), template, page(to, "/departures/", d.getId()),
+				Stream.concat(
+						Stream.of(d.getTitle(),
+								phrase(to, "when", MailFormats.date(d.startAt(), MailFormats.MOROCCO, language(to)))),
+						Stream.of(more))
+					.toArray(String[]::new));
+	}
+
+	// ── Travel groups (D-212) ────────────────────────────────────────────────
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onTripRequested(TripEvents.Requested event) {
+		trip(event.trip(), event.trip().getOrganiserUserId(), MailTemplate.TRIP_REQUEST, event.request().getId() + ":"
+				+ event.request().getStatusAt().toEpochMilli());
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onTripAnswered(TripEvents.Answered event) {
+		if (event.status() == TripMemberStatus.MEMBER || event.status() == TripMemberStatus.INVITED) {
+			trip(event.trip(), event.userId(), event.status() == TripMemberStatus.MEMBER ? MailTemplate.TRIP_ACCEPTED
+					: MailTemplate.TRIP_INVITATION, event.trip().getId());
+		}
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onTripChanged(TripEvents.Changed event) {
+		TripGroup t = event.trip();
+		event.memberUserIds()
+			.forEach(userId -> tell(userId, to -> NewMail.of("trip-changed:" + t.getId() + ":" + t.getVersion(),
+					MailTemplate.TRIP_CHANGED, page(to, "/community/travel/", t.getId()), t.getTitle(), t.getCity(),
+					t.getStartDate().format(DAY), t.getEndDate().format(DAY))));
+	}
+
+	@TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+	public void onTripClosed(TripEvents.Closed event) {
+		event.memberUserIds()
+			.forEach(userId -> trip(event.trip(), userId, MailTemplate.TRIP_CLOSED, event.trip().getId()));
+	}
+
+	/** {@code what}: made of ids, once per mail. */
+	private void trip(TripGroup t, String userId, MailTemplate template, String what) {
+		tell(userId, to -> NewMail.of(template.name().toLowerCase(Locale.ROOT).replace('_', '-') + ":" + what, template,
+				page(to, "/community/travel/", t.getId()), t.getTitle()));
 	}
 
 	// ── Orders ───────────────────────────────────────────────────────────────

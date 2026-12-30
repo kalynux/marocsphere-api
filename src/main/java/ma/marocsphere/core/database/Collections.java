@@ -199,6 +199,17 @@ public final class Collections {
 	/** The stops its members propose and vote on. */
 	public static final String TRIP_PROPOSALS = "trip_proposals";
 
+	// ── Departures (D-213) ──
+
+	/** What a guide or a cooperative offers on a fixed date, once enough people are in. */
+	public static final String DEPARTURES = "departures";
+
+	/** The time a provider keeps for something else than a booking: a departure. */
+	public static final String PROVIDER_HOLDS = "provider_holds";
+
+	/** Who joined which departure, and how many they are. */
+	public static final String DEPARTURE_SEATS = "departure_seats";
+
 	private Collections() {
 	}
 }
