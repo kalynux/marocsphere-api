@@ -5,6 +5,9 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-213 | departures.md | New document: a guide or a cooperative opens a departure on a fixed date, travellers join, it leaves once enough people are in; nothing is paid online. Pages to build: the list, one departure at `/departures/{id}`, "my departures", a block on the home page, on a guide's page and on a cooperative's | no |
+| 2026-12-30 | D-213 | travel-groups.md | A change of city or dates asks the members whether they still come (`changeToAccept` on a group and on a member, `POST …/{id}/change/accept`); the organiser can give the group to a member (`POST …/{id}/members/{memberId}/organiser`) | no |
+| 2026-12-30 | D-213 | notifications.md, email-verification.md | Four more `TRIP_…` kinds and three `CLIENT_DEPARTURE_…`: translate them. `TRIP_HIDDEN` and `TRIP_SHOWN` go to every member. Joining a departure needs a confirmed address | no |
 | 2026-12-30 | D-212 | travel-groups.md | New document: clients open a group for a trip, others join, they talk, vote on the stops and a guide. Pages to build: the list, a group, "new group", "my groups", a block on the home page | no |
 | 2026-12-30 | D-212 | notifications.md, reports.md, email-verification.md | Eight kinds `TRIP_…` that open the group; two more `itemType`, `TRIP` and `TRIP_MESSAGE`; joining and writing need a confirmed address | no |
 | 2026-12-30 | D-211 | cooperatives.md | New document: the cooperatives have a page: story, artisans, products, workshops, licences declared or verified. Pages to build: the list with its map, one cooperative | no |

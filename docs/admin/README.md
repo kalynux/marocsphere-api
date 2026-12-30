@@ -35,6 +35,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [review-moderation.md](review-moderation.md) | Reviews of artisans, guides and MarocSphere: hide, approve, refuse |
 | [community-management.md](community-management.md) | The travellers' posts: hide with a reason, show again; the interest groups |
 | [travel-groups.md](travel-groups.md) | The travel groups: see, invite, take out, hide |
+| [departures.md](departures.md) | The departures: approve a guide's first one, keep the cooperatives', cancel |
 | [report-cases.md](report-cases.md) | What people reported: look, then dismiss, hide the item or suspend the account |
 | [price-predictions.md](price-predictions.md) | Predicted prices month by month, for the charts |
 | [statistics.md](statistics.md) | The figures and charts of the dashboard; the money of a period, month by month |

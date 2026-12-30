@@ -65,8 +65,19 @@ Write the text from `kind` and `data`, in the language of the app. Use `title` a
 | `TRIP_INVITATION` | client | Support proposes a travel group: they accept or refuse | the same |
 | `TRIP_MEMBER_REMOVED` | client | They were taken out of the group | the same |
 | `TRIP_MESSAGE_RECEIVED` | client | The first message of a group they have not read | the same |
-| `TRIP_HIDDEN` | client | MarocSphere hid the group they organise, or changed the reason | the same and `reason` |
-| `TRIP_SHOWN` | client | Their group is on the site again | `tripId`, `tripTitle` |
+| `TRIP_HIDDEN` | client | MarocSphere hid a group they are in, or changed the reason | the same and `reason` |
+| `TRIP_SHOWN` | client | The group is on the site again | `tripId`, `tripTitle` |
+| `TRIP_CHANGED` | client | The organiser changed the city or the dates: they say whether they still come | `tripId`, `tripTitle` |
+| `TRIP_CLOSED` | client | The organiser closed a group they are in | the same |
+| `TRIP_MEMBER_LEFT` | client | Someone left the group they organise | the same |
+| `TRIP_ORGANISER_GIVEN` | client | The organiser gave them the group | the same |
+| `PROVIDER_DEPARTURE_JOINED`, `PROVIDER_DEPARTURE_LEFT` | guide | Someone joined their departure, or gave their places back (D-213) | `departureId`, `departureTitle`, `startAt`, `meetingPoint`, `people` |
+| `PROVIDER_DEPARTURE_APPROVED` | guide | Staff read their first departure: it is on the site | the same without `people` |
+| `PROVIDER_DEPARTURE_CONFIRMED` | guide | Enough people joined | the same |
+| `PROVIDER_DEPARTURE_CANCELLED` | guide | Cancelled, but not by them | the same, `cause` (`MINIMUM_NOT_REACHED`, `NOT_APPROVED`, `STAFF`) and `reason` (with `STAFF`) |
+| `CLIENT_DEPARTURE_CONFIRMED` | client | A departure they joined leaves for sure | `departureId`, `departureTitle`, `startAt`, `meetingPoint` |
+| `CLIENT_DEPARTURE_CANCELLED` | client | It is cancelled | the same, `cause` (`MINIMUM_NOT_REACHED`, `HOST`, `STAFF`, `HOST_LEFT`) and `reason` (with `HOST` and `STAFF`) |
+| `CLIENT_DEPARTURE_REMOVED` | client | Support took them out of it | the same as confirmed |
 
 **Booking data** is `reference`, `offeringType`, `offeringId`, `title`, `providerType`, `providerId`,
 `startAt`, `timezone` and `participants`. Amounts are in centimes; a `refundAmount` of `0` is a late
@@ -441,4 +452,7 @@ artisans and guides, and `refType` can also be `PRODUCT` or `EXPERIENCE`. partne
 open; the other apps have nothing to change.
 
 Added 2026-12-30 (D-212): the eight `TRIP_…` kinds, on the landing site only; each opens the group `data.tripId`. `refType` can be
-`TRIP`, and the `itemType` of `REPORT_DECIDED` `TRIP` or `TRIP_MESSAGE`. No email.
+`TRIP`, and the `itemType` of `REPORT_DECIDED` `TRIP` or `TRIP_MESSAGE`.
+
+Added 2026-12-30 (D-213): four more `TRIP_…` kinds; `CLIENT_DEPARTURE_…` opens the departure `data.departureId` on the landing site,
+`PROVIDER_DEPARTURE_…` on partner-dash. `refType` can be `DEPARTURE`.

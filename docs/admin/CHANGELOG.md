@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-213 | departures.md | New document: approve a guide's first departure, keep those of the cooperatives, cancel one. Pages to build | no |
+| 2026-12-30 | D-213 | notifications.md | The kinds `TRIP_…` and `…_DEPARTURE_…` of the other apps: nothing to do | no |
 | 2026-12-30 | D-212 | travel-groups.md | New document: the travellers' groups: see, invite, take out, hide. Page to build | no |
 | 2026-12-30 | D-212 | report-cases.md | Two more `itemType`, `TRIP` and `TRIP_MESSAGE`: translate them | no |
 | 2026-12-30 | D-211 | cooperatives.md | A cooperative has a page on the site: staff write it, add its cover and its licences, verify them, publish it. The list has a new field, `publishedAt` | no |

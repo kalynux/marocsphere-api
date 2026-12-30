@@ -46,6 +46,7 @@ group", "my groups", a block on the home page.
 | `organiser` | string | yes | "Amina B."; always `null` on the public routes, and for an account without a name |
 | `mine` | string | yes | Where the reader stands: `REQUESTED`, `INVITED`, `MEMBER`, `DECLINED`, `LEFT`, `REMOVED`; `null`: never asked |
 | `organisedByMe` | boolean | no | Offer "Edit", "Close" and the answers to the requests |
+| `changeToAccept` | boolean | no | The city or the dates changed and this member has not said that they still come: ask them, "I still come" or "Leave" |
 | `unread` | integer | no | A member's messages not read yet |
 | `hiddenReason` | string | yes | For its members, when MarocSphere hid it: it can only be read |
 | `createdAt` | string (UTC time) | no | When |
@@ -66,6 +67,8 @@ Those of `/api/client` need a signed-in client.
 | `POST /api/client/community/trips/{id}/close` | The organiser ends it, for good | `200`, the group |
 | `POST …/{id}/requests` | Asks to join: `note` (500 characters, may be null), `adult: true` | `200`, the group |
 | `POST …/{id}/invitation/accept` | Says yes to an invitation of support: `adult: true` | `200`, the group |
+| `POST …/{id}/change/accept` | A member still comes, after the city or the dates changed | `200`, the group |
+| `POST …/{id}/members/{memberId}/organiser` | The organiser gives the group to a member, and may then leave | `200`, members |
 | `DELETE …/{id}/membership` | Leaves, takes the request back, or refuses the invitation | `200` |
 | `GET …/{id}/members` | The members, the organiser first; for the organiser, also the requests and the invitations | `200`, [members](#a-member) |
 | `POST …/{id}/members/{memberId}/accept`, `…/decline` | The organiser answers a request | `200`, members |
@@ -82,7 +85,7 @@ Those of `/api/client` need a signed-in client.
 
 ### A member
 
-`id` (stands for the person in this group), `name` (may be null), `organiser`, `me`, `status`, `note` (a request's), `since`.
+`id` (stands for the person in this group), `name` (may be null), `organiser`, `me`, `status`, `note` (a request's), `changeToAccept`, `since`.
 
 ### A message
 
@@ -106,9 +109,10 @@ message"), `hidden`, `createdAt`. Plain text: never show it as HTML.
 | `TRIP_REQUEST_REFUSED` | 409 | They were declined or taken out before |
 | `TRIP_REQUEST_LIMIT_REACHED` | 409 | 10 requests wait already |
 | `TRIP_LIMIT_REACHED` | 409 | 5 groups open already |
-| `TRIP_ORGANISER_STAYS` | 409 | The organiser closes the group, never leaves it |
+| `TRIP_ORGANISER_STAYS` | 409 | The organiser closes the group, or gives it to a member before leaving |
 | `TRIP_PROPOSAL_EXISTS` | 409 | Proposed already for this day: vote for it |
 | `TRIP_PROPOSAL_LIMIT_REACHED` | 409 | 100 proposals |
 | `TRIP_NOTHING_KEPT` | 409 | The organiser kept nothing yet |
 
-**Notifications** ([notifications.md](notifications.md)): the `TRIP_…` kinds open the group, `data.tripId`.
+**Notifications** ([notifications.md](notifications.md)): the `TRIP_…` kinds open the group, `data.tripId`. A mail also tells a request, an acceptance, an
+invitation, a change of city or dates, and the end of the group; its button opens `/community/travel/{id}`: keep this address.

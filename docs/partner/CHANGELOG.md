@@ -5,6 +5,8 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-213 | departures.md | New document: a certified guide opens a departure on a fixed date, travellers join, it leaves once enough people are in; nothing is paid online. Pages to build: the list, the form, one departure | no |
+| 2026-12-30 | D-213 | notifications.md, email-verification.md | Five kinds `PROVIDER_DEPARTURE_…`: translate them, they open the departure. Opening one needs a confirmed address | no |
 | 2026-12-30 | D-212 | notifications.md, reports.md, email-verification.md | The travel groups of the landing site: nothing to do | no |
 | 2026-12-30 | P6.1 | notifications.md, reports.md | The posts of the travellers, on the landing site only: nothing to do here | no |
 | 2026-12-30 | P6.1 | email-verification.md | A client's post waits for a confirmed address too | no |

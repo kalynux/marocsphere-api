@@ -37,6 +37,8 @@ These calls answer `403 EMAIL_NOT_VERIFIED` while `emailVerifiedAt` is `null`:
 | Client | `POST /api/client/conversations/{id}/messages` | Sending a message to an artisan or a guide |
 | Client | `POST /api/client/community/posts` and `POST /api/client/community/posts/{id}/publish` | Writing a post and publishing it |
 | Client | `POST /api/client/community/trips`, and under `/{id}`: `requests`, `invitation/accept`, `messages` | Opening a travel group, joining one, writing in it |
+| Client | `POST /api/client/departures/{id}/seat` | Joining a departure (D-213) |
+| Guide | `POST /api/guide/departures` | Opening a departure (D-213) |
 | Artisan | `POST /api/artisan/products/{id}/publish` | Publishing a product |
 | Guide | `POST /api/guide/experiences/{id}/publish` | Publishing an experience |
 | Guide | `PUT /api/guide/private-tour` when it switches the tour on (`enabled` from `false` to `true`) | Offering the private tour |

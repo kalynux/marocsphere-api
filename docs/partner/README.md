@@ -23,6 +23,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [photos.md](photos.md) | The three sizes of every photo, and how to show them |
 | [sustainability.md](sustainability.md) | A product's sustainability form and the artisan's totals |
 | [my-experiences.md](my-experiences.md) | Experiences: create, change, publish, images, delete |
+| [departures.md](departures.md) | Departures of a guide on a fixed date: open, who comes, confirm, cancel |
 | [availability.md](availability.md) | Opening hours and days off of a workshop, an experience or the private tour |
 | [my-bookings.md](my-bookings.md) | Bookings received: accept, refuse, cancel, completed or no-show |
 | [my-orders.md](my-orders.md) | Orders to ship: ship, print the label and the commercial invoice, cancel, follow |

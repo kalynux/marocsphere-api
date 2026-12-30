@@ -122,8 +122,8 @@ Reviews of MarocSphere are shown on the public site, so choosing them belongs to
 
 | Permission | What it allows | Default | Grantable to |
 |---|---|---|---|
-| `COMMUNITY_VIEW` | List and open every published post and the interest groups (`/api/admin/community`), never a draft (P6.1, D-103); the travel groups and who is in them, never what they say (D-212) | SUPPORT + DATA | SUPPORT |
-| `COMMUNITY_MODERATE` | Hide a post or a travel group with a reason its author reads, show it again; invite a traveller to a group, take one out (D-212) | SUPPORT | SUPPORT |
+| `COMMUNITY_VIEW` | List and open every published post and the interest groups (`/api/admin/community`), never a draft (P6.1, D-103); the travel groups and who is in them, never what they say (D-212); the departures and who joined them (D-213) | SUPPORT + DATA | SUPPORT |
+| `COMMUNITY_MODERATE` | Hide a post or a travel group with a reason its author reads, show it again; invite a traveller to a group, take one out (D-212); approve a guide's first departure, cancel any, take a traveller out (D-213) | SUPPORT | SUPPORT |
 | `CATALOG_VIEW` | List and open every product and experience (`/api/admin/products`, `/api/admin/experiences`), drafts included | SUPPORT + DATA | SUPPORT |
 | `CATALOG_MODERATE` | Hide one with a reason, show it again | **ADMIN** | SUPPORT |
 
@@ -175,7 +175,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | `LANDMARKS_EDIT` | Create, edit, delete landmarks | ADMIN | SUPPORT |
 | `LANDMARKS_IMPORT` | Import landmarks from a CSV file | ADMIN | SUPPORT |
 | `COOPERATIVES_VIEW` | The admin list of cooperatives | SUPPORT + DATA | SUPPORT |
-| `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives; write, verify and publish their pages | ADMIN | SUPPORT |
+| `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives; write, verify and publish their pages; open, change and confirm their departures (D-213) | ADMIN | SUPPORT |
 | `COMMUNITY_GROUPS_EDIT` | Create, change, archive and restore the interest groups, their covers | ADMIN | SUPPORT |
 
 ### Analytics
