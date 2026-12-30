@@ -233,3 +233,11 @@ test("an entry fee asked for brings the ministry's prices, and nothing else does
   for (const m of ["Où dormir à Fès ?", "Combien coûte un taxi ?", "How much is a carpet?"]) assert.ok(!read(m), m);
   assert.match(practicalFor(["tickets"], [], [], TODAY, null).text, /100 MAD: Bahia palace.*Volubilis/);
 });
+
+test("the French entry rules, the Toubkal guide and the water come with their source", () => {
+  const told = (topic: "entry" | "hiking" | "health") => { const p = practicalFor([topic], [], [], TODAY, null); return [p.text, [...p.sources.values()].join()] as const; };
+  const [entry, entrySource] = told("entry"), [hike, hikeSource] = told("hiking"), [health, healthSource] = told("health");
+  assert.match(entry, /return ticket/); assert.match(entrySource, /diplomatie\.gouv\.fr/);
+  assert.match(hike, /compulsory to climb Toubkal/); assert.match(hikeSource, /routard/);
+  assert.match(health, /rabies/); assert.match(healthSource, /diplomatie/);
+});

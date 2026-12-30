@@ -7,12 +7,12 @@ import { townKey } from "../text.ts";
  * where it was read, so that the model never answers from memory. Read on 2026-12-28: read again before each season.
  */
 export const TOPICS = ["road", "train_bus", "taxi", "driving", "money", "entry", "phone", "weather", "desert", "mosque", "ramadan",
-  "law", "alone", "guide", "hiking", "manners", "tickets"] as const;
+  "law", "alone", "guide", "hiking", "manners", "tickets", "health"] as const;
 export type Topic = (typeof TOPICS)[number];
 interface Fact { topic: Topic; text: string; source: string | null }
 
 const CHANGE = "Office des Changes · oc.gov.ma", UK = "UK travel advice, Morocco · gov.uk", CANADA = "Canada travel advice, Morocco · travel.gc.ca",
-  TICKETS = "Ministry of Culture ticket office · e-services.minculture.gov.ma";
+  FRANCE = "France travel advice, Morocco · diplomatie.gouv.fr", TICKETS = "Ministry of Culture ticket office · e-services.minculture.gov.ma";
 /** Common knowledge that nobody at MarocSphere confirmed yet: told, without a source. */
 const USE = null;
 export const FACTS: Fact[] = [
@@ -28,7 +28,8 @@ export const FACTS: Fact[] = [
   { topic: "money", source: USE, text: "Keep cash for souks, small shops and taxis. MarocSphere has no verified daily budget: say so, never give an amount" },
   // Told by the owner on 2026-12-29.
   { topic: "money", source: null, text: "Euros are often accepted too, as MarocSphere's own team knows it: ask first what rate they count and in which money the change comes. Dirhams stay simpler for small purchases" },
-  { topic: "entry", source: UK, text: "It depends on the nationality. A British passport needs no visa for up to 90 days of tourism and must be valid 3 months after arrival. To stay longer, ask at a police station before the end of the stay. For any other nationality, and for whether a return ticket is asked for: the Moroccan consulate and the airline" },
+  { topic: "entry", source: UK, text: "It depends on the nationality. A British passport needs no visa for up to 90 days of tourism and must be valid 3 months after arrival. To stay longer, ask at a police station before the end of the stay. For any other nationality, the Moroccan consulate and the airline" },
+  { topic: "entry", source: FRANCE, text: "French travellers: a passport valid for the whole stay, the identity card alone is no longer accepted. A visitor who does not live in Morocco must be able to show a return ticket and enough money for the stay. Beyond 90 days, an extension is exceptional" },
   { topic: "phone", source: USE, text: "Maroc Telecom, Orange and inwi sell prepaid SIM cards; a passport is asked for. An eSIM works if the phone takes one. The prices change: compare them on arrival" },
   { topic: "desert", source: USE, text: "Agafay, near Marrakech, is a desert of stones, without dunes. The dunes are at Merzouga (Erg Chebbi) and beyond Zagora (Erg Chigaga). From Marrakech, 3 days and 2 nights are the usual shortest trip to the dunes: it can be done, with two long days on the road, and a night on the way each time makes it gentler. Nights are cold in winter; summer is too hot for many" },
   { topic: "mosque", source: USE, text: "Mosques in use are for Muslims; others see them from outside, the Koutoubia and Al Quaraouiyine among them. The Hassan II mosque in Casablanca has guided visits for all. Many old medersas are open to all" },
@@ -37,12 +38,17 @@ export const FACTS: Fact[] = [
   { topic: "alone", source: UK, text: "Hold bag and telephone away from the road, take lit streets at night, share a guide's or driver's details with someone. Remarks in the street happen, to women above all: a short no and walking on is usually enough" },
   { topic: "guide", source: UK, text: "An official guide has a badge: ask to see it, above all in the old medinas, where people posing as official guides are common. Agree on the length and the price before leaving" },
   { topic: "manners", source: USE, text: "Greet first: \"salam\". Invited to a home: bring pastries, dates, fruit or a sugar loaf, never alcohol; take off shoes at the door when the hosts do; eat with the right hand from the shared dish, from one's own side. Accept the tea" },
-  { topic: "hiking", source: USE, text: "The mountains nearest to Marrakech are around Imlil and the Ourika valley; Toubkal is climbed from Imlil, over two days or more, with a guide" },
+  { topic: "hiking", source: USE, text: "The mountains nearest to Marrakech are around Imlil and the Ourika valley; Toubkal is climbed from Imlil, over two days or more" },
+  { topic: "hiking", source: "Routard, Toubkal · routard.com", text: "An official local mountain guide is compulsory to climb Toubkal" },
   { topic: "hiking", source: UK, text: "In the Atlas take a professional guide, tell someone the route, and keep away from river beds after rain: floods come fast" },
   { topic: "hiking", source: CANADA, text: "In remote areas, take only an official guide recommended by the hotel, a travel agency or the local tourist office, and never hike alone" },
   // Read on 2026-12-30. Adult visitor from abroad, then the Moroccan or resident adult.
   { topic: "tickets", source: TICKETS, text: "Entry for a foreign adult (a foreign child of 7 to 13 pays half: 50, 40 or 30 MAD; 30 MAD for a Moroccan or resident adult, 10 for their child), read on 30 December 2026. 100 MAD: Bahia palace, Saadian tombs, El Badi palace and Almoravid dome in Marrakech, Volubilis. 80 MAD: Lixus, the kasbah of Chefchaouen, the caves of Hercules in Tanger, the Marinid medersa of Salé, Tamuda near Tétouan. 60 MAD: the pavilion of the Ménara in Marrakech, the Sqala of the port in Essaouira, the Perdicaris palace in Tanger, Dar Sanaa in Tétouan. A price may change: confirm it, and the hours, at the ticket office" },
   { topic: "tickets", source: "Médersa Ben Youssef · medersabenyoussef.ma", text: "Ben Youssef medersa, Marrakech: 50 MAD for a foreign visitor, 20 for a Moroccan, 10 under 12 years, read on 30 December 2026" },
+  { topic: "tickets", source: "Jardin Majorelle · jardinmajorelle.com", text: "Majorelle garden, Marrakech: every day 8:00 to 17:30, last entry 17:00; the Berber museum inside 8:30 to 17:00. Tickets are sold online only, on tickets.jardinmajorelle.com. Read on 30 December 2026" },
+  { topic: "tickets", source: "Musée Yves Saint Laurent · museeyslmarrakech.com", text: "Yves Saint Laurent museum, Marrakech: 10:00 to 18:00, last entry 17:30, closed on Wednesday. Read on 30 December 2026" },
+  { topic: "tickets", source: "Fondation nationale des musées · fnm.ma", text: "Dar Jamaï, national museum of music, Meknès: 30 MAD for an adult, 10:00 to 18:00, closed on Tuesday. Read on 30 December 2026" },
+  { topic: "health", source: FRANCE, text: "Drink bottled or sealed drinks, or water that was boiled or filtered. Do not touch or feed animals, even friendly ones: rabies exists. After a bite, a scratch or a lick on broken skin, wash at once with soap and water and see a doctor urgently, even if vaccinated" },
 ];
 
 const Climate = z.object({ normals: z.array(z.tuple([z.string(), z.array(z.tuple([z.number(), z.number()])).length(12)])) });
