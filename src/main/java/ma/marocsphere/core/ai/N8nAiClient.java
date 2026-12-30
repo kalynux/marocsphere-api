@@ -46,7 +46,7 @@ public class N8nAiClient implements AiClient {
 
 	private static final Set<String> PLACE_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "MAP");
 
-	private static final Set<String> LINK_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "GROUP");
+	private static final Set<String> LINK_KINDS = Set.of("LANDMARK", "EXPERIENCE", "ARTISAN", "GUIDE", "COOPERATIVE", "GROUP");
 
 	/** The client's own pages a reply can open (D-210): a new one needs its button on the site. */
 	private static final Set<String> PAGES = Set.of("BOOKINGS", "ORDERS", "CART", "FAVORITES", "MESSAGES", "SUPPORT",

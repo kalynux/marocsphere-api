@@ -1,8 +1,10 @@
 package ma.marocsphere.modules.cooperatives.models;
 
 import java.time.Instant;
+import java.util.List;
 
 import ma.marocsphere.core.database.Collections;
+import ma.marocsphere.core.images.Photo;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -31,6 +33,18 @@ public class Cooperative {
 	/** The artisan whose sign-up created it; null when an admin did. */
 	@Field(targetType = FieldType.OBJECT_ID)
 	private String createdByUserId;
+
+	/** What its page says (D-211); null until staff write it. */
+	private CooperativePage page;
+
+	/** Null: none yet. */
+	private Photo cover;
+
+	/** Null when it has none: read {@link #getLicences()}. */
+	private List<CooperativePage.Licence> licences;
+
+	/** Null: it has no page on the site. */
+	private Instant publishedAt;
 
 	@CreatedDate
 	private Instant createdAt;
@@ -76,6 +90,26 @@ public class Cooperative {
 
 	public String getCreatedByUserId() {
 		return createdByUserId;
+	}
+
+	public CooperativePage getPage() {
+		return page;
+	}
+
+	public Photo getCover() {
+		return cover;
+	}
+
+	public List<CooperativePage.Licence> getLicences() {
+		return licences == null ? List.of() : licences;
+	}
+
+	public Instant getPublishedAt() {
+		return publishedAt;
+	}
+
+	public boolean isPublished() {
+		return publishedAt != null;
 	}
 
 	public Instant getCreatedAt() {

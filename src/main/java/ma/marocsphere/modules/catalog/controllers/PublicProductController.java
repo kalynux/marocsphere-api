@@ -16,6 +16,7 @@ import ma.marocsphere.modules.catalog.services.ProductService.PublicFilter;
 import ma.marocsphere.modules.catalog.services.ProductViewer;
 import ma.marocsphere.modules.catalog.services.SustainabilityService;
 import ma.marocsphere.modules.catalog.sustainability.SustainabilitySummary;
+import ma.marocsphere.modules.cooperatives.services.CooperativePageService;
 import ma.marocsphere.modules.users.services.UserService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -31,11 +32,14 @@ public class PublicProductController {
 	private final ProductService products;
 	private final SustainabilityService sustainability;
 	private final ProductViewer viewer;
+	private final CooperativePageService cooperatives;
 
-	public PublicProductController(ProductService products, SustainabilityService sustainability, ProductViewer viewer) {
+	public PublicProductController(ProductService products, SustainabilityService sustainability, ProductViewer viewer,
+			CooperativePageService cooperatives) {
 		this.products = products;
 		this.sustainability = sustainability;
 		this.viewer = viewer;
+		this.cooperatives = cooperatives;
 	}
 
 	/**
@@ -66,6 +70,15 @@ public class PublicProductController {
 		String artisanId = products.requirePublicArtisan(id).getId();
 		Page<Product> page = products.publicPage(new PublicFilter(null, null, artisanId, null, null, null, isPriceSort(sort)),
 				paging.pageable(sortOf(sort, null)), false);
+		return ApiResponse.page(viewer.cards(page.getContent()), PageMeta.from(page));
+	}
+
+	/** The products of a cooperative's artisans, newest first; {@code offering=WORKSHOP}: its workshops (D-211). */
+	@GetMapping("/api/public/cooperatives/{id}/products")
+	public ApiResponse<List<ProductViews.ProductCard>> ofCooperative(@PathVariable String id, @Valid PageQuery paging,
+			@RequestParam(required = false) Offering offering) {
+		Page<Product> page = products.ofCooperative(cooperatives.requirePublished(id).getId(), offering,
+				paging.pageable(sortOf(null, null)));
 		return ApiResponse.page(viewer.cards(page.getContent()), PageMeta.from(page));
 	}
 

@@ -175,7 +175,7 @@ account: the main admin makes them by default, and may hand the task to an ADMIN
 | `LANDMARKS_EDIT` | Create, edit, delete landmarks | ADMIN | SUPPORT |
 | `LANDMARKS_IMPORT` | Import landmarks from a CSV file | ADMIN | SUPPORT |
 | `COOPERATIVES_VIEW` | The admin list of cooperatives | SUPPORT + DATA | SUPPORT |
-| `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives | ADMIN | SUPPORT |
+| `COOPERATIVES_EDIT` | Create, rename, delete and merge cooperatives; write, verify and publish their pages | ADMIN | SUPPORT |
 | `COMMUNITY_GROUPS_EDIT` | Create, change, archive and restore the interest groups, their covers | ADMIN | SUPPORT |
 
 ### Analytics

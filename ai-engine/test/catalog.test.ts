@@ -39,6 +39,19 @@ test("an entry without a name or a city is left out", async (t) => {
   assert.deepEqual(landmarks.map((i) => i.id), [first.id]);
 });
 
+test("an artisan and what they make know the cooperative, when it has a page", async (t) => {
+  const product = LISTS.products![0] as { artisan: { id: string } };
+  const artisan = { ...(LISTS.artisans![0] as object), id: product.artisan.id };
+  const of = async (cooperative: object) => {
+    api(t, { artisans: [{ ...artisan, cooperative }] });
+    const items = await new Catalog("http://api", MINUTE).all();
+    t.mock.restoreAll();
+    return [items.find((i) => i.kind === "ARTISAN")?.cooperative, items.find((i) => i.madeBy === product.artisan.id)?.cooperative];
+  };
+  assert.deepEqual(await of({ id: "c-1", name: "Safi", hasPage: true }), ["c-1", "c-1"]);
+  assert.deepEqual(await of({ id: "c-1", name: "Safi", hasPage: false }), [undefined, undefined]);
+});
+
 test("simultaneous requests read the lists once, and the copy serves until it is old", async (t) => {
   const state = api(t);
   const catalog = new Catalog("http://api", 5 * MINUTE);

@@ -77,6 +77,9 @@ public enum ErrorCode {
 	COOPERATIVE_NAME_TAKEN(HttpStatus.CONFLICT, "A cooperative with this name already exists"),
 	/** Delete refused while artisans belong to it: merge it into another one instead. */
 	COOPERATIVE_IN_USE(HttpStatus.CONFLICT, "Artisans belong to this cooperative"),
+	/** {@code details.missing}: {@code city}, {@code story} (D-211). */
+	COOPERATIVE_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The cooperative is missing what its page needs"),
+	COOPERATIVE_LICENCE_LIMIT_REACHED(HttpStatus.CONFLICT, "A cooperative has at most 20 licences"),
 
 	// ── Catalog ────────────────────────────────────────────────────────────────
 	PRODUCT_NOT_PUBLISHABLE(HttpStatus.CONFLICT, "The product is missing what a published product needs"),

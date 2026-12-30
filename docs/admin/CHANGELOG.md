@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-211 | cooperatives.md | A cooperative has a page on the site: staff write it, add its cover and its licences, verify them, publish it. The list has a new field, `publishedAt` | no |
 | 2026-12-30 | P6.1 | community-management.md | New document: staff hide a post with a reason, show it again, and keep the interest groups. Pages to build | no |
 | 2026-12-30 | P6.1 | report-cases.md | One more `itemType`, `POST`; a post can be `HIDDEN` by its reports before staff decide, and dismissing shows it again | no |
 | 2026-12-30 | P6.1 | staff-and-permissions.md | Three more permissions: `COMMUNITY_VIEW`, `COMMUNITY_MODERATE`, `COMMUNITY_GROUPS_EDIT` | no |

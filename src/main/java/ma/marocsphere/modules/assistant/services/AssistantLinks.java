@@ -13,6 +13,8 @@ import ma.marocsphere.core.ai.AiClient;
 import ma.marocsphere.modules.artisans.services.ArtisanService;
 import ma.marocsphere.modules.assistant.dto.AssistantDtos;
 import ma.marocsphere.modules.community.services.InterestGroupService;
+import ma.marocsphere.modules.cooperatives.models.Cooperative;
+import ma.marocsphere.modules.cooperatives.services.CooperativeService;
 import ma.marocsphere.modules.experiences.services.ExperienceService;
 import ma.marocsphere.modules.guides.services.GuideService;
 import ma.marocsphere.modules.landmarks.services.LandmarkService;
@@ -31,15 +33,17 @@ public class AssistantLinks {
 	private final ExperienceService experiences;
 	private final ArtisanService artisans;
 	private final GuideService guides;
+	private final CooperativeService cooperatives;
 	private final InterestGroupService groups;
 	private final CommunityProperties community;
 
 	public AssistantLinks(LandmarkService landmarks, ExperienceService experiences, ArtisanService artisans,
-			GuideService guides, InterestGroupService groups, CommunityProperties community) {
+			GuideService guides, CooperativeService cooperatives, InterestGroupService groups, CommunityProperties community) {
 		this.landmarks = landmarks;
 		this.experiences = experiences;
 		this.artisans = artisans;
 		this.guides = guides;
+		this.cooperatives = cooperatives;
 		this.groups = groups;
 		this.community = community;
 	}
@@ -68,6 +72,10 @@ public class AssistantLinks {
 				.toList();
 			case "GUIDE" -> guides.publicProfiles(ids).values().stream()
 				.map(g -> item(kind, g.id(), name(g.firstName(), g.lastName()), g.city()))
+				.toList();
+			case "COOPERATIVE" -> cooperatives.findByIds(ids).values().stream()
+				.filter(Cooperative::isPublished)
+				.map(c -> item(kind, c.getId(), c.getName(), c.getCity()))
 				.toList();
 			case "GROUP" -> community.isOff() ? List.of() : groups.openRefs(ids).values().stream()
 				.map(g -> new AssistantDtos.LinkView(kind, g.id(), null, null, g))

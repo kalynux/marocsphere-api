@@ -66,6 +66,17 @@ class SitemapTests extends BookingApiTest {
 		return guides.save(g);
 	}
 
+	@Test
+	void aCooperativeIsListedWhileItsPageIsOnTheSite() throws Exception {
+		String id = read(postAs(admin, "/api/admin/cooperatives", "{\"name\":\"Al Amal\",\"city\":\"Fès\"}")
+			.andExpect(status().isCreated()), "$.data.id");
+		assertThat(ids("COOPERATIVE")).isEmpty();
+		putAs(admin, "/api/admin/cooperatives/" + id + "/page", "{\"story\":{\"fr\":\"a\",\"en\":\"a\",\"ar\":\"a\"}}")
+			.andExpect(status().isOk());
+		putAs(admin, "/api/admin/cooperatives/" + id + "/publication", null).andExpect(status().isOk());
+		assertThat(ids("COOPERATIVE")).containsExactly(id);
+	}
+
 	// ── Products and experiences ─────────────────────────────────────────────
 
 	@Test

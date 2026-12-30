@@ -32,6 +32,7 @@ the best rated first. Contact details are never shown.
 | `cooperative.id` | string | no | Its id |
 | `cooperative.name` | string | no | Name |
 | `cooperative.city` | string | yes | City |
+| `cooperative.hasPage` | boolean | no | `true`: it has [a page](cooperatives.md) to link to |
 | `exportEligible` | boolean | no | Whether they ship abroad |
 | `ratingAverage` | number | no | Average of the visible reviews, one decimal; `0` when there is none |
 | `ratingCount` | integer | no | Number of visible reviews |

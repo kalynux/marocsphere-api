@@ -5,6 +5,10 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-211 | cooperatives.md | New document: the cooperatives have a page: story, artisans, products, workshops, licences declared or verified. Pages to build: the list with its map, one cooperative | no |
+| 2026-12-30 | D-211 | artisans-and-guides.md, sign-up.md | `cooperative` has a new field, `hasPage`: link its name to its page when it is true | no |
+| 2026-12-30 | D-211 | sitemap.md | One more `type`, `COOPERATIVE` | no |
+| 2026-12-30 | D-211 | assistant.md | One more `kind` in `links`, `COOPERATIVE` | no |
 | 2026-12-30 | D-210 | assistant.md | A reply has a new field, `links`: the items, the interest groups and the client's own pages it can open | no |
 | 2026-12-30 | P6.1 | community.md | New document: travellers post text and photos, like, share, join interest groups, block a person. Everybody reads. Pages to build: the feed, a post (made on the server, for shared links), the groups, "new post", "my posts" | no |
 | 2026-12-30 | P6.1 | reports.md | One more `itemType`, `POST` | no |

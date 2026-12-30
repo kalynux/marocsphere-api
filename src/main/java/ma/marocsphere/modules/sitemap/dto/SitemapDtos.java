@@ -16,7 +16,7 @@ public final class SitemapDtos {
 
 	/** The kinds of pages, each with its own address on the site. */
 	public enum PageType {
-		PRODUCT, EXPERIENCE, ARTISAN, GUIDE, LANDMARK
+		PRODUCT, EXPERIENCE, ARTISAN, GUIDE, LANDMARK, COOPERATIVE
 	}
 
 	/** One page: whose it is, and when that last changed. Nothing else: the page says the rest. */

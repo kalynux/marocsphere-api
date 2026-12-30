@@ -20,6 +20,8 @@ export interface Item {
   rating: { average: number; count: number } | null;
   /** A product's artisan. */
   madeBy?: string;
+  /** The id of the cooperative it comes from, when that one has a page. */
+  cooperative?: string;
   /** Made with the artisan, by the traveller: per person. A product may be sold, made in a workshop, or both. */
   workshop?: { price: number; minutes: number; people: number; city: string };
 }
@@ -45,7 +47,7 @@ const Person = z.object({
 });
 /** A code ("MUSICAL_INSTRUMENTS") told as words. */
 const words = (code: string): string => code.toLowerCase().replaceAll("_", " ");
-const Artisan = Person.extend({ craftCategory: z.string(), cooperative: z.object({ name: z.string() }).nullish() });
+const Artisan = Person.extend({ craftCategory: z.string(), cooperative: z.object({ id: z.string().optional(), name: z.string(), hasPage: z.boolean().optional() }).nullish() });
 const Guide = Person.extend({
   specialties: z.array(z.string()),
   privateTour: z.object({ pricePerHour: z.number() }).nullish(),
@@ -131,6 +133,7 @@ export class Catalog {
       this.list("artisans", Artisan, (a): Item => ({
         ...person(a), kind: "ARTISAN", category: words(a.craftCategory), hourlyPrice: null,
         description: [a.cooperative && `member of the cooperative ${a.cooperative.name}`, a.bio].filter(Boolean).join(". ") || null,
+        ...(a.cooperative?.hasPage && a.cooperative.id ? { cooperative: a.cooperative.id } : {}),
       })),
       this.list("guides", Guide, (g): Item => ({
         ...person(g), kind: "GUIDE", category: g.specialties.join(", "), description: g.bio,
@@ -147,6 +150,12 @@ export class Catalog {
       } : null)),
     ]);
     const people = [...artisans, ...guides].map((i) => (misplaced(i, landmarks) ? { ...i, position: null } : i));
+    // A product is shown with the cooperative of who made it.
+    const cooperatives = new Map(artisans.map((a) => [a.id, a.cooperative]));
+    for (const p of products) {
+      const cooperative = cooperatives.get(p.madeBy ?? "");
+      if (cooperative) p.cooperative = cooperative;
+    }
     this.items = [...landmarks, ...experiences, ...people, ...products].filter((i) => i.name && nameKey(i.city));
     this.readAt = Date.now();
     return this.items;

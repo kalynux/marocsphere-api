@@ -103,6 +103,8 @@ const BARRIERS: Barrier[] = [
   ["a group's name may be said", "boussole.ts", ", ...open.flatMap((g) => Object.values(g.name).map((name) => ({ name })))]", "]"],
   ["a group cannot forge a line", "knowledge/platform.ts", `s.replace(/[\\s|<>]+/g, " ").trim()`, "s"],
   ["a trip opens only what is booked", "agents/links.ts", "!isTrip || i.kind !== \"LANDMARK\"", "true"],
+  ["a cooperative opens only with a page", "knowledge/catalog.ts", "a.cooperative?.hasPage && a.cooperative.id", "a.cooperative?.id"],
+  ["the cooperatives are limited", "agents/links.ts", ".slice(0, MAX_COOPERATIVES)", ""],
   ["a product has its card, not a button", "agents/links.ts", "used.filter(isPlace)", "used"],
   ["the links are limited", "agents/links.ts", ".slice(0, MAX_PLACES)", ""],
   ["a product named without its key is shown", "agents/authentic.ts", "(used.includes(key) || (", "(used.includes(key) || false && ("],

@@ -80,7 +80,7 @@ export interface GroupItem {
 }
 /** What the site opens from the reply: a page of the platform, by its id. A PAGE's `refId` is its code ("BOOKINGS"). */
 export interface Link {
-  kind: LinkedKind | "GROUP" | "PAGE";
+  kind: LinkedKind | "COOPERATIVE" | "GROUP" | "PAGE";
   refId: string;
 }
 export interface AssistantResponse {

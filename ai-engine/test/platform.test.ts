@@ -60,6 +60,10 @@ test("the guide and the place of the answer can be opened; of a trip, only what 
   assert.deepEqual((await ask({ itinerary: trip({ days }) }, "un jour", { intent: "itinerary" })).links, [{ kind: "GUIDE", refId: "id-2" }]);
   const bought = await ask({ reply: "Le Bol vert.", used: ["M1"] }, "offrir un cadeau", { needs: ["products"] }, [SOLD]);
   assert.deepEqual([bought.products, bought.links], [["id-4"], undefined]);
+  const made = await ask({ reply: "Le Bol vert.", used: ["M1"] }, "offrir un cadeau", { needs: ["products"] }, [{ ...SOLD, cooperative: "c-1" }]);
+  assert.deepEqual(made.links, [{ kind: "COOPERATIVE", refId: "c-1" }]);
+  const three = [1, 2, 3].map((n) => item(20 + n, { cooperative: `c-${n}` }));
+  assert.deepEqual((await ask({ reply: "Voici.", used: ["L1", "L2", "L3"] }, "Que voir ?", {}, three)).links?.filter((l) => l.kind === "COOPERATIVE").length, 2);
   const many = Array.from({ length: 12 }, (_, i) => item(10 + i));
   assert.equal((await ask({ reply: "Voici.", used: many.map((_, i) => `L${i + 1}`) }, "Que voir ?", {}, many)).links?.length, 5);
 });

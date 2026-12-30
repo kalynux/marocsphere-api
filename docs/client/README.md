@@ -18,6 +18,7 @@ with its fields, answers and errors, and what the app must build. Start with
 | [support-chat.md](support-chat.md) | Writing to MarocSphere's support team |
 | [platform-review.md](platform-review.md) | My review of MarocSphere itself |
 | [platform-review-prompt.md](platform-review-prompt.md) | When to ask a client to review MarocSphere, and "later" |
+| [cooperatives.md](cooperatives.md) | The cooperatives and their pages |
 | [sign-up.md](sign-up.md) | Creating a client, artisan or guide account, with the cooperative search |
 | [my-addresses.md](my-addresses.md) | The client's profile and delivery addresses |
 | [products.md](products.md) | Browsing products, a product's page, an artisan's products and sustainability |

@@ -5,6 +5,8 @@ import java.util.List;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.catalog.models.Product;
 import ma.marocsphere.modules.catalog.services.ProductService;
+import ma.marocsphere.modules.cooperatives.models.Cooperative;
+import ma.marocsphere.modules.cooperatives.services.CooperativePageService;
 import ma.marocsphere.modules.experiences.models.Experience;
 import ma.marocsphere.modules.experiences.services.ExperienceService;
 import ma.marocsphere.modules.guides.models.Guide;
@@ -41,6 +43,7 @@ public class SitemapService {
 			case ARTISAN -> entries(Artisan.class, withAProduct(), pageable);
 			case GUIDE -> entries(Guide.class, withSomethingToBook(), pageable);
 			case LANDMARK -> entries(Landmark.class, new Criteria(), pageable);
+			case COOPERATIVE -> entries(Cooperative.class, CooperativePageService.publicCriteria(), pageable);
 		};
 	}
 

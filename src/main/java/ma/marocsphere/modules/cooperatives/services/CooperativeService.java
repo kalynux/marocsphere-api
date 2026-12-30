@@ -1,5 +1,6 @@
 package ma.marocsphere.modules.cooperatives.services;
 
+import java.time.Clock;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 import ma.marocsphere.core.database.Collections;
 import ma.marocsphere.core.errors.AppException;
 import ma.marocsphere.core.errors.ErrorCode;
+import ma.marocsphere.core.images.Photos;
 import ma.marocsphere.core.text.NameKey;
 import ma.marocsphere.modules.artisans.models.Artisan;
 import ma.marocsphere.modules.artisans.repositories.ArtisanRepository;
@@ -46,13 +48,17 @@ public class CooperativeService {
 	private final CooperativeRepository cooperatives;
 	private final ArtisanRepository artisans;
 	private final MongoTemplate mongo;
+	private final Photos photos;
+	private final Clock clock;
 	private final TransactionTemplate tx;
 
 	public CooperativeService(CooperativeRepository cooperatives, ArtisanRepository artisans, MongoTemplate mongo,
-			PlatformTransactionManager transactionManager) {
+			Photos photos, Clock clock, PlatformTransactionManager transactionManager) {
 		this.cooperatives = cooperatives;
 		this.artisans = artisans;
 		this.mongo = mongo;
+		this.photos = photos;
+		this.clock = clock;
 		this.tx = new TransactionTemplate(transactionManager);
 	}
 
@@ -199,10 +205,16 @@ public class CooperativeService {
 			throw new AppException(ErrorCode.COOPERATIVE_NAME_TAKEN, ErrorCode.COOPERATIVE_NAME_TAKEN.defaultMessage(),
 					Map.of("existingId", other.getId()));
 		});
-		coop.rename(displayName(req.name()), key);
-		coop.setCity(blankToNull(req.city()));
+		String city = blankToNull(req.city());
+		if (coop.isPublished()) {
+			CooperativePageService.requireComplete(city, coop.getPage());
+		}
+		// These fields only: its page may be changed at the same time.
+		Update names = new Update().set("name", displayName(req.name())).set("nameKey", key).set("updatedAt", clock.instant());
 		try {
-			return cooperatives.save(coop);
+			mongo.updateFirst(Query.query(Criteria.where("_id").is(coop.getId())),
+					city == null ? names.unset("city") : names.set("city", city), Cooperative.class);
+			return require(id);
 		}
 		catch (DuplicateKeyException raced) {
 			throw new AppException(ErrorCode.COOPERATIVE_NAME_TAKEN);
@@ -219,11 +231,12 @@ public class CooperativeService {
 					Map.of("artisanCount", members));
 		}
 		cooperatives.delete(coop);
+		deleteCover(coop);
 	}
 
 	/**
 	 * A duplicate ({@code id}) is folded into the cooperative that stays ({@code intoId}): its
-	 * artisans move over, then it is deleted. One transaction.
+	 * artisans move over, then it is deleted, with its page and its licences. One transaction.
 	 */
 	public Cooperative merge(String id, String intoId) {
 		if (id.equals(intoId)) {
@@ -237,7 +250,14 @@ public class CooperativeService {
 					new Update().set("cooperativeId", into.getId()).set("independent", false), Artisan.class);
 			cooperatives.delete(from);
 		});
+		deleteCover(from);
 		return into;
+	}
+
+	private void deleteCover(Cooperative gone) {
+		if (gone.getCover() != null) {
+			photos.deleteQuietly(gone.getCover());
+		}
 	}
 
 	private static String requireKey(String name) {

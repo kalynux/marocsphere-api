@@ -41,6 +41,39 @@ spaces or punctuation are the same.
 }
 ```
 
+## Its page on the site (D-211)
+
+Staff write what the page says, in the three languages, then publish it. A name typed at sign-up never makes a page.
+
+1. Open one → `GET /api/admin/cooperatives/{id}` (`COOPERATIVES_VIEW`). Every route below needs `COOPERATIVES_EDIT` and
+   returns the same object.
+2. `PUT /api/admin/cooperatives/{id}/page` replaces what it says: what is left out is cleared.
+3. `PUT` (multipart `file`) and `DELETE /api/admin/cooperatives/{id}/cover`.
+4. `PUT` and `DELETE /api/admin/cooperatives/{id}/publication`: on the site, or not any more.
+5. Its papers: `POST /api/admin/cooperatives/{id}/licences` (`201`), `DELETE …/licences/{licenceId}`. A paper is never edited:
+   remove it and add it again.
+6. **Only after reading the paper itself**: `PUT …/licences/{licenceId}/verification` shows "verified" with the date;
+   `DELETE` takes it back. Who verified it is kept, and never shown to visitors.
+
+| Field | Type | Can be null | Meaning |
+|---|---|---|---|
+| `id`, `name`, `city`, `createdByUserId`, `artisanCount`, `createdAt` | | | As in [a cooperative](#a-cooperative) |
+| `page` | object | yes | `story` (`fr`, `en`, `ar`), `crafts` (codes of the artisans' list), `foundedYear`, `memberCount` (what it declares), `contact` (`phone`, `email`, `website`), `location` (`latitude`, `longitude`) |
+| `cover` | object | yes | The photo in three sizes ([photos.md](photos.md)) |
+| `licences[]` | object | no | `id`, `kind` (`REGISTRATION`, `LICENCE`, `LABEL`), `name`, `number`, `issuer`, `expiresOn` (date), `state` (`DECLARED`, `VERIFIED`, `EXPIRED`), `verifiedAt`, `verifiedByUserId` |
+| `publishedAt` | string (UTC time) | yes | Since when it is on the site |
+| `missing` | array | no | What it needs before it can be published: `city`, `story` |
+
+Body of `PUT …/page`: `story` (the three languages or nothing, ≤ 2000 characters each), `crafts`, `foundedYear` (1900 to 2100),
+`memberCount` (≥ 1), `phone`, `email`, `website` (`https://…`), `location` (in Morocco). The contact is the cooperative's own, never a
+person's. Body of `POST …/licences`: `kind` and `name` (required), `number`, `issuer`, `expiresOn`.
+
+| Status | `error.code` | When | What the screen does |
+|---|---|---|---|
+| 409 | `COOPERATIVE_NOT_PUBLISHABLE` | Publishing, or changing a published one, without a city or a story: `details.missing` | Say what is missing |
+| 409 | `COOPERATIVE_LICENCE_LIMIT_REACHED` | It has 20 | Say it |
+| 400 | `VALIDATION_ERROR` | A field is wrong: `details.fields` | Show each message under its field |
+
 ## Endpoints
 
 | Endpoint | What it does |

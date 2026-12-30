@@ -260,6 +260,19 @@ public class ProductService {
 	}
 
 	/** The artisan must be on the marketplace too: a suspended artisan's page is a 404. */
+	/** What the artisans of this cooperative have on the marketplace, a workshop's artisan being who leads it (D-211). */
+	public Page<Product> ofCooperative(String cooperativeId, Offering offering, Pageable pageable) {
+		List<String> members = mongo.find(Query.query(Criteria.where("cooperativeId").is(cooperativeId)), Artisan.class)
+			.stream()
+			.map(Artisan::getId)
+			.toList();
+		Criteria criteria = publicCriteria().and("artisanId").in(members);
+		if (offering != null) {
+			criteria = criteria.and(offering == Offering.WORKSHOP ? "workshop.enabled" : "sale.enabled").is(true);
+		}
+		return page(Query.query(criteria), pageable);
+	}
+
 	public Artisan requirePublicArtisan(String artisanId) {
 		Artisan artisan = artisans.require(artisanId);
 		if (!artisan.isAccountEnabled()) {

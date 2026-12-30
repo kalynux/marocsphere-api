@@ -50,7 +50,7 @@ The pages of one kind that search engines should know.
 
 | Name | Type | Meaning |
 |---|---|---|
-| `type` | string | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE` or `LANDMARK`, in capitals |
+| `type` | string | `PRODUCT`, `EXPERIENCE`, `ARTISAN`, `GUIDE`, `LANDMARK` or `COOPERATIVE`, in capitals |
 
 **Query parameters**
 
