@@ -294,9 +294,11 @@ class DepartureTests extends BookingApiTest {
 		postAs(client, CLIENT + "/" + id + "/seat", "{\"people\":1,\"adult\":false}").andExpect(status().isBadRequest());
 		postAs(client, CLIENT + "/" + id + "/seat", "{\"people\":9,\"adult\":true}").andExpect(status().isBadRequest());
 		postAs(guide, CLIENT + "/" + id + "/seat", "{\"people\":1,\"adult\":true}").andExpect(status().isForbidden());
-		join(client, id, 4).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("DEPARTURE_FULL"));
+		join(client, id, 4).andExpect(status().isBadRequest());
+		join(amina, id, 2).andExpect(status().isOk());
+		join(client, id, 2).andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("DEPARTURE_FULL"));
 		join(client, "0".repeat(24), 1).andExpect(status().isNotFound());
-		assertThat(mongo.findById(id, Departure.class).getPeopleCount()).isZero();
+		assertThat(mongo.findById(id, Departure.class).getPeopleCount()).isEqualTo(2);
 	}
 
 	// ── The day to decide ────────────────────────────────────────────────────
@@ -479,7 +481,7 @@ class DepartureTests extends BookingApiTest {
 			.andExpect(jsonPath("$.data.mine.askedToConfirm").value(false));
 		getAs(amina, CLIENT + "/" + id).andExpect(jsonPath("$.data.mine.askedToConfirm").value(true));
 		join(omar, id, 1).andExpect(jsonPath("$.data.mine.askedToConfirm").value(false));
-		List<Object> answers = read(getAs(guide, GUIDE + "/" + id + "/seats"), "$.data[?(@.comingAt)].name");
+		List<Object> answers = read(getAs(guide, GUIDE + "/" + id + "/seats"), "$.data[?(@.comingAt != null)].name");
 		assertThat(answers).hasSize(2);
 	}
 
