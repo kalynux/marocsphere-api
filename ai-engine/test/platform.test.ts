@@ -71,6 +71,8 @@ test("a workshop is proposed to whoever wants to make, in its own town, and is n
   assert.match(made.reply, /400 MAD/);
   assert.deepEqual(made.products, ["id-3"]);
   assert.doesNotMatch((await ask({ reply: "Voici." }, "acheter un tapis")).shown.catalog, /Ouaouzguit/);
+  const both = [WORKSHOP, ...Array.from({ length: 12 }, (_, i) => item(20 + i, { kind: "PRODUCT", city: "Taznakht", price: null, workshop: { price: 5_000, minutes: 60, people: 2, city: "Safi" } }))];
+  assert.match((await ask({ reply: "Voici." }, "un atelier", { cities: ["Taznakht"] }, both)).shown.catalog, /^M1 \| PRODUCT \| Tapis Ouaouzguit/m);
 });
 
 test("with only workshops, the shops of the map still answer", async () => {
@@ -82,6 +84,7 @@ test("the wish to make and the wish for company are heard", () => {
   for (const m of ["un atelier de poterie", "a pottery class", "taller de cerámica"]) assert.ok(needs(m).includes("workshop"), m);
   for (const m of ["I want to meet other travellers", "voyager avec d'autres voyageurs"]) assert.ok(needs(m).includes("community"), m);
   assert.deepEqual(needs("Quel temps fait-il à Fès ?"), []);
+  assert.deepEqual(withSaidNeeds(desire(), "3 jours avec d'autres voyageurs, un restaurant et un atelier de cuir").needs, ["workshop", "community"]);
 });
 
 test("the groups are read from the API once, and none when the community is off", async (t) => {

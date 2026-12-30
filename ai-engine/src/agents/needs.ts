@@ -27,8 +27,9 @@ const TICKETS = /(?:prix|tarifs?|coûte|billets?|ticket|combien).{0,40}(?:entré
 export function withSaidNeeds(desire: Desire, message: string): Desire {
   if (MOUNTAINS.test(message) && !desire.practical.includes("hiking")) desire = { ...desire, practical: [...desire.practical, "hiking"] };
   if (TICKETS.test(message) && !desire.practical.includes("tickets")) desire = { ...desire, practical: [...desire.practical, "tickets"] };
-  if (desire.intent === "itinerary") return desire;
   const said = SAID.filter(([, words]) => words.test(message)).map(([need]) => need);
+  // A plan too can be made with others, or hold a workshop.
+  if (desire.intent === "itinerary") return { ...desire, needs: [...new Set([...desire.needs, ...said.filter((n) => n === "workshop" || n === "community")])] };
   // A hospital or a bus station that nobody asked for came below "is Fès safe?" and "can a wheelchair go there?".
   const read = desire.needs.filter((n) => !(n in ONLY_SAID) || ONLY_SAID[n]!.test(message));
   return { ...desire, needs: [...new Set([...said, ...read])] };

@@ -32,7 +32,7 @@ const BARRIERS: Barrier[] = [
   // What is known of roads, weather, money and papers
   ["a lost passport needs a word of loss","boussole.ts",": believed(read.danger, message)",": read.danger"],
   ["the poison centre only for a poison","agents/protection.ts","danger === \"medical\" && VENOM.test(message)","danger === \"medical\""],
-  ["a figure that was read may be told","boussole.ts","`${said}\\n${facts.text}`","said"],
+  ["a figure that was read may be told","boussole.ts","`${said}\\n${facts.text}\\n","`${said}\\n"],
   ["no empty promise of addresses","knowledge/map.ts","(told.length > 0 ? reply :","(true ? reply :"],
   ["a trip says its long roads","boussole.ts","roadsOf(towns), ",""],
   ["the weather of the right town","knowledge/practical.ts","if (!normal) continue;","if (!normal) { lines.push([`${city} temperatures 20/30`, WMO]); continue; }"],
@@ -40,7 +40,7 @@ const BARRIERS: Barrier[] = [
   ["who is ill still gets the numbers","boussole.ts","ill ? emergencyCalls(desire.language, inLatin(message)) : \"\"","\"\""],
   ["invented times on the road leave","boussole.ts","(t) => withoutInventedRoads(t, quotable, list.values())","(t) => t"],
   ["the missing town is asked for","boussole.ts","withTown(withoutEmptyPromise(reply, told), desire, words(desire.language, inLatin(message)).town)","withoutEmptyPromise(reply, told)"],
-  ["what was read may be named","boussole.ts",", { name: facts.text }]","]"],
+  ["what was read may be named","boussole.ts",", { name: facts.text }, ...open",", ...open"],
   ["no hospital nobody asked for","agents/needs.ts","!(n in ONLY_SAID) || ONLY_SAID[n]!.test(message)","true"],
   ["no Arabic for who writes none","agents/language.ts","if (read === \"ar\" && !/\\p{Script=Arabic}/u.test(message))","if (false)"],
   ["an unusable answer is asked again","brain/local.ts","if (signal.aborted || !(e instanceof Unusable || e instanceof SyntaxError || e instanceof z.ZodError)) throw e;","throw e;"],
@@ -97,6 +97,7 @@ const BARRIERS: Barrier[] = [
   ["a workshop is looked for in its own town", "agents/authentic.ts", "makes && i.workshop ? i.workshop.city : i.city", "i.city"],
   // What the site opens
   ["a page said in words has its button", "knowledge/platform.ts", "[...said, ...desire.pages,", "[...desire.pages,"],
+  ["a plan can be made with others", "agents/needs.ts", "...said.filter((n) => n === \"workshop\" || n === \"community\")", ""],
   ["the community answers without its groups", "knowledge/platform.ts", "      return [];\n", "      throw error;\n"],
   ["the groups are read only when asked for", "boussole.ts", "desire.needs.includes(\"community\") && this.community", "this.community"],
   ["a group's name may be said", "boussole.ts", ", ...open.flatMap((g) => Object.values(g.name).map((name) => ({ name })))]", "]"],
@@ -120,7 +121,7 @@ const BARRIERS: Barrier[] = [
   ["the airport is no unknown business", "agents/names.ts", " && !isArea(n, towns)", ""],
   ["an unverified point says so", "agents/points.ts", "day: null, verified: false", "day: null, verified: true"],
   // What is given again
-  ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !/^[TF]/.test(k))", "false"],
+  ["an answer with a place is not given again", "knowledge/memory.ts", "quest.names.length > 0 || quest.used.some((k) => !/^[TFH]/.test(k))", "false"],
   ["only general questions are given again", "knowledge/memory.ts", "key === null || !general ||", "key === null ||"],
   ["a conversation is never shared", "knowledge/memory.ts", "history.length > 0 || lastItinerary || ", ""],
   ["a long message is never shared", "knowledge/memory.ts", " || message.length > MAX_MESSAGE", ""],
