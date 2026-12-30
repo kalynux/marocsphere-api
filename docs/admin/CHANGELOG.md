@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-215 | passports.md | New document: write the passport of an object, publish it, print its QR code. Pages to build | no |
 | 2026-12-30 | D-214 | departures.md | The last day to join is at least 3 days before a one-day outing, 8 before a longer one. Seats: `WAITING` and `comingAt` | no |
 | 2026-12-30 | D-214 | travel-groups.md | A discussion is erased 90 days after the trip | no |
 | 2026-12-30 | D-214 | notifications.md | Two more kinds of the landing site: nothing to do | no |

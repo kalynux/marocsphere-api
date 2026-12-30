@@ -210,6 +210,9 @@ public final class Collections {
 	/** Who joined which departure, and how many they are. */
 	public static final String DEPARTURE_SEATS = "departure_seats";
 
+	/** What is known of one object, behind its QR code (D-215). */
+	public static final String PASSPORTS = "passports";
+
 	private Collections() {
 	}
 }

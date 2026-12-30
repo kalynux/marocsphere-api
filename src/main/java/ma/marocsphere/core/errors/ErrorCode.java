@@ -194,6 +194,9 @@ public enum ErrorCode {
 	/** Nothing to copy: the organiser kept no proposal yet. */
 	TRIP_NOTHING_KEPT(HttpStatus.CONFLICT, "The organiser has kept no stop yet"),
 
+	// ── Passports (D-215) ─────────────────────────────────────────────────────
+	PASSPORT_INCOMPLETE(HttpStatus.CONFLICT, "A passport needs who made the object, and their agreement"),
+
 	// ── Departures (D-213) ────────────────────────────────────────────────────
 	/** Cancelled, started, or its day to decide is over. */
 	DEPARTURE_CLOSED(HttpStatus.CONFLICT, "This departure is closed"),

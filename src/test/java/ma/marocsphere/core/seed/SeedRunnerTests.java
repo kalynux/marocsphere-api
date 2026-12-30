@@ -83,7 +83,7 @@ class SeedRunnerTests {
 			.containsExactly("01-cooperatives", "02-accounts", "03-landmarks", "04-products",
 					"05-experiences", "06-availability", "07-feedback", "08-messaging", "09-itineraries", "10-assistant",
 					"11-cart", "12-payout-accounts", "13-preview-catalogue", "14-partner-activity", "15-visit-points",
-					"16-community", "17-travel-groups", "18-departures");
+					"16-community", "17-travel-groups", "18-departures", "19-passports");
 		List<String> roles = mongo.getCollection(Collections.USERS).distinct("role", String.class).into(new java.util.ArrayList<>());
 		assertThat(roles).containsExactlyInAnyOrderElementsOf(Arrays.stream(Role.values()).map(Role::name).toList());
 		assertThat(count(Collections.USERS)).isEqualTo(13);

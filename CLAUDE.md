@@ -77,6 +77,7 @@ src/main/java/ma/marocsphere/
     │                   the reported conversation), ReportedItems (who sees what, hide), events/ReportEvents, jobs/ (erase) (P3.4)
     ├── community/      the travellers' posts, likes, interest groups and blocks: PostService, InterestGroupService, BlockService,
     │                   CommunityAccounts (an account's end), CommunityOffRoutes, events/, jobs/ (forgotten drafts) (P6.1)
+    ├── passports/      the passport of an object behind its QR code: facts declared or verified, on a day (D-215)
     ├── support/        support agents (role SUPPORT): profile and admin endpoints (3.7)
     ├── messaging/      conversations (DIRECT client ↔ artisan or guide, SUPPORT) and messages,
     │                   events/MessagingEvents (3.7)

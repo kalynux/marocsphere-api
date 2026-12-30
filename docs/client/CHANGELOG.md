@@ -5,6 +5,7 @@ change.
 
 | Date | Task | Document | What changed | Breaking |
 |---|---|---|---|---|
+| 2026-12-30 | D-215 | passports.md | New document: the page an object's QR code opens. Page to build | no |
 | 2026-12-30 | D-214 | departures.md | A waiting list (`waitlist` when joining, `waitable`, `mine.status` `WAITING`), "do you still come?" three days before (`mine.askedToConfirm`, `POST …/{id}/seat/coming`); `CONFIRMED` is shown as "Guaranteed"; `decideBy` is earlier | no |
 | 2026-12-30 | D-214 | notifications.md | Two more kinds, `CLIENT_DEPARTURE_PLACE_FOUND` and `CLIENT_DEPARTURE_STILL_COMING`: translate them | no |
 | 2026-12-30 | D-214 | travel-groups.md | A discussion is erased 90 days after the trip: say it | no |
