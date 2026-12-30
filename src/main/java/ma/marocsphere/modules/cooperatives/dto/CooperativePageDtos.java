@@ -46,9 +46,9 @@ public final class CooperativePageDtos {
 			@Size(max = 14, message = "At most 14 crafts") List<@NotNull(message = "A craft is empty") Craft> crafts,
 			@Min(value = 1900, message = "foundedYear is 1900 or later") @Max(value = 2100, message = "foundedYear is not a year") Integer foundedYear,
 			@Min(value = 1, message = "memberCount is at least 1") @Max(value = 100_000, message = "memberCount is too large") Integer memberCount,
-			@Pattern(regexp = "|\\+?[0-9 ().-]{6,30}", message = "phone is not a phone number") String phone,
+			@Pattern(regexp = "\\s*|\\+?[0-9 ().-]{6,30}", message = "phone is not a phone number") String phone,
 			@Email(message = "email is not valid") @Size(max = 254, message = "email is too long") String email,
-			@Pattern(regexp = "|https?://[^\\s\"<>]+", message = "website starts with https://") @Size(max = 300, message = "website is too long") String website,
+			@Pattern(regexp = "\\s*|https?://[^\\s\"<>]+", message = "website starts with https://") @Size(max = 300, message = "website is too long") String website,
 			@Valid PointRequest location) {
 	}
 
